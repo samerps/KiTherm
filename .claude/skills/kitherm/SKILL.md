@@ -337,6 +337,8 @@ does not change the board thickness. Checked in the browser and through
       read from the board file: zones, copper graphics, tracks, pads, vias.
       Each move is logged ("region x1 142 -> 142.01 mm: …"). `model.json`
       records the region modelled; the project keeps the one set.
+    - `MODEL_VERSION` 15: a region near copper now builds a different model,
+      so cached geometry from before is rebuilt.
     - What counts (`_sliver_hit`): an outline edge running along the line,
       or an outline whose outermost point touches it.
     - Copper crossing the line does not count. A first version counted
