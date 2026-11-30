@@ -16,11 +16,11 @@ the built-in solver (SPARTA) solves it; Elmer FEM can be used instead.
 </tr>
 <tr>
 <td><img src="docs/images/buck_dcdc_mesh.png" alt="Buck DC-DC board, 3D mesh preview"></td>
-<td><img src="case_studies/ti_an1520_htssop/an1520_results.png" alt="KiTherm against TI AN-1520's measurements"></td>
+<td><img src="docs/images/measured_vs_kitherm.png" alt="KiTherm against 22 measured still-air boards"></td>
 </tr>
 <tr>
-<td>The <b>mesh</b>: copper layers, vias, solder and part bodies, each its own solid.</td>
-<td>Checked against <b>measurements</b>: TI AN-1520's six boards (<a href="case_studies/ti_an1520_htssop"><code>case_studies/ti_an1520_htssop</code></a>).</td>
+<td>The <b>mesh</b> around the buck converter's power stage: copper layers, vias, solder and part bodies, each its own solid, finer at the parts and pads.</td>
+<td>Checked against <b>measurements</b>: θJA of 22 still-air boards from TI AN-1520, the LM1117 datasheet and Nexperia AN50019 (<a href="case_studies/natural_check"><code>case_studies/natural_check</code></a>).</td>
 </tr>
 </table>
 

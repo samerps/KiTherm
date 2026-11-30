@@ -62,6 +62,13 @@ small faces should simply share the board's h.
 | Nexperia (12) | +9.0 % / 9.0 % | +10.6 % / 10.6 % | +15.3 % / 15.3 % |
 | **All 22** | **+5.6 % / 11.1 %** | **+3.1 % / 11.4 %** | **+9.0 % / 14.9 %** |
 
+## Chart
+
+`parity_plot.py` draws KiTherm against the measurements (natural convection,
+the faces' own lengths) for the README: `docs/images/measured_vs_kitherm.png`.
+
+![KiTherm against the measured boards](../../docs/images/measured_vs_kitherm.png)
+
 ## What it says
 
 - **The default stays.** Natural with the faces' own lengths is as close
