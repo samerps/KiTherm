@@ -884,7 +884,7 @@ ${cellSketch()}
 <math display="block"><msub><mi>r</mi><mtext>c</mtext></msub><mo>=</mo><mfrac><mi>p</mi><msqrt><mi>π</mi></msqrt></mfrac><mspace width="2em"/><msub><mi>R</mi><mtext>ref</mtext></msub><mo>=</mo><mfrac><mrow><msub><mover><mi>T</mi><mo>‾</mo></mover><mtext>entry</mtext></msub><mo>−</mo><msub><mi>T</mi><mtext>far</mtext></msub></mrow><mrow><mn>1</mn><mspace width="0.2em"/><mtext>W</mtext></mrow></mfrac></math>
 <math display="block"><msub><mi>R</mi><mtext>prism</mtext></msub><mo stretchy="false">(</mo><msub><mi>k</mi><mtext>cal</mtext></msub><mo stretchy="false">)</mo><mo>=</mo><msub><mi>R</mi><mtext>ref</mtext></msub><mspace width="1em"/><mtext>(the same cell with a solid via; secant on k)</mtext></math>
 ${worked}</div>
-<p class="hint">The prisms of that via type get k<sub>cal</sub>. Within 1.7 % of a 3D detailed barrel on 36 via types (examples/via_validation). The cell assumes the planes inside a via's span connect to it, as for ground and power vias.</p>
+<p class="hint">The prisms of that via type get k<sub>cal</sub>. Within 1.7 % of a 3D detailed barrel on 36 via types (case_studies/via_validation). The cell assumes the planes inside a via's span connect to it, as for ground and power vias.</p>
 <div class="row tight"><button id="viaCompute">Compute 2D cells</button><button id="viaComputeAll" title="also the via types that use the area formula, to compare">… for every type</button></div>`;
 }
 function refreshVias() {

@@ -360,7 +360,7 @@ for the whole app, not one board:
    faces sit 16–35 K above the air and small vertical faces (edges, part
    sides) get 23–27 W/m²K.
 
-   **Against 22 measured still-air boards** (`examples/natural_check`;
+   **Against 22 measured still-air boards** (`case_studies/natural_check`;
    AN-1520, LM1117, Nexperia AN50019):
    - **The numbers:** natural is within +3.1 % on average, mean |error|
      11.4 %. The studies' hand-set h gets 11.1 %.
@@ -375,7 +375,7 @@ for the whole app, not one board:
      air at 0 m/s, hours a run) read +7.0 / −0.5 % on AN-1520's Ideal and
      modified JEDEC, where natural read −11.4 / −9.1 %. The other boards
      haven't been run.
-   - `examples/airflow_verification/README.md`, "Still air: every method
+   - `case_studies/airflow_verification/README.md`, "Still air: every method
      side by side", has all of the still-air methods.
 
    The 4-layer buck DC-DC board in still air (3.5 W, horizontal, ε 0.9), rise of each part:
@@ -453,7 +453,7 @@ for the whole app, not one board:
      loop when all powers go to 0.5× or 2×, when Q2's power doubles, and when
      L4 is switched off. It is refused once the box or speed changes.
 
-   **Slow fans** (study: `examples/airflow_verification`, *Slowing the fan*).
+   **Slow fans** (study: `case_studies/airflow_verification`, *Slowing the fan*).
    The airflow simulation and the quick h are forced convection only.
    - **Buoyancy takes over:** below about 0.5 m/s on the 4-layer buck DC-DC board (Richardson
      number Gr/Re² above about 0.2), buoyancy carries the heat, and both read
@@ -539,12 +539,12 @@ for the whole app, not one board:
      - **Against measurement (TI AN-1520, 67 × 86 mm):** still air with
        buoyancy reads θJA +7.0 % (Ideal) and −0.5 % (modified JEDEC); the
        natural convection −11.4 / −9.1 % there (+3 % on average over 22
-       measured boards, `examples/natural_check`; a fixed h worked out at the right
+       measured boards, `case_studies/natural_check`; a fixed h worked out at the right
        rise −6 %). The measurement sides with the simulation, the
        correlations on the cool side as on the 4-layer buck DC-DC board. 3.3 h a board (1.5 M
        air tets); saved h from it then reproduces it in one solve.
      - **All the still-air methods side by side:**
-       `examples/airflow_verification/README.md`, "Still air: every method
+       `case_studies/airflow_verification/README.md`, "Still air: every method
        side by side".
 
    **Parts in the air's way (obstacles):** with the airflow simulation, parts
@@ -634,12 +634,12 @@ for the whole app, not one board:
 
    **Particle animations** (phases 5 and 5b) were removed on 2026-11-23:
    they were confusing in use. The sections above and the h map show the
-   same air and heat. `examples/airflow_verification/README.md` says how to
+   same air and heat. `case_studies/airflow_verification/README.md` says how to
    bring them back.
 
    The method (`kitherm/airflow.py`, `airbox.py`; plan in
    `kitherm/docs/AIRFLOW_PLAN.md`, study in
-   `examples/airflow_verification`, deck *Cooling a board with a fan*):
+   `case_studies/airflow_verification`, deck *Cooling a board with a fan*):
    - **Coupling:** the detailed board and a simple air model (a box minus the
      board slab and the part boxes) meet through 3 mm tiles.
    - **The airflow:** laminar, solved once and cached in `thermal_sim/air/`;
@@ -677,7 +677,7 @@ for the whole app, not one board:
      - Results › Forced air says which model ran.
      - `airflow.turbulence`: `auto` (laminar, the default), `lvel`,
        `lvel-wake` (experimental).
-     - `examples/airflow_verification/README.md` › *The flow without Elmer*
+     - `case_studies/airflow_verification/README.md` › *The flow without Elmer*
        has the checks.
    - **Each round** solves the air temperature (our own finite-element
      code, energy-conserving, with SPARTA's unsymmetric LU or SciPy) and the
@@ -702,7 +702,7 @@ for the whole app, not one board:
      than the loop (8–13 % of the rise), and the parts' own h 9–15 K.
 
    Testing it on your own machine: `docs/airflow/TESTING.md`
-   (`examples/airflow_verification/local_check.py` runs every method on a
+   (`case_studies/airflow_verification/local_check.py` runs every method on a
    project and prints PASS / FAIL).
 
    Command line: `python -m kitherm airflow <project> --loop [--case
@@ -784,7 +784,7 @@ for the whole app, not one board:
      - **Saved h:** keeps the air's own h (the mask taken out) and puts
        the mask of the case it solves back in series.
      - On the 4-layer buck DC-DC board at 2 m/s the mask adds 0.2–0.3 K to each part (quick
-       and simulation alike; `examples/airflow_verification/mask_check.py`).
+       and simulation alike; `case_studies/airflow_verification/mask_check.py`).
    - The mask thickness comes from the stack-up (20 µm if it has none), and
      the boundary's results list the heat through its masked and exposed
      parts.
@@ -825,7 +825,7 @@ for the whole app, not one board:
      nearly isothermal, and the laminate elements sharing nodes with its edge
      carried that temperature one element past the pad, so the board under a
      small part on its own copper read cool. Analytic verification study
-     (`examples/analytic_verification`: 50 × 50 mm FR-4, bottom at 25 °C),
+     (`case_studies/analytic_verification`: 50 × 50 mm FR-4, bottom at 25 °C),
      laminate top face under the source:
 
      | Case | Before | Pad edges | Elements |
@@ -1230,7 +1230,7 @@ Output goes in `thermal_sim/` next to the project file:
   span only their own layers.
 
   **Validated** against a detailed plated barrel in unit cells
-  ([examples/via_validation](../examples/via_validation)). Through the
+  ([case_studies/via_validation](../case_studies/via_validation)). Through the
   board it is within +0.7 … +2.5 % on a fine mesh, and −0.2 … −3.7 % at
   the coarse mesh (0.35 mm, ~3 k tets per via cell). That holds across drill 0.2–0.6 mm, plating
   15–35 µm, pitch 0.8–2.5 mm, open, epoxy and copper fill, and 2, 4 or 6
@@ -1272,7 +1272,7 @@ Output goes in `thermal_sim/` next to the project file:
     fills the cache ahead of the solve. The via types, the model each got
     and its k are listed in `results.json` (`vias`) and the PDF report.
 
-  Validated in [examples/via_validation](../examples/via_validation): the
+  Validated in [case_studies/via_validation](../case_studies/via_validation): the
   2D cell is within 1.7 % of a 3D detailed barrel on 36 via types, and the
   tool's cells reproduce the study's within 0.25 % (`tool_check.py`). For
   ordinary through vias it is 1–4 % above the area formula with no net gain

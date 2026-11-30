@@ -53,11 +53,11 @@ All `Case.analyse` outputs agree to ~1e-5.
   (same orientation). Nothing depends on it (results.py takes normals
   from the opposite tet node).
 - `elmer.convert_mesh` uses it everywhere (`elmer.solve`, `via_cell.py`,
-  `examples/via_validation/cells.py` and `axisym.py`). ElmerGrid stays
+  `case_studies/via_validation/cells.py` and `axisym.py`). ElmerGrid stays
   available: setting `"mesh_converter": "elmergrid"` or
   `KT_MESH_CONVERTER=elmergrid`.
 - Elmer on our mesh vs Elmer on ElmerGrid's: AN-1520 max |ΔT| 2e-5 K.
-- Via cells (`examples/via_validation/tool_check.py`, 9 via types):
+- Via cells (`case_studies/via_validation/tool_check.py`, 9 via types):
   `tool_check.json` byte-identical to the committed ElmerGrid version.
 - Conversion time: 3–4 s for 580–730 k tets.
 

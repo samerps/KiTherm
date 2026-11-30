@@ -93,8 +93,8 @@ STEP from kicad-cli is about 10 MB).
 | still air | 72.83 | 71.36 | 65.04 | 65.30 | 61.73 | 61.69 | 58.96 |
 
 LVEL with buoyancy up to 0.5 m/s, forced LVEL at 1 and 2 m/s. Results in
-`examples/airflow_verification/results.json` (`mhz_obstacles_a`, `_b`,
-`_q`); plot `examples/airflow_verification/figs/mhz_obstacles_sweep.png`.
+`case_studies/airflow_verification/results.json` (`mhz_obstacles_a`, `_b`,
+`_q`); plot `case_studies/airflow_verification/figs/mhz_obstacles_sweep.png`.
 
 **What it found:**
 - **A fan at 2 m/s takes Q2 from 72.8 to 48.1 °C.** The first 0.1 m/s
@@ -147,12 +147,12 @@ With the `parts.json` heights (L5 13.5 mm), Q2 reads 0.3 K cooler.
 **How it was run:**
 
 ```bash
-python examples/airflow_verification/buck_obstacles_sweep.py \
+python case_studies/airflow_verification/buck_obstacles_sweep.py \
   --project <the project>.thermal.json --board "MHz inverter" --setup mhz \
   --key mhz_obstacles_a --speeds 0,0.1,0.25,0.5 --methods lvel,laminar \
   --fields drop --slots <dir> --budget 14 --need 1.5,11,10 \
   --expect-obstacles C11,C12,C3,C4,C6,C7,J1,J6,J8,J9,L5
-python examples/airflow_verification/buck_obstacles_sweep.py --report --setup mhz
+python case_studies/airflow_verification/buck_obstacles_sweep.py --report --setup mhz
 ```
 
 ### Forced LVEL: pseudo-time steps

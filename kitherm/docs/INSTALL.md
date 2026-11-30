@@ -105,7 +105,7 @@ kitherm env
 **Update:** `uv tool upgrade kitherm`. **Remove:** `uv tool uninstall kitherm`,
 and delete `~/.cache/kicad_thermal/fetched/`.
 
-An installed copy has no `examples/` or slide decks of its own: the Case
+An installed copy has no `examples/`, `case_studies/` or slide decks of its own: the Case
 Studies page lists the decks from the GitHub repository and opens them there
 (online). Clone the repository for the example boards.
 

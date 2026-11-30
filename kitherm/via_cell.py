@@ -21,7 +21,7 @@ The same cell with a solid via (0..r_o) is solved for k until R(k) = R_ref
 "blocks") gets k_z such that a homogeneous column (pad, planes, block) has
 R_ref.
 
-Validated in examples/via_validation (axisym.py): within 1.7 % of a 3D
+Validated in case_studies/via_validation (axisym.py): within 1.7 % of a 3D
 detailed barrel on 36 via types; the area formula is 11-30 % off for laser
 microvias and cannot express wicking, thin plating or back-drilling. For
 ordinary through vias the gain is nil, so materials.via_model "auto" (the
