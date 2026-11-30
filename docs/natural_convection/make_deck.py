@@ -1,5 +1,5 @@
 """Natural convection and the heat split: a 16:9 PDF deck (HTML printed by
-Chromium through Playwright, as examples/via_validation/slides.py).
+Chromium through Playwright, as case_studies/via_validation/slides.py).
 
     python docs/natural_convection/make_deck.py   -> natural_convection_slides.pdf
 
@@ -195,7 +195,7 @@ SVG_LOOP = """
   <text x="10" y="292" fill="#15803d" font-weight="700" font-size="15">stops when every h moves by &lt; 1 %: 2–3 solves in practice</text>
 </svg>"""
 
-CSS = (REPO / "examples/via_validation/slides.py").read_text().split('CSS = """', 1)[1].split('"""', 1)[0] + """
+CSS = (REPO / "case_studies/via_validation/slides.py").read_text().split('CSS = """', 1)[1].split('"""', 1)[0] + """
 .slide.title { background: linear-gradient(135deg, #fff 55%, #dbeafe); }
 .kicker { color: #2563eb; }
 .formula { border-left-color: #2563eb; }

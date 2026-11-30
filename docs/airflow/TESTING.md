@@ -48,7 +48,7 @@ differ by a few mK, because Gmsh is not bit-repeatable.
 From your main checkout:
 
 ```bash
-python3 examples/airflow_verification/local_check.py --project <path>/<board>.thermal.json
+python3 case_studies/airflow_verification/local_check.py --project <path>/<board>.thermal.json
 ```
 
 **Run time:** 20–30 min, of which the air mesh and the flow take about 10 min

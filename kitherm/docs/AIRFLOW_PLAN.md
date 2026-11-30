@@ -3,7 +3,7 @@
 Status (all merged into main):
 - **Phase 1 done** (#26): the core (`kitherm/airflow.py`,
   the convection-diffusion solve in `fem.py`) and its verification study,
-  `examples/airflow_verification`.
+  `case_studies/airflow_verification`.
 - **Phase 2 done** (#27): the air box around a real board
   (`kitherm/airbox.py`), its mesh and tiles, the flow solved once and
   cached, a one-way air check against a solved board case, and
@@ -35,7 +35,7 @@ Status (all merged into main):
   - **The tall-part check** (`airbox.tall_parts`): a heat source higher than
     the laminar layer δ = 5 x / √Re_x sheds a wake. The card warns for the
     quick method.
-  - **Study** (`examples/airflow_verification`):
+  - **Study** (`case_studies/airflow_verification`):
     - quick against the study's textbook runs (identical);
     - the tall check on the 4-layer buck DC-DC board and AN-1520;
     - saved h against full loops (within 0.2 K for 0.5× / 2× power, Q2 ×2,
@@ -85,7 +85,7 @@ Status (all merged into main):
     right rise −6 %). The simulation is the closest still-air method there;
     the correlations read cool, as on the 4-layer buck DC-DC board. Saved h from the buoyant case
     reproduces it in one solve (`still_air_methods.py`).
-  - **Natural convection against 22 measured boards** (`examples/natural_check`):
+  - **Natural convection against 22 measured boards** (`case_studies/natural_check`):
     +3.1 % on average, mean |error| 11.4 %, the same as the studies'
     hand-set h (11.1 %). Giving the small faces the board's h is worse
     (14.9 %), so the rule stays; AN-1520's −11 % is that set, not a
@@ -173,7 +173,7 @@ cache, separate from the board mesh.
 
 | # | Phase | Done when |
 |---|---|---|
-| 1 | **Core + verification** (done): `airflow.py` (Elmer case writers for the flow, the air heat and one coupled run; tiling; per-tile loads; the loop), `fem.assemble_advection` / `solve_advection` (SUPG; SPARTA's unsymmetric LU or SciPy), `examples/airflow_verification` | See the study: plate against the correlation, loop against one coupled run, starting h, tile size, buoyancy, mesh |
+| 1 | **Core + verification** (done): `airflow.py` (Elmer case writers for the flow, the air heat and one coupled run; tiling; per-tile loads; the loop), `fem.assemble_advection` / `solve_advection` (SUPG; SPARTA's unsymmetric LU or SciPy), `case_studies/airflow_verification` | See the study: plate against the correlation, loop against one coupled run, starting h, tile size, buoyancy, mesh |
 | 2 | **Board air geometry (done):** box minus the board slab (holes cut, region crop) and the heat sources' boxes; 0.2 mm surface cells on the parts' faces (check H: the most per tet). Boundary-layer prisms (check I) only build thin, never together with solids, and split into tets they break FlowSolve's mass balance (2 %): not used; native prisms are a follow-up. Obstacle parts (not heat sources) are a follow-up too | the 4-layer buck DC-DC board meshes; flow time and memory logged; the one-way check gives a plausible h map |
 | 3 | **(done) The loop on a real board.** Done as planned, plus: the air temperature in divergence form (`fem.assemble_advection(conservative=True)`): the convective form over-heated the air by 12–32 % on the 4-layer buck DC-DC board. Board tiles are named `<air tile>@<group>`, so each keeps its emissivity; radiation goes to the ambient (`T_rad`). The case's `boundary.npz` must be rewritten after tiling. Boards with a cold plate on an air-facing face are not covered yet. Original plan: **the loop on a real board:** the board mesh's exposed groups (`top_*`, `bottom_*`, `edges`, `src_<REF>_top/sides`) split into tiles by centroid (rewriting the boundary ids of the cached mesh, no re-meshing); `airflow.run_loop` with the board's `elmer.solve` / own solver as the solid solve | Converges on the 4-layer buck DC-DC board; the board energy balance holds; results like any case plus `air/` |
 | 4 | **(done) UI:** the Airflow settings, the box in the 3D preview, the Results additions (h map from the loop, air outlet rise, per-round table, heat into air per part) | Settings saved and fingerprinted; Stop and the memory guard work on the air solves |

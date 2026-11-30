@@ -22,7 +22,7 @@ that is ill defined (T close to T_in, or heat flowing back from warm air)
 h_f keeps its last value and T_ext absorbs the difference, so the fixed
 point stays exact there too.
 
-See docs/AIRFLOW_PLAN.md and examples/airflow_verification.
+See docs/AIRFLOW_PLAN.md and case_studies/airflow_verification.
 """
 from __future__ import annotations
 

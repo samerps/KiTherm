@@ -9,7 +9,7 @@ parts); the two meet through tiles (airflow.py).
 
     python -m kitherm airflow <project> [--mesh-only] [--case <solved case>]
 
-See docs/AIRFLOW_PLAN.md and examples/airflow_verification.
+See docs/AIRFLOW_PLAN.md and case_studies/airflow_verification.
 """
 from __future__ import annotations
 
@@ -359,7 +359,7 @@ def textbook_h(model: dict, st: dict) -> dict:
     length L along the flow, h = 0.664 Re_L^1/2 Pr^1/3 k / L (2 x the local
     h at L, airflow.flat_plate_h), with the loop's air properties. On TI
     AN-1520 this one h on every face matched the measured theta_JA within
-    1.4 % (examples/airflow_verification, K_textbook)."""
+    1.4 % (case_studies/airflow_verification, K_textbook)."""
     boxes = part_boxes(model)
     box, _, L, _ = domain(model, st, boxes)
     U = inlet_speed(st, box)

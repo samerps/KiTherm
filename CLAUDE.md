@@ -7,7 +7,8 @@ KiCad → Gmsh → Elmer (or SPARTA) steady-state thermal simulation
 - **Docs:** `kitherm/README.md`.
 - **Measured notes, pitfalls and timings:**
   `.claude/skills/kitherm/SKILL.md`.
-- **Studies against published data:** `examples/*` (each folder has its own
+- **Example projects:** `examples/*` (ready-to-run boards).
+- **Studies against published data:** `case_studies/*` (each folder has its own
   README / REPORT).
 
 ## Standing rule: slide decks go into Case Studies & Educational
@@ -35,9 +36,9 @@ page and the steps to check it.
   opening a new PR (stacked or not).
 - Stamp before committing: `python -m kitherm stamp`.
 - **The repository is public.** Commits, PRs, docs and decks name no private
-  boards. The one private board the studies use is "the 4-layer buck DC-DC
-  board" (`buck_*` in scripts and results). Its design files, and studies on
-  other private boards, stay out of this repository (the private
+  boards. The 4-layer buck DC-DC board is public (`examples/buck_dcdc`;
+  `buck_*` in scripts and results). Design files of other private boards,
+  and studies on them, stay out of this repository (the private
   `KiTherm-dev` keeps the history from before the public release).
 - Never install into or change the user's own machine or their local Elmer.
   Cloud containers only (see the cloud-cad-tools skill).

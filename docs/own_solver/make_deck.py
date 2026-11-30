@@ -113,7 +113,7 @@ PIPE = """
  <text x="865" y="200" text-anchor="middle" fill="#667085" font-size="13">K x = f (real symmetric, factor once per mesh)</text>
 </svg>"""
 
-CSS = (REPO / "examples/via_validation/slides.py").read_text().split('CSS = """', 1)[1].split('"""', 1)[0] + """
+CSS = (REPO / "case_studies/via_validation/slides.py").read_text().split('CSS = """', 1)[1].split('"""', 1)[0] + """
 .slide.title { background: linear-gradient(135deg, #fff 55%, #dbeafe); }
 .kicker { color: #2563eb; }
 .formula { border-left-color: #2563eb; }

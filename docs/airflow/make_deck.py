@@ -3,7 +3,7 @@ printed by Chromium through Playwright, as docs/natural_convection/make_deck.py)
 
     python docs/airflow/make_deck.py   -> airflow_loop_slides.pdf
 
-Numbers and charts come from examples/airflow_verification (results.json and
+Numbers and charts come from case_studies/airflow_verification (results.json and
 figs/, made by its run.py and plots.py).
 """
 from __future__ import annotations
@@ -17,7 +17,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
-STUDY = REPO / "examples" / "airflow_verification"
+STUDY = REPO / "case_studies" / "airflow_verification"
 FIG = STUDY / "figs"
 sys.path.insert(0, str(REPO))
 from kitherm import airflow as A  # noqa: E402
@@ -105,7 +105,7 @@ SVG_MODELS = """<svg viewBox="0 0 620 330" width="100%" font-family="Inter,syste
 </g>
 </svg>"""
 
-CSS = (REPO / "examples/via_validation/slides.py").read_text().split('CSS = """', 1)[1].split('"""', 1)[0] + """
+CSS = (REPO / "case_studies/via_validation/slides.py").read_text().split('CSS = """', 1)[1].split('"""', 1)[0] + """
 .slide.title { background: linear-gradient(135deg, #fff 55%, #ccfbf1); }
 .kicker { color: #0f766e; }
 .formula { border-left-color: #0d9488; }
@@ -129,7 +129,7 @@ slide(f"""<div class="kicker">KiTherm · boundary conditions · airflow</div>
 <h1 class="big">Cooling a board with a fan: the board ↔ air loop</h1>
 <p class="lead">Phases 1–5: the method, how it was checked (textbook, one coupled run, TI's measurements),
 the tool, the issues found on the way, and what is left.</p>
-<p class="meta">On main: PRs #26 → #27 → #29 → #30 → #31 → #33 · examples/airflow_verification · {DATE}</p>""", "title")
+<p class="meta">On main: PRs #26 → #27 → #29 → #30 → #31 → #33 · case_studies/airflow_verification · {DATE}</p>""", "title")
 
 hx = [(x, float(A.flat_plate_h(x * 1e-3, 2.0))) for x in range(1, 51)]
 slide(f"""<div class="kicker">The question</div><h1>With a fan, one h for the whole board is a guess</h1>
@@ -709,7 +709,7 @@ if SAM.get("an1520_ideal") and SAM.get("an1520_jedec_mod") and SAM.get("board4l"
 <table class="t small" style="font-size:14px"><tr><th>method</th><th>AN-1520 Ideal θJA °C/W</th><th>AN-1520 mod. JEDEC θJA</th><th>4-layer buck DC-DC board, Q2 °C</th></tr>
 <tr><td><b>Measured</b></td><td><b>{_ai['measured']}</b></td><td><b>{_aj['measured']}</b></td><td>–</td></tr>{_rows}</table>
 <ul style="margin-top:10px">
-<li style="font-size:15px"><b>On these two measured boards the buoyant simulation is the closest</b>; natural convection reads 9–11 % low here, though +3 % on average over 22 measured boards (examples/natural_check). Quick at 0 m/s is natural convection.</li>
+<li style="font-size:15px"><b>On these two measured boards the buoyant simulation is the closest</b>; natural convection reads 9–11 % low here, though +3 % on average over 22 measured boards (case_studies/natural_check). Quick at 0 m/s is natural convection.</li>
 <li style="font-size:15px">The correlations get the copper's worth right (Ideal − JEDEC 5.3–5.8 °C/W against 5.7); the simulation, 3.7.</li>
 <li style="font-size:15px"><b>Saved h</b> reproduces the buoyant run in one solve (20–50 s instead of 3 h): natural for a first look, the buoyant simulation when it matters, then saved h for small changes.</li>
 </ul>""")

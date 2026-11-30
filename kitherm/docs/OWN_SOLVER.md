@@ -56,7 +56,7 @@ python -m kitherm.mesh_io model.msh out_dir      # the converter on its own
   (ElmerGrid rounds); boundary ids and parents identical; boundary triangle
   node lists rotated (same orientation; nothing uses the start node).
 - Elmer on our mesh vs ElmerGrid's: AN-1520 2e-5 K.
-- 9 via types (2D axisymmetric cells, `examples/via_validation/tool_check.py`):
+- 9 via types (2D axisymmetric cells, `case_studies/via_validation/tool_check.py`):
   `tool_check.json` byte-identical.
 - 3–4 s for 0.6–0.7 M tets.
 

@@ -11,7 +11,7 @@ from its own Gerbers.
 > which are EPC's design files, so the boards, the copper extracted from
 > them, the scripts that rebuild them and the layout images are not in this
 > repository. What is kept: the slide deck, the results chart and our own
-> numbers (`study_results.json`), which `examples/via_validation` reuses as
+> numbers (`study_results.json`), which `case_studies/via_validation` reuses as
 > stored results.
 
 > **Layer count:** EPC's slides describe a **4-layer** board, but the EPC90153
@@ -42,7 +42,7 @@ both FETs heated.
   heated, the convection is assumed, and EPC's via layouts aren't given.
 - **Via build:** it hardly matters on this board. 25 µm plating, epoxy fill or
   copper fill change R_thJA by less than 5 % (see
-  [../../examples/via_validation](../../examples/via_validation)).
+  [../../case_studies/via_validation](../../case_studies/via_validation)).
 - **4-layer board:** runs 3–8 % hotter than the 6-layer one. Both reproduce
   the trends.
 - **Mesh check:** halving the mesh changes R_thJA by +1.2 %.
