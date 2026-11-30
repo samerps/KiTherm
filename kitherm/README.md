@@ -990,9 +990,11 @@ for the whole app, not one board:
      (`case_studies/coupling_radiation`). At other powers h would change,
      so the what-if is approximate there. Before the linearisation, each
      unit solve radiated at its own, much cooler temperatures and the
-     what-if overstated the rises: by 8.7 K on a public 8-MOSFET BMS power
-     stage (8 TOLL parts at 1 W, natural convection, ε 0.9), and by 2.3 K on
-     the check board.
+     what-if overstated the rises. On the LibreSolar BMS C1 power stage
+     (eight TOLL MOSFETs at 1 W, natural convection, ε 0.9; the README's
+     picture) it read 110.9–112.3 °C against the solve's 102.2–103.6 °C
+     (8.7 K too high); it now matches it to 0.0001 K. On the check board
+     the error was 2.3 K.
 
      On the 4-layer buck DC-DC board, 4 solves took 111 s:
      - at the case's own powers it reproduced the solved Tmax within

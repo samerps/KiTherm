@@ -96,10 +96,11 @@ conductivities and boundaries never need a new one.
 
   *The power stage of the [LibreSolar BMS C1](https://github.com/LibreSolar/bms-c1)
   (CERN-OHL-W 2.0), eight IPT012N08N5 MOSFETs (TOLL) on a 4-layer board in
-  still air. Each part heats itself by 14–15 K/W and each neighbour by
-  9–13 K/W, so with all eight at 1 W over 80 % of a part's rise comes from
-  the others. With radiation on, the matrix is approximate: at these powers
-  its what-if reads up to 9 K above the full solve.*
+  still air. Each part heats itself by 13–14 K/W and each neighbour by
+  8–12 K/W, so with all eight at 1 W over 80 % of a part's rise comes from
+  the others. Natural convection and radiation are linearised at the case's
+  temperatures, so at these powers the what-if gives back the full solve
+  (102.2–103.6 °C); at other powers it is approximate.*
 - **Thermal network:** a junction → case → solder → PCB → ambient resistance
   ladder for each source, built from the 3D solution, like a datasheet's.
 - **Parameter sweep:** one setting over a list of values (a power, an h, a

@@ -57,9 +57,14 @@ Before the fix, each unit solve ran its own radiation Newton loop at its own,
 much cooler temperatures. Its radiation h was therefore lower than in the
 case, and the superposed rises came out too high.
 
-On the public LibreSolar BMS C1 power stage (8 TOLL MOSFETs at 1 W, natural
-convection, ε 0.9), the unlinearised what-if read 8.7 K above the full
-solve. The board's files are not part of this repository.
+**LibreSolar BMS C1 power stage** (the README's coupling picture; eight TOLL
+MOSFETs at 1 W, natural convection, ε 0.9, 1.62 M nodes, SPARTA;
+`bms_c1.json`). The board's files are not part of this repository.
+
+| | Full solve | What-if at the case's powers | Max difference | Self / mutual K/W |
+|---|---|---|---|---|
+| before | 102.2–103.6 °C | 110.9–112.3 °C | 8.71 K | 13.7–15.3 / 9.2–12.7 |
+| now | 102.2–103.6 °C | 102.2–103.6 °C | 0.0000 K | 12.6–14.2 / 8.2–11.6 |
 
 **How each solver freezes h:**
 - **SPARTA (`fem.py`):** h is frozen at each face Gauss point, the same

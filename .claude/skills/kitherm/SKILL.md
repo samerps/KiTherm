@@ -1202,6 +1202,9 @@ image is quicker when Docker Hub is reachable.
     its own, much cooler temperatures, and the what-if overstated the rises.
     The overstatement was 8.7 K on the public BMS C1 power stage (8 TOLL at
     1 W, natural, ε 0.9), and 2.3 K / 1.4 K on `case_studies/coupling_radiation`.
+    With the fix, BMS C1 matches to 1e-7 K (8 linear unit solves, 913 s on
+    1.62 M nodes); its K/W drop from 13.7–15.3 / 9.2–12.7 to 12.6–14.2 / 8.2–11.6
+    (`case_studies/coupling_radiation/bms_c1.json`, the README picture).
     - Secant h_rad = εσ(T*² + Tr²)(T* + Tr) at the case's field T*. Zero
       power then gives T_ref, and at T* it reproduces the non-linear
       residual exactly.
