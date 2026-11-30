@@ -45,6 +45,12 @@ and the studies quote their measured or simulated values with a reference.
 | `case_studies/nexperia_an50019` | Nexperia AN50019, LFPAK thermal design guide; SOT669 / LFPAK outline drawings |
 | `docs/epc2619_halfbridge` | A. Herrera and M. de Rooij, PCIM Asia 2024 (EPC simulations); the EPC90153 board was rebuilt from EPC's Gerbers, which are not included |
 
+## Images of third-party boards
+
+| Image | Board | Licence |
+|---|---|---|
+| `docs/images/bms_c1_coupling.png` | [LibreSolar BMS C1](https://github.com/LibreSolar/bms-c1), simulated by KiTherm from its KiCad files (not included) | the board's hardware design is CERN-OHL-W 2.0 |
+
 KiCad is a trademark of the KiCad project. KiTherm is an independent project,
 not affiliated with or endorsed by the KiCad project or any of the vendors
 above.

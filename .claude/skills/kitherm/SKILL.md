@@ -433,7 +433,8 @@ volumes). Runs on the same machine, single-threaded unless noted:
   under 1 µm) plus the primitives, rotated by `p.angle` (absolute, like
   `pad_polygon`) and moved to the pad.
 - **Used by:** model copper, `_solder` (with the `custom` parameter
-  through `_step_source`), the box attach, `parts3d.pad_contacts` (samples
+  through `_step_source`), the box attach (`_pad_attach`, see "Box attach on
+  many overlapping pads" in the traps), `parts3d.pad_contacts` (samples
   over all shapes; the size is the shapes' bounding box) and
   `server.board_json` (one pad entry per shape).
 - **Option:** `geometry.custom_pads` (default on).
@@ -1095,6 +1096,50 @@ image is quicker when Docker Hub is reachable.
   - Fixed temperature: use Elmer's reaction heat (and the element-gradient
     estimate). The gradient estimate under weak convection read -57 % on a
     correct solution.
+- **Box attach on many overlapping pads (`model._pad_attach`).** A box
+  source with `contact: "pads"` used to extrude every pad shape on the outer
+  copper and fuse all prisms in one 3D `occ.fuse`, then build the copper
+  fill the same way and `occ.cut` it against the copper.
+  - **What went wrong:** a TOLL MOSFET footprint with thermal vias
+    (PG-HSOF-8-1: a custom tab of 3 rectangles plus 42 plated-hole circles
+    inside it, all pad "3"; 54 shapes on F.Cu) took over 20 min in that fuse
+    on the public LibreSolar BMS C1 board (Q2–Q9, `exposed_pad`).
+  - **Why:** an OCC boolean through Gmsh costs in proportion to the model it
+    runs in, not just to its arguments. The same 54 prisms fuse in 1.5 s in
+    an empty model; 19 polygons fuse in 2D in 0.03 s alone and in 6.7 s next
+    to ~58k entities. With KiCad's copper loaded, even a 2D fuse of the
+    remaining pads took ~18 s and the fill's cut ~26 s, per FET.
+  - **The fix:** `_drop_contained` leaves out shapes wholly inside a larger
+    one (every vertex inside and clear of its edges, no edge crossing, so a
+    concave custom pad cannot swallow a pad that pokes out; 54 → 19 on the
+    TOLL: the 7 circles straddling the tab's inner edges stay). `_union_polys`
+    unites the rest in a scratch Gmsh model (`gmsh.model.add`, then
+    `remove` and `setCurrent` back) and returns the merged outlines with
+    their holes. Those are built in the board model with `poly_surface`
+    (still snapped onto the copper's vertices with `_near`) and extruded
+    once: no boolean runs in the board model. If the scratch union fails,
+    it falls back to `_merge_extrude` in the board model.
+  - **Copper fill under pad contact:** built only from the pads on nets left
+    out. Both copper readers keep every pad of a kept net, so the other pads
+    always have copper under them (the fill added nothing for the TOLLs and
+    cost ~45 s each). Contact "full" fills under the outline as before.
+  - **Timings** (BMS C1, whole board, KiCad 10 copper, heat-source stage for
+    Q2–Q9): fix in board-model 2D fuses 1098 s (Q2 509 s, then ~75 s per
+    FET); scratch-model union 498 s (Q2 478 s, then 2.4–2.8 s per FET).
+    Q2's lump is the first `occ.synchronize` after the KiCad copper import
+    (py-spy: ~395 s in the old code too), paid once whatever the attach
+    does; the copper import itself (~18 min, the per-face hole `occ.cut` in
+    `_kicad_copper`) has the same model-size cost and is a separate task.
+    Old code: ~13 min per FET (3D fuse ~6 min, fill cut ~7 min; stopped
+    at 30 min in Q3). Attach area 95.1 mm² per FET, the 2D union of all 54
+    shapes. Built-in copper, region cropped to one FET: 57 s → 3 s.
+    ThinPAK 8×8 V2 (box source, pads) Rth 12.99 → 12.98 K/W.
+  - **Check:** `case_studies/attach_pads_check/attach_pads_check.py` (a
+    generated TOLL-like footprint; area, snapping, holes, build time).
+  - **Not changed:** `_solder` (3D part models) still uses `_merge_extrude`
+    in the board model, as its pads are indexed for the gap data. If a part
+    model with many overlapping pads is slow, apply `_drop_contained` /
+    `_union_polys` there too.
 - **Stale meshes.**
   - The mesh fingerprint covers the project's geometry inputs, the board
     file and `MODEL_VERSION`. **Bump `MODEL_VERSION` in `model.py` whenever

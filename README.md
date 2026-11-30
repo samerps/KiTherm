@@ -1,9 +1,10 @@
 # KiTherm
 
-**KiTherm: 3D thermal simulation for KiCad boards.** Steady-state 3D thermal
-simulation of any KiCad board, set up step by step in your browser. The
-geometry is read straight from the `.kicad_pcb`. Gmsh builds the mesh, and
-the built-in solver (SPARTA) solves it; Elmer FEM can be used instead.
+**KiTherm: 3D thermal simulation for KiCad boards.** It works out the
+steady-state temperature of a board and its parts in 3D, set up step by step
+in your browser. The geometry comes straight from the `.kicad_pcb`: every
+copper layer, via and part. Gmsh builds the mesh, and the built-in solver
+(SPARTA) solves it; Elmer FEM can be used instead.
 
 <table>
 <tr>
@@ -36,14 +37,87 @@ The wizard has eight steps:
    of an IC makes the heat, while leads, terminals and cores only carry it.
    Each part sits on solder under its pads.
 4. **Materials.** The stack-up and the conductivities of each layer.
-5. **Boundary conditions.** Cold plate, convection with radiation, a
-   heatsink, or a heat flux.
+5. **Boundary conditions.** Cold plate, convection with radiation (fixed or
+   natural h), a heatsink, a heat flux, or air flowing around the board.
 6. **Mesh.** Builds the mesh with Gmsh, with a preview of the result.
 7. **Solve.** Runs the heat solver: the built-in one (SPARTA) by default, or
    Elmer.
 8. **Results.** Per-part (and per-solid) temperatures and thermal
    resistances, the energy balance, temperature maps, sections, and a 3D
    temperature view.
+
+## What it can do
+
+**Boundary conditions.** Every surface is insulated unless a condition
+claims it. Each condition applies to the surface groups you tick: top or
+bottom copper and laminate, the board edges, and the parts' tops and sides.
+- **Fixed temperature:** a cold plate under the board, or a heatsink on the
+  parts. It can sit behind interface layers (TIM, gap pad, solder mask), as
+  a series resistance.
+- **Convection with radiation:** a fixed h, or natural convection. With
+  natural convection, each surface gets its h from textbook correlations at
+  its own solved temperature, for a horizontal or vertical board.
+- **Heat flux** into a surface.
+- **Airflow around the board:** a fan (air speed or CFM, from any side, in
+  open air or a duct), or still air. Three ways to model it:
+  - **Quick:** a textbook flat-plate h on every face, blended with natural
+    convection; one solve.
+  - **The airflow simulation:** the air around the board is solved (laminar
+    or LVEL turbulence, with buoyancy for slow fans and still air). The
+    board and the air are solved in turn until they agree. Tall parts in the
+    air's way are obstacles that shelter their neighbours.
+  - **Saved h:** the h a finished simulation found, reused in one solve.
+- **Solder mask from the board:** masked and exposed copper get their own
+  conductance and emissivity. One ambient temperature applies to every
+  convection boundary.
+
+**Solvers.**
+- **SPARTA (built in, the default):** KiTherm's own finite-element assembly,
+  solved with the [SPARTA](https://github.com/FennisRobert/SPARTA) sparse
+  direct solver: on the CPU, or the GPU where SPARTA finds one. Without
+  SPARTA it uses SciPy's direct solver. Checked against Elmer on the same
+  meshes to a few mK.
+- **[Elmer FEM](https://www.elmerfem.org) (optional):** the same case solved
+  by ElmerSolver.
+- **Airflow:** SPARTA's own flow solver by default, or Elmer FlowSolve.
+- **Vias:** each via a solid 8-sided prism with its plating and fill. Thermal
+  vias inside pads can use a k calibrated on a 2D axisymmetric cell of that
+  via type, within 1.7 % of a detailed 3D barrel.
+- **Mesh:** Gmsh, sized from the board automatically or per part, with finer
+  cells at pad edges.
+
+**Studies** (*Results › Analysis*). They reuse the mesh, because powers,
+conductivities and boundaries never need a new one.
+- **Coupling matrix:** one solve per heat source at 1 W gives a K/W matrix of
+  self-heating and how much each part heats the others. Its what-if table
+  then predicts every part's Tmax for any powers, instantly.
+
+  ![Coupling matrix of eight MOSFETs on the LibreSolar BMS C1](docs/images/bms_c1_coupling.png)
+
+  *The power stage of the [LibreSolar BMS C1](https://github.com/LibreSolar/bms-c1)
+  (CERN-OHL-W 2.0), eight IPT012N08N5 MOSFETs (TOLL) on a 4-layer board in
+  still air. Each part heats itself by 14–15 K/W and each neighbour by
+  9–13 K/W, so with all eight at 1 W over 80 % of a part's rise comes from
+  the others. With radiation on, the matrix is approximate: at these powers
+  its what-if reads up to 9 K above the full solve.*
+- **Thermal network:** a junction → case → solder → PCB → ambient resistance
+  ladder for each source, built from the 3D solution, like a datasheet's.
+- **Parameter sweep:** one setting over a list of values (a power, an h, a
+  temperature, a conductivity, via plating or fill), with each part's Tmax
+  plotted.
+- **Post-processing:**
+  - line profiles;
+  - the temperature under every component, with a hot-part threshold;
+  - compare two cases (a difference map);
+  - heat paths through each layer (vias against resin);
+  - a PDF report.
+- **Export** to Blender (a GPU viewer of the mesh and temperatures) and
+  ParaView (`.vtu`).
+
+**Experimental** (off by default, under *Settings › Experimental features*):
+the airflow simulation, buoyancy, via blocks and the adaptive mesh. The user
+guide's [steps](kitherm/README.md#the-steps) describe every option in
+detail.
 
 ## Install
 
@@ -196,9 +270,13 @@ the KiCad project; KiCad is the name of the KiCad EDA project.
 
 ## Documentation
 
-- [`kitherm/README.md`](kitherm/README.md): the user guide. It
-  covers every step, the command line, how the model is built, and
-  troubleshooting.
+- [`kitherm/README.md`](kitherm/README.md): the user guide.
+  - [the steps](kitherm/README.md#the-steps), with every boundary
+    condition, the airflow methods and the studies;
+  - [the command line](kitherm/README.md#command-line);
+  - [how the model is built](kitherm/README.md#the-model);
+  - [real 3D part models](kitherm/README.md#real-3d-part-models);
+  - [troubleshooting](kitherm/README.md#troubleshooting).
 - [`.claude/skills/kitherm/SKILL.md`](.claude/skills/kitherm/SKILL.md):
   notes for Claude Code sessions on setting up, running and debugging cases,
   with the lessons learned along the way.

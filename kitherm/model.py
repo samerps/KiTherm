@@ -119,7 +119,7 @@ def via_block_k(drill, plating, k_cu, k_d, phi, k_fill=0.0, k_via=None, kz=None)
 
 
 # Bump when the geometry code changes, so existing meshes are rebuilt.
-MODEL_VERSION = 13           # 12: box-source attach reaches the laminate where no copper lies under it; 13: finer mesh along pad edges
+MODEL_VERSION = 15           # 12: box-source attach reaches the laminate where no copper lies under it; 13: finer mesh along pad edges; 14: box attach on pads merged in 2D (_pad_attach); 15: region edges moved off copper that would leave a sliver (_clear_region_edges)
 
 
 def geometry_hash(proj: dict, board_file: Path) -> str:
@@ -720,6 +720,113 @@ def _merge_extrude(occ, faces, extrude):
             grp = [e for e in grp if e[0] == 3]
         att += grp
     return att
+
+
+def _segs_cross(a, b, c, d) -> bool:
+    """True if segments ab and cd cross at a point inside both (touching ends do not count)."""
+    def orient(p, q, r):
+        return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+    d1, d2 = orient(c, d, a), orient(c, d, b)
+    d3, d4 = orient(a, b, c), orient(a, b, d)
+    return d1 * d2 < 0 and d3 * d4 < 0
+
+
+def _inside_poly(inner, outer, ibb, obb, eps=1e-6) -> bool:
+    """True if polygon inner lies inside polygon outer, clear of its edges by eps:
+    every vertex inside and no edge crossing (outer may be concave)."""
+    if not (obb[0] <= ibb[0] and obb[1] <= ibb[1] and obb[2] >= ibb[2] and obb[3] >= ibb[3]):
+        return False
+    m = len(outer)
+    edges = [(outer[j], outer[(j + 1) % m]) for j in range(m)]
+    for p in inner:
+        if not kicad.point_in_poly(p, outer) or any(_seg_dist(p, a, b) <= eps for a, b in edges):
+            return False
+    n = len(inner)
+    return not any(_segs_cross(inner[i], inner[(i + 1) % n], a, b) for i in range(n) for a, b in edges)
+
+
+def _drop_contained(polys: list) -> list:
+    """The polygons less those lying wholly inside a larger one. Their union is
+    unchanged. A TOLL footprint (PG-HSOF-8-1 with thermal vias) has 42 plated-hole
+    circles inside its tab: as separate attach prisms, one boolean each, they
+    took minutes in a board model (see _pad_attach)."""
+    order = sorted(range(len(polys)), key=lambda i: -abs(kicad.poly_area(polys[i])))
+    kept = []                      # (index, bbox)
+    for i in order:
+        bb = _bbox(polys[i])
+        if not any(_inside_poly(polys[i], polys[j], bb, jb) for j, jb in kept):
+            kept.append((i, bb))
+    return [polys[i] for i in sorted(i for i, _ in kept)]
+
+
+def _union_polys(gmsh, polys: list) -> list:
+    """2D union of polygons -> [(outer, [holes])], computed in a separate,
+    empty Gmsh model: an OCC boolean costs in proportion to the model it runs
+    in (19 polygons: 0.03 s alone, 6.7 s next to 58k entities)."""
+    cur = gmsh.model.getCurrent()
+    gmsh.model.add("_kt_union")
+    try:
+        occ = gmsh.model.occ
+
+        def face(pts):
+            pp = [occ.addPoint(x, y, 0) for x, y in pts]
+            return occ.addPlaneSurface([occ.addCurveLoop([occ.addLine(pp[i], pp[(i + 1) % len(pp)])
+                                                          for i in range(len(pp))])])
+        faces = [(2, face(p)) for p in polys]
+        res, _ = occ.fuse(faces[:1], faces[1:])
+        occ.synchronize()
+        out = []
+        for d, f in res:
+            if d != 2:
+                continue
+            loops = []
+            for curves in occ.getCurveLoops(f)[1]:
+                # chain the loop's straight edges by their shared end points
+                ends = [tuple(gmsh.model.getAdjacencies(1, abs(int(c)))[1]) for c in curves]
+                ring = list(ends[0])
+                rest = ends[1:]
+                while rest:
+                    k = next(i for i, e in enumerate(rest) if ring[-1] in e)
+                    a, b = rest.pop(k)
+                    ring.append(b if a == ring[-1] else a)
+                if ring[-1] == ring[0]:
+                    ring.pop()
+                loops.append([tuple(gmsh.model.getValue(0, p, [])[:2]) for p in ring])
+            loops.sort(key=lambda l_: -abs(kicad.poly_area(l_)))
+            out.append((loops[0], loops[1:]))
+        return out
+    finally:
+        gmsh.model.remove()
+        gmsh.model.setCurrent(cur)
+
+
+def _pad_attach(gmsh, pads, z, dz, poly_surface, extrude, snap=None):
+    """Prisms of height dz on the pad outlines at z, overlapping pads merged.
+    -> (solids, number of pads kept).
+
+    Pads inside a larger pad are dropped (_drop_contained), the rest are
+    united in 2D in a scratch model (_union_polys), and each merged outline is
+    built in the board model (snapped onto the copper's vertices like the pads)
+    and extruded once: no boolean runs in the board model.
+
+    The box attach used to extrude every pad and fuse all prisms in 3D: on the
+    TOLL FETs of a 4-layer BMS board (tab of 3 polygons plus 42 plated holes)
+    that one fuse ran for over 20 min. Fusing in 2D in the board model instead
+    still took ~18 s per fuse with KiCad's copper loaded."""
+    kept = _drop_contained(pads)
+    merged = [(kept[0], [])] if len(kept) == 1 else None
+    if merged is None:
+        try:
+            merged = _union_polys(gmsh, kept)
+        except Exception:      # noqa: BLE001  (fall back to fusing in the board model)
+            faces = [(s, dz) for s in (poly_surface(p, z, snap=snap) for p in kept) if s]
+            return _merge_extrude(gmsh.model.occ, faces, extrude), len(kept)
+    solids = []
+    for outer, holes in merged:
+        s = poly_surface(outer, z, holes, snap=snap)
+        if s:
+            solids += extrude(s, dz)
+    return solids, len(kept)
 
 
 def _solder(gmsh, fp, src, ref, side, sgn, z_base, ta, keep, groups, kinds, poly_surface, extrude,
@@ -1510,30 +1617,36 @@ def build(proj: dict, out_dir: Path | None = None, log=print, mesh_override: dic
                         pads = [outline]
                 else:
                     pads = [outline]
-                att = []
                 occ.synchronize()
                 cxs, cys = _plane_vertices(gmsh, groups.get("cu_" + P.safe(layer if src.get("contact") == "pads" else
                                                                         (top_cu if side == "top" else bot_cu)), []), z_base)
-                for pts in pads:
-                    # snapped onto the copper's own vertices (KiCad's copper is ~1 nm off)
-                    s = poly_surface(pts, z_base, snap=lambda q: (_near(cxs, q[0]), _near(cys, q[1])))
-                    if s:
-                        att += extrude(s, sgn * ta)
-                if len(att) > 1:
-                    att, _ = occ.fuse(att[:1], att[1:])
+
+                # snapped onto the copper's own vertices (KiCad's copper is ~1 nm off)
+                def snap(q):
+                    return (_near(cxs, q[0]), _near(cys, q[1]))
+                att, n_kept = _pad_attach(gmsh, pads, z_base, sgn * ta, poly_surface, extrude, snap)
+                if len(pads) > 1:
+                    a_att = sum(occ.getMass(*e) for e in att) / ta
+                    log(f"{src['ref']}: attach on {len(pads)} pad shapes"
+                        + (f" ({len(pads) - n_kept} inside larger pads left out)" if n_kept < len(pads) else "")
+                        + f", {a_att:.4g} mm²")
                 # Where no copper lies under the attach (bare laminate, a pad on a net left
                 # out), the outer copper level is empty there and the attach, which starts
                 # at the copper's top, would float above the laminate: fill that gap with
-                # the attach material, down to the laminate.
+                # the attach material, down to the laminate. Under pad contact only the
+                # pads on nets left out can lack copper (both copper readers keep every
+                # pad of a kept net), so the fill and its cut against the copper, ~45 s
+                # per TOLL FET with KiCad's copper, are skipped for the others.
+                if src.get("contact") == "pads" and pads[0] is not outline:
+                    fill_pads = [pts for p in fp.pads if layer in p.layers and not on_net(p.net)
+                                 for pts in kicad.pad_polygons(p, geo.get("custom_pads", True))]
+                else:
+                    fill_pads = pads
                 lev = levels[-1] if side == "top" else levels[0]
                 t_lev = lev["z1"] - lev["z0"]
-                if lev["type"] == "copper" and t_lev > 0:
+                if lev["type"] == "copper" and t_lev > 0 and fill_pads:
                     z_lam = lev["z0"] if side == "top" else lev["z1"]
-                    fill = []
-                    for pts in pads:
-                        s2 = poly_surface(pts, z_lam, snap=lambda q: (_near(cxs, q[0]), _near(cys, q[1])))
-                        if s2:
-                            fill += extrude(s2, sgn * t_lev)
+                    fill, _ = _pad_attach(gmsh, fill_pads, z_lam, sgn * t_lev, poly_surface, extrude, snap)
                     if fill:
                         occ.synchronize()
                         fb = [occ.getBoundingBox(*e) for e in fill]
