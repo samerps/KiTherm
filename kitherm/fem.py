@@ -22,6 +22,12 @@ Physics: div(k grad T) + q = 0 on linear tetrahedra (Galerkin P1), with
   Heat Transfer Coefficient h, External T   Robin, consistent face mass
   Radiation "Idealized", Emissivity e       eps*sigma*(T^4 - Te^4), Newton,
                                             Gauss points on each face
+  Restart File + Nonlinear System Max       one Picard step from the restart
+  Iterations = 1 (with radiation)           field T* (as Elmer): radiation h
+                                            eps*sigma*(T*^2 + Te^2)(T* + Te)
+                                            frozen at each Gauss point, so
+                                            the case is linear (coupling
+                                            unit solves; T* in <restart>.npy)
   Heat Flux q                               Neumann (into the body)
   Heat Conductivity scalar or (3,3) tensor  per body; Heat Source per body
                                             (W/m3: write_sif sets Density 1)
@@ -252,7 +258,10 @@ def case_setup(secs: dict) -> dict:
         out.append(b)
     sb = _num(secs.get("Constants", {}).get("stefan boltzmann", [str(SIGMA)]))[0]
     cs = str(secs["Simulation"].get("coordinate system", "Cartesian")).lower().replace(" ", "")
-    return dict(k=kb, q=qb, bcs=out, scale=scale, T0=T0, sigma=sb, axisym=cs.startswith("axi"))
+    restart = secs["Simulation"].get("restart file")
+    nl_max = int(_num(get("Solver").get(1, {}).get("nonlinear system max iterations", ["30"]))[0])
+    return dict(k=kb, q=qb, bcs=out, scale=scale, T0=T0, sigma=sb, axisym=cs.startswith("axi"),
+                restart=restart if isinstance(restart, str) else None, nl_max=nl_max)
 
 
 # ---------------------------------------------------------------- assembly
@@ -271,7 +280,10 @@ def tet_geometry(X, tet):
     return V, g, ok
 
 
-def assemble(X, tet, body, tri, bnd, setup):
+def assemble(X, tet, body, tri, bnd, setup, T_lin=None):
+    """T_lin (nodal K): radiation linearised at this field, a Robin term with
+    h = eps sigma (T*^2 + Tr^2)(T* + Tr) at each face Gauss point (exact at
+    T_lin), instead of the non-linear Radiation term."""
     from scipy import sparse
     n = len(X)
     # element matrices in chunks: the full (e, 4, 4) arrays plus COO
@@ -319,7 +331,15 @@ def assemble(X, tet, body, tri, bnd, setup):
                 C.append(np.tile(t, (1, 3)).ravel())
                 vals.append((bc["h"] * A[:, None, None] * Mf[None]).ravel())
                 np.add.at(f, t.ravel(), np.repeat(bc["h"] * bc["Te"] * A / 3.0, 3))
-            if bc["eps"] > 0:
+            if bc["eps"] > 0 and T_lin is not None:
+                Tq = T_lin[t] @ QL.T                                       # (nf, nq)
+                hq = bc["eps"] * setup["sigma"] * (Tq ** 2 + bc["Tr"] ** 2) * (Tq + bc["Tr"])
+                c = hq * A[:, None] * QW[None, :]
+                R.append(np.repeat(t, 3, axis=1).ravel())
+                C.append(np.tile(t, (1, 3)).ravel())
+                vals.append(np.einsum("fq,qi,qj->fij", c, QL, QL).ravel())
+                np.add.at(f, t.ravel(), ((c * bc["Tr"]) @ QL).ravel())
+            elif bc["eps"] > 0:
                 rad.append(Radiation(t, A, bc["eps"], bc["Tr"], n))
         elif bc["type"] == "flux":
             np.add.at(f, t.ravel(), np.repeat(bc["q"] * A / 3.0, 3))
@@ -917,10 +937,17 @@ def solve_case(case_dir: Path, kind: str | None = None, log=print, write=True, b
         else:
             X, ids, tet, body, tri, bnd = read_mesh(case_dir / "mesh")
     t1 = time.perf_counter()
+    T_lin = None
+    if dim == 3 and setup["restart"] and setup["nl_max"] == 1 and any(b.get("eps") for b in setup["bcs"]):
+        # one Picard step from the restart field, as Elmer: radiation frozen at it
+        T_lin = np.load(case_dir / (Path(setup["restart"]).stem + ".npy")).astype(float)
+        if len(T_lin) != len(X):
+            raise RuntimeError(f"restart field has {len(T_lin)} values for {len(X)} nodes")
+        log(f"radiation linearised at the restart field ({Path(setup['restart']).stem}.npy): one linear solve")
     if dim == 2:
         K, f, fixed, Tfix, rad, ex = assemble_2d(X * setup["scale"], tet, body, tri, bnd, setup, setup["axisym"])
     else:
-        K, f, fixed, Tfix, rad, ex = assemble(X * setup["scale"], tet, body, tri, bnd, setup)
+        K, f, fixed, Tfix, rad, ex = assemble(X * setup["scale"], tet, body, tri, bnd, setup, T_lin=T_lin)
     t2 = time.perf_counter()
     log(f"{len(X)} nodes, {len(tet)} {'triangles' if dim == 2 else 'tets'}{' (axisymmetric)' if dim == 2 and setup['axisym'] else ''}, "
         f"{len(tri)} boundary {'edges' if dim == 2 else 'faces'}, {int(fixed.sum())} fixed nodes, "

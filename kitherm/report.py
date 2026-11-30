@@ -115,7 +115,8 @@ def export(proj: dict, case: str, log=print) -> list[Path]:
             for b in range(len(refs)):
                 ax.text(b, a, f"{M[a, b]:.2f}", ha="center", va="center",
                         color="white" if M[a, b] < M.max() * 0.6 else "black", fontsize=10)
-        ax.set_title("Thermal coupling, K/W" + (" (approximate: radiation)" if cp.get("radiation") else ""))
+        ax.set_title("Thermal coupling, K/W" + (" (radiation linearised at the case)" if cp.get("rad_linearised") else
+                     " (approximate: radiation)" if cp.get("radiation") else ""))
         fig.colorbar(im, ax=ax, label="K/W", shrink=0.8)
         keep(fig, "10_coupling")
 

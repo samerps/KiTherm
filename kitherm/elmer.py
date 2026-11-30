@@ -733,6 +733,11 @@ def write_sif(case_dir: Path, proj: dict, info: dict, log=print, precond: str | 
                                   **({"R_mask": rm, "h_air": float(h)} if rm > 0 else {})))
     has_fixed = any(b["type"] == "fixed" for b in parts)
     radiation = any(b["type"] == "convection" and float(b.get("emissivity") or 0) > 0 for b in parts)
+    # superposition variants (analysis.coupling): radiation linearised at a solved case's temperatures
+    rad_lin = bool(radiation and proj.get("_rad_lin"))
+    (case_dir / "rad_lin.npy").unlink(missing_ok=True)
+    if rad_lin:
+        write_rad_lin(case_dir, proj["_rad_lin"])
 
     L = ["Check Keywords Warn", "",
          "Header", '  Mesh DB "." "mesh"', "End", "",
@@ -743,6 +748,7 @@ def write_sif(case_dir: Path, proj: dict, info: dict, log=print, precond: str | 
          "  Steady State Max Iterations = 1",
          "  Output Intervals = 1",
          "  Use Mesh Names = Logical True",
+         *(['  Restart File = "rad_lin.result"', "  Restart Position = 0"] if rad_lin else []),
          "End", "",
          "Constants", "  Stefan Boltzmann = Real 5.670374e-08", "End", "",
          "Initial Condition 1", f"  Temperature = Real {amb + K0}", "End", "",
@@ -801,7 +807,8 @@ def write_sif(case_dir: Path, proj: dict, info: dict, log=print, precond: str | 
           f"  Linear System Max Iterations = {3000 if (precond or default_precond(proj)) == 'cg' else 5000}",
           f"  Linear System Convergence Tolerance = {linear_tolerance(proj, info.get('elements')):.1e}",
           "  Linear System Residual Output = 50",
-          f"  Nonlinear System Max Iterations = {30 if radiation else 1}",
+          # rad_lin: one Picard step from the restart field = radiation h frozen at it (linear)
+          f"  Nonlinear System Max Iterations = {30 if radiation and not rad_lin else 1}",
           "  Nonlinear System Convergence Tolerance = 1.0e-7",
           "  Nonlinear System Newton After Iterations = 3",
           "  Nonlinear System Newton After Tolerance = 1.0e-3",
@@ -831,12 +838,53 @@ def write_sif(case_dir: Path, proj: dict, info: dict, log=print, precond: str | 
     meta = dict(case=case_dir.name, bodies=bodies, boundaries=bcs, conductivity=kmap,
                 vias=(via_k or {}).get("_types"),
                 heat_sources={n: dict(power=pw, q_W_m3=q) for n, (i, q, pw) in bf.items()},
-                bcs=used_bcs, ambient_C=amb, radiation=radiation, fixed_loads_saved=has_fixed,
+                bcs=used_bcs, ambient_C=amb, radiation=radiation, rad_linearised=rad_lin, fixed_loads_saved=has_fixed,
                 natural_h={b["nat_key"]: b["h_natural"] for b in used_bcs if b.get("nat_key")} or None,
                 forced_quick=quick,
                 project={k: v for k, v in proj.items() if not k.startswith("_")})
     (case_dir / "case.json").write_text(json.dumps(meta, indent=1))
     return meta
+
+
+# ---------------------------------------------------------------- linearised radiation
+def write_rad_lin(case_dir: Path, lin: dict):
+    """The temperature field a superposition variant linearises radiation at
+    (lin: {"T_C": nodal temperatures, "X": their coordinates (mm)}, from a
+    solved case on the same mesh), as both solvers read it:
+      <case>/rad_lin.npy          nodal K in the mesh's node order (fem.py,
+                                  results.Case for the boundary heat)
+      <case>/mesh/rad_lin.result  Elmer restart file holding Temperature
+                                  (Elmer's text mesh only)
+    With "Restart File" and Nonlinear System Max Iterations = 1, Elmer makes
+    one Picard step from it: radiation h = eps sigma (T*^2 + Tr^2)(T* + Tr)
+    at the restart field, then one linear solve; fem.py does the same."""
+    import numpy as np
+    T = np.asarray(lin["T_C"], float) + K0
+    Xs = np.asarray(lin["X"], float)
+    mesh = case_dir / "mesh"
+    if (mesh / "mesh.npz").exists():
+        from .mesh_io import load_npz
+        Xm = load_npz(mesh / "mesh.npz")["X"]
+    else:
+        Xm = np.loadtxt(mesh / "mesh.nodes", usecols=(2, 3, 4), ndmin=2)
+    if Xm.shape != Xs.shape:
+        raise RuntimeError(f"radiation linearisation: the case has {len(Xs)} nodes, the mesh {len(Xm)}; "
+                           "solve the case again first")
+    # the result VTU keeps the mesh's node order (both solvers); results.Case reads rad_lin.npy in it too
+    if not np.allclose(Xm, Xs, rtol=0, atol=1e-6 * max(1.0, float(np.abs(Xm).max()))):
+        raise RuntimeError("radiation linearisation: the case's nodes do not match the mesh; solve the case again first")
+    np.save(case_dir / "rad_lin.npy", T)
+    if (mesh / "mesh.npz").exists():
+        return                                   # the own solver: rad_lin.npy is all it reads
+    n = len(T)
+    # the layout ElmerSolver 9 writes with Binary Output = False (identity node -> value permutation)
+    head = [" ASCII 3", "!File started at: kitherm (radiation linearisation)", " Degrees of freedom: ",
+            f"temperature              : {n:8d} {n:8d}   1 : heat equation", " Total DOFs:            1",
+            f" Number Of Nodes: {n:12d}", "Time:       1      1  1.00000000E+000", "temperature",
+            f"Perm: {n:12d} {n:12d}"]
+    perm = "\n".join(f"{i:11d} {i:10d}" for i in range(1, n + 1))
+    vals = "\n".join(f"{v:.16E}" for v in T)
+    (mesh / "rad_lin.result").write_text("\n".join(head) + "\n" + perm + "\n" + vals + "\n")
 
 
 # ---------------------------------------------------------------- run a case

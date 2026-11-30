@@ -298,6 +298,21 @@ class Locator:
 
 
 # ---------------------------------------------------------------- case
+SIGMA = 5.670374e-8
+
+
+def rad_flux(eps: float, T_C, Tr_C: float, T_lin_C=None):
+    """Radiated heat flux (W/m2) at surface temperatures T_C (C) to Tr_C:
+    eps sigma (T^4 - Tr^4), or, linearised at T_lin_C (a superposition
+    variant, elmer.write_rad_lin), h_rad (T - Tr) with h_rad =
+    eps sigma (T*^2 + Tr^2)(T* + Tr) frozen at T_lin_C."""
+    T, Tr = np.asarray(T_C, float) + K0, Tr_C + K0
+    if T_lin_C is None:
+        return eps * SIGMA * (T ** 4 - Tr ** 4)
+    Ts = np.asarray(T_lin_C, float) + K0
+    return eps * SIGMA * (Ts ** 2 + Tr ** 2) * (Ts + Tr) * (T - Tr)
+
+
 class Case:
     def __init__(self, out_dir: Path, case: str):
         self.out = Path(out_dir)
@@ -394,6 +409,16 @@ class Case:
             return None
         return h
 
+    def rad_lin_face(self):
+        """Face-mean temperatures (C) radiation was linearised at, for a
+        superposition variant (case.json rad_linearised); else None."""
+        if not self.meta.get("rad_linearised"):
+            return None
+        if getattr(self, "_rad_lin_face", None) is None:
+            T = np.load(self.dir / "rad_lin.npy") - K0
+            self._rad_lin_face = T[self.tri].mean(axis=1)
+        return self._rad_lin_face
+
     def analyse(self) -> dict:
         meta, cond = self.meta, self.meta["conductivity"]
         proj = meta["project"]
@@ -409,6 +434,7 @@ class Case:
         q_conv = np.zeros(len(q_tri))                              # convection / radiation split (W)
         q_rad = np.zeros(len(q_tri))
         law = {}                                                   # group -> (h, emissivity) of its boundary part
+        lin = self.rad_lin_face()                                  # radiation linearised (superposition variant)
         for b in meta["bcs"]:
             m = np.isin(self.tri_group, b["groups"])
             if b["type"] == "convection":
@@ -416,7 +442,7 @@ class Case:
                 Tr = float(b.get("T_rad", Ta))           # radiation reference (forced-air tiles: the ambient)
                 qc = float(b.get("h", 0.0)) * (Tm[m] - Ta) * A[m]
                 eps = float(b.get("emissivity") or 0.0)
-                qr = eps * 5.670374e-8 * ((Tm[m] + K0) ** 4 - (Tr + K0) ** 4) * A[m] if eps > 0 else 0.0 * qc
+                qr = rad_flux(eps, Tm[m], Tr, lin[m] if lin is not None else None) * A[m] if eps > 0 else 0.0 * qc
                 q_conv[m], q_rad[m] = qc, qr
                 q_tri[m] = qc + qr
                 for g in b["groups"]:

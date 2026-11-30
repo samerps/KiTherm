@@ -1106,6 +1106,38 @@ image is quicker when Docker Hub is reachable.
       digits)
     - Q2 at 0.5 W reproduced the q2_half solve to 0.01 K
     - the matrix is not symmetric: Tmax sits at different nodes
+  - **Radiation is linearised at the case** (`_variant(..., rad_lin=base)`
+    → `proj["_rad_lin"]` → `elmer.write_rad_lin`), like natural h
+    (`_natural_h`). Unfrozen, each unit solve ran its own radiation Newton at
+    its own, much cooler temperatures, and the what-if overstated the rises.
+    The overstatement was 8.7 K on the public BMS C1 power stage (8 TOLL at
+    1 W, natural, ε 0.9), and 2.3 K / 1.4 K on `case_studies/coupling_radiation`.
+    - Secant h_rad = εσ(T*² + Tr²)(T* + Tr) at the case's field T*. Zero
+      power then gives T_ref, and at T* it reproduces the non-linear
+      residual exactly.
+    - **One sif, both solvers:** `Restart File = "rad_lin.result"` and
+      `Nonlinear System Max Iterations = 1`.
+      - Elmer makes one Picard step from the restart: nodal h_rad at T*,
+        then one linear solve. `Newton After Iterations = 3` never starts.
+      - `fem.py` reads `<case>/rad_lin.npy` (the same field, K) and puts the
+        frozen h in K at each face Gauss point. No Newton.
+    - **Elmer ASCII restart layout:** ` ASCII 3`, `temperature : n n 1 :
+      heat equation`, then `Perm: n n` with identity pairs, then values.
+      `ASCII 1` / `Perm: use previous` are rejected ("Could not dertemine
+      file format").
+    - **Initial condition:** Elmer applies it first and the restart then
+      overrides it (default `Restart Before Initial Conditions` False).
+    - **Node order:** the result VTU keeps the mesh's node order (`mesh.npz`
+      X / `mesh.nodes`) with both solvers. `write_rad_lin` checks the
+      coordinates.
+    - **Check board results:** SPARTA reproduces the case within 1e-4 K.
+      Elmer is within 0.015 K: its base solve converges with Newton on the
+      nodal-interpolated T⁴, and the Picard step's interpolated h·T differs
+      from that at the discretisation level.
+    - **Boundary heat of a linearised variant:** `results.rad_flux(...,
+      T_lin_C)` uses the frozen law (`Case.rad_lin_face`), as do
+      `analyse()` and `analysis._boundary_q`. Heat out per W is then exactly
+      1. With T⁴ at the unit solve's temperature it was not.
 - **Heat through a dielectric layer:**
   - The flux through one horizontal plane (`plane_flux`: tet cut area ×
     k dT/dz) is off by up to 5 %, because linear elements are not
@@ -1519,9 +1551,9 @@ Phases 1–4 of `kitherm/docs/AIRFLOW_PLAN.md`: core, verification, the air box,
     invalid. A missing `frozen_case` once emptied the saved-h list.
   - **Tall check:** the 4-layer buck DC-DC board's L4 is 4.05 mm against δ 1.56 mm at x 12 mm,
     2 m/s. AN-1520's package is 1.25 mm against 2.5–3.9 mm.
-  - **Coupling with quick h on the 4-layer buck DC-DC board:** the superposition check differs by
-    0.42 K from the case. That is radiation (ε 0.9), which does not
-    superpose.
+  - **Coupling with quick h on the 4-layer buck DC-DC board:** the superposition check differed by
+    0.42 K from the case. That was radiation (ε 0.9), which was not frozen
+    in the unit solves then. It is now (see Coupling above).
 
 - **Phase 4c, the air in the views:**
   - `api_run` stage "mesh" → `["build", "airflow-mesh"]` (`airflow

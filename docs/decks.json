@@ -110,6 +110,16 @@
    "source": "1D formula; rectangular flux-channel Fourier series with layers (Muzychka, Culham & Yovanovich 2003/2004); FEMM 5.0 2D heat flow and a 2D finite-volume code for the strips",
    "steps": [2, 3, 4, 5, 6, 7],
    "date": "2026-11-20"
+  },
+  {
+   "id": "coupling-radiation",
+   "title": "Coupling matrix with radiation: linearised at the case",
+   "kind": "case study",
+   "file": "case_studies/coupling_radiation/coupling_radiation_slides.pdf",
+   "summary": "The coupling matrix's unit solves (one source at 1 W, the others off) now keep the radiation h each face had in the case, h_rad = eps sigma (T*^2 + Ta^2)(T* + Ta), as they already kept the natural-convection h. The what-if then reproduces the case at its own powers: within 0.0001 K with SPARTA and 0.02 K with Elmer on a two-pad check board, against 1.4-2.3 K before, and against 8.7 K before on the public LibreSolar BMS C1 power stage (8 TOLL MOSFETs at 1 W, natural convection, eps 0.9).",
+   "source": "Self-consistency: the case solved with non-linear radiation, against the superposed linearised unit solves at the same powers (SPARTA and Elmer 9.0)",
+   "steps": [6, 7],
+   "date": "2026-11-30"
   }
  ]
 }

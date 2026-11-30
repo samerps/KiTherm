@@ -102,7 +102,9 @@ function cardCoupling() {
   const r = AN.data?.results?.coupling;
   anaShell("coupling", studyRow("coupling", r) + `
     ${r ? `<div class="two"><div><h3>K/W: rise of the row's source per W in the column's</h3><div id="cplMap"></div>
-      ${r.radiation ? `<p class="warn">Radiation is on: the problem is not linear, so these numbers and the what-if are approximate (linearised around the case's temperatures).</p>` : ""}
+      ${r.radiation ? (r.rad_linearised
+        ? `<p class="warn">Radiation is on: the unit solves keep the radiation h each surface had in this case (linearised at its temperatures), so the matrix reproduces the case at its own powers. At other powers the what-if is approximate.</p>`
+        : `<p class="warn">Radiation is on and this matrix was made before radiation was linearised: the unit solves radiate at their own temperatures, so the what-if overstates the rises. Run it again.</p>`) : ""}
       ${r.natural ? `<p class="warn">Natural convection: the unit solves keep the h each surface had in this case (linearised at its temperatures); at other powers h would change.</p>` : ""}
       <p class="hint">Diagonal: self heating. Off the diagonal: heating by the other parts. Checked against the case at its own powers: within ${fmt(r.check?.max_diff_K, 4)} K. Solved in ${fmt(r.seconds, 0)} s.</p></div>
       <div><h3>What-if powers (instant)</h3><table class="data" id="cplWhat"></table>
@@ -163,7 +165,7 @@ function cardNetwork() {
   $("#netNote").innerHTML = `Temperatures on an interface are flux-weighted means; the junction is the hottest point of the heat-making solid(s) (mean ${fmt(x.unit.Tj_mean - r.T_ref_C, 2)} K/W above ambient at 1 W). ` +
     `The path into the board carries ${fmt(100 * e.Q_down_share, 1)} % of the heat. The network ends at the model's boundary (${esc(bc)})` +
     (r.boundaries.some((b) => b.type === "fixed") ? ": a fixed temperature is an ideal cold plate, so nothing beyond it (TIM, heat sink) is included." : ".") +
-    (r.radiation ? " <b>Radiation is on</b>: the problem is not linear, so these values hold near this case's temperatures." : "") +
+    (r.radiation ? " <b>Radiation is on</b>: the radiation h is kept at this case's values (linearised at its temperatures), so these values hold near its temperatures." : "") +
     (r.natural ? " <b>Natural convection</b>: h is kept at this case's values, so these values hold near its temperatures." : "");
   $("#netCsv").onclick = () => Charts.csv(`network_${AN.case}.csv`, ["source", "Rth_ja", "R_jc", "R_solder", "R_pcb", "R_exit", "R_parallel", "Q_down_share", "Tj_1W", "Tc_1W", "Tb_1W", "Tx_1W"],
     refs.map((ref) => { const y = r.sources[ref], u = y.unit; return [ref, y.elements.R_ja, R(y, "jc"), R(y, "solder"), R(y, "pcb"), R(y, "exit"), y.elements.parallel?.R, y.elements.Q_down_share, u.Tj, u.Tc, u.Tb, u.Tx]; }));
