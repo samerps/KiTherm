@@ -284,7 +284,7 @@ does not change the board thickness. Checked in the browser and through
   - Faces no larger than a via pad on a via are isolated lands, dropped.
   - Faces that touch or overlap are fused in 2D (fuzzy, `FUSE_TOL`): KiCad's
     fusing left a pad and track overlapping.
-- **How the faces are rebuilt (MODEL_VERSION 16), in two scratch models:**
+- **How the faces are rebuilt (MODEL_VERSION 17), in two scratch models:**
   - `_kicad_copper_read` (model `_kt_copper_read`): imports the STEP and
     turns every kept loop into plain data, a head-to-tail chain of lines and
     3-point arcs (`_loop_chain`; a full circle becomes two arcs), with its
@@ -1185,6 +1185,9 @@ image is quicker when Docker Hub is reachable.
     (still snapped onto the copper's vertices with `_near`) and extruded
     once: no boolean runs in the board model. If the scratch union fails,
     it falls back to `_merge_extrude` in the board model.
+  - **Holes snap too:** `poly_surface` snaps hole loops as well as the outer
+    loop when given `snap` (only `_pad_attach` passes both), so a hole edge
+    on a copper edge ~1 nm off leaves no sliver (MODEL_VERSION 16; check 4).
   - **Copper fill under pad contact:** built only from the pads on nets left
     out. Both copper readers keep every pad of a kept net, so the other pads
     always have copper under them (the fill added nothing for the TOLLs and
@@ -1196,7 +1199,7 @@ image is quicker when Docker Hub is reachable.
     (py-spy: ~395 s in the old code too), paid once whatever the attach
     does; the copper import itself (~18 min, the per-face hole `occ.cut` in
     `_kicad_copper`) had the same model-size cost; it now takes 35 s, with
-    no boolean in the board model (MODEL_VERSION 16, see "Copper from
+    no boolean in the board model (MODEL_VERSION 17, see "Copper from
     KiCad").
     Old code: ~13 min per FET (3D fuse ~6 min, fill cut ~7 min; stopped
     at 30 min in Q3). Attach area 95.1 mm² per FET, the 2D union of all 54
