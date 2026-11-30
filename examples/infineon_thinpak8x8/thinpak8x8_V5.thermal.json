@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "board": "thinpak8x8_V5.kicad_pcb",
+  "output_dir": "thermal_sim/V5",
+  "case": "baseline",
+  "materials": {
+    "copper_k": 398.0,
+    "dielectric_k": {
+      "dielectric 1": 0.3,
+      "dielectric 2": 0.3,
+      "dielectric 3": 0.3
+    },
+    "via_plating": 0.025,
+    "via_fill_k": 0.0
+  },
+  "geometry": {
+    "copper_source": "builtin",
+    "nets": {
+      "mode": "all"
+    },
+    "include_tracks": true,
+    "include_zones": true,
+    "include_vias": true,
+    "custom_pads": true,
+    "region": null
+  },
+  "sources": [
+    {
+      "ref": "U1",
+      "power": 1.0,
+      "preset": "custom",
+      "contact": "pads",
+      "body": {
+        "w": 7.2,
+        "h": 4.75,
+        "cx": 0.0,
+        "cy": 0.0,
+        "t": 1.0,
+        "k": 7.82
+      },
+      "attach": {
+        "t": 0.05,
+        "k": 58.0
+      }
+    }
+  ],
+  "boundaries": [
+    {
+      "name": "Sil-Pad K-10 onto the 25 C heatsink",
+      "type": "convection",
+      "h": 3780.5,
+      "T": 25.0,
+      "emissivity": 0.0,
+      "surfaces": [
+        "bottom_cu",
+        "bottom_bare"
+      ]
+    },
+    {
+      "name": "Still air",
+      "type": "convection",
+      "h": 5.0,
+      "T": 25.0,
+      "emissivity": 0.9,
+      "surfaces": [
+        "top_cu",
+        "top_bare",
+        "edges",
+        "sources_top",
+        "sources_sides"
+      ]
+    }
+  ],
+  "ambient_C": 25.0,
+  "solver": {
+    "linear_tolerance": "auto"
+  },
+  "mesh": {
+    "fine": 0.15,
+    "copper": 0.4,
+    "max": 2.5
+  },
+  "reference": {
+    "variant": 5,
+    "outer": "7x13",
+    "pitch_outer": 1.5,
+    "vias": 91,
+    "covered_mm2": 201.7,
+    "rth_measured": 6.3,
+    "rth_err": 1.3,
+    "power_W": 1.0,
+    "note": "R_th = (T_max package top - T_heatsink) / P, as measured"
+  }
+}

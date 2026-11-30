@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KiTherm</title>
+<script>
+  (function () {          // Settings › Appearance, remembered in this browser: applied before the page paints
+    var d = document.documentElement, t = "system", z = "1";
+    try { t = localStorage.getItem("kt_theme") || "system"; z = localStorage.getItem("kt_ui_scale") || "1"; } catch (e) {}
+    if (t === "light" || t === "dark") d.setAttribute("data-theme", t);
+    d.style.setProperty("--ui-scale", String(parseFloat(z) || 1));
+  })();
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">KiTherm <span class="sub">3D thermal simulation for KiCad boards</span>
+    <span class="ver" id="verInfo" title="version · build number (commit) · build date"></span></div>
+  <div class="proj"><span id="projName">no board open</span> <span id="saveState" class="pill muted"></span>
+    <button type="button" id="explainBtn" class="explainbtn" aria-pressed="false" title="Show all explanations">ⓘ</button></div>
+</header>
+
+<div class="layout">
+  <nav class="steps" id="steps">
+    <button data-step="1"><b>1</b><span>Board</span></button>
+    <button data-step="2"><b>2</b><span>Heat sources</span></button>
+    <button data-step="9"><b>3</b><span>Part models</span></button>
+    <button data-step="3"><b>4</b><span>Materials &amp; geometry</span></button>
+    <button data-step="10"><b>5</b><span>Vias</span></button>
+    <button data-step="4"><b>6</b><span>Boundary conditions</span></button>
+    <button data-step="5"><b>7</b><span>Mesh</span></button>
+    <button data-step="6"><b>8</b><span>Solve</span></button>
+    <button data-step="7"><b>9</b><span>Results</span></button>
+    <div class="navlinks">
+      <span class="navlabel">Help &amp; reading</span>
+      <a href="decks.html" target="_blank" rel="noopener" title="case studies against published data, and educational decks (opens a new tab)"><b>📖</b><span>Case Studies &amp; Educational</span></a>
+      <a href="guide.html" target="_blank" rel="noopener" title="installing Python, Gmsh, Elmer, KiCad and SPARTA (opens a new tab)"><b>🛠</b><span>Installation guide</span></a>
+    </div>
+    <button data-step="11" class="setbtn" title="for the whole app, not this board: theme, text size, experimental features, tool locations"><b>⚙</b><span>Settings</span></button>
+    <div class="envbox" id="envBox">checking tools…</div>
+  </nav>
+
+  <main>
+    <!-- 1 BOARD -->
+    <section class="step" data-step="1">
+      <h2>1 · Choose the board</h2>
+      <p class="hint">Open a <code>.kicad_pcb</code> file (or an existing <code>.thermal.json</code> project). The project is saved next to the board as <code>&lt;board&gt;.thermal.json</code>; results go in a <code>thermal_sim/</code> folder beside it.</p>
+      <div class="row">
+        <input id="pathInput" class="grow" placeholder="/path/to/board.kicad_pcb" spellcheck="false">
+        <button id="browseBtn">Browse…</button>
+        <button id="openBtn" class="primary">Open</button>
+      </div>
+      <div id="browser" class="browser hidden"></div>
+      <div id="boardInfo" class="hidden">
+        <div class="cards" id="boardCards"></div>
+        <div id="boardWarn"></div>
+        <div class="two">
+          <div class="col">
+          <div class="box">
+            <h3>Stack-up (from the board file)</h3>
+            <div id="stackup"></div>
+            <p class="hint">Change the stack-up in KiCad (Board Setup › Physical Stackup) and re-open. Solder mask and silkscreen are not modelled.</p>
+          </div>
+            <details class="parts box" id="partsBox" open>
+              <summary><b>Components</b> <span class="hint" id="partCount"></span></summary>
+              <div class="row tight">
+                <input id="partFilter" placeholder="filter by reference, value or footprint" class="grow">
+                <button id="readModels">Read sizes from 3D models</button>
+              </div>
+              <p class="hint">Sizes start as estimates (courtyard + typical height). <b>Read sizes from 3D models</b> opens the STEP/WRL models the footprints refer to (paths with ${KICAD…_3DMODEL_DIR} etc., see Settings › Tool locations) and measures each body; results are cached, so a second read is quick. You can type a height (H) to override any part. New heat sources take their body size from here. <span id="partSummary"></span></p>
+              <pre class="log small hidden" id="log1"></pre>
+              <div class="tablewrap"><table class="data parts" id="partTable"></table></div>
+            </details>
+          </div>
+          <div class="box viewbox">
+            <div class="row tight"><h3 class="grow">Board</h3>
+              <div class="seg" id="v1Seg"><button data-v="2d" class="on">Copper layers</button><button data-v="3d">3D</button></div></div>
+            <div id="v1_2d">
+              <div class="seg wrap" id="layerSeg"></div>
+              <div class="boardview viewer" id="bv1"></div>
+            </div>
+            <div id="v1_3d" class="hidden">
+              <div class="v3d viewer" id="v3d1"></div>
+              <div class="row tight">
+                <label class="chk"><input type="checkbox" id="v1parts" checked> components</label>
+                <label>explode layers <input type="range" id="v1explode" min="0" max="3" step="0.1" value="0"></label>
+                <label>thickness × <input type="number" id="v1zs" value="1" min="1" max="100" style="width:4.5em"></label>
+                <span class="btns"><button id="v1top">Top view</button><button id="v1bottom">Bottom view</button><button id="v1iso">3D view</button></span>
+              </div>
+              <p class="hint hidden" id="v1filter"></p>
+              <p class="hint">Drag to rotate, right-drag to pan, Ctrl + scroll (or pinch) to zoom. Layer thicknesses are true to scale at ×1; raise × above to see thin layers better. Components are drawn as boxes from their courtyards with estimated heights; only the heat sources are part of the simulation. The layer buttons above the 2D view also filter the 3D copper.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="nav"><span></span><button class="primary next" data-go="2" disabled>Next: heat sources ›</button></div>
+    </section>
+
+    <!-- 2 SOURCES -->
+    <section class="step" data-step="2">
+      <h2>2 · Pick the components that generate heat</h2>
+      <p class="hint">Click components on the board to add or remove them. Each one becomes a block (the part body) sitting on the board, with the power spread through its volume. Sizes default to the footprint courtyard — edit them to match the real part.</p>
+      <div class="two">
+        <div class="box">
+          <div class="row tight"><h3 class="grow">Heat sources</h3><button id="collapseAll" title="Collapse or expand all heat-source cards">Collapse all</button><button id="useModelSizes" title="Copy the body sizes measured from 3D models (or edited in Step 1 › Components) into all heat sources">Use 3D-model sizes</button><span id="totalPower" class="pill"></span></div>
+          <div id="srcList" class="srclist"><p class="hint">No components selected yet.</p></div>
+        </div>
+        <div class="box viewbox">
+          <div class="row tight"><h3 class="grow">Board</h3>
+            <div class="seg" id="v2Seg"><button data-v="2d" class="on">Pick on the board</button><button data-v="3d">3D</button></div></div>
+          <div id="v2_2d">
+            <div class="row tight">
+              <div class="seg" id="sideSeg"><button data-side="top" class="on">Top</button><button data-side="bottom">Bottom</button></div>
+              <input id="refFilter" placeholder="add by reference, e.g. Q* or U1,U2" class="grow">
+              <button id="addMatching">Add</button>
+              <button id="fitBtn" title="Reset zoom">⤢</button>
+            </div>
+            <div class="boardview viewer" id="bv2"></div>
+            <p class="hint">Click a part to add or remove it. Ctrl + scroll (or pinch) to zoom, drag to pan. Filled = heat source.</p>
+          </div>
+          <div id="v2_3d" class="hidden">
+            <div class="row tight"><label class="chk"><input type="checkbox" id="v2others" checked> show other parts</label></div>
+            <div class="v3d viewer" id="v3d2"></div>
+            <div id="typeLegend" class="legend2"></div>
+            <p class="hint">Heat sources are drawn at their simulated size and coloured by type, on their attach layer (grey; pads only or whole body). Click a part in 3D to add or remove it. Drawn to true scale.</p>
+          </div>
+        </div>
+      </div>
+      <div class="nav"><button data-go="1">‹ Back</button><button class="primary" data-go="9">Next: part models ›</button></div>
+    </section>
+
+    <!-- 3 PART MODELS (internal step 9) -->
+    <section class="step" data-step="9">
+      <h2>3 · Part models — real 3D bodies for the parts that matter</h2>
+      <p class="hint">By default a heat source is a box. Here you can use the part's own STEP model instead, solid by solid: say which solids make the heat (the winding of an inductor, the body of an IC), which only carry it (leads, terminals, core, moulding) and which to leave out. Each part sits on solder under its pads. Pick a part on the left, set it up, then go to the next one.</p>
+      <div class="box pmparts"><h3>Heat sources</h3><div class="pmlist" id="pmList"></div></div>
+      <div id="pmMain">
+        <div class="two">
+          <div class="col">
+            <div class="box">
+              <div class="pmhead">
+              <div class="grow"><b id="pmRef">–</b> <span class="hint" id="pmDesc"></span></div>
+              <div class="seg" id="pmMode"><button data-m="box">Box</button><button data-m="step">3D model</button></div>
+              </div>
+              <div id="pmBox" class="hint"></div>
+              <div id="pmStep" class="hidden">
+                <div class="row tight">
+                  <label class="grow pmfile">STEP file <input id="pmFile" spellcheck="false" placeholder="from the footprint (leave empty), or a path to a .step file"></label>
+                  <button id="pmLoad">Load</button>
+                </div>
+                <p class="hint" id="pmNote"></p>
+                <div id="pmSplit"></div>
+                <h3>Contact and mesh</h3>
+                <div class="vform pmform">
+                <label><span class="vl">Solder material</span><span class="vc"><select id="pmSolderMat"></select></span></label>
+                <label><span class="vl">Solder thickness</span><span class="vc"><input type="number" step="0.005" min="0" id="pmSolderT"> mm</span></label>
+                <label><span class="vl">Solder k</span><span class="vc"><input type="number" step="1" min="0" id="pmSolderK"> W/mK</span></label>
+                <label><span class="vl">Element size in the part</span><span class="vc"><input type="number" step="0.01" min="0" id="pmMesh" placeholder="auto"> mm</span></label>
+                <label title="Pads the solder fillet does not reach (an exposed pad under a body that stands off the board) get solder up to the model, if the gap is at most this much more. 0 = off."><span class="vl">Fill gaps over pads up to</span><span class="vc"><input type="number" step="0.05" min="0" id="pmFill"> mm</span></label>
+                </div>
+                <div id="pmPads"></div>
+                <p class="hint">Solder is placed under the footprint's pads only; the model is lifted by its thickness. Solids that touch nothing (an air gap in the model) are left out when meshing and reported. Element size <i>auto</i> = the larger of the fine size and the part's size / 40.</p>
+                <div id="pmDie" class="pmdie"></div>
+              </div>
+            </div>
+          <div class="box pmstep hidden">
+            <div class="row tight"><h3 class="grow">Solids</h3><span class="hint" id="pmSuggestMsg"></span><button id="pmCopy" title="Copy this part's solids, roles, materials, powers and solder to the other heat sources that use the same 3D model">Copy to same model</button><button id="pmSuggest" title="Reset every solid's role, material and conductivity to the suggestion (from the solid names, colours and how they touch); the part's power is shared among its heat-making solids">Apply suggestions</button><span class="pill" id="pmTotal"></span></div>
+            <div id="pmBulk" class="pmbulk hidden"><b id="pmBulkN"></b>
+            <select id="pmBulkRole"><option value="">role: keep</option><option value="source">makes heat</option><option value="conductor">carries heat</option><option value="ignore">left out</option></select>
+            <select id="pmBulkMat"></select>
+            <label>k <input type="number" id="pmBulkK" step="0.1" min="0" placeholder="keep" style="width:5em"></label>
+            <label>W <input type="number" id="pmBulkW" step="0.01" min="0" placeholder="keep" style="width:5em" title="total for the selected heat-making solids, shared by volume"></label>
+            <button id="pmBulkApply" class="primary">Apply</button><button id="pmBulkSimilar" title="also tick every solid with the same name stem or colour">Select similar</button><button id="pmBulkClear">Clear</button></div>
+            <div class="tablewrap"><table class="data pmtable" id="pmTable"></table></div>
+            <p class="hint" id="pmWhy"></p>
+          </div>
+            <div class="row pmnav2"><button id="pmPrev">◂ Previous part</button><span class="grow"></span><button id="pmNext">Next part ▸</button></div>
+          </div>
+          <div class="box viewbox pmstep hidden">
+            <div class="row tight"><h3 class="grow">Part</h3>
+              <div class="seg" id="pmView"><button data-v="part" class="on">Part alone</button><button data-v="board">On the board</button></div>
+              <div class="seg" id="pmColour"><button data-c="role" class="on">Colour by role</button><button data-c="model">Model colours</button></div>
+            </div>
+            <div class="v3d viewer" id="v3dPart"></div>
+            <div class="row tight">
+              <label>explode <input type="range" id="pmExplode" min="0" max="2" step="0.05" value="0"></label>
+              <span class="btns"><button id="pmTop">Top</button><button id="pmSide">Side</button><button id="pmIso">3D</button></span>
+            </div>
+            <p class="hint">Click a solid to select it in the table. Drag to rotate, right-drag to pan, Ctrl + scroll (or pinch) to zoom. In <i>On the board</i>, other parts are boxes; everything is drawn to true scale.</p>
+          </div>
+        </div>
+      </div>
+      <div class="nav"><button data-go="2">‹ Back</button><button class="primary" data-go="3">Next: materials ›</button></div>
+    </section>
+
+    <!-- 3 MATERIALS -->
+    <section class="step" data-step="3">
+      <h2>4 · Materials and geometry</h2>
+      <div class="two">
+        <div class="col">
+          <div class="box">
+          <h3>Stack-up thicknesses</h3>
+          <div id="thkTable"></div>
+          </div>
+          <div class="box">
+          <h3>Board materials</h3>
+          <table class="form" id="matTable"></table>
+          </div>
+          <div class="box">
+          <h3>Copper features to include</h3>
+          <label class="chk"><input type="checkbox" id="incZones"> Filled zones and copper graphics</label>
+          <label class="chk"><input type="checkbox" id="incTracks"> Tracks</label>
+          <label class="chk"><input type="checkbox" id="incCustom"> Custom pad shapes (read their outline)</label>
+          <div class="row tight"><label>Copper from <select id="cuSource"><option value="kicad">KiCad (kicad-cli export)</option><option value="builtin">built-in reader</option></select></label><span class="hint" id="cuSourceInfo"></span></div>
+          <p class="hint">Pads are always included. Custom-shaped pads (a small anchor plus drawn shapes, common in imported footprints) are read from their shapes when the last box is ticked; unticked, only their anchor counts, which is often a placeholder of almost zero size. Vias and plated holes are set up in the next step, Vias.</p>
+          </div>
+          <div class="box">
+          <h3>Copper nets</h3>
+          <div class="row tight"><label>Model <select id="netMode"><option value="all">all nets</option><option value="sources">all nets of the heat sources</option><option value="power">power nets of the heat sources</option><option value="custom">custom selection</option></select></label></div>
+          <p class="hint" id="netSummary"></p>
+          <div class="nettable"><table id="netTable"></table></div>
+          <p class="hint">Copper of the nets not modelled, with its vias, is left out: a smaller, faster mesh. <b>All nets of the heat sources</b> keeps every net their pads touch; <b>power nets</b> only those of their large pads (exposed pads, tabs, terminals). Other copper still spreads heat through the thin dielectric, so leaving out a large plane next to a heat source can change the result. <b>Power nets</b> also drop the signal pins of ICs, which carry real heat: on the 4-layer buck DC-DC board the controller U1 came out 1.8 K hotter (30 % of its rise) with power nets, but within 0.14 K with all nets of the heat sources. Ticking a net switches to a custom selection; hover a row to see the net on the board.</p>
+          </div>
+          <div class="box">
+          <h3>Region to simulate</h3>
+          <label class="chk"><input type="radio" name="region" value="all" id="regAll"> Whole board</label>
+          <label class="chk"><input type="radio" name="region" value="crop" id="regCrop"> Only a rectangle (faster for large boards)</label>
+          <div id="regionBox" class="hidden">
+            <div class="vform region">
+              <span class="vl">Corner 1</span><span class="vc"><label>x <input type="number" step="0.1" id="rx0"></label><label>y <input type="number" step="0.1" id="ry0"></label> mm</span>
+              <span class="vl">Corner 2</span><span class="vc"><label>x <input type="number" step="0.1" id="rx1"></label><label>y <input type="number" step="0.1" id="ry1"></label> mm</span>
+            </div>
+            <div class="row tight"><button id="regFit">Fit around heat sources +</button><input type="number" id="regMargin" value="5" step="1" style="width:5em"> mm</div>
+            <p class="hint warnc" id="regOut"></p>
+            <p class="hint">Drag the handles in the Board preview (Shift: 1 mm steps), or type the coordinates. Board coordinates in mm, as in KiCad. The cut faces become the “edges” surface (insulated unless you give them a boundary condition).</p>
+          </div>
+          </div>
+        </div>
+        <div class="box viewbox">
+          <div class="row tight"><h3 class="grow">Preview</h3>
+            <label class="chk" id="v3scaleLbl"><input type="checkbox" id="v3scale"> to scale</label>
+            <div class="seg" id="v3Seg"><button data-v="stack" class="on">Stack-up</button><button data-v="board">Board</button></div></div>
+          <div id="v3_stack">
+            <div class="v3d viewer" id="v3d3"></div>
+            <p class="hint">Updates as you edit the conductivities. Not to scale unless ticked (thin layers are drawn thicker so they can be read). The first heat source and its attach layer are shown on top.</p>
+          </div>
+          <div id="v3_board" class="hidden">
+            <div class="boardview viewer" id="bv3"></div>
+            <p class="hint">The copper modelled (see Copper nets; hover a net to see it) and the region simulated: drag the handles to resize it (Shift: 1 mm steps).</p>
+          </div>
+        </div>
+      </div>
+      <div class="nav"><button data-go="2">‹ Back</button><button class="primary" data-go="10">Next: vias ›</button></div>
+    </section>
+
+    <!-- 5 VIAS (internal step 10) -->
+    <section class="step" data-step="10">
+      <h2>5 · Vias</h2>
+      <p class="hint">Every via, and every plated hole in a footprint, becomes a solid 8-sided prism through the layers it connects. Choose how its conductivity is found: the area formula, a detailed 2D cell, or Auto, which picks per via type.</p>
+      <div class="two">
+        <div class="col">
+          <div class="box">
+            <h3>Via model</h3>
+            <div id="viaModelBox"></div>
+            <label class="chk"><input type="checkbox" id="incVias"> Model vias and plated through-holes</label>
+            <div id="viaOff"></div>
+            <label class="chk" id="viaBlocksL"><input type="checkbox" id="viaBlocks"> Dense via arrays as one block each <span class="hint">(fewer elements; rebuilds the mesh)</span></label>
+          </div>
+          <div class="box">
+            <h3>Plating and fill</h3>
+            <table class="form" id="viaSet"></table>
+          </div>
+          <div class="box">
+            <h3>Holes modelled</h3>
+            <div id="viaHoles"></div>
+            <pre id="logV" class="log small hidden"></pre>
+          </div>
+          <div class="box hidden" id="viaAreaBox">
+            <h3 id="viaAreaH">Area formula</h3>
+            <div id="viaArea" class="viamodel"></div>
+          </div>
+          <div class="box hidden" id="viaCellBox">
+            <h3 id="viaCellH">2D cell calibration</h3>
+            <div id="viaCell"></div>
+          </div>
+        </div>
+        <div class="box viewbox">
+          <div class="row tight"><h3 class="grow">Vias</h3>
+            <label class="chk" id="vVscaleLbl"><input type="checkbox" id="vVscale"> to scale</label>
+            <div class="seg" id="vVSeg"><button data-v="section" class="on">Cross-section</button><button data-v="board">On the board</button></div></div>
+          <div id="vV_section">
+            <div class="v3d viewer" id="v3dV"></div>
+            <p class="hint">Each via type cut open at the front face as built (barrel, fill or empty hole, pads on the layers it connects); the model fills it as one solid prism with k<sub>eff</sub>. Up to four types are drawn.</p>
+          </div>
+          <div id="vV_board" class="hidden">
+            <div class="boardview viewer" id="bvV"></div>
+            <div class="legend2"><span><span class="sw" style="background:#f97316"></span>board vias</span><span><span class="sw" style="background:#facc15"></span>vias in footprints</span><span><span class="sw" style="background:#a78bfa"></span>plated pins</span><span><span class="sw" style="background:#38bdf8"></span>plated mounting holes</span></div>
+            <p class="hint">Every hole modelled (nets not modelled are greyed); the dashed rectangle is the region simulated.</p>
+          </div>
+        </div>
+      </div>
+      <div class="nav"><button data-go="3">‹ Back</button><button class="primary" data-go="4">Next: boundary conditions ›</button></div>
+    </section>
+
+    <!-- 4 BOUNDARIES -->
+    <section class="step" data-step="4">
+      <h2>6 · Boundary conditions — where the heat goes</h2>
+      <p class="hint">Every surface is insulated unless a boundary condition below claims it. You need at least one fixed-temperature or convection boundary.</p>
+      <div class="box">
+      <h3>Presets and ambient</h3>
+      <div class="row tight">
+        <span>Presets:</span>
+        <button data-preset="coldplate">Cold plate under the board</button>
+        <button data-preset="air">Natural convection in still air</button>
+        <button data-preset="heatsink">Heatsink on the components</button>
+        <span class="grow"></span>
+        <label title="the air temperature: every convection boundary uses it unless it sets its own">Ambient air <input type="number" id="ambient" step="1" style="width:5em"> °C</label>
+        <label id="orientRow" title="for natural convection: which faces are up, down or vertical">Board <select id="orient"><option value="horizontal">horizontal</option><option value="vertical">vertical (standing upright)</option></select></label>
+      </div>
+      </div>
+      <div class="two">
+        <div class="col">
+          <div class="box">
+            <h3>Boundary conditions</h3>
+            <div id="bcList"></div>
+            <div class="row"><button id="addBc">+ Add boundary condition</button></div>
+          </div>
+          <div class="box" id="airBox">
+            <div class="row tight"><h3 class="grow">Airflow around the board</h3>
+              <div class="seg" id="airMode" role="group" aria-label="Airflow around the board"><button data-mode="off" title="no air model: the convection boundaries use their own h (fixed, or natural-convection correlations)">Off</button><button data-mode="still" title="the still air around the board simulated: it rises as it warms (buoyancy), no fan">Still air</button><button data-mode="fan" title="air blown across the board at a speed you set">Fan</button></div></div>
+            <div id="airCard"></div>
+          </div>
+          <div class="box">
+            <h3>Solder mask and finish</h3>
+            <div id="maskBox"><span class="hint">reading the mask…</span></div>
+          </div>
+        </div>
+        <div class="box viewbox">
+          <div class="row tight"><h3 class="grow">Surfaces</h3>
+            <div class="seg" id="v4Seg"><button data-v="sketch" class="on">Surfaces</button><button data-v="F">Mask, top</button><button data-v="B">Mask, bottom</button></div></div>
+          <div id="v4_sketch">
+            <div id="surfSketch"></div>
+            <div id="surfLegend"></div>
+          </div>
+          <div id="v4_mask" class="hidden">
+            <div class="boardview viewer" id="bvM"></div>
+            <div class="legend2"><span><span class="sw" style="background:#22d3ee"></span>opening in the mask (exposed copper or laminate)</span><span><span class="sw" style="background:var(--board)"></span>masked</span></div>
+            <p class="hint" id="maskInfo"></p>
+          </div>
+        </div>
+      </div>
+      <div class="nav"><button data-go="10">‹ Back</button><button class="primary" data-go="5">Next: mesh ›</button></div>
+    </section>
+
+    <!-- 5 MESH -->
+    <section class="step" data-step="5">
+      <h2>7 · Build the mesh</h2>
+      <div class="two">
+        <div class="col">
+        <div class="box">
+          <h3>Element sizes</h3>
+          <table class="form">
+            <tr><td>Heat-source sizes</td><td><select id="mPerPart"><option value="1">auto, per part</option><option value="0">one size for all parts</option></select></td><td></td><td class="hint">per part: every heat source gets its own sizes next to it and inside it, from its own dimensions (table below); one size: the two rows below apply to all</td></tr>
+            <tr class="mone"><td>In heat sources</td><td><input type="number" step="0.01" min="0" id="mSrc"> mm</td><td><button class="auto" data-auto="source">auto</button></td><td class="hint">inside the heat-source bodies and their attach / solder layers; empty = like near heat sources, growing inside the bodies (3D part models have their own size, Part models step)</td></tr>
+            <tr class="mone"><td>Near heat sources</td><td><input type="number" step="0.01" min="0" id="mFine"> mm</td><td><button class="auto" data-auto="fine">auto</button></td><td class="hint">on the board next to the heat sources</td></tr>
+            <tr><td>In copper</td><td><input type="number" step="0.01" min="0" id="mCu"> mm</td><td><button class="auto" data-auto="copper">auto</button></td><td class="hint">copper layers and vias, near the heat sources</td></tr>
+            <tr><td>Copper far from sources</td><td><input type="number" step="0.05" min="0" id="mCuFar"> mm</td><td><button class="auto" data-auto="copper_far">auto</button></td><td class="hint">copper grows to this size away from the heat sources, where it carries little temperature change; empty = the copper size everywhere</td></tr>
+            <tr><td>Copper grading</td><td><input type="number" step="0.5" min="0" id="mGrN" class="short"> – <input type="number" step="0.5" min="0" id="mGrF" class="short"> mm</td><td><button class="auto" data-auto="grade_mm">auto</button></td><td class="hint">copper keeps its size within the first distance from the heat sources and reaches the far size at the second</td></tr>
+            <tr><td>Elsewhere (max)</td><td><input type="number" step="0.05" min="0" id="mMax"> mm</td><td><button class="auto" data-auto="max">auto</button></td><td class="hint">grows to this away from the sources</td></tr>
+          </table>
+          <div id="mParts" class="mparts"></div>
+          <div class="row tight"><button id="mAutoAll">Auto all sizes</button><span class="hint" id="mAutoWhy"></span></div>
+          <p class="hint">Smaller = more accurate and slower. Halve the sizes once and check the hottest temperature moves by less than a few %. Typical models are 0.2–3 million tetrahedra.</p>
+          <div class="row"><button id="meshBtn" class="primary">Build mesh</button><button id="stopMeshBtn" class="danger" disabled title="Kill Gmsh and stop meshing now">Stop meshing</button><span id="meshState" class="pill muted"></span></div>
+          <div id="problems5" class="problems"></div>
+        </div>
+        <div class="box">
+          <h3>Log</h3>
+          <div class="jobmem hint" id="jobMem5"></div>
+          <pre class="log" id="log5"></pre>
+        </div>
+        </div>
+        <div class="meshprev box viewbox">
+          <div class="row tight"><h3 class="grow">Mesh preview</h3>
+            <label class="chk"><input type="checkbox" id="mpVias" checked> show vias</label>
+            <button class="blendBtn" title="Export the mesh for the Blender GPU viewer (kitherm/blender)">Export for Blender</button>
+          </div>
+          <div class="seg wrap" id="mpSeg"></div>
+          <div class="row tight mpctl">
+            <span id="mpSecCtl" class="hidden row tight"><label>through <select id="mpSrc"></select></label>
+              <div class="seg" id="mpAx"><button data-ax="x" class="on">along x</button><button data-ax="y">along y</button></div></span>
+            <span id="mp3dCtl" class="hidden row tight wrap">
+              <label>thickness × <input type="number" id="m3Z" value="1" min="1" max="100" style="width:4em"></label>
+              <label>explode <input type="range" id="m3Explode" min="0" max="3" step="0.1" value="0"></label>
+              <label class="chk"><input type="checkbox" id="m3Edges" checked> mesh edges</label>
+              <label class="chk"><input type="checkbox" data-kind="dielectric" checked> laminate</label>
+              <label class="chk"><input type="checkbox" data-kind="copper" checked> copper</label>
+              <label class="chk"><input type="checkbox" data-kind="via" checked> vias</label>
+              <label class="chk"><input type="checkbox" data-kind="attach,source,part" checked> components</label>
+              <label class="chk hidden" id="m3AirMeshLbl" title="the forced-air box's own mesh: its walls, the faces it shares with the board and the parts, and a cut through the volume (follows the section control)"><input type="checkbox" data-kind="airmesh"> air mesh</label>
+              <label class="chk hidden" id="m3AirLbl" title="the box of air around the board (Boundary conditions › Airflow)"><input type="checkbox" data-kind="air" checked> air box</label>
+              <label>section <select id="m3Ax"><option value="">none</option><option value="x">x</option><option value="y">y</option></select></label>
+              <input type="range" id="m3Cut" min="0" max="1" step="0.005" value="0.5" style="width:9em">
+            </span>
+          </div>
+          <p class="hint" id="mpInfo">Build the mesh to see it here.</p>
+          <div class="mpimg viewer" id="mpImg"></div>
+          <div class="v3dwrap"><div class="v3d viewer hidden" id="v3d5"></div><div class="v3d-hover" id="m3Hover"></div></div>
+          <p class="hint">The mesh is painted into an image on the server (element edges over the material colours), so the browser never loads the mesh itself. Top/bottom are seen from above (x-ray); each copper layer is a horizontal cut through the middle of that layer; vias are ringed in magenta (in a section: magenta lines where a via crosses the plane); the section cuts the tetrahedra through a heat source with the height exaggerated, which shows how many elements sit across each thin layer. Click an image to view it at full resolution. <b>3D (painted)</b> shows the whole mesh in 3D, like the Blender viewer: every body (laminate, copper, vias, solder, heat sources and 3D part solids) as its outer faces and the faces it shares with other bodies, with the mesh edges drawn on top. Use the section plane, explode, opacity and the checkboxes to look inside; hover a body to see its name.</p>
+        </div>
+      </div>
+      <div class="nav"><button data-go="4">‹ Back</button><button class="primary" data-go="6">Next: solve ›</button></div>
+    </section>
+
+    <!-- 6 SOLVE -->
+    <section class="step" data-step="6">
+      <h2>8 · Run the solver</h2>
+      <div class="two">
+        <div class="box">
+          <div class="row tight"><h3 class="grow">What to run</h3>
+            <div class="seg" id="studySeg"><button data-t="general">General solve</button><button data-t="coupling">Coupling matrix</button><button data-t="network">Thermal network</button><button data-t="sweep">Parameter sweep</button></div></div>
+          <p class="hint" id="studyHint"></p>
+          <table class="form">
+            <tr><td>Case name</td><td><input id="caseName" spellcheck="false"></td><td class="hint">results go in <code>thermal_sim/&lt;case&gt;/</code>; reuse a name to overwrite</td></tr>
+            <tr><td>Solver</td><td><select id="solverEngine"><option value="own">SPARTA (built in)</option><option value="elmer">Elmer</option></select><div id="solverInfo" class="hint" style="max-width:260px;white-space:normal"></div></td><td class="hint">SPARTA, the default, is a sparse direct solver: it solves the equations. Our own finite-element code (fem.py) builds them from the mesh (conductivities, heat sources, every boundary type, radiation) and writes the result as Elmer would; SciPy stands in when SPARTA is missing (slower). Within a few mK of Elmer on 24 cases, 4–40× faster, no Elmer needed; Elmer stays available when installed (<a href="/decks/own-solver.pdf" target="_blank" rel="noopener">validation</a>; SPARTA is AGPL-3.0)</td></tr>
+            <tr id="spartaRow"><td>SPARTA on</td><td><select id="spartaBackend"><option value="auto">Auto (GPU when available)</option><option value="gpu">GPU (Metal / Vulkan)</option><option value="cpu">CPU (double precision)</option></select><div id="spartaInfo" class="hint" style="max-width:260px;white-space:normal"></div></td><td class="hint">the GPU factors in single precision and refines in double precision; every GPU solve is checked (refinement status and residual) and falls back to the CPU if it falls short. The CPU path is the one validated against Elmer.</td></tr>
+            <tr><td>Solver tolerance</td><td><select id="linTol"><option value="auto">auto (1e-8; 1e-7 above 1 M elements)</option><option value="1e-8">1e-8</option><option value="1e-7">1e-7</option><option value="1e-9">1e-9</option><option value="1e-10">1e-10</option></select></td><td class="hint">relative residual of the linear solver; 1e-7 on a 4.3 M-element board changed temperatures by 0.3 mK and solved 14 % faster</td></tr>
+            <tr class="st st-sweep"><td>Setting</td><td><select id="swPar6"></select></td><td class="hint">one solve per value on the current mesh; settings that change the mesh (copper thickness, sizes) are not offered</td></tr>
+            <tr class="st st-sweep"><td>Values</td><td><input id="swVals6" class="wide" spellcheck="false"></td><td class="hint" id="swInfo6">comma-separated, 1 to 40</td></tr>
+            <tr class="st st-general" id="adaptRow"><td>Adaptive mesh</td><td><label class="chk"><input type="checkbox" id="adaptOn"> on, up to <input type="number" id="adaptPasses" class="short" min="1" max="6" step="1"> passes</label> <button id="readaptBtn" title="start over from the coarse mesh, even though the adapted mesh is up to date">Adapt again</button><div id="adaptState" class="hint"></div></td><td class="hint">starts from a coarse mesh (twice the board sizes), then re-meshes where the estimated error is largest and solves again, until every source's Tmax moves by less than 0.5 % of its rise. Each pass costs one mesh and one solve, so the first adaptive run takes several times as long as a single mesh + solve. The adapted mesh is kept: later runs with the same geometry, parts and mesh settings only solve, whatever the powers, materials' conductivity and boundaries.</td></tr>
+          </table>
+          <div id="adaptOff"></div>
+          <div class="row"><button id="solveBtn" class="primary">Run</button><button id="stopBtn">Stop</button><span class="hint" id="runPlan"></span><button type="button" class="info" data-src="#runPlan .more" aria-label="About: the run" aria-expanded="false">ⓘ</button><span class="grow"></span><button class="cleanBtn">Clean up…</button></div>
+          <div id="problems6" class="problems"></div>
+          <div id="jobErr6" class="joberr hidden" role="alert"></div>
+          <p class="hint">Tool locations (Elmer, Gmsh, kicad-cli, SPARTA, 3D model folders, the memory guard) are in <a href="#" data-go="11">Settings ›</a></p>
+        </div>
+        <div class="box">
+          <h3>Log</h3>
+          <div class="jobmem hint" id="jobMem6"></div>
+          <pre class="log" id="log6"></pre>
+        </div>
+      </div>
+      <div class="nav"><button data-go="5">‹ Back</button><button class="primary" data-go="7">Next: results ›</button></div>
+    </section>
+
+    <!-- 7 RESULTS -->
+    <section class="step" data-step="7">
+      <h2>9 · Results</h2>
+      <div class="row tight"><label>Case <select id="caseSel"></select></label><button id="refreshCases">↻</button><button class="blendBtn" title="Export the mesh and this case's temperatures for the Blender GPU viewer">Export for Blender</button><button class="cleanBtn">Clean up…</button><span class="grow"></span><span class="hint" id="vtuPath"></span></div>
+      <div id="resEmpty" class="hint">No solved cases yet.</div>
+      <div id="resBody" class="hidden">
+        <div class="cards" id="resCards"></div>
+        <div class="two">
+          <div class="col">
+            <div class="box">
+            <h3>Heat sources</h3>
+            <table class="data" id="srcTable"></table>
+            </div>
+            <div class="box">
+            <h3>Where the heat leaves</h3>
+            <table class="data" id="bcTable"></table>
+            <p class="hint" id="balance"></p>
+            </div>
+            <div class="box hidden" id="airRes">
+            <h3>Airflow</h3>
+            <div id="airResBody"></div>
+            </div>
+          </div>
+          <div class="box viewbox">
+            <div class="row tight">
+              <h3>Temperature</h3>
+              <div class="seg" id="viewSeg"><button data-view="top" class="on">Top</button><button data-view="bottom">Bottom</button><button data-view="slice">Cross-section</button><button data-view="3d">3D</button><button data-view="h" id="viewH" title="the heat-transfer coefficient h each surface got (natural convection: from its own temperature)">h map</button></div>
+              <span id="sliceCtl" class="hidden row tight">
+                <label>through <select id="sliceSrc"></select></label>
+                <div class="seg" id="sliceAx"><button data-ax="x" class="on">along x</button><button data-ax="y">along y</button></div>
+                <label>z × <input type="number" id="zScale" value="0" step="1" style="width:4em" title="0 = automatic"></label>
+              </span>
+              <span id="r3dCtl" class="hidden row tight nowrap"><label>thickness × <input type="number" id="r3dZ" value="1" min="1" max="50" style="width:4em"></label>
+                <span class="btns"><button id="r3dTop">Top view</button><button id="r3dBottom">Bottom view</button><button id="r3dIso">3D view</button></span></span>
+            </div>
+            <div class="mapwrap viewer" id="mapWrap"><canvas id="map"></canvas><div id="mapTip" class="tip hidden"></div></div>
+            <div class="v3dwrap hidden" id="r3dWrap"><div class="v3d res viewer" id="v3d7"></div><div id="r3dTip" class="tip hidden"></div><p class="hint" id="r3dNote"></p>
+              <div class="row tight wrap hidden" id="airCtl" title="a section through the air around the board (forced air, airflow simulation)">
+                <b>Air</b>
+                <select id="airPlane"><option value="off">off</option><option value="along">section along the flow</option><option value="across">section across the flow</option><option value="level">level above the board</option></select>
+                <label id="airThroughL">through <select id="airThrough"></select></label>
+                <label id="airLevelL" class="hidden">at <input type="number" id="airLevel" value="1" step="0.25" min="0.05" style="width:4.5em"> mm above the board</label>
+                <select id="airField"><option value="T">air temperature</option><option value="speed">air speed</option></select>
+                <label class="chk"><input type="checkbox" id="airArrows" checked> arrows</label>
+                <label class="chk" id="airOwnL" title="air temperature on its own colour scale instead of the board's"><input type="checkbox" id="airOwn"> own scale</label>
+              </div>
+              <p class="hint" id="airNote"></p></div>
+            <div class="legend"><span id="lgMin"></span><div class="bar" id="lgBar"></div><span id="lgMax"></span><span id="lgUnit">°C</span></div>
+            <div class="row tight rangectl"><label class="chk"><input type="checkbox" id="rgAuto" checked> auto range</label>
+              <label>min <input type="number" id="rgMin" step="any" style="width:6em" disabled> °C</label>
+              <label>max <input type="number" id="rgMax" step="any" style="width:6em" disabled> °C</label>
+              <span class="hint" id="rgInfo"></span></div>
+          </div>
+        </div>
+        <div class="anapanel box">
+          <h3>Analysis</h3>
+          <p class="hint">The results of studies run from the Solve step, and post-processing of this case: each post-processing tool runs only when you click its Run button. Everything is kept with the case.</p>
+          <div class="anabtns" id="anaBtns"></div>
+          <div id="anaCard"></div>
+        </div>
+      </div>
+      <div class="nav"><button data-go="6">‹ Back</button><span></span></div>
+    </section>
+
+    <!-- 11 SETTINGS (the whole app, not one board) -->
+    <section class="step" data-step="11">
+      <h2>Settings</h2>
+      <p class="hint">For the whole app, not one board. Appearance is remembered in this browser; the experimental features and tool locations in <code>~/.config/kicad_thermal/settings.json</code>.</p>
+      <div class="two">
+        <div class="box">
+          <h3>Appearance</h3>
+          <table class="form">
+            <tr><td>Theme</td><td><div class="seg" id="themeSeg"><button data-theme="system">System</button><button data-theme="light">Light</button><button data-theme="dark">Dark</button></div></td><td class="hint">System follows the computer's light or dark setting</td></tr>
+            <tr><td>Text size</td><td><select id="uiScale"><option value="0.9">90 %</option><option value="1">Auto</option><option value="1.1">110 %</option><option value="1.25">125 %</option><option value="1.5">150 %</option></select></td><td class="hint">the page grows with the window; this makes everything larger or smaller</td></tr>
+            <tr><td>Zoom with the wheel</td><td><select id="wheelZoom"><option value="ctrl">needs Ctrl / ⌘ (default)</option><option value="plain">plain wheel</option></select></td><td class="hint">in the 2D and 3D views; with Ctrl / ⌘ needed, a plain wheel scrolls the page (a trackpad pinch still zooms)</td></tr>
+            <tr><td>Explanations</td><td><label class="chk"><input type="checkbox" id="explainOn"> show explanations</label></td><td class="hint" data-keep>off: long explanations open from their ⓘ; on: every step shows them all</td></tr>
+          </table>
+        </div>
+        <div class="box">
+          <h3>Experimental features</h3>
+          <p class="hint">Off means off: hidden from the steps, so the usual workflow stays simple. A board that uses one shows a notice instead, with a choice: turn the feature on here, or change the board. Until then it won't mesh or run.</p>
+          <div id="featList"></div>
+        </div>
+      </div>
+      <div class="box">
+        <h3>Tool locations</h3>
+          <details class="elmer" id="elmerBox" open>
+          <summary>Python, Elmer, Gmsh, kicad-cli, SPARTA, 3D models, memory guard</summary>
+          <p class="hint"><b>Python</b>: KiTherm runs on a Python of yours and uses its NumPy and SciPy. It picks the <code>python3</code> on your PATH (or Homebrew's) that has them; to use another, give its full path. Takes effect when KiTherm starts again.</p>
+          <div class="row tight"><input id="pyPath" class="grow" placeholder="(auto) e.g. /opt/homebrew/bin/python3" spellcheck="false"></div>
+          <p class="hint" id="pyInfo"></p>
+          <p class="hint"><b>Gmsh</b>: folder containing <code>gmsh.py</code>, only needed if KiTherm doesn't find it by itself. It looks in Homebrew (<code>$(brew --prefix gmsh)/lib</code>), apt, conda, the Gmsh SDK and every Python on your PATH, and <code>kitherm setup</code> fetches it if there's none.</p>
+          <div class="row tight"><input id="gmshPy" class="grow" placeholder="(auto) e.g. /opt/homebrew/lib" spellcheck="false"></div>
+          <p class="hint" id="gmshWhere"></p>
+          <p class="hint"><b>3D model folders</b> (for Step 1 › Read sizes from 3D models): one <code>NAME=/folder</code> per line, for path variables such as <code>KICAD10_3DMODEL_DIR</code> or your own. Variables defined in KiCad (Preferences › Configure Paths) and the standard KiCad library location are found automatically.</p>
+          <textarea id="modelDirs" class="wide" rows="3" spellcheck="false" placeholder="KICAD10_3DMODEL_DIR=/Applications/KiCad/KiCad.app/Contents/SharedSupport/3dmodels"></textarea>
+          <p class="hint"><b>Elmer</b>:</p>
+          <p class="hint">Folder containing <code>ElmerSolver</code> (e.g. <code>~/elmer/bin</code>). Leave empty to search the PATH and common install folders.</p>
+          <div class="row tight"><input id="elmerBin" class="grow" placeholder="~/elmer/bin" spellcheck="false"></div>
+          <p class="hint">Advanced: a command prefix that runs Elmer some other way (container, WSL). It gets the case folder and the command line as its two arguments.</p>
+          <input id="elmerCmd" class="grow wide" placeholder="(optional) e.g. my-elmer-wrapper" spellcheck="false">
+          <p class="hint"><b>Memory guard</b>: a mesh or solve is stopped when the computer's memory in use goes above this share of the total, before it starts swapping and freezes. 0 turns the guard off.</p>
+          <div class="row tight"><label>Stop a run above <input type="number" id="memLimit" min="0" max="99" step="1" style="width:4.5em"> % memory in use</label></div>
+          <p class="hint"><b>kicad-cli</b> (KiCad 9 or later): exports the board's copper for the model, faster and with KiCad's exact shapes. Leave empty to search the PATH and the standard KiCad install folders. A command line (e.g. a container wrapper) also works.</p>
+          <div class="row tight"><input id="kicadCli" class="grow" placeholder="(auto) e.g. /Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli" spellcheck="false"></div>
+          <p class="hint"><b>SPARTA</b> (optional solver; Solve › Solver): the wheel downloaded from SPARTA's release page (<code>sparta_solver-…-macosx_11_0_arm64.whl</code> on Apple Silicon), or a folder of wheels; the tool unpacks it and uses it, nothing is installed. Leave empty to use <code>~/.config/kicad_thermal/wheels/</code> or an installed SPARTA. Needs SciPy (<code>brew install scipy</code>). Restart the tool after changing it.</p>
+          <div class="row tight"><input id="spartaPath" class="grow" placeholder="(auto) e.g. ~/Downloads/sparta_solver-0.3.9-cp39-abi3-macosx_11_0_arm64.whl" spellcheck="false"></div>
+          <div class="hint" id="spartaWhere"></div>
+          <div class="row tight" id="spartaFetchRow" style="display:none"><button id="spartaFetch" class="small">Fetch SPARTA</button>
+            <span class="hint" id="spartaFetchMsg">KiTherm downloads SPARTA 0.3.9 from PyPI (about 2 MB) into its own folder; nothing is installed into Python.</span></div>
+          <p class="hint" id="kicadWhere"></p>
+          <div class="row"><button id="elmerSave" disabled title="enabled once the current tool locations have loaded">Save tool locations</button></div>
+        </details>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="modal hidden" id="cleanModal"><div class="modalbox">
+  <h3>Clean up simulation files</h3>
+  <p class="hint">Small result files (results.json, case and model summaries) are always kept, so the tables stay. Everything below can be made again by meshing or solving. Ticked items are safe to remove.</p>
+  <div id="cleanList"></div>
+  <p class="hint" id="cleanTotal"></p>
+  <div class="row"><button id="cleanGo" class="primary">Delete selected</button><button id="cleanAll" class="danger">Delete everything for this project</button><span class="grow"></span><button id="cleanCancel">Close</button></div>
+</div></div>
+<div class="modal hidden" id="blendModal"><div class="modalbox">
+  <h3>Blender GPU viewer</h3>
+  <p class="hint" id="blendInfo">Exporting…</p>
+  <pre class="log small" id="logB"></pre>
+  <div class="row"><span class="grow"></span><button id="blendClose">Close</button></div>
+</div></div>
+<script src="app.js"></script>
+<script src="charts.js"></script>
+<script src="analysis_ui.js"></script>
+<script src="partmodels.js"></script>
+<script src="hints.js"></script>
+</body>
+</html>

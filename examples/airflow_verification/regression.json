@@ -1,0 +1,89 @@
+{
+ "about": "main (56574f4) against airflow-phase3, each case built once with main's code and solved by both trees on that same mesh; both engines. LM1117 with U1 as its box part (KiCad's TO-252 STEP is not in the container).",
+ "rows": [
+  {
+   "case": "lm1117_L6",
+   "engine": "elmer",
+   "main": {
+    "sources": {
+     "U1": 64.87038
+    },
+    "energy": 0.009069140317818913,
+    "heat_out": 1.0000906914031782,
+    "seconds": 37.3
+   },
+   "branch": {
+    "sources": {
+     "U1": 64.87038
+    },
+    "energy": 0.009069140317818913,
+    "heat_out": 1.0000906914031782,
+    "seconds": 23.7
+   },
+   "max_dT": 0.0
+  },
+  {
+   "case": "lm1117_L6",
+   "engine": "own",
+   "main": {
+    "sources": {
+     "U1": 64.85864
+    },
+    "energy": -0.004568648758807026,
+    "heat_out": 0.9999543135124119,
+    "seconds": 17.8
+   },
+   "branch": {
+    "sources": {
+     "U1": 64.85864
+    },
+    "energy": -0.004568648285396826,
+    "heat_out": 0.999954313517146,
+    "seconds": 6.0
+   },
+   "max_dT": 0.0
+  },
+  {
+   "case": "lm1117_L6_natural",
+   "engine": "elmer",
+   "main": {
+    "sources": {
+     "U1": 63.87986
+    },
+    "energy": 0.009480884588541905,
+    "heat_out": 1.0000948088458854,
+    "seconds": 61.8
+   },
+   "branch": {
+    "sources": {
+     "U1": 63.87986
+    },
+    "energy": 0.009480884588541905,
+    "heat_out": 1.0000948088458854,
+    "seconds": 49.5
+   },
+   "max_dT": 0.0
+  },
+  {
+   "case": "lm1117_L6_natural",
+   "engine": "own",
+   "main": {
+    "sources": {
+     "U1": 63.88705
+    },
+    "energy": -0.0047682673192550595,
+    "heat_out": 0.9999523173268074,
+    "seconds": 23.9
+   },
+   "branch": {
+    "sources": {
+     "U1": 63.88705
+    },
+    "energy": -0.004768267393295833,
+    "heat_out": 0.999952317326067,
+    "seconds": 11.6
+   },
+   "max_dT": 0.0
+  }
+ ]
+}

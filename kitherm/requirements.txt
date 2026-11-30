@@ -1,0 +1,13 @@
+# KiTherm has no required dependencies of its own: it runs on a Python of
+# yours and uses that Python's packages. That Python needs:
+numpy
+scipy
+# Optional (3D models embedded in .kicad_pcb files; built into Python 3.14+)
+# zstandard; python_version < "3.14"
+# Gmsh and SPARTA: KiTherm uses the copies it finds on this computer
+# (Homebrew, apt, any Python) and fetches only what's missing into its own
+# cache (python -m kitherm setup). Uncomment to install them into this Python.
+# gmsh
+# sparta-solver>=0.3.9,<0.4
+# optional: the PNG / PDF report (Results step > Analysis > Report)
+# matplotlib

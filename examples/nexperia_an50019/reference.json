@@ -1,0 +1,180 @@
+{
+ "source": "Nexperia AN50019 Rev. 3.0 (2025-09-09) 'Thermal boundary condition study on MOSFET packages and PCB substrates': section 3.1 (board, Table 1 cold plate), section 3.2 (Table 2 still air, JESD51-2 enclosure). R_th(j-mb): AN90019 Table 1 (PSMN1R0-30YLD, LFPAK56); typical LFPAK33 and LFPAK88 (PSMN1R0-40SSH) datasheet values.",
+ "measured": {
+  "coldplate": {
+   "LFPAK33": [
+    21.2,
+    13.1,
+    9.7,
+    6.0
+   ],
+   "LFPAK56D": [
+    25.0,
+    10.1,
+    9.9,
+    6.4
+   ],
+   "LFPAK56": [
+    16.7,
+    7.4,
+    5.6,
+    3.5
+   ],
+   "LFPAK88": [
+    9.8,
+    4.8,
+    3.9,
+    2.1
+   ],
+   "CCPAK1212": [
+    8.3,
+    3.7,
+    2.6,
+    1.5
+   ]
+  },
+  "stillair": {
+   "LFPAK33": [
+    48,
+    41,
+    36,
+    16
+   ],
+   "LFPAK56D": [
+    49,
+    37,
+    36,
+    16
+   ],
+   "LFPAK56": [
+    42,
+    36,
+    34,
+    13
+   ],
+   "LFPAK88": [
+    36,
+    32,
+    30,
+    12
+   ],
+   "CCPAK1212": [
+    32,
+    30,
+    28,
+    10
+   ]
+  }
+ },
+ "rth_jmb": {
+  "LFPAK33": 1.49,
+  "LFPAK56": 0.56,
+  "LFPAK88": 0.35
+ },
+ "assumptions": {
+  "drill_mm": 0.3,
+  "h_coldplate": 30000.0,
+  "ims_dielectric": "0.1 mm, k 2.2 W/mK",
+  "ims_base": "1.36 mm aluminium, k 205 W/mK",
+  "fr4_4l_dielectrics": "3 x 0.44 mm",
+  "copper_square": "25.4 mm on every copper layer; top cut by a channel for the source/gate pins"
+ },
+ "boards": {
+  "LFPAK33_fr4_1l": {
+   "vias": 0,
+   "top_cu_mm2": 610.1,
+   "drain_mm2": 5.15,
+   "body_k": 65.102
+  },
+  "LFPAK33_fr4_2l": {
+   "vias": 411,
+   "top_cu_mm2": 610.1,
+   "drain_mm2": 5.15,
+   "body_k": 65.102
+  },
+  "LFPAK33_fr4_4l": {
+   "vias": 411,
+   "top_cu_mm2": 610.1,
+   "drain_mm2": 5.15,
+   "body_k": 65.102
+  },
+  "LFPAK33_ims": {
+   "vias": 0,
+   "top_cu_mm2": 610.1,
+   "drain_mm2": 5.15,
+   "body_k": 65.102
+  },
+  "LFPAK56_fr4_1l": {
+   "vias": 0,
+   "top_cu_mm2": 589.3,
+   "drain_mm2": 20.2,
+   "body_k": 44.201
+  },
+  "LFPAK56_fr4_2l": {
+   "vias": 396,
+   "top_cu_mm2": 589.3,
+   "drain_mm2": 20.2,
+   "body_k": 44.201
+  },
+  "LFPAK56_fr4_4l": {
+   "vias": 396,
+   "top_cu_mm2": 589.3,
+   "drain_mm2": 20.2,
+   "body_k": 44.201
+  },
+  "LFPAK56_ims": {
+   "vias": 0,
+   "top_cu_mm2": 589.3,
+   "drain_mm2": 20.2,
+   "body_k": 44.201
+  },
+  "LFPAK88_fr4_1l": {
+   "vias": 0,
+   "top_cu_mm2": 568.1,
+   "drain_mm2": 40.57,
+   "body_k": 35.214
+  },
+  "LFPAK88_fr4_2l": {
+   "vias": 385,
+   "top_cu_mm2": 568.1,
+   "drain_mm2": 40.57,
+   "body_k": 35.214
+  },
+  "LFPAK88_fr4_4l": {
+   "vias": 385,
+   "top_cu_mm2": 568.1,
+   "drain_mm2": 40.57,
+   "body_k": 35.214
+  },
+  "LFPAK88_ims": {
+   "vias": 0,
+   "top_cu_mm2": 568.1,
+   "drain_mm2": 40.57,
+   "body_k": 35.214
+  },
+  "LFPAK33_fr4_2l_tabfree": {
+   "vias": 402,
+   "note": "no vias under the drain tab"
+  },
+  "LFPAK33_fr4_4l_tabfree": {
+   "vias": 402,
+   "note": "no vias under the drain tab"
+  },
+  "LFPAK56_fr4_2l_tabfree": {
+   "vias": 371,
+   "note": "no vias under the drain tab"
+  },
+  "LFPAK56_fr4_4l_tabfree": {
+   "vias": 371,
+   "note": "no vias under the drain tab"
+  },
+  "LFPAK88_fr4_2l_tabfree": {
+   "vias": 333,
+   "note": "no vias under the drain tab"
+  },
+  "LFPAK88_fr4_4l_tabfree": {
+   "vias": 333,
+   "note": "no vias under the drain tab"
+  }
+ }
+}

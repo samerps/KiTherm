@@ -1,0 +1,30 @@
+(version 1)
+(rule vin_nc_to_others_clearance
+  (constraint clearance (min 0.4mm))
+  (condition "A.hasNetClass('VIN_NC')  != B.hasNetClass('VIN_NC') ")
+)
+(rule inv_nc_to_others_clearance
+  (constraint clearance (min 0.4mm))
+  (condition "A.hasNetClass('INV_NC')  != B.hasNetClass('INV_NC') ")
+)
+(rule GaN_A_area_reduced_clearance
+  (constraint clearance (min 0.1mm))
+  (condition "A.insideArea('GAN_A')")
+)
+(rule GaN_B_area_reduced_clearance
+  (constraint clearance (min 0.1mm))
+  (condition "A.insideArea('GAN_B')")
+)
+(rule GATEDRIVER_reduced_clearance
+    (constraint clearance (min 0.1mm))
+    (condition "A.memberOfFootprint('inverter_lib:LMG1020YFFT_DSBGA-6_L1.3-W1.0-R2-C3-P0.40-BL')"))
+(rule 5V_reduced_clearance
+    (constraint clearance (min 0.2mm))
+    (condition "A.memberOfFootprint('U6')"))
+(rule UFL_reduced_clearance
+    (constraint clearance (min 0.2mm))
+    (condition "A.memberOfFootprint('inverter_lib:U.FL_RF Connector_4pads')"))
+(rule capacitor_smd_1210_thermal_spoke_width
+  (constraint thermal_spoke_width (min 0.75mm))
+  (condition "A.memberOfFootprint('Capacitor_SMD:C_1210_3225Metric') || A.memberOfFootprint('Capacitor_SMD:C_1206_3216Metric') || A.memberOfFootprint('Capacitor_SMD:C_0805_2012Metric') || A.memberOfFootprint('Diode_SMD:D_PowerDI-123') || A.memberOfFootprint('inverter_lib:U.FL_RF Connector_4pads') || A.memberOfFootprint('Connector_PinSocket_1.27mm:PinSocket_2x05_P1.27mm_Vertical_SMD') || A.memberOfFootprint('Connector_PinSocket_1.27mm:PinSocket_2x10_P1.27mm_Vertical_SMD')")  
+)

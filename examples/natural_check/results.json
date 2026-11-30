@@ -1,0 +1,1096 @@
+{
+ "rows": [
+  {
+   "set": "AN-1520",
+   "board": "ideal",
+   "measured": 25.5,
+   "cases": {
+    "fixed": {
+     "ok": true,
+     "theta": 24.978385000000003,
+     "error_pct": -2.0455490196078285,
+     "energy_error_pct": 8.036057317362122e-05,
+     "seconds": 161.9,
+     "natural_h": null
+    },
+    "nat_own": {
+     "ok": true,
+     "theta": 22.50198500000002,
+     "error_pct": -11.756921568627376,
+     "energy_error_pct": 0.0002758245689404859,
+     "seconds": 159.4,
+     "natural_h": {
+      "0:src_U1_top": 15.785561629699476,
+      "0:src_U1_sides": 34.32567664976995,
+      "1:top_cu": 7.767905954606919,
+      "2:top_bare": 8.572422643042104,
+      "3:bottom_cu": 3.8838639755069537,
+      "4:bottom_bare": 4.114087587409657,
+      "5:edges": 26.576038369418708
+     }
+    },
+    "nat_board": {
+     "ok": true,
+     "theta": 23.900300000000016,
+     "error_pct": -6.273333333333275,
+     "energy_error_pct": 3.396609595807121e-05,
+     "seconds": 181.1,
+     "natural_h": {
+      "0:src_U1_top": 9.168150958710799,
+      "0:src_U1_sides": 8.960892281443705,
+      "1:top_cu": 8.02310862634124,
+      "2:top_bare": 8.79329112733814,
+      "3:bottom_cu": 4.012006501883291,
+      "4:bottom_bare": 4.22453451987795,
+      "5:edges": 7.934533325600396
+     }
+    }
+   }
+  },
+  {
+   "set": "AN-1520",
+   "board": "real1",
+   "measured": 27.7,
+   "cases": {
+    "fixed": {
+     "ok": true,
+     "theta": 23.107220000000012,
+     "error_pct": -16.580433212996347,
+     "energy_error_pct": 0.0002155593280983581,
+     "seconds": 267.0,
+     "natural_h": null
+    },
+    "nat_own": {
+     "ok": true,
+     "theta": 21.78365500000001,
+     "error_pct": -21.358646209386244,
+     "energy_error_pct": 0.00015371057462409965,
+     "seconds": 234.0,
+     "natural_h": {
+      "0:src_U1_top": 15.585987557153803,
+      "0:src_U1_sides": 34.06189025649223,
+      "1:top_cu": 7.307388560739425,
+      "2:top_bare": 7.287165757362385,
+      "3:bottom_cu": 3.650395106954934,
+      "4:bottom_bare": 3.641707374674393,
+      "5:edges": 25.549833679950847
+     }
+    },
+    "nat_board": {
+     "ok": true,
+     "theta": 22.83164500000001,
+     "error_pct": -17.575288808664226,
+     "energy_error_pct": 0.000200091577218231,
+     "seconds": 255.4,
+     "natural_h": {
+      "0:src_U1_top": 9.002390213014891,
+      "0:src_U1_sides": 8.77941437547198,
+      "1:top_cu": 7.494118147536978,
+      "2:top_bare": 7.473878278532016,
+      "3:bottom_cu": 3.7441728491570614,
+      "4:bottom_bare": 3.735319920369558,
+      "5:edges": 7.296146306352634
+     }
+    }
+   }
+  },
+  {
+   "set": "AN-1520",
+   "board": "real2",
+   "measured": 26.3,
+   "cases": {
+    "fixed": {
+     "ok": true,
+     "theta": 23.00888500000002,
+     "error_pct": -12.513745247148211,
+     "energy_error_pct": 9.324109444541762e-05,
+     "seconds": 273.4,
+     "natural_h": null
+    },
+    "nat_own": {
+     "ok": true,
+     "theta": 21.684815000000015,
+     "error_pct": -17.54823193916345,
+     "energy_error_pct": 0.00018002001402894763,
+     "seconds": 238.5,
+     "natural_h": {
+      "0:src_U1_top": 15.56601006118758,
+      "0:src_U1_sides": 34.0355307044857,
+      "1:top_cu": 7.318493101012307,
+      "2:top_bare": 7.288351447709859,
+      "3:bottom_cu": 3.656442882497979,
+      "4:bottom_bare": 3.64307793507506,
+      "5:edges": 25.56619194267907
+     }
+    },
+    "nat_board": {
+     "ok": true,
+     "theta": 22.728065000000015,
+     "error_pct": -13.581501901140625,
+     "energy_error_pct": 0.00020573228876052951,
+     "seconds": 246.0,
+     "natural_h": {
+      "0:src_U1_top": 8.991225169564343,
+      "0:src_U1_sides": 8.767145860155603,
+      "1:top_cu": 7.505162945867285,
+      "2:top_bare": 7.475633286043848,
+      "3:bottom_cu": 3.750172547393982,
+      "4:bottom_bare": 3.7369497944858177,
+      "5:edges": 7.305531477947396
+     }
+    }
+   }
+  },
+  {
+   "set": "AN-1520",
+   "board": "real3",
+   "measured": 25.0,
+   "cases": {
+    "fixed": {
+     "ok": true,
+     "theta": 21.080820000000017,
+     "error_pct": -15.676719999999932,
+     "energy_error_pct": 9.287038102989698e-05,
+     "seconds": 287.6,
+     "natural_h": null
+    },
+    "nat_own": {
+     "ok": true,
+     "theta": 20.24416500000001,
+     "error_pct": -19.023339999999965,
+     "energy_error_pct": 0.0003139344402658395,
+     "seconds": 335.2,
+     "natural_h": {
+      "0:src_U1_top": 15.31255160075513,
+      "0:src_U1_sides": 33.7045774938111,
+      "1:top_cu": 7.045763701027375,
+      "2:top_bare": 7.013956870461726,
+      "3:bottom_cu": 3.5178637021657706,
+      "4:bottom_bare": 3.5038194091385617,
+      "5:edges": 25.04393637509392
+     }
+    },
+    "nat_board": {
+     "ok": true,
+     "theta": 21.041980000000024,
+     "error_pct": -15.832079999999904,
+     "energy_error_pct": 0.00025353053474397313,
+     "seconds": 345.5,
+     "natural_h": {
+      "0:src_U1_top": 8.81811984521064,
+      "0:src_U1_sides": 8.577238219841314,
+      "1:top_cu": 7.181441120525978,
+      "2:top_bare": 7.149985214266472,
+      "3:bottom_cu": 3.5860130782590343,
+      "4:bottom_bare": 3.5719948055138175,
+      "5:edges": 6.953692890393875
+     }
+    }
+   }
+  },
+  {
+   "set": "AN-1520",
+   "board": "jedec_mod",
+   "measured": 30.3,
+   "cases": {
+    "fixed": {
+     "ok": true,
+     "theta": 30.122175,
+     "error_pct": -0.5868811881188152,
+     "energy_error_pct": 0.0009159938991976091,
+     "seconds": 146.6,
+     "natural_h": null
+    },
+    "nat_own": {
+     "ok": true,
+     "theta": 28.659115000000014,
+     "error_pct": -5.415462046204578,
+     "energy_error_pct": 0.0011262969507042087,
+     "seconds": 247.5,
+     "natural_h": {
+      "0:src_U1_top": 16.598470327835255,
+      "0:src_U1_sides": 35.068118142939376,
+      "2:top_bare": 7.061570162272568,
+      "3:bottom_cu": 4.6169838094765066,
+      "4:bottom_bare": 3.5236314658791326,
+      "5:edges": 24.858486435439357
+     }
+    },
+    "nat_board": {
+     "ok": true,
+     "theta": 29.959900000000005,
+     "error_pct": -1.1224422442244086,
+     "energy_error_pct": 0.0015156003791094719,
+     "seconds": 263.0,
+     "natural_h": {
+      "0:src_U1_top": 9.575478285794826,
+      "0:src_U1_sides": 9.261085014313453,
+      "2:top_bare": 7.212202465682145,
+      "3:bottom_cu": 4.674904727791368,
+      "4:bottom_bare": 3.598932588446263,
+      "5:edges": 6.86883632108648
+     }
+    }
+   }
+  },
+  {
+   "set": "AN-1520",
+   "board": "old2l",
+   "measured": 43.4,
+   "cases": {
+    "fixed": {
+     "ok": true,
+     "theta": 53.28403500000002,
+     "error_pct": 22.77427419354843,
+     "energy_error_pct": 0.01863171224185667,
+     "seconds": 71.0,
+     "natural_h": null
+    },
+    "nat_own": {
+     "ok": true,
+     "theta": 48.52006,
+     "error_pct": 11.79737327188941,
+     "energy_error_pct": 0.014289170711379029,
+     "seconds": 116.1,
+     "natural_h": {
+      "0:src_U1_top": 18.71114458354385,
+      "0:src_U1_sides": 37.724721074570226,
+      "2:top_bare": 7.205981124891894,
+      "3:bottom_cu": 4.176621613574778,
+      "4:bottom_bare": 2.940416662613814,
+      "5:edges": 21.197556679423208
+     }
+    },
+    "nat_board": {
+     "ok": true,
+     "theta": 52.08143000000001,
+     "error_pct": 20.003294930875605,
+     "energy_error_pct": 0.0166712139465508,
+     "seconds": 118.5,
+     "natural_h": {
+      "0:src_U1_top": 10.872721712456729,
+      "0:src_U1_sides": 10.563848128276048,
+      "2:top_bare": 7.36510542010125,
+      "3:bottom_cu": 4.260747529046592,
+      "4:bottom_bare": 3.015435133563713,
+      "5:edges": 4.881531331638033
+     }
+    }
+   }
+  },
+  {
+   "set": "LM1117",
+   "board": "L1",
+   "measured": 103,
+   "cases": {
+    "fixed": {
+     "ok": true,
+     "theta": 116.38285000000002,
+     "error_pct": 12.993058252427204,
+     "energy_error_pct": 0.005640304842069455,
+     "seconds": 19.9,
+     "natural_h": null
+    },
+    "nat_own": {
+     "ok": true,
+     "theta": 103.67058000000003,
+     "error_pct": 0.6510485436893587,
+     "energy_error_pct": 0.00447120185824712,
+     "seconds": 34.2,
+     "natural_h": {
+      "0:top_bare": 12.484460081274708,
+      "0:src_U1_top": 19.927327015410498,
+      "0:src_U1_sides": 27.28614180381702,
+      "2:bottom_bare": 6.44240973659674,
+      "4:edges": 26.22832556591011
+     }
+    },
+    "nat_board": {
+     "ok": true,
+     "theta": 118.64632,
+     "error_pct": 15.190601941747573,
+     "energy_error_pct": 0.005723103314614342,
+     "seconds": 36.4,
+     "natural_h": {
+      "0:top_bare": 12.9698397956334,
+      "0:src_U1_top": 16.64052056069355,
+      "0:src_U1_sides": 16.618205428158095,
+      "2:bottom_bare": 6.681424411680324,
+      "4:edges": 11.363086504534365
+     }
+    }
+   }
+  },
+  {
+   "set": "LM1117",
+   "board": "L3",
+   "measured": 60,
+   "cases": {
+    "fixed": {
+     "ok": true,
+     "theta": 66.50207,
+     "error_pct": 10.836783333333333,
+     "energy_error_pct": 0.01519368550657596,
+     "seconds": 23.5,
+     "natural_h": null
+    },
+    "nat_own": {
+     "ok": true,
+     "theta": 61.88176000000004,
+     "error_pct": 3.1362666666667316,
+     "energy_error_pct": 0.013747471399816469,
+     "seconds": 44.1,
+     "natural_h": {
+      "0:top_bare": 10.185818982827135,
+      "0:src_U1_top": 17.857794245578795,
+      "0:src_U1_sides": 25.086259718439663,
+      "1:top_cu": 12.623653578747723,
+      "2:bottom_bare": 5.422455421825882,
+      "4:edges": 25.03040149604899
+     }
+    },
+    "nat_board": {
+     "ok": true,
+     "theta": 68.02169000000004,
+     "error_pct": 13.369483333333388,
+     "energy_error_pct": 0.01518197525953724,
+     "seconds": 42.4,
+     "natural_h": {
+      "0:top_bare": 10.484788138641935,
+      "0:src_U1_top": 13.233435031446804,
+      "0:src_U1_sides": 13.212581373229686,
+      "1:top_cu": 12.88997454732384,
+      "2:bottom_bare": 5.564717372915516,
+      "4:edges": 9.193010800980286
+     }
+    }
+   }
+  },
+  {
+   "set": "LM1117",
+   "board": "L6",
+   "measured": 47,
+   "cases": {
+    "fixed": {
+     "ok": true,
+     "theta": 40.50442000000004,
+     "error_pct": -13.820382978723323,
+     "energy_error_pct": 0.008970972944477573,
+     "seconds": 28.1,
+     "natural_h": null
+    },
+    "nat_own": {
+     "ok": true,
+     "theta": 39.48058000000003,
+     "error_pct": -15.998765957446736,
+     "energy_error_pct": 0.009698169288352432,
+     "seconds": 33.2,
+     "natural_h": {
+      "0:top_bare": 8.866573818863666,
+      "0:src_U1_top": 16.192916694403152,
+      "0:src_U1_sides": 23.459204768816843,
+      "1:top_cu": 10.18849818921199,
+      "2:bottom_bare": 4.721951339905144,
+      "4:edges": 24.256998048922107
+     }
+    },
+    "nat_board": {
+     "ok": true,
+     "theta": 42.10208,
+     "error_pct": -10.421106382978717,
+     "energy_error_pct": 0.009424532862034596,
+     "seconds": 33.6,
+     "natural_h": {
+      "0:top_bare": 9.115456626407802,
+      "0:src_U1_top": 11.132462703470232,
+      "0:src_U1_sides": 11.109559621680916,
+      "1:top_cu": 10.362310662117155,
+      "2:bottom_bare": 4.825681247810345,
+      "4:edges": 8.044938585954181
+     }
+    }
+   }
+  },
+  {
+   "set": "LM1117",
+   "board": "L9",
+   "measured": 63,
+   "cases": {
+    "fixed": {
+     "ok": true,
+     "theta": 80.87968000000001,
+     "error_pct": 28.380444444444453,
+     "energy_error_pct": 0.009065500907068369,
+     "seconds": 25.3,
+     "natural_h": null
+    },
+    "nat_own": {
+     "ok": true,
+     "theta": 73.17028000000005,
+     "error_pct": 16.14330158730166,
+     "energy_error_pct": 0.007926278069092518,
+     "seconds": 46.2,
+     "natural_h": {
+      "0:top_bare": 10.090063053459586,
+      "0:src_U1_top": 18.54205545055477,
+      "0:src_U1_sides": 25.783133550454767,
+      "1:top_cu": 13.202843519087196,
+      "2:bottom_bare": 4.594557334795857,
+      "3:bottom_cu": 5.6370001052519605,
+      "4:edges": 24.787922009146307
+     }
+    },
+    "nat_board": {
+     "ok": true,
+     "theta": 82.21336000000002,
+     "error_pct": 30.497396825396873,
+     "energy_error_pct": 0.009399809889920618,
+     "seconds": 43.8,
+     "natural_h": {
+      "0:top_bare": 10.418773054922655,
+      "0:src_U1_top": 13.596263330601841,
+      "0:src_U1_sides": 13.573686706055609,
+      "1:top_cu": 13.538653507737195,
+      "2:bottom_bare": 4.770314186841456,
+      "3:bottom_cu": 5.79531562542768,
+      "4:edges": 8.900619849323219
+     }
+    }
+   }
+  },
+  {
+   "set": "Nexperia AN50019",
+   "board": "LFPAK33 fr4_1l",
+   "measured": 48,
+   "cases": {
+    "fixed": {
+     "ok": true,
+     "theta": 49.804250000000025,
+     "error_pct": 3.7588541666667252,
+     "energy_error_pct": 0.040838763401374045,
+     "seconds": 11.9,
+     "natural_h": null
+    },
+    "nat_own": {
+     "ok": true,
+     "theta": 50.74194,
+     "error_pct": 5.712374999999992,
+     "energy_error_pct": 0.04257598650094785,
+     "seconds": 23.3,
+     "natural_h": {
+      "0:top_cu": 9.64120017034418,
+      "0:top_bare": 6.297275560813134,
+      "0:src_Q1_top": 23.017986797924586,
+      "0:src_Q1_sides": 41.090110884538596,
+      "1:bottom_bare": 3.614039108093927,
+      "2:edges": 19.572429632787163
+     }
+    },
+    "nat_board": {
+     "ok": true,
+     "theta": 51.784550000000024,
+     "error_pct": 7.884479166666725,
+     "energy_error_pct": 0.04410242022605537,
+     "seconds": 24.4,
+     "natural_h": {
+      "0:top_cu": 9.685829288185749,
+      "0:top_bare": 6.341891682307439,
+      "0:src_Q1_top": 10.423633075937865,
+      "0:src_Q1_sides": 10.32866131310541,
+      "1:bottom_bare": 3.635275092778658,
+      "2:edges": 4.1178519711715635
+     }
+    }
+   }
+  },
+  {
+   "set": "Nexperia AN50019",
+   "board": "LFPAK33 fr4_2l",
+   "measured": 41,
+   "cases": {
+    "fixed": {
+     "ok": true,
+     "theta": 44.06123000000002,
+     "error_pct": 7.46641463414639,
+     "energy_error_pct": 0.0370120796259199,
+     "seconds": 83.3,
+     "natural_h": null
+    },
+    "nat_own": {
+     "ok": true,
+     "theta": 44.70101,
+     "error_pct": 9.02685365853657,
+     "energy_error_pct": 0.037562631416521164,
+     "seconds": 61.4,
+     "natural_h": {
+      "0:top_cu": 9.507913125814767,
+      "0:top_bare": 6.31121413439226,
+      "0:src_Q1_top": 22.36044724013942,
+      "0:src_Q1_sides": 40.4218814402956,
+      "1:bottom_cu": 4.750615081236256,
+      "1:bottom_bare": 3.1177232605595573,
+      "2:edges": 19.66277802436786
+     }
+    },
+    "nat_board": {
+     "ok": true,
+     "theta": 45.49761000000001,
+     "error_pct": 10.969780487804904,
+     "energy_error_pct": 0.03867942665016777,
+     "seconds": 62.6,
+     "natural_h": {
+      "0:top_cu": 9.546434841577888,
+      "0:top_bare": 6.353106984922961,
+      "0:src_Q1_top": 10.120114981352055,
+      "0:src_Q1_sides": 10.031616618652878,
+      "1:bottom_cu": 4.769870764987206,
+      "1:bottom_bare": 3.1388435238101913,
+      "2:edges": 4.174659002014538
+     }
+    }
+   }
+  },
+  {
+   "set": "Nexperia AN50019",
+   "board": "LFPAK33 fr4_4l",
+   "measured": 36,
+   "cases": {
+    "fixed": {
+     "ok": true,
+     "theta": 41.07294000000002,
+     "error_pct": 14.091500000000057,
+     "energy_error_pct": 0.037890708569054965,
+     "seconds": 298.0,
+     "natural_h": null
+    },
+    "nat_own": {
+     "ok": true,
+     "theta": 41.87607000000003,
+     "error_pct": 16.32241666666674,
+     "energy_error_pct": 0.03860245017146546,
+     "seconds": 126.7,
+     "natural_h": {
+      "0:top_cu": 9.486716998972952,
+      "0:top_bare": 6.343348974559465,
+      "0:src_Q1_top": 22.032815642336708,
+      "0:src_Q1_sides": 40.10411349066474,
+      "1:bottom_cu": 4.7396948090377675,
+      "1:bottom_bare": 3.1340071856714435,
+      "2:edges": 19.707078579716814
+     }
+    },
+    "nat_board": {
+     "ok": true,
+     "theta": 42.56826000000001,
+     "error_pct": 18.24516666666669,
+     "energy_error_pct": 0.03963998309415295,
+     "seconds": 130.3,
+     "natural_h": {
+      "0:top_cu": 9.522672653032664,
+      "0:top_bare": 6.383737782677526,
+      "0:src_Q1_top": 9.969218784744934,
+      "0:src_Q1_sides": 9.886079095206162,
+      "1:bottom_cu": 4.757659891478665,
+      "1:bottom_bare": 3.1544512930285253,
+      "2:edges": 4.20176397349909
+     }
+    }
+   }
+  },
+  {
+   "set": "Nexperia AN50019",
+   "board": "LFPAK33 ims",
+   "measured": 16,
+   "cases": {
+    "fixed": {
+     "ok": true,
+     "theta": 16.071240000000046,
+     "error_pct": 0.4452500000002857,
+     "energy_error_pct": -2.99320896957056e-06,
+     "seconds": 9.6,
+     "natural_h": null
+    },
+    "nat_own": {
+     "ok": true,
+     "theta": 16.787260000000003,
+     "error_pct": 4.920375000000021,
+     "energy_error_pct": -1.3761885409024899e-06,
+     "seconds": 16.6,
+     "natural_h": {
+      "0:top_cu": 7.316294005697676,
+      "0:top_bare": 7.243478515064208,
+      "0:src_Q1_top": 17.76956412725145,
+      "0:src_Q1_sides": 35.90521224436684,
+      "1:bottom_bare": 3.6279837970320266,
+      "2:edges": 25.008959944007213
+     }
+    },
+    "nat_board": {
+     "ok": true,
+     "theta": 17.61886000000004,
+     "error_pct": 10.117875000000254,
+     "energy_error_pct": 1.7665390528165403e-05,
+     "seconds": 17.7,
+     "natural_h": {
+      "0:top_cu": 7.437441562761219,
+      "0:top_bare": 7.369385548324712,
+      "0:src_Q1_top": 8.1042594244176,
+      "0:src_Q1_sides": 7.9607223296060186,
+      "1:bottom_bare": 3.690558223220959,
+      "2:edges": 7.359529804950339
+     }
+    }
+   }
+  },
+  {
+   "set": "Nexperia AN50019",
+   "board": "LFPAK56 fr4_1l",
+   "measured": 42,
+   "cases": {
+    "fixed": {
+     "ok": true,
+     "theta": 44.96011000000004,
+     "error_pct": 7.047880952381047,
+     "energy_error_pct": 0.03524289864369479,
+     "seconds": 20.9,
+     "natural_h": null
+    },
+    "nat_own": {
+     "ok": true,
+     "theta": 45.25195000000002,
+     "error_pct": 7.742738095238155,
+     "energy_error_pct": 0.03573832562584478,
+     "seconds": 40.0,
+     "natural_h": {
+      "0:top_cu": 9.60718581889412,
+      "0:top_bare": 6.2877644127044405,
+      "0:src_Q1_top": 18.994060915320336,
+      "0:src_Q1_sides": 40.45392997741301,
+      "1:bottom_bare": 3.5939208271836143,
+      "2:edges": 19.54645162110871
+     }
+    },
+    "nat_board": {
+     "ok": true,
+     "theta": 46.93775000000005,
+     "error_pct": 11.75654761904774,
+     "energy_error_pct": 0.038426518058143344,
+     "seconds": 39.3,
+     "natural_h": {
+      "0:top_cu": 9.68869120293335,
+      "0:top_bare": 6.356667914035555,
+      "0:src_Q1_top": 10.184397444824201,
+      "0:src_Q1_sides": 10.094579437144048,
+      "1:bottom_bare": 3.629298666688094,
+      "2:edges": 4.114867994325059
+     }
+    }
+   }
+  },
+  {
+   "set": "Nexperia AN50019",
+   "board": "LFPAK56 fr4_2l",
+   "measured": 36,
+   "cases": {
+    "fixed": {
+     "ok": true,
+     "theta": 39.479780000000005,
+     "error_pct": 9.666055555555575,
+     "energy_error_pct": 0.034168805112777534,
+     "seconds": 95.0,
+     "natural_h": null
+    },
+    "nat_own": {
+     "ok": true,
+     "theta": 39.676289999999995,
+     "error_pct": 10.211916666666653,
+     "energy_error_pct": 0.03384404848534306,
+     "seconds": 89.9,
+     "natural_h": {
+      "0:top_cu": 9.464167023039877,
+      "0:top_bare": 6.321924568142195,
+      "0:src_Q1_top": 18.432535295785268,
+      "0:src_Q1_sides": 39.835088194798914,
+      "1:bottom_cu": 4.730882698129362,
+      "1:bottom_bare": 3.104233963708518,
+      "2:edges": 19.630731002544653
+     }
+    },
+    "nat_board": {
+     "ok": true,
+     "theta": 40.95545000000004,
+     "error_pct": 13.765138888888995,
+     "energy_error_pct": 0.035918762268427606,
+     "seconds": 98.5,
+     "natural_h": {
+      "0:top_cu": 9.534559228725417,
+      "0:top_bare": 6.384849464248422,
+      "0:src_Q1_top": 9.87318595270134,
+      "0:src_Q1_sides": 9.80663736228686,
+      "1:bottom_cu": 4.766098599054985,
+      "1:bottom_bare": 3.135582797964382,
+      "2:edges": 4.166091588436478
+     }
+    }
+   }
+  },
+  {
+   "set": "Nexperia AN50019",
+   "board": "LFPAK56 fr4_4l",
+   "measured": 34,
+   "cases": {
+    "fixed": {
+     "ok": true,
+     "theta": 37.06671,
+     "error_pct": 9.019735294117659,
+     "energy_error_pct": 0.03473199182248976,
+     "seconds": 300.0,
+     "natural_h": null
+    },
+    "nat_own": {
+     "ok": true,
+     "theta": 37.47326000000004,
+     "error_pct": 10.215470588235398,
+     "energy_error_pct": 0.0348310976388877,
+     "seconds": 153.7,
+     "natural_h": {
+      "0:top_cu": 9.441594516467903,
+      "0:top_bare": 6.360844842718964,
+      "0:src_Q1_top": 18.198900582352092,
+      "0:src_Q1_sides": 39.597099897138335,
+      "1:bottom_cu": 4.718655388567424,
+      "1:bottom_bare": 3.122773575186477,
+      "2:edges": 19.67025219292151
+     }
+    },
+    "nat_board": {
+     "ok": true,
+     "theta": 38.61286000000001,
+     "error_pct": 13.567235294117674,
+     "energy_error_pct": 0.03684372524721535,
+     "seconds": 144.0,
+     "natural_h": {
+      "0:top_cu": 9.508206569321265,
+      "0:top_bare": 6.42139097624669,
+      "0:src_Q1_top": 9.744378267367594,
+      "0:src_Q1_sides": 9.691778940367222,
+      "1:bottom_cu": 4.7519480115579755,
+      "1:bottom_bare": 3.1531093860933828,
+      "2:edges": 4.1895337148553145
+     }
+    }
+   }
+  },
+  {
+   "set": "Nexperia AN50019",
+   "board": "LFPAK56 ims",
+   "measured": 13,
+   "cases": {
+    "fixed": {
+     "ok": true,
+     "theta": 13.178470000000004,
+     "error_pct": 1.3728461538461856,
+     "energy_error_pct": -4.200937930853854e-07,
+     "seconds": 18.1,
+     "natural_h": null
+    },
+    "nat_own": {
+     "ok": true,
+     "theta": 13.859450000000038,
+     "error_pct": 6.611153846154139,
+     "energy_error_pct": 7.161565118707358e-07,
+     "seconds": 27.5,
+     "natural_h": {
+      "0:top_cu": 7.302460804274518,
+      "0:top_bare": 7.234144469018457,
+      "0:src_Q1_top": 14.368542108873319,
+      "0:src_Q1_sides": 35.29732780848111,
+      "1:bottom_bare": 3.6231245322274246,
+      "2:edges": 24.993240120680497
+     }
+    },
+    "nat_board": {
+     "ok": true,
+     "theta": 14.72609,
+     "error_pct": 13.277615384615382,
+     "energy_error_pct": 1.5211533210823802e-05,
+     "seconds": 32.3,
+     "natural_h": {
+      "0:top_cu": 7.430865326596408,
+      "0:top_bare": 7.366993317700496,
+      "0:src_Q1_top": 7.754019466878395,
+      "0:src_Q1_sides": 7.676418306967211,
+      "1:bottom_bare": 3.6891914916247517,
+      "2:edges": 7.356918992161319
+     }
+    }
+   }
+  },
+  {
+   "set": "Nexperia AN50019",
+   "board": "LFPAK88 fr4_1l",
+   "measured": 36,
+   "cases": {
+    "fixed": {
+     "ok": true,
+     "theta": 42.58716000000004,
+     "error_pct": 18.297666666666768,
+     "energy_error_pct": 0.02978167979421631,
+     "seconds": 34.6,
+     "natural_h": null
+    },
+    "nat_own": {
+     "ok": true,
+     "theta": 42.00065000000001,
+     "error_pct": 16.668472222222253,
+     "energy_error_pct": 0.02859973120701298,
+     "seconds": 72.0,
+     "natural_h": {
+      "0:top_cu": 9.560518974751991,
+      "0:top_bare": 6.248798018176852,
+      "0:src_Q1_top": 17.037301354326644,
+      "0:src_Q1_sides": 40.01583252460775,
+      "1:bottom_bare": 3.563343069244984,
+      "2:edges": 19.509408765978343
+     }
+    },
+    "nat_board": {
+     "ok": true,
+     "theta": 44.53156000000001,
+     "error_pct": 23.698777777777824,
+     "energy_error_pct": 0.032245200806024776,
+     "seconds": 67.6,
+     "natural_h": {
+      "0:top_cu": 9.691936345271648,
+      "0:top_bare": 6.3510206739086055,
+      "0:src_Q1_top": 10.057215223604304,
+      "0:src_Q1_sides": 9.956852022428254,
+      "1:bottom_bare": 3.6178999128228497,
+      "2:edges": 4.109341224320214
+     }
+    }
+   }
+  },
+  {
+   "set": "Nexperia AN50019",
+   "board": "LFPAK88 fr4_2l",
+   "measured": 32,
+   "cases": {
+    "fixed": {
+     "ok": true,
+     "theta": 37.32829000000004,
+     "error_pct": 16.65090625000012,
+     "energy_error_pct": 0.028145253695166517,
+     "seconds": 120.7,
+     "natural_h": null
+    },
+    "nat_own": {
+     "ok": true,
+     "theta": 36.88234,
+     "error_pct": 15.257312499999998,
+     "energy_error_pct": 0.027077665312202903,
+     "seconds": 135.5,
+     "natural_h": {
+      "0:top_cu": 9.401904348963566,
+      "0:top_bare": 6.309712826685237,
+      "0:src_Q1_top": 16.544195452855636,
+      "0:src_Q1_sides": 39.472313578658614,
+      "1:bottom_cu": 4.700284069151568,
+      "1:bottom_bare": 3.081916468392277,
+      "2:edges": 19.585795488804134
+     }
+    },
+    "nat_board": {
+     "ok": true,
+     "theta": 38.83173000000005,
+     "error_pct": 21.349156250000156,
+     "energy_error_pct": 0.029974485364014924,
+     "seconds": 145.3,
+     "natural_h": {
+      "0:top_cu": 9.51663923921292,
+      "0:top_bare": 6.402369109584967,
+      "0:src_Q1_top": 9.751558780738595,
+      "0:src_Q1_sides": 9.69196781924086,
+      "1:bottom_cu": 4.7577139345692725,
+      "1:bottom_bare": 3.1274939354813425,
+      "2:edges": 4.154141730942339
+     }
+    }
+   }
+  },
+  {
+   "set": "Nexperia AN50019",
+   "board": "LFPAK88 fr4_4l",
+   "measured": 30,
+   "cases": {
+    "fixed": {
+     "ok": true,
+     "theta": 35.32218,
+     "error_pct": 17.74060000000002,
+     "energy_error_pct": 0.028830031777427045,
+     "seconds": 317.1,
+     "natural_h": null
+    },
+    "nat_own": {
+     "ok": true,
+     "theta": 35.127080000000035,
+     "error_pct": 17.090266666666775,
+     "energy_error_pct": 0.027894026931618576,
+     "seconds": 195.5,
+     "natural_h": {
+      "0:top_cu": 9.377415084137981,
+      "0:top_bare": 6.3549741526752435,
+      "0:src_Q1_top": 16.369437908708502,
+      "0:src_Q1_sides": 39.30060438207869,
+      "1:bottom_cu": 4.687149192582602,
+      "1:bottom_bare": 3.102070146933286,
+      "2:edges": 19.614139076184898
+     }
+    },
+    "nat_board": {
+     "ok": true,
+     "theta": 36.907880000000034,
+     "error_pct": 23.026266666666785,
+     "energy_error_pct": 0.03075422884464274,
+     "seconds": 190.9,
+     "natural_h": {
+      "0:top_cu": 9.487460263945401,
+      "0:top_bare": 6.444584466722941,
+      "0:src_Q1_top": 9.64427422423355,
+      "0:src_Q1_sides": 9.603547538223502,
+      "1:bottom_cu": 4.7421560837333505,
+      "1:bottom_bare": 3.1464284840521533,
+      "2:edges": 4.170136865939467
+     }
+    }
+   }
+  },
+  {
+   "set": "Nexperia AN50019",
+   "board": "LFPAK88 ims",
+   "measured": 12,
+   "cases": {
+    "fixed": {
+     "ok": true,
+     "theta": 12.339890000000025,
+     "error_pct": 2.8324166666668704,
+     "energy_error_pct": -2.533723963971113e-06,
+     "seconds": 24.2,
+     "natural_h": null
+    },
+    "nat_own": {
+     "ok": true,
+     "theta": 12.93144000000001,
+     "error_pct": 7.762000000000069,
+     "energy_error_pct": 1.3374455765102766e-06,
+     "seconds": 42.5,
+     "natural_h": {
+      "0:top_cu": 7.283835184951881,
+      "0:top_bare": 7.218114682603869,
+      "0:src_Q1_top": 12.884917932871717,
+      "0:src_Q1_sides": 35.08826742199803,
+      "1:bottom_bare": 3.614945162891547,
+      "2:edges": 24.96679693625528
+     }
+    },
+    "nat_board": {
+     "ok": true,
+     "theta": 13.887850000000014,
+     "error_pct": 15.732083333333446,
+     "energy_error_pct": 1.233871891326288e-05,
+     "seconds": 53.1,
+     "natural_h": {
+      "0:top_cu": 7.423253956732141,
+      "0:top_bare": 7.361712379873327,
+      "0:src_Q1_top": 7.633730730447807,
+      "0:src_Q1_sides": 7.58688190753883,
+      "1:bottom_bare": 3.686409177566675,
+      "2:edges": 7.351573874130983
+     }
+    }
+   }
+  }
+ ],
+ "summary": {
+  "AN-1520": {
+   "fixed": {
+    "n": 6,
+    "mean_pct": -4.104842412387117,
+    "mean_abs_pct": 11.696267143569926,
+    "max_abs_pct": 22.77427419354843
+   },
+   "nat_own": {
+    "n": 6,
+    "mean_pct": -10.5508714152487,
+    "mean_abs_pct": 14.48332917254517,
+    "max_abs_pct": 21.358646209386244
+   },
+   "nat_board": {
+    "n": 6,
+    "mean_pct": -5.730225226081139,
+    "mean_abs_pct": 12.397990203039674,
+    "max_abs_pct": 20.003294930875605
+   }
+  },
+  "LM1117": {
+   "fixed": {
+    "n": 4,
+    "mean_pct": 9.597475762870417,
+    "mean_abs_pct": 16.50766725223208,
+    "max_abs_pct": 28.380444444444453
+   },
+   "nat_own": {
+    "n": 4,
+    "mean_pct": 0.9829627100527538,
+    "mean_abs_pct": 8.982345688776121,
+    "max_abs_pct": 16.14330158730166
+   },
+   "nat_board": {
+    "n": 4,
+    "mean_pct": 12.15909392937478,
+    "mean_abs_pct": 17.369647120864137,
+    "max_abs_pct": 30.497396825396873
+   }
+  },
+  "Nexperia AN50019": {
+   "fixed": {
+    "n": 12,
+    "mean_pct": 9.032510528337308,
+    "mean_abs_pct": 9.032510528337308,
+    "max_abs_pct": 18.297666666666768
+   },
+   "nat_own": {
+    "n": 12,
+    "mean_pct": 10.628445909198897,
+    "mean_abs_pct": 10.628445909198897,
+    "max_abs_pct": 17.090266666666775
+   },
+   "nat_board": {
+    "n": 12,
+    "mean_pct": 15.282510211298883,
+    "mean_abs_pct": 15.282510211298883,
+    "max_abs_pct": 23.698777777777824
+   }
+  },
+  "all": {
+   "fixed": {
+    "n": 22,
+    "mean_pct": 5.552317041691212,
+    "mean_abs_pct": 11.118109009563435,
+    "max_abs_pct": 28.380444444444453
+   },
+   "nat_own": {
+    "n": 22,
+    "mean_pct": 3.098544239050254,
+    "mean_abs_pct": 11.380486759125558,
+    "max_abs_pct": 21.358646209386244
+   },
+   "nat_board": {
+    "n": 22,
+    "mean_pct": 8.983870313481766,
+    "mean_abs_pct": 14.87530237442187,
+    "max_abs_pct": 30.497396825396873
+   }
+  }
+ }
+}

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KiTherm · Installation guide</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .doc { max-width: 860px; margin: 0 auto; padding: 18px 20px 60px; line-height: 1.55; }
+  .doc h1 { font-size: 26px; margin: 8px 0 12px; }
+  .doc h2 { font-size: 19px; margin: 28px 0 8px; border-bottom: 1px solid var(--line); padding-bottom: 4px; text-transform: none; letter-spacing: 0; color: var(--ink); }
+  .doc h3 { font-size: 15px; margin: 18px 0 6px; text-transform: none; letter-spacing: 0; color: var(--ink); }
+  .doc table { border-collapse: collapse; margin: 8px 0 12px; font-size: 14px; }
+  .doc th, .doc td { border: 1px solid var(--line); padding: 5px 9px; text-align: left; vertical-align: top; }
+  .doc th { background: var(--panel); }
+  .doc code { font-size: 0.92em; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+  .doc pre { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; }
+  .doc pre code { border: 0; padding: 0; background: none; }
+  .doc pre button { position: absolute; top: 6px; right: 6px; font-size: 12px; padding: 2px 8px; }
+  .doc ul { padding-left: 22px; }
+  .doc .ver { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><a href="/" style="color:inherit;text-decoration:none">KiTherm</a> <span class="sub">Installation guide</span> <span class="ver" id="ver"></span></div>
+  <div class="proj"><a href="/">‹ Back to the app</a></div>
+</header>
+<main class="doc" id="doc">Loading…</main>
+<script>
+"use strict";
+// Tiny Markdown renderer for our own docs: headings, paragraphs, lists,
+// fenced code (with a copy button), tables, inline code, bold, italics, links.
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function inline(s) {
+  const codes = [];
+  s = s.replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return "\u0000" + (codes.length - 1) + "\u0000"; });
+  s = esc(s)
+    .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+    .replace(/\*([^*\s][^*]*)\*/g, "<i>$1</i>")
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/(^|[\s(])(https?:\/\/[^\s)<]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${esc(codes[+i])}</code>`);
+}
+function render(md) {
+  const L = md.replace(/\r/g, "").split("\n");
+  let out = "", i = 0;
+  while (i < L.length) {
+    const l = L[i];
+    if (/^```/.test(l)) {
+      const buf = []; i++;
+      while (i < L.length && !/^```/.test(L[i])) buf.push(L[i++]);
+      i++;
+      out += `<pre><button class="cp">Copy</button><code>${esc(buf.join("\n"))}</code></pre>`;
+    } else if (/^#{1,3} /.test(l)) {
+      const n = l.match(/^#+/)[0].length;
+      out += `<h${n}>${inline(l.slice(n + 1))}</h${n}>`; i++;
+    } else if (/^\|/.test(l)) {
+      const rows = [];
+      while (i < L.length && /^\|/.test(L[i])) rows.push(L[i++]);
+      const cells = (r) => r.replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+      out += "<table><tr>" + cells(rows[0]).map((c) => `<th>${inline(c)}</th>`).join("") + "</tr>" +
+        rows.slice(2).map((r) => "<tr>" + cells(r).map((c) => `<td>${inline(c)}</td>`).join("") + "</tr>").join("") + "</table>";
+    } else if (/^\s*[-*] /.test(l)) {
+      const items = [];
+      while (i < L.length && (/^\s*[-*] /.test(L[i]) || (/^\s{2,}\S/.test(L[i]) && items.length))) {
+        if (/^\s*[-*] /.test(L[i])) items.push(L[i].replace(/^\s*[-*] /, "")); else items[items.length - 1] += " " + L[i].trim();
+        i++;
+      }
+      out += "<ul>" + items.map((t) => `<li>${inline(t)}</li>`).join("") + "</ul>";
+    } else if (!l.trim()) {
+      i++;
+    } else {
+      const buf = [];
+      while (i < L.length && L[i].trim() && !/^(```|#{1,3} |\||\s*[-*] )/.test(L[i])) buf.push(L[i++]);
+      out += `<p>${inline(buf.join(" "))}</p>`;
+    }
+  }
+  return out;
+}
+(async () => {
+  try {
+    const r = await fetch("/api/doc?name=INSTALL");
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error);
+    document.getElementById("doc").innerHTML = render(j.text);
+    document.querySelectorAll("pre .cp").forEach((b) => (b.onclick = async () => {
+      try { await navigator.clipboard.writeText(b.nextElementSibling.textContent); b.textContent = "Copied"; setTimeout(() => (b.textContent = "Copy"), 1200); } catch (e) { b.textContent = "Select and copy"; }
+    }));
+  } catch (e) { document.getElementById("doc").textContent = "Could not load the guide: " + e.message; }
+  try { const e = await (await fetch("/api/env")).json(); document.getElementById("ver").textContent = e.version_text || ""; } catch (e) { /* no version */ }
+})();
+</script>
+</body>
+</html>

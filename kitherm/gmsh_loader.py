@@ -1,0 +1,218 @@
+"""Find Gmsh's Python API: the copy already on this computer first.
+
+`pip install gmsh` puts gmsh.py on a Python's path. Other installs do not:
+Homebrew (`brew install gmsh`) puts gmsh.py next to libgmsh in
+$(brew --prefix)/lib, apt's python3-gmsh in /usr/lib/python3/dist-packages,
+and the Gmsh SDK download has it in sdk/lib. In order (fetch.py has the
+whole story):
+
+  1. the GMSH_PYTHON environment variable or the "gmsh_python" setting
+     (a folder containing gmsh.py)
+  2. where it was found last time (~/.cache/kicad_thermal/found.json)
+  3. Homebrew, apt, conda and the Gmsh SDK folders
+  4. this Python's own (kitherm[all], or pip install gmsh)
+  5. a pip-installed gmsh in another Python on this computer
+  6. a copy fetched by KiTherm (kitherm setup)
+
+gmsh.py loads libgmsh from its own (real) folder, so adding that folder to
+sys.path is enough. The library must match the Python's architecture
+(arm64 vs x86_64 on a Mac). Versions below 4.11 are passed over.
+"""
+from __future__ import annotations
+
+import glob
+import importlib
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from . import fetch
+
+_source: dict = {}
+
+
+def _brew_dirs():
+    """Homebrew's lib folders (macOS, or Linuxbrew)."""
+    out = []
+    brew = shutil.which("brew") or next((b for b in ("/opt/homebrew/bin/brew", "/usr/local/bin/brew")
+                                         if os.path.exists(b)), None)
+    if brew:
+        for args in (["--prefix", "gmsh"], ["--prefix"]):
+            try:
+                p = subprocess.run([brew] + args, capture_output=True, text=True, timeout=20).stdout.strip()
+                if p:
+                    out.append(Path(p) / "lib")
+            except Exception:      # noqa: BLE001
+                pass
+    if sys.platform == "darwin":
+        for p in ("/opt/homebrew/opt/gmsh/lib", "/opt/homebrew/lib", "/usr/local/opt/gmsh/lib", "/usr/local/lib"):
+            out.append(Path(p))
+    return out
+
+
+def explicit_dirs() -> list[tuple[Path, str]]:
+    """[(folder, label)] the user set: GMSH_PYTHON, then the setting."""
+    out = []
+    env = os.environ.get("GMSH_PYTHON")
+    if env:
+        auto = env == os.environ.get("KT_AUTO_GMSH_PYTHON")      # set by KiTherm for its child processes
+        out.append((Path(env).expanduser(), "found by KiTherm" if auto else "GMSH_PYTHON"))
+    try:
+        from .elmer import load_settings
+        s = load_settings().get("gmsh_python")
+        if s:
+            out.append((Path(s).expanduser(), "your setting (Tool locations)"))
+    except Exception:      # noqa: BLE001
+        pass
+    return out
+
+
+def system_dirs() -> list[tuple[Path, str]]:
+    """[(folder, label)] where Gmsh installs outside Python put gmsh.py."""
+    if not fetch.find_existing():
+        return []
+    dirs = [(d, "Homebrew") for d in _brew_dirs()]
+    if os.environ.get("CONDA_PREFIX"):
+        c = Path(os.environ["CONDA_PREFIX"])
+        dirs += [(c / "lib", "conda"), (c / "Library" / "lib", "conda")]
+    if sys.platform != "darwin":
+        dirs.append((Path("/usr/local/lib"), "/usr/local"))
+    dirs += [(Path("/usr/lib/python3/dist-packages"), "the system (apt)"), (Path("/usr/local/lib/gmsh"), "/usr/local"),
+             (Path.home() / "gmsh" / "lib", "~/gmsh")]
+    for base in ("C:/Program Files", "C:/Program Files (x86)"):
+        dirs += [(Path(p), "the Gmsh SDK") for p in glob.glob(f"{base}/gmsh*/lib")]
+    # also any python*/site-packages below those folders (some formulae use that layout)
+    more = []
+    for d, lab in dirs:
+        more += [(Path(p), lab) for p in glob.glob(str(d / "python3*" / "site-packages"))]
+    # not this Python's own folders: a gmsh there is "the Python KiTherm runs on" (step 4)
+    own = {os.path.realpath(p) for p in sys.path if p}
+    return [(d, lab) for d, lab in dirs + more if os.path.realpath(d) not in own]
+
+
+def candidate_dirs():
+    """Every folder searched for gmsh.py (explicit, then system)."""
+    return [d for d, _ in explicit_dirs() + system_dirs()]
+
+
+def _try_dir(d: Path, tried: list):
+    """Import gmsh from folder d (which holds gmsh.py), or None."""
+    f = d / "gmsh.py"
+    if not f.exists():
+        return None
+    v = fetch.gmsh_py_version(f)
+    if not fetch.accepted("gmsh", v):
+        tried.append(f"{d} (Gmsh {v}: older than 4.11)")
+        return None
+    # gmsh.py on its own, never its whole folder: a site-packages folder holds
+    # other packages (its numpy, built for another Python, would come first)
+    own_dir = fetch.FETCHED in d.parents or fetch.LINKED in d.parents
+    try:
+        use = d if own_dir else fetch.link("gmsh", f)
+    except OSError as e:
+        tried.append(f"{d} (could not link: {e})")
+        return None
+    sys.path.insert(0, str(use))
+    try:
+        mod = importlib.import_module("gmsh")
+        os.environ["GMSH_PYTHON"] = os.environ["KT_AUTO_GMSH_PYTHON"] = str(use)   # child processes find it straight away
+        return mod
+    except (ImportError, OSError) as e:
+        sys.path.remove(str(use))
+        sys.modules.pop("gmsh", None)
+        tried.append(f"{d} (failed: {e})")
+        return None
+
+
+def _found(mod, folder, label, keep=True):
+    _source.update(folder=str(folder) if folder else str(Path(mod.__file__).parent), source=label)
+    if keep:
+        fetch.remember("gmsh", folder, label, getattr(mod, "__version__", None))
+    return mod
+
+
+def _own():
+    """This Python's own gmsh (plain import), or None."""
+    try:
+        return importlib.import_module("gmsh")
+    except ImportError:
+        return None
+    except OSError as e:          # found but its library failed to load
+        raise ImportError(f"gmsh was found but failed to load: {e}") from e
+
+
+def import_gmsh():
+    """Return the gmsh module: the copy already on this computer first (see
+    the module docstring); ImportError with what to do if there is none."""
+    if "gmsh" in sys.modules and getattr(sys.modules["gmsh"], "__file__", None):
+        return sys.modules["gmsh"]
+    tried: list = []
+    for d, lab in explicit_dirs():                      # 1. what the user set
+        m = _try_dir(d, tried)
+        if m:
+            return _found(m, d, lab, keep=False)
+    r = fetch.recall("gmsh")                            # 2. where it was last time
+    if r:
+        if r.get("folder"):
+            m = _try_dir(Path(r["folder"]), [])
+        else:
+            m = _own()
+        if m:
+            return _found(m, r.get("folder"), r.get("source") or "?", keep=False)
+        fetch.forget("gmsh")
+    for d, lab in system_dirs():                        # 3. installed outside Python
+        m = _try_dir(d, tried)
+        if m:
+            return _found(m, d, lab)
+    m = _own()                                          # 4. this Python's own
+    if m and fetch.accepted("gmsh", getattr(m, "__version__", None)):
+        return _found(m, None, fetch.OWN)
+    if m:
+        tried.append(f"{m.__file__} (Gmsh {m.__version__}: older than 4.11)")
+        sys.modules.pop("gmsh", None)
+    for py in fetch.other_pythons():                    # 5. pip-installed in another Python
+        hit = py["found"].get("gmsh")
+        if not hit or not hit.get("origin"):
+            continue
+        if not fetch.accepted("gmsh", hit.get("version")):
+            tried.append(f"{py['path']} (Gmsh {hit.get('version')}: older than 4.11)")
+            continue
+        try:
+            d = fetch.link("gmsh", Path(hit["origin"]))
+        except OSError as e:
+            tried.append(f"{hit['origin']} (could not link: {e})")
+            continue
+        m = _try_dir(d, tried)
+        if m:
+            return _found(m, d, f"another Python ({py['path']})")
+    d = fetch.fetched_dir("gmsh")                       # 6. fetched by KiTherm
+    if d:
+        m = _try_dir(d, tried)
+        if m:
+            return _found(m, d, fetch.FETCHED_LABEL)
+    setup = "kitherm setup" if (Path(sys.prefix) / "uv-receipt.toml").is_file() else f"{sys.executable} -m kitherm setup"
+    hint = (f"Gmsh's Python module was not found for {sys.executable}.\n"
+            f"  Easiest fix:  {setup}   (fetches Gmsh {fetch.PINS['gmsh'][1]} into KiTherm's own folder)\n"
+            "  Or install Gmsh yourself (brew install gmsh, apt install python3-gmsh, pip install gmsh): KiTherm "
+            "uses the copy it finds. A Gmsh in another folder: set the folder that contains gmsh.py in the UI "
+            "(Settings > Tool locations) or in the GMSH_PYTHON environment variable.")
+    if tried:
+        hint += "\n  Found gmsh.py but could not use it from: " + "; ".join(tried)
+    raise ImportError(hint)
+
+
+def source() -> dict:
+    """dict(folder, source) of the loaded Gmsh (after import_gmsh)."""
+    return dict(_source)
+
+
+def describe():
+    """(version or None, where it was loaded from or the error)."""
+    try:
+        g = import_gmsh()
+        s = source()
+        return g.__version__, f"{s.get('folder') or Path(g.__file__).parent} ({s.get('source') or '?'})"
+    except ImportError as e:
+        return None, str(e)

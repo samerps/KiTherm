@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kitherm"
+dynamic = ["version"]
+description = "KiTherm: steady-state 3D thermal simulation of KiCad boards, set up step by step in the browser"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+# No required dependencies: KiTherm is pure Python and runs on a Python of
+# yours, using its packages. Installed with `uv tool install`, it switches by
+# itself to the Python that has NumPy and SciPy (pyenv.py: your choice in
+# Settings > Tool locations, else the python3 on PATH / Homebrew's). Gmsh and
+# SPARTA are found anywhere on the computer, or fetched into KiTherm's cache
+# when missing (fetch.py, `kitherm setup`). kitherm[all] installs everything
+# into KiTherm's own environment instead.
+dependencies = []
+
+[project.optional-dependencies]
+# everything in KiTherm's own environment (nothing taken from your Python)
+all = [
+    "numpy",
+    "scipy",
+    "zstandard; python_version < '3.14'",
+    "gmsh>=4.11,<5",
+    "sparta-solver>=0.3.9,<0.4; (sys_platform == 'darwin' and (platform_machine == 'arm64' or platform_machine == 'x86_64')) or (sys_platform == 'win32' and (platform_machine == 'AMD64' or platform_machine == 'x86_64')) or (sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64'))",
+    "matplotlib",
+]
+# PNG / PDF report of a case and its analyses (Results step > Analysis); optional
+report = ["matplotlib"]
+# Gmsh's Python module in KiTherm's environment instead of found or fetched
+gmsh = ["gmsh>=4.11,<5"]
+# SPARTA (AGPL-3.0, from PyPI, not bundled) in KiTherm's environment; forces it
+# on any platform (built from source where it has no wheel)
+sparta = ["sparta-solver>=0.3.9,<0.4"]
+
+[project.scripts]
+kitherm = "kitherm.__main__:main"
+# the old command name, kept for a while
+kicad-thermal = "kitherm.__main__:main"
+
+[tool.setuptools]
+packages = ["kitherm", "kitherm.blender", "kicad_thermal"]   # kicad_thermal: the old name, a shim
+
+[tool.setuptools.dynamic]
+version = {attr = "kitherm.version.__version__"}
+
+[tool.setuptools.package-data]
+kitherm = ["web/*.html", "web/*.js", "web/*.css", "web/vendor/*", "requirements.txt", "README.md",
+           "build.json", "docs/*.md"]

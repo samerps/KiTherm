@@ -1,0 +1,46 @@
+# Third-party material
+
+KiTherm itself is GPL-3.0-or-later ([`LICENSE`](LICENSE)). The repository
+also contains, or depends on, the following.
+
+## Bundled
+
+| What | Where | Licence |
+|---|---|---|
+| [three.js](https://threejs.org) and its OrbitControls | `kitherm/web/vendor/` | MIT ([`THREE_LICENSE`](kitherm/web/vendor/THREE_LICENSE)) |
+| KiCad library 3D model `TO-252-2.step` and footprint `TO-252-2.kicad_mod` (also embedded in the LM1117 boards) | `examples/lm1117_to252/tools/` | CC-BY-SA 4.0 with the KiCad library exception ([gitlab.com/kicad/libraries](https://gitlab.com/kicad/libraries)) |
+| KiCad library 3D model and footprint for HTSSOP-28-1EP | `examples/ti_an1520_htssop/tools/` | CC-BY-SA 4.0 with the KiCad library exception ([note](examples/ti_an1520_htssop/tools/KICAD_LIBRARY_LICENSE.md)) |
+| `LM2652_HTSSOP28_die.step`, derived from the HTSSOP-28 model by `make_package.py` (also embedded in the AN-1520 boards) | `examples/ti_an1520_htssop/tools/` | CC-BY-SA 4.0 with the KiCad library exception, as its source |
+
+The example boards' other 3D models are referenced by KiCad's path variables
+(`${KICAD10_3DMODEL_DIR}`, …), not included.
+
+## Installed separately
+
+| Package | Licence | How |
+|---|---|---|
+| [Gmsh](https://gmsh.info) | GPL-2.0-or-later | the mesh; yours, or fetched from PyPI by `kitherm setup` |
+| [SPARTA](https://github.com/FennisRobert/SPARTA) (`sparta-solver`) | AGPL-3.0-or-later | the fast solver; yours, or fetched from PyPI by `kitherm setup`; not bundled |
+| NumPy, SciPy, zstandard | BSD | from your Python |
+| matplotlib (optional) | PSF-based (matplotlib licence) | the PDF report |
+| [Elmer FEM](https://www.elmerfem.org) (optional) | GPL | a separate program |
+
+## Published data the examples are checked against
+
+The example boards are recreated from published figures and tables. No
+vendor design files are included: the boards were drawn from the documents'
+dimensions (EPC's Gerbers were used locally and are not in the repository),
+and the studies quote their measured or simulated values with a reference.
+
+| Example | Source |
+|---|---|
+| `examples/ti_an1520_htssop` | Texas Instruments AN-1520 (SNVA183B), *A Guide to Board Layout for Best Thermal Resistance for Exposed Packages* |
+| `examples/lm1117_to252` | LM1117 datasheet (National Semiconductor, 2002): TO-252 θJA against copper area |
+| `examples/gn005_gs66508p` | GaN Systems GN005, *PCB Thermal Design Guide for GaN Enhancement Mode Power Transistors* (rev. 150318) |
+| `examples/infineon_thinpak8x8` | Infineon AN_201708_PL52_023, *Thermal performance of surface mount semiconductor packages*; IPL65R230C7 datasheet |
+| `examples/nexperia_an50019` | Nexperia AN50019, LFPAK thermal design guide; SOT669 / LFPAK outline drawings |
+| `docs/epc2619_halfbridge` | A. Herrera and M. de Rooij, PCIM Asia 2024 (EPC simulations); the EPC90153 board was rebuilt from EPC's Gerbers, which are not included |
+
+KiCad is a trademark of the KiCad project. KiTherm is an independent project,
+not affiliated with or endorsed by the KiCad project or any of the vendors
+above.

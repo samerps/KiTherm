@@ -1,0 +1,282 @@
+{
+  "version": 1,
+  "board": "MHz_Inverter_Design_2.kicad_pcb",
+  "output_dir": "thermal_sim",
+  "case": "baseline",
+  "materials": {
+    "copper_k": 398,
+    "dielectric_k": {
+      "dielectric 1": 0.3,
+      "dielectric 2": 0.3,
+      "dielectric 3": 0.3
+    },
+    "via_plating": 0.025,
+    "via_fill_k": 0,
+    "finish": "hasl",
+    "mask_k": 0.25
+  },
+  "geometry": {
+    "copper_source": "kicad",
+    "nets": {
+      "mode": "all"
+    },
+    "include_tracks": true,
+    "include_zones": true,
+    "include_vias": true,
+    "custom_pads": true,
+    "region": null,
+    "solder_mask": "board",
+    "layer_thickness": {}
+  },
+  "sources": [
+    {
+      "ref": "Q2",
+      "power": 0.5,
+      "preset": "smd_package",
+      "contact": "pads",
+      "body": {
+        "w": 4.36,
+        "h": 3.56,
+        "cx": 0,
+        "cy": 0,
+        "t": 1,
+        "k": 20
+      },
+      "attach": {
+        "t": 0.05,
+        "k": 58
+      }
+    },
+    {
+      "ref": "L4",
+      "power": 0.5,
+      "preset": "smd_package",
+      "contact": "pads",
+      "body": {
+        "w": 12,
+        "h": 12,
+        "cx": 0,
+        "cy": 0,
+        "t": 7.46,
+        "k": 20
+      },
+      "attach": {
+        "t": 0.05,
+        "k": 58
+      },
+      "body_model": {
+        "enabled": false,
+        "file": "",
+        "split": {},
+        "solids": [
+          {
+            "id": "s1",
+            "name": "L_Wurth_WE-PD_1280",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 609.284,
+            "role": "source",
+            "material": "Moulded inductor body (effective)",
+            "k": 5,
+            "power": 0.5
+          }
+        ],
+        "path": ""
+      }
+    },
+    {
+      "ref": "L3",
+      "power": 0.5,
+      "preset": "smd_package",
+      "contact": "pads",
+      "body": {
+        "w": 12,
+        "h": 12,
+        "cx": 0,
+        "cy": 0,
+        "t": 7.46,
+        "k": 20
+      },
+      "attach": {
+        "t": 0.05,
+        "k": 58
+      },
+      "body_model": {
+        "enabled": false,
+        "file": "",
+        "split": {},
+        "solids": [
+          {
+            "id": "s1",
+            "name": "L_Wurth_WE-PD_1280",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 609.284,
+            "role": "source",
+            "material": "Moulded inductor body (effective)",
+            "k": 5,
+            "power": 0.5
+          }
+        ],
+        "path": ""
+      }
+    },
+    {
+      "ref": "L2",
+      "power": 0.5,
+      "preset": "smd_package",
+      "contact": "pads",
+      "body": {
+        "w": 12,
+        "h": 12,
+        "cx": 0,
+        "cy": 0,
+        "t": 7.46,
+        "k": 20
+      },
+      "attach": {
+        "t": 0.05,
+        "k": 58
+      },
+      "body_model": {
+        "enabled": false,
+        "file": "",
+        "split": {},
+        "solids": [
+          {
+            "id": "s1",
+            "name": "L_Wurth_WE-PD_1280",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 609.284,
+            "role": "source",
+            "material": "Moulded inductor body (effective)",
+            "k": 5,
+            "power": 0.5
+          }
+        ],
+        "path": ""
+      }
+    },
+    {
+      "ref": "L1",
+      "power": 0.5,
+      "preset": "smd_package",
+      "contact": "pads",
+      "body": {
+        "w": 12,
+        "h": 12,
+        "cx": 0,
+        "cy": 0,
+        "t": 7.46,
+        "k": 20
+      },
+      "attach": {
+        "t": 0.05,
+        "k": 58
+      },
+      "body_model": {
+        "enabled": false,
+        "file": "",
+        "split": {},
+        "solids": [
+          {
+            "id": "s1",
+            "name": "L_Wurth_WE-PD_1280",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 609.284,
+            "role": "source",
+            "material": "Moulded inductor body (effective)",
+            "k": 5,
+            "power": 0.5
+          }
+        ],
+        "path": ""
+      }
+    },
+    {
+      "ref": "U1",
+      "power": 0.5,
+      "preset": "smd_package",
+      "contact": "pads",
+      "body": {
+        "w": 6.36,
+        "h": 3.5,
+        "cx": 0,
+        "cy": 0,
+        "t": 1,
+        "k": 20
+      },
+      "attach": {
+        "t": 0.05,
+        "k": 58
+      }
+    }
+  ],
+  "boundaries": [
+    {
+      "name": "Natural convection + radiation",
+      "type": "convection",
+      "h_mode": "natural",
+      "h": 10,
+      "emissivity": 0.9,
+      "surfaces": [
+        "top_cu",
+        "top_bare",
+        "bottom_cu",
+        "bottom_bare",
+        "edges",
+        "sources_top",
+        "sources_sides"
+      ]
+    }
+  ],
+  "ambient_C": 25,
+  "solver": {
+    "linear_tolerance": "auto",
+    "study": {
+      "type": "general"
+    },
+    "engine": "own",
+    "sparta_backend": "gpu"
+  },
+  "mesh": {
+    "fine": 0.35,
+    "copper": 0.5,
+    "max": 2.7,
+    "per_part": true,
+    "source": 0.25,
+    "copper_far": 0.53,
+    "grade_mm": [
+      3,
+      15
+    ]
+  },
+  "airflow": {
+    "enabled": true,
+    "inlet": "-x",
+    "method": "simulation",
+    "speed_m_s": 0,
+    "cfm": null,
+    "turbulence": "lvel",
+    "buoyancy": true
+  },
+  "parts_override": {
+    "L5": {
+      "t": 13.5
+    }
+  }
+}

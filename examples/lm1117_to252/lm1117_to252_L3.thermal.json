@@ -1,0 +1,195 @@
+{
+  "version": 1,
+  "board": "lm1117_to252_L3.kicad_pcb",
+  "output_dir": "thermal_sim/L3",
+  "case": "baseline",
+  "materials": {
+    "copper_k": 398.0,
+    "dielectric_k": {
+      "dielectric 1": 0.3
+    },
+    "via_plating": 0.025,
+    "via_fill_k": 0.0
+  },
+  "geometry": {
+    "copper_source": "builtin",
+    "nets": {
+      "mode": "all"
+    },
+    "include_tracks": true,
+    "include_zones": true,
+    "include_vias": true,
+    "custom_pads": true,
+    "region": null
+  },
+  "sources": [
+    {
+      "ref": "U1",
+      "power": 1.0,
+      "preset": "exposed_pad",
+      "contact": "pads",
+      "body": {
+        "w": 9.9,
+        "h": 6.5,
+        "cx": -0.84,
+        "cy": 0.0,
+        "t": 2.32,
+        "k": 30.0
+      },
+      "attach": {
+        "t": 0.05,
+        "k": 58.0
+      },
+      "body_model": {
+        "enabled": true,
+        "file": "",
+        "split": {},
+        "key": "embed:TO-252-2.step:b824ff68b005360b",
+        "path": "kicad-embed://TO-252-2.step",
+        "solids": [
+          {
+            "id": "s1",
+            "name": "932d09b3-9c39-11ed-93f0-dde97e994e83_part",
+            "rgb": [
+              38,
+              37,
+              37
+            ],
+            "volume_mm3": 83.2771,
+            "role": "source",
+            "material": "IC package body (effective)",
+            "k": 20.0,
+            "power": 1.0
+          },
+          {
+            "id": "s2",
+            "name": "932d09b4-9c39-11ed-93f0-dde97e994e83_part",
+            "rgb": [
+              210,
+              209,
+              199
+            ],
+            "volume_mm3": 11.7018,
+            "role": "conductor",
+            "material": "Copper alloy leadframe (C194)",
+            "k": 260.0,
+            "power": 0
+          },
+          {
+            "id": "s3",
+            "name": "932d09b5-9c39-11ed-93f0-dde97e994e83_part",
+            "rgb": [
+              210,
+              209,
+              199
+            ],
+            "volume_mm3": 1.6019,
+            "role": "conductor",
+            "material": "Copper alloy leadframe (C194)",
+            "k": 260.0,
+            "power": 0
+          },
+          {
+            "id": "s4",
+            "name": "932d09b5-9c39-11ed-93f0-dde97e994e83_part",
+            "rgb": [
+              210,
+              209,
+              199
+            ],
+            "volume_mm3": 0.6775,
+            "role": "conductor",
+            "material": "Copper alloy leadframe (C194)",
+            "k": 260.0,
+            "power": 0
+          },
+          {
+            "id": "s5",
+            "name": "932d09b5-9c39-11ed-93f0-dde97e994e83_part",
+            "rgb": [
+              210,
+              209,
+              199
+            ],
+            "volume_mm3": 1.6019,
+            "role": "conductor",
+            "material": "Copper alloy leadframe (C194)",
+            "k": 260.0,
+            "power": 0
+          }
+        ]
+      }
+    }
+  ],
+  "boundaries": [
+    {
+      "name": "Up-facing: board, laminate",
+      "type": "convection",
+      "h": 12.76,
+      "T": 25.0,
+      "emissivity": 0.9,
+      "surfaces": [
+        "top_bare",
+        "sources_top",
+        "sources_sides"
+      ]
+    },
+    {
+      "name": "Up-facing: copper",
+      "type": "convection",
+      "h": 12.76,
+      "T": 25.0,
+      "emissivity": 0.9,
+      "surfaces": [
+        "top_cu"
+      ]
+    },
+    {
+      "name": "Down-facing: laminate",
+      "type": "convection",
+      "h": 6.38,
+      "T": 25.0,
+      "emissivity": 0.9,
+      "surfaces": [
+        "bottom_bare"
+      ]
+    },
+    {
+      "name": "Down-facing: copper",
+      "type": "convection",
+      "h": 6.38,
+      "T": 25.0,
+      "emissivity": 0.9,
+      "surfaces": [
+        "bottom_cu"
+      ]
+    },
+    {
+      "name": "Edges",
+      "type": "convection",
+      "h": 12.76,
+      "T": 25.0,
+      "emissivity": 0.9,
+      "surfaces": [
+        "edges"
+      ]
+    }
+  ],
+  "ambient_C": 25.0,
+  "solver": {
+    "linear_tolerance": "auto"
+  },
+  "mesh": {
+    "fine": 0.15,
+    "copper": 0.4,
+    "max": 2.0
+  },
+  "reference": {
+    "layout": 3,
+    "theta_ja_measured": 60,
+    "top_in2": 0.3,
+    "bottom_in2": 0,
+    "power_W": 1.0,
+    "note": "theta_JA measured (junction); simulated: hottest point of the package"
+  }
+}

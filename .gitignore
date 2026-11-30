@@ -1,0 +1,14 @@
+# KiCad thermal outputs
+thermal_sim/
+*.msh
+__pycache__/
+*.pyc
+.DS_Store
+*.egg-info/
+*.kicad_prl
+
+# per-slide screenshots written by deck builders (for checking the layout)
+_slide_*.png
+
+# pip install . leaves these
+build/

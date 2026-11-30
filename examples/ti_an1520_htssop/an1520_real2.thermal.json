@@ -1,0 +1,582 @@
+{
+  "version": 1,
+  "board": "an1520_real2.kicad_pcb",
+  "output_dir": "thermal_sim/an1520_real2",
+  "case": "base",
+  "materials": {
+    "copper_k": 377.0,
+    "dielectric_k": {
+      "dielectric 1": 0.35,
+      "dielectric 2": 0.35,
+      "dielectric 3": 0.35,
+      "dielectric 4": 0.35
+    },
+    "via_plating": 0.025,
+    "via_fill_k": 0.0
+  },
+  "geometry": {
+    "copper_source": "builtin",
+    "nets": {
+      "mode": "all"
+    },
+    "include_tracks": true,
+    "include_zones": true,
+    "include_vias": true,
+    "custom_pads": true,
+    "region": null
+  },
+  "sources": [
+    {
+      "ref": "U1",
+      "power": 2.0,
+      "preset": "exposed_pad",
+      "contact": "pads",
+      "body": {
+        "w": 6.4,
+        "h": 9.7,
+        "cx": 0.0,
+        "cy": 0.0,
+        "t": 1.2,
+        "k": 30.0
+      },
+      "attach": {
+        "t": 0.05,
+        "k": 57.3
+      },
+      "body_model": {
+        "enabled": true,
+        "file": "",
+        "split": {},
+        "key": "embed:LM2652_HTSSOP28_die.step:f0b61617d7817254",
+        "path": "kicad-embed://LM2652_HTSSOP28_die.step",
+        "solids": [
+          {
+            "id": "s1",
+            "name": "mould",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 40.2976,
+            "role": "conductor",
+            "material": "AN-1520 mould",
+            "k": 0.92,
+            "power": 0
+          },
+          {
+            "id": "s2",
+            "name": "lead 1",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 0.0523,
+            "role": "conductor",
+            "material": "AN-1520 leadframe",
+            "k": 370.0,
+            "power": 0
+          },
+          {
+            "id": "s3",
+            "name": "lead 1",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 0.0523,
+            "role": "conductor",
+            "material": "AN-1520 leadframe",
+            "k": 370.0,
+            "power": 0
+          },
+          {
+            "id": "s4",
+            "name": "lead 1",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 0.0523,
+            "role": "conductor",
+            "material": "AN-1520 leadframe",
+            "k": 370.0,
+            "power": 0
+          },
+          {
+            "id": "s5",
+            "name": "lead 1",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 0.0523,
+            "role": "conductor",
+            "material": "AN-1520 leadframe",
+            "k": 370.0,
+            "power": 0
+          },
+          {
+            "id": "s6",
+            "name": "lead 1",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 0.0523,
+            "role": "conductor",
+            "material": "AN-1520 leadframe",
+            "k": 370.0,
+            "power": 0
+          },
+          {
+            "id": "s7",
+            "name": "lead 1",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 0.0523,
+            "role": "conductor",
+            "material": "AN-1520 leadframe",
+            "k": 370.0,
+            "power": 0
+          },
+          {
+            "id": "s8",
+            "name": "lead 1",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 0.0523,
+            "role": "conductor",
+            "material": "AN-1520 leadframe",
+            "k": 370.0,
+            "power": 0
+          },
+          {
+            "id": "s9",
+            "name": "lead 1",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 0.0523,
+            "role": "conductor",
+            "material": "AN-1520 leadframe",
+            "k": 370.0,
+            "power": 0
+          },
+          {
+            "id": "s10",
+            "name": "lead 1",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 0.0523,
+            "role": "conductor",
+            "material": "AN-1520 leadframe",
+            "k": 370.0,
+            "power": 0
+          },
+          {
+            "id": "s11",
+            "name": "lead 1",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 0.0523,
+            "role": "conductor",
+            "material": "AN-1520 leadframe",
+            "k": 370.0,
+            "power": 0
+          },
+          {
+            "id": "s12",
+            "name": "lead 1",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 0.0523,
+            "role": "conductor",
+            "material": "AN-1520 leadframe",
+            "k": 370.0,
+            "power": 0
+          },
+          {
+            "id": "s13",
+            "name": "lead 1",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 0.0523,
+            "role": "conductor",
+            "material": "AN-1520 leadframe",
+            "k": 370.0,
+            "power": 0
+          },
+          {
+            "id": "s14",
+            "name": "lead 1",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 0.0523,
+            "role": "conductor",
+            "material": "AN-1520 leadframe",
+            "k": 370.0,
+            "power": 0
+          },
+          {
+            "id": "s15",
+            "name": "lead 1",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 0.0523,
+            "role": "conductor",
+            "material": "AN-1520 leadframe",
+            "k": 370.0,
+            "power": 0
+          },
+          {
+            "id": "s16",
+            "name": "lead 1",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 0.0523,
+            "role": "conductor",
+            "material": "AN-1520 leadframe",
+            "k": 370.0,
+            "power": 0
+          },
+          {
+            "id": "s17",
+            "name": "lead 1",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 0.0523,
+            "role": "conductor",
+            "material": "AN-1520 leadframe",
+            "k": 370.0,
+            "power": 0
+          },
+          {
+            "id": "s18",
+            "name": "lead 1",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 0.0523,
+            "role": "conductor",
+            "material": "AN-1520 leadframe",
+            "k": 370.0,
+            "power": 0
+          },
+          {
+            "id": "s19",
+            "name": "lead 1",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 0.0523,
+            "role": "conductor",
+            "material": "AN-1520 leadframe",
+            "k": 370.0,
+            "power": 0
+          },
+          {
+            "id": "s20",
+            "name": "lead 1",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 0.0523,
+            "role": "conductor",
+            "material": "AN-1520 leadframe",
+            "k": 370.0,
+            "power": 0
+          },
+          {
+            "id": "s21",
+            "name": "lead 1",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 0.0523,
+            "role": "conductor",
+            "material": "AN-1520 leadframe",
+            "k": 370.0,
+            "power": 0
+          },
+          {
+            "id": "s22",
+            "name": "lead 1",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 0.0523,
+            "role": "conductor",
+            "material": "AN-1520 leadframe",
+            "k": 370.0,
+            "power": 0
+          },
+          {
+            "id": "s23",
+            "name": "lead 1",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 0.0523,
+            "role": "conductor",
+            "material": "AN-1520 leadframe",
+            "k": 370.0,
+            "power": 0
+          },
+          {
+            "id": "s24",
+            "name": "lead 1",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 0.0523,
+            "role": "conductor",
+            "material": "AN-1520 leadframe",
+            "k": 370.0,
+            "power": 0
+          },
+          {
+            "id": "s25",
+            "name": "lead 1",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 0.0523,
+            "role": "conductor",
+            "material": "AN-1520 leadframe",
+            "k": 370.0,
+            "power": 0
+          },
+          {
+            "id": "s26",
+            "name": "lead 1",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 0.0523,
+            "role": "conductor",
+            "material": "AN-1520 leadframe",
+            "k": 370.0,
+            "power": 0
+          },
+          {
+            "id": "s27",
+            "name": "lead 1",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 0.0523,
+            "role": "conductor",
+            "material": "AN-1520 leadframe",
+            "k": 370.0,
+            "power": 0
+          },
+          {
+            "id": "s28",
+            "name": "lead 1",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 0.0523,
+            "role": "conductor",
+            "material": "AN-1520 leadframe",
+            "k": 370.0,
+            "power": 0
+          },
+          {
+            "id": "s29",
+            "name": "lead 1",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 0.0523,
+            "role": "conductor",
+            "material": "AN-1520 leadframe",
+            "k": 370.0,
+            "power": 0
+          },
+          {
+            "id": "s30",
+            "name": "exposed pad / paddle",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 3.8475,
+            "role": "conductor",
+            "material": "AN-1520 leadframe",
+            "k": 370.0,
+            "power": 0
+          },
+          {
+            "id": "s31",
+            "name": "die attach",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 0.18,
+            "role": "conductor",
+            "material": "AN-1520 die attach",
+            "k": 1.1,
+            "power": 0
+          },
+          {
+            "id": "s32",
+            "name": "die",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 1.8,
+            "role": "source",
+            "material": "AN-1520 die",
+            "k": 111.0,
+            "power": 2.0
+          }
+        ]
+      }
+    }
+  ],
+  "boundaries": [
+    {
+      "name": "Package",
+      "type": "convection",
+      "h": 9.08,
+      "T": 25.0,
+      "emissivity": 0.7,
+      "surfaces": [
+        "sources_top",
+        "sources_sides"
+      ]
+    },
+    {
+      "name": "Up-facing board",
+      "type": "convection",
+      "h": 9.08,
+      "T": 25.0,
+      "emissivity": 0.5,
+      "surfaces": [
+        "top_cu",
+        "top_bare"
+      ]
+    },
+    {
+      "name": "Down-facing board",
+      "type": "convection",
+      "h": 4.54,
+      "T": 25.0,
+      "emissivity": 0.5,
+      "surfaces": [
+        "bottom_cu",
+        "bottom_bare"
+      ]
+    },
+    {
+      "name": "Edges",
+      "type": "convection",
+      "h": 9.08,
+      "T": 25.0,
+      "emissivity": 0.5,
+      "surfaces": [
+        "edges"
+      ]
+    }
+  ],
+  "ambient_C": 25.0,
+  "solver": {
+    "linear_tolerance": "auto"
+  },
+  "mesh": {
+    "fine": 0.12,
+    "copper": 1.0,
+    "max": 3.0
+  },
+  "reference": {
+    "power_W": 2.0,
+    "emissivity_board": 0.5,
+    "emissivity_package": 0.7,
+    "h_up": 9.08,
+    "h_dn": 4.54,
+    "board": "real2",
+    "theta_ja_measured": 26.3,
+    "measured_by_power": {
+      "0.5": 27.3,
+      "1.0": 27.1,
+      "1.5": 26.7,
+      "2.0": 26.3
+    },
+    "ti_fea_1p84W": 23.8,
+    "W": 67.30999999999999,
+    "H": 86.36,
+    "vias": 27,
+    "dap_vias": 15,
+    "dogbone_vias": 12,
+    "tab_l": 7.97,
+    "note": "theta_JA = (T_die,max - 25 C) / P"
+  }
+}

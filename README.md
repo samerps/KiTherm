@@ -1,0 +1,197 @@
+# KiTherm
+
+**KiTherm: 3D thermal simulation for KiCad boards.** Steady-state 3D thermal
+simulation of any KiCad board, set up step by step in your browser. The
+geometry is read straight from the `.kicad_pcb`. Gmsh builds the mesh, and
+the built-in solver (SPARTA) solves it; Elmer FEM can be used instead.
+
+The wizard has eight steps:
+
+1. **Board.** Opens the board, with per-layer copper views, a 3D view, and a
+   component table. Part sizes can be read from the parts' 3D models.
+2. **Heat sources.** Click the parts that dissipate power and enter their
+   watts. Choose a type for each: bare die, SMD package, exposed pad, and so
+   on.
+3. **Part models.** For the parts that matter, use the real STEP model
+   instead of a box, solid by solid: the winding of an inductor or the body
+   of an IC makes the heat, while leads, terminals and cores only carry it.
+   Each part sits on solder under its pads.
+4. **Materials.** The stack-up and the conductivities of each layer.
+5. **Boundary conditions.** Cold plate, convection with radiation, a
+   heatsink, or a heat flux.
+6. **Mesh.** Builds the mesh with Gmsh, with a preview of the result.
+7. **Solve.** Runs the heat solver: the built-in one (SPARTA) by default, or
+   Elmer.
+8. **Results.** Per-part (and per-solid) temperatures and thermal
+   resistances, the energy balance, temperature maps, sections, and a 3D
+   temperature view.
+
+## Install
+
+KiTherm installs in one line, and uses what is already on your computer:
+- **It runs on a Python of yours**, and uses that Python's NumPy and SciPy.
+- **It finds Gmsh and SPARTA** (the fast solver, AGPL-3.0) wherever they are
+  installed.
+
+Nothing gets installed twice.
+
+1. **Install [uv](https://docs.astral.sh/uv/), once:**
+
+   ```bash
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+   ```
+
+   (or `brew install uv`; on Windows, see uv's page).
+
+2. **Install KiTherm**, which is only KiTherm itself (about 2 MB):
+
+   ```bash
+   uv tool install "kitherm @ git+https://github.com/samerps/KiTherm"
+   ```
+
+3. **Make sure a Python of yours has NumPy and SciPy, and that Gmsh is installed:**
+
+   | | NumPy and SciPy | Gmsh |
+   |---|---|---|
+   | macOS (Homebrew) | `brew install numpy scipy` | `brew install gmsh` |
+   | Debian / Ubuntu | `sudo apt install python3-numpy python3-scipy` | `sudo apt install python3-gmsh` |
+   | Windows (python.org) | `py -m pip install numpy scipy` | `py -m pip install gmsh` |
+
+   **SPARTA:** `pip install sparta-solver` into any of your Pythons, or skip
+   it. Without it the solver uses SciPy's slower direct solver.
+
+4. **Check:**
+
+   ```bash
+   kitherm env
+   ```
+
+   It lists which Python KiTherm runs on and where each package came from.
+
+**How KiTherm finds them:**
+- **The Python:** KiTherm picks the `python3` on your PATH, or Homebrew's,
+  that has NumPy and SciPy.
+- **Gmsh and SPARTA:** it looks in Homebrew, apt, conda, the Gmsh SDK and
+  every Python on your PATH.
+- **Not found, or you want another one?** Point KiTherm at it in Settings ›
+  Tool locations (Python, Gmsh, SPARTA), or with
+  `kitherm setup --python /path/to/python3`. If no Python has NumPy, the
+  start page lists the Pythons it found and has a field for the path.
+- **No Gmsh or SPARTA at all?** `kitherm setup` downloads the official files
+  from PyPI into KiTherm's own folder (`~/.cache/kicad_thermal/fetched/`),
+  without installing anything into Python. The start page has a button for
+  Gmsh, and Settings one for SPARTA.
+- **Rather have uv bring everything** into KiTherm's own environment (NumPy,
+  SciPy, Gmsh, SPARTA, matplotlib):
+  `uv tool install "kitherm[all] @ git+https://github.com/samerps/KiTherm"`.
+
+**Optional extras:**
+- **Elmer FEM**, the other solver. The built-in solver is the default and
+  needs no Elmer.
+- **kicad-cli** (KiCad 9 or later), for KiCad's exact copper shapes.
+- **The KiCad 3D model libraries**, for part sizes and STEP part models.
+- **zstandard**, for 3D models embedded in a board file (built into Python
+  3.14+).
+
+The **[installation guide](kitherm/docs/INSTALL.md)** covers each of them on
+macOS, Windows and Linux. It also opens from the app (*Installation guide*).
+
+**Update:** `uv tool upgrade kitherm`. **Uninstall:** `uv tool uninstall kitherm`,
+and delete `~/.cache/kicad_thermal/fetched/` if KiTherm fetched anything.
+
+## Start
+
+```bash
+kitherm path/to/board.kicad_pcb
+```
+
+A browser tab opens at `http://127.0.0.1:8765/`. The project is saved next to
+the board as `<board>.thermal.json`, and results go in `thermal_sim/` beside
+it. Run `kitherm` with no board to choose one in the browser.
+
+**From a clone (for development):**
+
+```bash
+git clone https://github.com/samerps/KiTherm
+```
+
+```bash
+cd KiTherm
+```
+
+```bash
+python3 -m kitherm
+```
+
+This uses that Python's NumPy and SciPy (with Homebrew: `brew install numpy
+scipy`), and finds Gmsh and SPARTA as above.
+
+## Examples
+
+The studies in [`examples/`](examples) check the tool against published data.
+Each folder holds its boards (generated by `make_boards.py` from the
+published dimensions), the projects, a README/REPORT and a slide deck:
+
+| Study | Reference |
+|---|---|
+| [`examples/lm1117_to252`](examples/lm1117_to252) | LM1117 TO-252 θJA against copper area (datasheet, measured) |
+| [`examples/ti_an1520_htssop`](examples/ti_an1520_htssop) | TI AN-1520, exposed-pad TSSOP on six test boards (measured) |
+| [`examples/nexperia_an50019`](examples/nexperia_an50019) | Nexperia AN50019, LFPAK33/56 on FR-4 and IMS (measured) |
+| [`examples/infineon_thinpak8x8`](examples/infineon_thinpak8x8) | Infineon ThinPAK 8x8 thermal-via layouts (measured) |
+| [`examples/gn005_gs66508p`](examples/gn005_gs66508p) | GaN Systems GN005 thermal vias (simulated by the vendor) |
+| [`examples/via_validation`](examples/via_validation) | How accurate the via model is, from unit cells to the boards above |
+| [`examples/natural_check`](examples/natural_check) | Natural convection against 22 measured still-air boards (AN-1520, LM1117, AN50019) |
+| [`examples/airflow_verification`](examples/airflow_verification) | The board ↔ air loop for forced air: textbook plate, coupled runs, TI AN-1520 in a wind tunnel (measured); its real-board runs use a private 4-layer board, kept as stored results |
+| [`examples/analytic_verification`](examples/analytic_verification) | The heat solver against exact textbook solutions (slide deck) |
+
+The examples live in the repository, not in the installed tool: clone it
+(or download it as a ZIP from GitHub) to open them. Run one from the command
+line:
+
+```bash
+kitherm run examples/lm1117_to252/lm1117_to252_L1.thermal.json
+```
+
+Every board opens in KiCad 10. Boards that use a 3D part model carry it
+embedded in the `.kicad_pcb` (read with `zstandard`, see above).
+
+The studies are independent comparisons against published data. They are
+not affiliated with or endorsed by the companies whose documents they cite.
+
+KiTherm is an independent project. It is not affiliated with or endorsed by
+the KiCad project; KiCad is the name of the KiCad EDA project.
+
+## Documentation
+
+- [`kitherm/README.md`](kitherm/README.md): the user guide. It
+  covers every step, the command line, how the model is built, and
+  troubleshooting.
+- [`.claude/skills/kitherm/SKILL.md`](.claude/skills/kitherm/SKILL.md):
+  notes for Claude Code sessions on setting up, running and debugging cases,
+  with the lessons learned along the way.
+- [`.claude/skills/cloud-cad-tools/`](.claude/skills/cloud-cad-tools/SKILL.md):
+  running Elmer and KiCad inside a Claude Code cloud container.
+- [`docs/epc2619_halfbridge`](docs/epc2619_halfbridge): EPC2619 half-bridge
+  against EPC's simulations (slide deck and results; EPC's board files are
+  not included).
+
+## Licence
+
+KiTherm is free software under the **GNU General Public License v3.0 or
+later**; see [`LICENSE`](LICENSE). It uses:
+
+| Package | Licence | How |
+|---|---|---|
+| [Gmsh](https://gmsh.info) | GPL-2.0-or-later | the mesh; yours, or fetched from PyPI |
+| [SPARTA](https://github.com/FennisRobert/SPARTA) (`sparta-solver`) | AGPL-3.0-or-later | the fast solver; yours, or fetched from PyPI (published by its author); not bundled |
+| NumPy, SciPy, zstandard | BSD | from your Python |
+| [three.js](https://threejs.org) | MIT | the 3D views; bundled (`kitherm/web/vendor`) |
+| [Elmer FEM](https://www.elmerfem.org) (optional) | GPL | a separate program, if you install it |
+
+Bundled third-party files (three.js, KiCad library 3D models) and the
+published sources the examples are checked against: [`THIRD_PARTY.md`](THIRD_PARTY.md).
+
+## Origin
+
+This pipeline started as thermal scripts written for one power-electronics
+board. It was then generalised to any KiCad board.

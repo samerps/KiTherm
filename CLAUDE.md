@@ -1,0 +1,43 @@
+# KiTherm
+
+KiCad → Gmsh → Elmer (or SPARTA) steady-state thermal simulation
+(`kitherm/`), set up step by step in the browser. The package was called
+`kicad_thermal`; `kicad_thermal/` is a shim for the old name.
+
+- **Docs:** `kitherm/README.md`.
+- **Measured notes, pitfalls and timings:**
+  `.claude/skills/kitherm/SKILL.md`.
+- **Studies against published data:** `examples/*` (each folder has its own
+  README / REPORT).
+
+## Standing rule: slide decks go into Case Studies & Educational
+
+Every PDF slide deck added to the repo (a case study, a validation or an
+educational deck) gets an entry in `docs/decks.json` in the same change:
+`id`, `title`, `kind` (`"educational"` or `"case study"`), `file`
+(repo-relative), `summary`, `source` (the reference it checks against),
+`steps` (the internal step ids it concerns: 1 Board, 2 Heat sources,
+9 Part models, 3 Materials & geometry, 10 Vias, 4 Boundary conditions,
+5 Mesh, 6 Solve, 7 Results) and `date`. It then appears in the tool's Case
+Studies & Educational page and at the bottom of those steps, under
+"Case studies and further reading". Open the
+page and the steps to check it.
+
+## Conventions
+
+- Commit or push only when asked. Branch first; merge to main only when
+  asked.
+- Every change reaches main through a pull request: push the branch, open a
+  PR against main, and merge the PR only when asked, as a squash merge (one
+  commit per PR on main). Never merge locally and push to main directly.
+  Resolve conflicts on the branch (merge main into it), not on main.
+- Improvements to work under review go onto that PR's branch; ask before
+  opening a new PR (stacked or not).
+- Stamp before committing: `python -m kitherm stamp`.
+- **The repository is public.** Commits, PRs, docs and decks name no private
+  boards. The one private board the studies use is "the 4-layer buck DC-DC
+  board" (`buck_*` in scripts and results). Its design files, and studies on
+  other private boards, stay out of this repository (the private
+  `KiTherm-dev` keeps the history from before the public release).
+- Never install into or change the user's own machine or their local Elmer.
+  Cloud containers only (see the cloud-cad-tools skill).

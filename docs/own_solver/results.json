@@ -1,0 +1,530 @@
+{
+ "env": "cloud container, 4 cores, 15 GB, no GPU; Gmsh 4.15.2; Elmer 9.0 (caopensource/ca-elmerfem); SPARTA 0.3.9 CPU",
+ "date": "2026-11-19",
+ "exact": {
+  "conv_err_pct": [
+   0.72,
+   0.24
+  ],
+  "rad_fem": 303.9216282,
+  "rad_exact": 303.9216285,
+  "rad_newton": 3
+ },
+ "boards": {
+  "an1520": {
+   "label": "TI AN-1520 ideal",
+   "bcs": "convection + radiation, no fixed T",
+   "nodes": 114896,
+   "tets": 581813,
+   "elmer_s": 90.4,
+   "elmer_MB": 389,
+   "elmer_solver": "BiCGStab + multigrid, 5 nonlinear its",
+   "own_solve_s": 3.1,
+   "own_assemble_s": 1.9,
+   "own_newton": 4,
+   "max_dT_K": 3.66e-05,
+   "max_dT_K_lumped": 0.00115,
+   "rise_K": 41.95,
+   "Tmax_elmer": 66.9533,
+   "Tmax_own": 66.9533
+  }
+ },
+ "scaling": [
+  {
+   "nodes": 537251,
+   "tets": 2904000,
+   "assemble_s": 7.2,
+   "analyze_s": 3.9,
+   "factor_solve_s": 6.9
+  },
+  {
+   "nodes": 1063931,
+   "tets": 5766000,
+   "assemble_s": 12.0,
+   "analyze_s": 7.7,
+   "factor_solve_s": 14.2,
+   "solver_GB": 3.8,
+   "assembly_peak_GB_before": 7.2,
+   "assembly_peak_GB": 0.875
+  }
+ ],
+ "converter": {
+  "files_identical": [
+   "mesh.header",
+   "mesh.names",
+   "mesh.elements"
+  ],
+  "node_coord_diff_mm": 5e-11,
+  "boundary": "ids and parents identical; node list rotated (same orientation)",
+  "convert_s": {
+   "gd (730 k tets)": 4.1,
+   "an1520 (582 k tets)": 3.0
+  },
+  "elmer_on_own_vs_elmergrid_K": {
+   "an1520": 2e-05
+  },
+  "via_cells": "tool_check.json byte-identical (9 via types)"
+ },
+ "bc_matrix": {
+  "an1520": {
+   "fixed": {
+    "max_dT_K": 5.000000044219632e-06,
+    "max_dT_pct": 2.3045000637054283e-05,
+    "Tmax_elmer": 46.692570000000046,
+    "Tmax_own": 46.69257140000002,
+    "power_W": 2.0,
+    "heat_out_elmer": 1.999999990117094,
+    "heat_out_own": 1.9999999970969762,
+    "energy_err_elmer_pct": -4.941453024542852e-07,
+    "energy_err_own_pct": -1.45151191066617e-07,
+    "surface_heat_worst_rel": 3.5897704808718345e-09,
+    "elmer_total_s": 61.300103187561035,
+    "own_s": 6.996970891952515,
+    "nodes": 114896,
+    "own_log": null,
+    "mode": "end to end: solve(engine=\"own\"), binary mesh"
+   },
+   "two_fixed": {
+    "max_dT_K": 5.000000044219632e-06,
+    "max_dT_pct": 1.213119951412032e-05,
+    "Tmax_elmer": 60.0,
+    "Tmax_own": 60.0,
+    "power_W": 2.0,
+    "heat_out_elmer": 1.9999961242756399,
+    "heat_out_own": 1.99999613268119,
+    "energy_err_elmer_pct": -0.00019378621800569817,
+    "energy_err_own_pct": -0.0001933659405040089,
+    "surface_heat_worst_rel": 4.571898415406395e-13,
+    "elmer_total_s": 61.18464756011963,
+    "own_s": 3.668423891067505,
+    "nodes": 114896,
+    "own_log": null,
+    "mode": "end to end: solve(engine=\"own\"), binary mesh"
+   },
+   "flux": {
+    "max_dT_K": 6.699999971715442e-06,
+    "max_dT_pct": 2.2648104139753808e-05,
+    "Tmax_elmer": 95.16588000000002,
+    "Tmax_own": 95.16588190000004,
+    "power_W": 2.0,
+    "heat_out_elmer": 2.000000002554456,
+    "heat_out_own": 1.9999999960183041,
+    "energy_err_elmer_pct": 1.2772281010597908e-07,
+    "energy_err_own_pct": -1.990847930954942e-07,
+    "surface_heat_worst_rel": 1.795452897468408e-09,
+    "elmer_total_s": 40.70373868942261,
+    "own_s": 3.870786428451538,
+    "nodes": 114896,
+    "own_log": null,
+    "mode": "end to end: solve(engine=\"own\"), binary mesh"
+   },
+   "interface": {
+    "max_dT_K": 0.0013136000000031345,
+    "max_dT_pct": 0.005755088056891669,
+    "Tmax_elmer": 47.579830000000015,
+    "Tmax_own": 47.57983380000002,
+    "power_W": 2.0,
+    "heat_out_elmer": 2.0000015747275,
+    "heat_out_own": 1.9999999953673002,
+    "energy_err_elmer_pct": 7.873637499766772e-05,
+    "energy_err_own_pct": -2.3163498896749957e-07,
+    "surface_heat_worst_rel": 8.779312080653412e-07,
+    "elmer_total_s": 23.422868967056274,
+    "own_s": 3.9429361820220947,
+    "nodes": 114896,
+    "own_log": null,
+    "mode": "end to end: solve(engine=\"own\"), binary mesh"
+   },
+   "conv": {
+    "max_dT_K": 5.0999999530176865e-06,
+    "max_dT_pct": 1.8087139416089257e-05,
+    "Tmax_elmer": 74.02840000000003,
+    "Tmax_own": 74.02839500000005,
+    "power_W": 2.0,
+    "heat_out_elmer": 1.999999999319517,
+    "heat_out_own": 1.9999999962169166,
+    "energy_err_elmer_pct": -3.402415016395821e-08,
+    "energy_err_own_pct": -1.8915417010489932e-07,
+    "surface_heat_worst_rel": 4.8588159051732305e-09,
+    "elmer_total_s": 40.48625564575195,
+    "own_s": 4.108424663543701,
+    "nodes": 114896,
+    "own_log": null,
+    "mode": "end to end: solve(engine=\"own\"), binary mesh"
+   },
+   "natural": {
+    "max_dT_K": 3.7700000007134804e-05,
+    "max_dT_pct": 0.00013474141088601503,
+    "Tmax_elmer": 66.79920000000004,
+    "Tmax_own": 66.79918530000003,
+    "power_W": 2.0,
+    "heat_out_elmer": 2.000000919982679,
+    "heat_out_own": 1.9999995221429478,
+    "energy_err_elmer_pct": 4.599913394631727e-05,
+    "energy_err_own_pct": -2.389285260750995e-05,
+    "surface_heat_worst_rel": 7.823930618933161e-07,
+    "elmer_total_s": 208.85937547683716,
+    "own_s": 14.723362922668457,
+    "nodes": 114896,
+    "own_log": "natural convection, solve 2: h W/m²K top_cu +15.2 K -> 7.33, top_bare +26.3 K -> 8.35, bottom_cu +15.2 K -> 3.66, bottom_bare +20.7 K -> 3.95 (largest change 0.9 %)",
+    "natural_h_elmer": {
+     "0:top_cu": 7.266930937523027,
+     "0:top_bare": 8.313891493958804,
+     "1:bottom_cu": 3.630427798066541,
+     "1:bottom_bare": 3.9224532315184457
+    },
+    "natural_h_own": {
+     "0:top_cu": 7.266929786564556,
+     "0:top_bare": 8.313890385570058,
+     "1:bottom_cu": 3.630427220151707,
+     "1:bottom_bare": 3.922452555120669
+    },
+    "natural_h_worst_rel": 1.7244253458503778e-07,
+    "mode": "end to end: solve(engine=\"own\"), binary mesh"
+   },
+   "natural_all": {
+    "max_dT_K": 3.830000002835732e-05,
+    "max_dT_pct": 0.0001400160343158363,
+    "Tmax_elmer": 63.73448000000002,
+    "Tmax_own": 63.7344602,
+    "power_W": 2.0,
+    "heat_out_elmer": 2.0000017206727536,
+    "heat_out_own": 1.9999994526191156,
+    "energy_err_elmer_pct": 8.60336376806714e-05,
+    "energy_err_own_pct": -2.7369044219849314e-05,
+    "surface_heat_worst_rel": 1.1664315190396124e-06,
+    "elmer_total_s": 271,
+    "own_s": 22.63959002494812,
+    "nodes": 114896,
+    "own_log": "natural convection, solve 3: h W/m²K top_cu +13.1 K -> 7.06, top_bare +23.2 K -> 8.11, src_U1_top +29.4 K -> 15.18, src_U1_sides +25.0 K -> 33.42, bottom_cu +13.0 K -> 3.53, bottom_bare +18.3 K -> 3.83, edges +12.0 K -> 25.27 (largest change 0.1 %)",
+    "natural_h_elmer": {
+     "0:top_cu": 7.073033642090327,
+     "0:top_bare": 8.113951265649037,
+     "0:src_U1_top": 15.18736253720615,
+     "0:src_U1_sides": 33.431738693335156,
+     "1:bottom_cu": 3.5326727597624927,
+     "1:bottom_bare": 3.8360575381508495,
+     "2:edges": 25.285262443594146
+    },
+    "natural_h_own": {
+     "0:top_cu": 7.073030996647052,
+     "0:top_bare": 8.11394916703244,
+     "0:src_U1_top": 15.187358848653671,
+     "0:src_U1_sides": 33.431734478474084,
+     "1:bottom_cu": 3.5326714176852643,
+     "1:bottom_bare": 3.8360562814069215,
+     "2:edges": 25.28525748595266
+    },
+    "natural_h_worst_rel": 3.7990420276301506e-07,
+    "mode": "end to end: solve(engine=\"own\"), binary mesh"
+   },
+   "mask_conv_rad": {
+    "max_dT_K": 3.649999996468978e-05,
+    "max_dT_pct": 0.00013014444951639682,
+    "Tmax_elmer": 64.14632,
+    "Tmax_own": 64.14630200000005,
+    "power_W": 2.0,
+    "heat_out_elmer": 2.000001143979471,
+    "heat_out_own": 1.9999995269974,
+    "energy_err_elmer_pct": 5.719897355760395e-05,
+    "energy_err_own_pct": -2.3650129998831204e-05,
+    "surface_heat_worst_rel": 8.472725645525259e-07,
+    "elmer_total_s": 101,
+    "own_s": 5.412680625915527,
+    "nodes": 114896,
+    "own_log": null,
+    "mode": "end to end: solve(engine=\"own\"), binary mesh"
+   },
+   "mask_fixed": {
+    "max_dT_K": 9.999999974752427e-06,
+    "max_dT_pct": 4.453882705552225e-05,
+    "Tmax_elmer": 47.24380000000002,
+    "Tmax_own": 47.24380080000003,
+    "power_W": 2.0,
+    "heat_out_elmer": 2.0000002204547958,
+    "heat_out_own": 1.999999885405194,
+    "energy_err_elmer_pct": 1.1022739787591718e-05,
+    "energy_err_own_pct": -5.729740304438735e-06,
+    "surface_heat_worst_rel": 2.5132596292998244e-07,
+    "elmer_total_s": 55,
+    "own_s": 4.867433786392212,
+    "nodes": 114896,
+    "own_log": null,
+    "mode": "end to end: solve(engine=\"own\"), binary mesh"
+   },
+   "mask_natural": {
+    "max_dT_K": 3.74e-05,
+    "max_dT_pct": 0.006341781417222185,
+    "Tmax_elmer": 66.8007,
+    "Tmax_own": 66.8012928,
+    "power_W": 2.0,
+    "heat_out_elmer": 2.000001052553039,
+    "heat_out_own": 1.9999995220626476,
+    "energy_err_elmer_pct": 5.262765194746777e-05,
+    "energy_err_own_pct": -2.3896867618056206e-05,
+    "surface_heat_worst_rel": 0.0009622764723187238,
+    "elmer_total_s": 213,
+    "own_s": 15.492475748062134,
+    "nodes": 114896,
+    "own_log": "natural convection, solve 2: h W/m²K top_cu +15.2 K -> 7.33, top_bare +26.3 K -> 8.35, bottom_cu +15.2 K -> 3.66, bottom_bare +20.7 K -> 3.95 (largest change 0.9 %)",
+    "natural_h_elmer": {
+     "0:top_bare_open": 8.474375388784628,
+     "0:top_cu": 7.265044069492728,
+     "0:top_bare": 8.297736476786334,
+     "1:bottom_cu": 3.6300112604161767,
+     "1:bottom_bare": 3.9219245883209912
+    },
+    "natural_h_own": {
+     "0:top_bare_open": 7.828652747281657,
+     "0:top_cu": 7.265042850618674,
+     "0:top_bare": 8.311271579703362,
+     "1:bottom_cu": 3.6300106503162635,
+     "1:bottom_bare": 3.921923896013027
+    },
+    "natural_h_worst_rel": 0.0,
+    "mode": "end to end: solve(engine=\"own\"), binary mesh"
+   },
+   "conv_rad": {
+    "max_dT_K": 3.66e-05,
+    "note": "the board's own case: h 9.08 / 4.54 + emissivity",
+    "elmer_total_s": 90.4,
+    "own_s": 6.1
+   }
+  }
+ },
+ "fields": {
+  "an1520": {
+   "case": "base",
+   "title": "TI AN-1520 ideal board, 2 W, convection + radiation",
+   "T_min": 39.28337520000002,
+   "T_max": 66.95333000000005,
+   "max_dT_K": 3.670000000965956e-05,
+   "max_dT_section_K": 2.329999995254184e-05,
+   "hot_xy_mm": [
+    133.560000332,
+    143.06386757
+   ],
+   "section_y_mm": 143.17609688111506,
+   "zoom_mm": 8.0,
+   "crop_mm": 12.0,
+   "zscale": 4.0,
+   "Tmax_elmer": 66.95333000000005,
+   "Tmax_own": 66.95332290000005
+  }
+ },
+ "direct": {
+  "case": "TI AN-1520, cold plate (fixed T)",
+  "nodes": 114896,
+  "tets": 581813,
+  "umfpack": {
+   "total_s": 60.99,
+   "load_s": 0.75
+  },
+  "mumps": {
+   "total_s": 27.69,
+   "load_s": 0.82,
+   "vs_umfpack_K": 1e-05
+  },
+  "own": {
+   "total_s": 4.9,
+   "read_s": 1.05,
+   "assemble_s": 1.4,
+   "analyze_s": 1.06,
+   "factor_solve_s": 0.435,
+   "write_s": 0.95,
+   "vs_mumps_K": 5e-06,
+   "note": "total includes writing the VTU (as Elmer's total does); fem_check's own_s elsewhere excludes it"
+  },
+  "blas": "reference BLAS / LAPACK (libblas.so.3); MUMPS 5.4 with MPI; UMFPACK built in"
+ },
+ "memory_scaling": {
+  "board": "TI AN-1520 ideal, cold plate (linear), mesh refined 4 ways (copper 1.0 / 0.6 / 0.4 / 0.28 mm)",
+  "note": "Elmer: peak RSS of ElmerSolver, whole run (REAL time from its log). SPARTA: resident memory sampled every 20 ms; 'solver' is the rise during analyse + factor + solve, 'process' the whole Python process (mesh, matrix, solver).",
+  "rows": [
+   {
+    "nodes": 114896,
+    "elements": 581813,
+    "mumps": {
+     "peak_MB": 864,
+     "s": 27.69
+    },
+    "umfpack": {
+     "peak_MB": 1546,
+     "s": 60.99
+    },
+    "sparta": {
+     "solver_MB": 320,
+     "process_MB": 494,
+     "before_MB": 174,
+     "analyse_s": 1.04,
+     "linear_s": 1.53,
+     "prep_s": 2.7,
+     "factor_MB_estimate": 353,
+     "Tmax": 46.6925714271747
+    }
+   },
+   {
+    "nodes": 209678,
+    "elements": 1085061,
+    "mumps": {
+     "peak_MB": 1643,
+     "s": 48.22
+    },
+    "umfpack": {
+     "peak_MB": 2729,
+     "s": 161.02
+    },
+    "sparta": {
+     "solver_MB": 635,
+     "process_MB": 878,
+     "before_MB": 243,
+     "analyse_s": 1.82,
+     "linear_s": 2.61,
+     "prep_s": 4.9,
+     "factor_MB_estimate": 699,
+     "Tmax": 46.70959479940683
+    }
+   },
+   {
+    "nodes": 409836,
+    "elements": 2132618,
+    "mumps": {
+     "peak_MB": 3370,
+     "s": 125.16
+    },
+    "umfpack": {
+     "failed": "umf4num: -1 (out of memory in its 32-bit interface)"
+    },
+    "sparta": {
+     "solver_MB": 1215,
+     "process_MB": 1626,
+     "before_MB": 411,
+     "analyse_s": 3.84,
+     "linear_s": 5.5,
+     "prep_s": 10.3,
+     "factor_MB_estimate": 1540,
+     "Tmax": 46.7360798303572
+    }
+   },
+   {
+    "nodes": 770665,
+    "elements": 3991053,
+    "mumps": {
+     "peak_MB": 6524,
+     "s": 291.1
+    },
+    "sparta": {
+     "solver_MB": 2371,
+     "process_MB": 3045,
+     "before_MB": 675,
+     "analyse_s": 7.95,
+     "linear_s": 11.58,
+     "prep_s": 19.7,
+     "factor_MB_estimate": 3106,
+     "Tmax": 46.75585277274632
+    }
+   }
+  ]
+ },
+ "all_features": {
+  "case": "TI AN-1520, via_model 2d (2 via types as 2D cells), solder mask from the board, natural convection + radiation on every face (8 surface groups)",
+  "nodes": 114842,
+  "own_s": 26.6,
+  "elmer_s": 252,
+  "max_dT_K": 4.51e-05,
+  "Tmax_elmer": 63.68803,
+  "Tmax_own": 63.68801,
+  "via_k": {
+   "via_1": 167.317,
+   "via_2": 80.616
+  },
+  "natural_h_worst_rel": 2.5e-07,
+  "solves": 3,
+  "elmer_visible_to_own": false,
+  "viacell_s_own": 2,
+  "viacell_s_elmer": 6
+ },
+ "via_cells_own": {
+  "baseline": {
+   "k_own": 124.0262041259454,
+   "k_elmer": 124.02620395402644,
+   "dk_pct": 1.3861503056489255e-07,
+   "R_own": 182.8648687227759,
+   "R_elmer": 182.8648688163647,
+   "dR_pct": -5.117920531816367e-08,
+   "s": 1.5743622779846191
+  },
+  "inner_planes_4": {
+   "k_own": 125.11173077968446,
+   "k_elmer": 125.11173083195939,
+   "dk_pct": -4.1782599602413484e-08,
+   "R_own": 178.45555560061317,
+   "R_elmer": 178.45555553485815,
+   "dR_pct": 3.684672567061398e-08,
+   "s": 1.596881628036499
+  },
+  "board_0.8": {
+   "k_own": 126.57222932224674,
+   "k_elmer": 126.57222791113422,
+   "dk_pct": 1.114867420604071e-06,
+   "R_own": 92.72723992418632,
+   "R_elmer": 92.72724033907294,
+   "dR_pct": -4.474268955334537e-07,
+   "s": 0.783165693283081
+  },
+  "drill_0.6": {
+   "k_own": 64.87539836937135,
+   "k_elmer": 64.87539843090332,
+   "dk_pct": -9.484637519818762e-08,
+   "R_own": 89.39873427040217,
+   "R_elmer": 89.39873409413151,
+   "dR_pct": 1.97173544158602e-07,
+   "s": 1.5250961780548096
+  },
+  "solder_wick_60": {
+   "k_own": 144.66877936346938,
+   "k_elmer": 144.66877970610173,
+   "dk_pct": -2.3683918159989048e-07,
+   "R_own": 158.60880020629466,
+   "R_elmer": 158.6088000740014,
+   "dR_pct": 8.340852453159187e-08,
+   "s": 1.4501562118530273
+  },
+  "backdrill_0.4mm": {
+   "k_own": 4.545129347866771,
+   "k_elmer": 4.545129345562064,
+   "dk_pct": 5.070719399924428e-08,
+   "R_own": 2591.035642952997,
+   "R_elmer": 2591.0356386401763,
+   "dR_pct": 1.6645160805239811e-07,
+   "s": 1.8332438468933105
+  },
+  "knee_thin_15um": {
+   "k_own": 94.22862312698805,
+   "k_elmer": 94.22862293989064,
+   "dk_pct": 1.9855688204728494e-07,
+   "R_own": 235.7879827681628,
+   "R_elmer": 235.78798239956717,
+   "dR_pct": 1.5632501959572664e-07,
+   "s": 1.6271135807037354
+  },
+  "microvia_60um": {
+   "k_own": 171.58002249902754,
+   "k_elmer": 171.5800235847464,
+   "dk_pct": -6.327769752623169e-07,
+   "R_own": 74.15295506638444,
+   "R_elmer": 74.15295458159879,
+   "dR_pct": 6.537644425819167e-07,
+   "s": 0.3627614974975586
+  },
+  "microvia_60um_filled": {
+   "k_own": 257.97252305938105,
+   "k_elmer": 257.9725251778847,
+   "dk_pct": -8.21212886581435e-07,
+   "R_own": 57.990872285033845,
+   "R_elmer": 57.99087251901493,
+   "dR_pct": -4.0347916119287675e-07,
+   "s": 0.37804126739501953
+  }
+ }
+}

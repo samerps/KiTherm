@@ -1,0 +1,256 @@
+{
+ "source": "KiCad HTSSOP-28-1EP_4.4x9.7mm_P0.65mm_EP3.4x9.5mm.step (kicad-packages3D) with the LM2652 pad and a die added",
+ "kicad_bbox": [
+  -3.2,
+  -4.85,
+  -0.0,
+  3.2,
+  4.85,
+  1.2
+ ],
+ "assumed": {
+  "pad_mm": [
+   2.85,
+   5.4
+  ],
+  "paddle_t": 0.25,
+  "attach_t": 0.025,
+  "die_mm": [
+   2.0,
+   3.6,
+   0.25
+  ]
+ },
+ "k": {
+  "mould": 0.92,
+  "leadframe": 370.0,
+  "die attach": 1.1,
+  "die": 111.0
+ },
+ "solids": [
+  {
+   "name": "mould",
+   "material": "mould",
+   "k": 0.92,
+   "role": "conductor",
+   "volume_mm3": 40.2976
+  },
+  {
+   "name": "exposed pad / paddle",
+   "material": "leadframe",
+   "k": 370.0,
+   "role": "conductor",
+   "volume_mm3": 3.8475
+  },
+  {
+   "name": "die attach",
+   "material": "die attach",
+   "k": 1.1,
+   "role": "conductor",
+   "volume_mm3": 0.18
+  },
+  {
+   "name": "die",
+   "material": "die",
+   "k": 111.0,
+   "role": "source",
+   "volume_mm3": 1.8
+  },
+  {
+   "name": "lead 1",
+   "material": "leadframe",
+   "k": 370.0,
+   "role": "conductor",
+   "volume_mm3": 0.0523
+  },
+  {
+   "name": "lead 2",
+   "material": "leadframe",
+   "k": 370.0,
+   "role": "conductor",
+   "volume_mm3": 0.0523
+  },
+  {
+   "name": "lead 3",
+   "material": "leadframe",
+   "k": 370.0,
+   "role": "conductor",
+   "volume_mm3": 0.0523
+  },
+  {
+   "name": "lead 4",
+   "material": "leadframe",
+   "k": 370.0,
+   "role": "conductor",
+   "volume_mm3": 0.0523
+  },
+  {
+   "name": "lead 5",
+   "material": "leadframe",
+   "k": 370.0,
+   "role": "conductor",
+   "volume_mm3": 0.0523
+  },
+  {
+   "name": "lead 6",
+   "material": "leadframe",
+   "k": 370.0,
+   "role": "conductor",
+   "volume_mm3": 0.0523
+  },
+  {
+   "name": "lead 7",
+   "material": "leadframe",
+   "k": 370.0,
+   "role": "conductor",
+   "volume_mm3": 0.0523
+  },
+  {
+   "name": "lead 8",
+   "material": "leadframe",
+   "k": 370.0,
+   "role": "conductor",
+   "volume_mm3": 0.0523
+  },
+  {
+   "name": "lead 9",
+   "material": "leadframe",
+   "k": 370.0,
+   "role": "conductor",
+   "volume_mm3": 0.0523
+  },
+  {
+   "name": "lead 10",
+   "material": "leadframe",
+   "k": 370.0,
+   "role": "conductor",
+   "volume_mm3": 0.0523
+  },
+  {
+   "name": "lead 11",
+   "material": "leadframe",
+   "k": 370.0,
+   "role": "conductor",
+   "volume_mm3": 0.0523
+  },
+  {
+   "name": "lead 12",
+   "material": "leadframe",
+   "k": 370.0,
+   "role": "conductor",
+   "volume_mm3": 0.0523
+  },
+  {
+   "name": "lead 13",
+   "material": "leadframe",
+   "k": 370.0,
+   "role": "conductor",
+   "volume_mm3": 0.0523
+  },
+  {
+   "name": "lead 14",
+   "material": "leadframe",
+   "k": 370.0,
+   "role": "conductor",
+   "volume_mm3": 0.0523
+  },
+  {
+   "name": "lead 15",
+   "material": "leadframe",
+   "k": 370.0,
+   "role": "conductor",
+   "volume_mm3": 0.0523
+  },
+  {
+   "name": "lead 16",
+   "material": "leadframe",
+   "k": 370.0,
+   "role": "conductor",
+   "volume_mm3": 0.0523
+  },
+  {
+   "name": "lead 17",
+   "material": "leadframe",
+   "k": 370.0,
+   "role": "conductor",
+   "volume_mm3": 0.0523
+  },
+  {
+   "name": "lead 18",
+   "material": "leadframe",
+   "k": 370.0,
+   "role": "conductor",
+   "volume_mm3": 0.0523
+  },
+  {
+   "name": "lead 19",
+   "material": "leadframe",
+   "k": 370.0,
+   "role": "conductor",
+   "volume_mm3": 0.0523
+  },
+  {
+   "name": "lead 20",
+   "material": "leadframe",
+   "k": 370.0,
+   "role": "conductor",
+   "volume_mm3": 0.0523
+  },
+  {
+   "name": "lead 21",
+   "material": "leadframe",
+   "k": 370.0,
+   "role": "conductor",
+   "volume_mm3": 0.0523
+  },
+  {
+   "name": "lead 22",
+   "material": "leadframe",
+   "k": 370.0,
+   "role": "conductor",
+   "volume_mm3": 0.0523
+  },
+  {
+   "name": "lead 23",
+   "material": "leadframe",
+   "k": 370.0,
+   "role": "conductor",
+   "volume_mm3": 0.0523
+  },
+  {
+   "name": "lead 24",
+   "material": "leadframe",
+   "k": 370.0,
+   "role": "conductor",
+   "volume_mm3": 0.0523
+  },
+  {
+   "name": "lead 25",
+   "material": "leadframe",
+   "k": 370.0,
+   "role": "conductor",
+   "volume_mm3": 0.0523
+  },
+  {
+   "name": "lead 26",
+   "material": "leadframe",
+   "k": 370.0,
+   "role": "conductor",
+   "volume_mm3": 0.0523
+  },
+  {
+   "name": "lead 27",
+   "material": "leadframe",
+   "k": 370.0,
+   "role": "conductor",
+   "volume_mm3": 0.0523
+  },
+  {
+   "name": "lead 28",
+   "material": "leadframe",
+   "k": 370.0,
+   "role": "conductor",
+   "volume_mm3": 0.0523
+  }
+ ]
+}
