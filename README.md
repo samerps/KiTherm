@@ -11,8 +11,8 @@ the built-in solver (SPARTA) solves it; Elmer FEM can be used instead.
 <td width="50%"><img src="docs/images/mhz_inverter_airflow.png" alt="MHz inverter in a 2 m/s airflow"></td>
 </tr>
 <tr>
-<td><b>Buck DC-DC board</b>, 3.5 W in still air: the 3D temperature of the board and its parts (<a href="examples/buck_dcdc"><code>examples/buck_dcdc</code></a>).</td>
-<td><b>MHz inverter</b> in a 2 m/s airflow, with the parts in the air's way: the air's section along the flow (<a href="examples/mhz_inverter"><code>examples/mhz_inverter</code></a>).</td>
+<td><b>Buck DC-DC board</b>, 3.5 W in still air: the 3D temperature of the board and its parts, with the colour bar (<a href="examples/buck_dcdc"><code>examples/buck_dcdc</code></a>).</td>
+<td><b>MHz inverter</b> in a 2 m/s airflow, with the parts in the air's way: the air speed in a section along the flow, and the board's temperature (<a href="examples/mhz_inverter"><code>examples/mhz_inverter</code></a>).</td>
 </tr>
 <tr>
 <td><img src="docs/images/buck_dcdc_mesh.png" alt="Buck DC-DC board, 3D mesh preview"></td>

@@ -945,13 +945,17 @@ for the whole app, not one board:
      balance
    - a 3D view of the whole outer surface coloured by temperature, with a
      hover readout (sent as binary data; about 13 MB for a 4-million-element
-     model)
+     model) and a vertical colour bar on the right of the view. The bar has
+     the exact min and max at its ends, a pointer at the hovered value, W/m²K
+     on the h map, and it stays in the expanded view. An air section on its
+     own scale (its temperature or speed) gets a second bar beside it.
    - top and bottom temperature maps
    - vertical cross-sections through any source
    - the path of the `.vtu` file, for ParaView
 
    The colour scale follows the data, or untick *auto range* and type a
-   min and max: values outside are clamped and the legend shows ◂ ▸. The
+   min and max: values outside are clamped, the legend shows ◂ ▸ and the
+   3D colour bar ▲ ▼. The
    range is remembered per case, and *Export for Blender* includes this
    case's temperatures.
 

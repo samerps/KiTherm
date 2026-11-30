@@ -2081,6 +2081,7 @@ async function renderAirCtl(isH) {
   const r = S.result || {}, ctl = $("#airCtl"), note = $("#airNote");
   const can = !!r.air_view && !isH;
   ctl.classList.toggle("hidden", !can);
+  if (!can) colorBar("air", null);
   note.textContent = !isH && r.airflow && r.airflow.method === "quick" ? "Airflow, quick method: the air itself is not solved; run the airflow simulation (Boundary conditions) to see it around the board." : "";
   if (!can) return;
   const akey = S.path + "|" + (r.stamp || "");            // per solve: its obstacles are the ones it was solved with
@@ -2133,6 +2134,7 @@ async function applyAirSlice() {
   const vw = viewers.v3d7, g = vw && vw._group;
   if (!g) return;
   g.children.filter((c) => c.userData.airSlice).forEach((c) => { g.remove(c); c.traverse((o) => { o.geometry?.dispose(); o.material?.dispose?.(); }); });
+  colorBar("air", null);
   const pl = $("#airPlane").value, note = $("#airNote");
   if (pl === "off" || !S.result || !S.result.air_view) { if (S.result && S.result.air_view) note.textContent = "Air: choose a section to see the airflow and the warm air around the parts."; vw.render(); return; }
   const P = S.airParts || {}, part = (P.parts || []).find((p) => p.ref === $("#airThrough").value);
@@ -2155,6 +2157,11 @@ async function applyAirSlice() {
   g.add(sg);
   vw.render();
   sg.userData.own = own;
+  if (own) {
+    const vir = (t) => `rgb(${V.viridis(t).map(Math.round).join(",")})`;
+    colorBar("air", { lo, hi, n: 5, paint: field === "speed" ? vir : cmap, title: field === "speed" ? "air m/s" : "air °C",
+      tip: field === "speed" ? "air speed, its own scale" : "air temperature, its own scale" });
+  }
   const un = h.undershoot || {};
   note.innerHTML = `Air ${esc(h.label)}${part && pl !== "level" ? " through " + esc(part.ref) : ""}: ` +
     airScaleText(h, field, own, lo, hi) +
@@ -2247,6 +2254,7 @@ function colourRange(dataLo, dataHi) {
   if (r.auto || document.activeElement !== $("#rgMin")) $("#rgMin").value = +lo.toFixed(3);
   if (r.auto || document.activeElement !== $("#rgMax")) $("#rgMax").value = +hi.toFixed(3);
   const clampLo = dataLo < lo - 1e-9, clampHi = dataHi > hi + 1e-9;
+  S.rangeClamp = { lo: clampLo, hi: clampHi };
   $("#lgMin").textContent = (clampLo ? "◂ " : "") + fmt(lo, 2); $("#lgMax").textContent = fmt(hi, 2) + (clampHi ? " ▸" : "");
   $("#rgInfo").textContent = r.auto ? "" : `data ${fmt(dataLo, 2)} … ${fmt(dataHi, 2)} °C` + (clampLo || clampHi ? " (values outside are clamped)" : "");
   return [lo, hi];
@@ -2258,6 +2266,7 @@ function setRange(update) {
   if (S.view === "3d" && viewers.v3d7?._group) {
     const g = viewers.v3d7._group, h0 = g.userData.head;
     const [l, h] = colourRange(h0.T_min, h0.T_max); g.userData.recolor(l, h);
+    mainBar3d();
     // the air section follows the board's scale, unless it has its own
     g.children.filter((c) => c.userData.airSlice && !c.userData.own && c.userData.recolor &&
       c.userData.head && c.userData.head.field !== "speed").forEach((c) => {
@@ -2309,9 +2318,87 @@ async function exportBlender() {
   S.jobSince = 0;
   if (!S.polling) S.polling = setInterval(pollJob, 700);
 }
+// ---- the 3D view's vertical colour bar, on the right of the view (it stays
+// in the expanded view and in screenshots). A second, narrower one beside it
+// for an air section on its own scale. The horizontal legend under the
+// viewer stays for the 2D maps and the range controls.
+function niceTicks(lo, hi, n = 6) {
+  const span = hi - lo;
+  if (!(span > 0)) return { ticks: [lo], step: 1 };
+  const raw = span / (n - 1), p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
+  const step = (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p;
+  const ticks = [];
+  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + 1e-9 * span; v += step) ticks.push(+v.toPrecision(12));
+  return { ticks, step };
+}
+function colorBar(key, o) {
+  const host = $("#v3d7");
+  if (!host) return;
+  let box = host.querySelector(".v3d-cbars");
+  if (!box && !o) return;
+  if (!box) { box = document.createElement("div"); box.className = "v3d-cbars"; host.appendChild(box); }
+  let el = box.querySelector(`.v3d-cbar[data-k="${key}"]`);
+  if (!o) {
+    el?.remove();
+    const main = box.querySelector('.v3d-cbar[data-k="main"]');
+    if (main && main.dataset.title) main.querySelector(".cb-title").textContent = main.dataset.title;
+    return;
+  }
+  if (!el) {
+    el = document.createElement("div"); el.className = "v3d-cbar" + (key === "main" ? "" : " sub"); el.dataset.k = key;
+    if (key === "main") box.appendChild(el); else box.insertBefore(el, box.firstChild);
+  }
+  const lo = o.lo, hi = o.hi > o.lo ? o.hi : o.lo + 1e-9, span = hi - lo;
+  const { ticks, step } = niceTicks(lo, hi, o.n || 6);
+  const dec = Math.max(0, Math.min(3, -Math.floor(Math.log10(step) + 1e-9)));
+  const endDec = Math.min(3, dec + 1);              // the exact ends: one more decimal than the ticks
+  const top = (v) => (100 * (hi - v) / span).toFixed(2);
+  const inner = ticks.filter((v) => (v - lo) / span > 0.07 && (hi - v) / span > 0.07);
+  const stops = Array.from({ length: 11 }, (_, i) => `${o.paint(i / 10)} ${i * 10}%`).join(",");
+  el.dataset.lo = lo; el.dataset.hi = hi;
+  el.innerHTML = `<div class="cb-title">${esc(o.title)}</div>` +
+    `<div class="cb-body"><div class="cb-labels">` +
+    `<span class="end" style="top:0%">${o.clampHi ? "▲ " : ""}${fmt(hi, endDec)}</span>` +
+    inner.map((v) => `<span style="top:${top(v)}%">${fmt(v, dec)}</span>`).join("") +
+    `<span class="end" style="top:100%">${o.clampLo ? "▼ " : ""}${fmt(lo, endDec)}</span></div>` +
+    `<div class="cb-strip" style="background:linear-gradient(to top, ${stops})">` +
+    inner.map((v) => `<i class="cb-tick" style="top:${top(v)}%"></i>`).join("") +
+    `<b class="cb-mark hidden"></b></div></div>`;
+  el.title = o.tip || "";
+  el.dataset.title = o.title;
+  // beside an air bar, the main one says what it is
+  const main = box.querySelector('.v3d-cbar[data-k="main"] .cb-title'), air = box.querySelector('.v3d-cbar[data-k="air"]');
+  if (main) main.textContent = (air ? "board " : "") + main.parentElement.dataset.title;
+}
+// the pointer at the hovered value (null: hide it)
+function colorBarMark(key, v) {
+  const box = $("#v3d7")?.querySelector(".v3d-cbars");
+  if (!box) return;
+  box.querySelectorAll(".cb-mark").forEach((m) => m.classList.add("hidden"));
+  const el = v == null || !Number.isFinite(v) ? null : box.querySelector(`.v3d-cbar[data-k="${key}"]`);
+  if (!el) return;
+  const lo = +el.dataset.lo, hi = +el.dataset.hi, m = el.querySelector(".cb-mark");
+  m.style.top = (100 * Math.max(0, Math.min(1, (hi - v) / (hi - lo)))).toFixed(2) + "%";
+  m.classList.remove("hidden");
+}
+// the main bar from the 3D group shown: temperature (inferno, the colour range) or h (viridis)
+function mainBar3d() {
+  const g = viewers.v3d7?._group;
+  if (!g || !S.V3) return;
+  const h = g.userData.head;
+  if (h.field === "h") {
+    const vir = (t) => `rgb(${S.V3.viridis(t).map(Math.round).join(",")})`;
+    colorBar("main", { lo: 0, hi: h.T_max, paint: vir, title: "h W/m²K", tip: "the heat-transfer coefficient h; grey: no convection" });
+  } else {
+    const c = S.rangeClamp || {};
+    colorBar("main", { lo: g.userData.lo, hi: g.userData.hi, paint: cmap, title: "°C", clampLo: c.lo, clampHi: c.hi,
+      tip: c.lo || c.hi ? "manual colour range: ▲ / ▼ the data goes beyond it (clamped)" : "temperature" });
+  }
+}
 async function load3dResult(refit = false) {
   const name = $("#caseSel").value;
   const V = await v3();
+  S.V3 = V;
   const field = S.view === "h" ? "h" : "T";
   const stamp = S.result ? S.result.stamp : null;     // results of a re-run under the same case name
   if (!S.res3d || S.res3d.case !== name || S.res3d.path !== S.path || S.res3d.stamp !== stamp || S.res3d.field !== field) {
@@ -2327,19 +2414,22 @@ async function load3dResult(refit = false) {
   if (!isH) { const h0 = g.userData.head; const [l, h] = colourRange(h0.T_min, h0.T_max); g.userData.recolor(l, h); }
   const vw = await viewer("v3d7", { opacity: 1, onHover: (hit, x, y) => {
     const tip = $("#r3dTip");
-    if (!hit) { tip.classList.add("hidden"); return; }
+    if (!hit) { tip.classList.add("hidden"); colorBarMark("main", null); return; }
     tip.classList.remove("hidden");
     if (hit.object.userData.air) {
       const av = V.hitAirValue(hit);
       tip.textContent = hit.object.userData.field === "speed" ? `air ${fmt(av, 2)} m/s` : `air ${fmt(av, 2)} °C`;
+      colorBarMark($("#v3d7 .v3d-cbar[data-k='air']") ? "air" : "main", av);
     } else {
       const v = V.hitTemperature(viewers.v3d7._group, hit), hh = viewers.v3d7._group.userData.head.field === "h";
       tip.textContent = hh ? (Number.isFinite(v) ? `h ${fmt(v, 1)} W/m²K` : "no convection boundary here") : `${fmt(v, 2)} °C`;
+      colorBarMark("main", v);
     }
     tip.style.left = x + 14 + "px"; tip.style.top = y + 14 + "px";
   } });
   vw._group = g;
   vw.show(g, { refit: refit || !vw._shown }); vw._shown = true;
+  mainBar3d();
   renderAirCtl(isH);
   const h = g.userData.head;
   $$(".rangectl").forEach((e) => e.classList.toggle("hidden", isH));

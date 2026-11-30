@@ -4,14 +4,14 @@
   "output_dir": "thermal_sim",
   "case": "baseline",
   "materials": {
-    "copper_k": 398.0,
+    "copper_k": 398,
     "dielectric_k": {
       "dielectric 1": 0.3,
       "dielectric 2": 0.3,
       "dielectric 3": 0.3
     },
     "via_plating": 0.025,
-    "via_fill_k": 0.0,
+    "via_fill_k": 0,
     "finish": "hasl",
     "mask_k": 0.25
   },
@@ -30,20 +30,20 @@
   "sources": [
     {
       "ref": "Q2",
-      "power": 2.0,
+      "power": 2,
       "preset": "smd_package",
       "contact": "pads",
       "body": {
         "w": 6.35,
         "h": 5.334,
-        "cx": 0.0,
-        "cy": 0.0,
-        "t": 1.0,
-        "k": 20.0
+        "cx": 0,
+        "cy": 0,
+        "t": 1,
+        "k": 20
       },
       "attach": {
         "t": 0.05,
-        "k": 58.0
+        "k": 58
       }
     },
     {
@@ -54,14 +54,14 @@
       "body": {
         "w": 6.35,
         "h": 5.334,
-        "cx": 0.0,
-        "cy": 0.0,
-        "t": 1.0,
-        "k": 20.0
+        "cx": 0,
+        "cy": 0,
+        "t": 1,
+        "k": 20
       },
       "attach": {
         "t": 0.05,
-        "k": 58.0
+        "k": 58
       }
     },
     {
@@ -72,14 +72,14 @@
       "body": {
         "w": 12.065,
         "h": 3.251,
-        "cx": 0.0,
-        "cy": 0.0,
-        "t": 1.0,
-        "k": 20.0
+        "cx": 0,
+        "cy": 0,
+        "t": 1,
+        "k": 20
       },
       "attach": {
         "t": 0.05,
-        "k": 58.0
+        "k": 58
       }
     },
     {
@@ -90,14 +90,14 @@
       "body": {
         "w": 3.6,
         "h": 4.6,
-        "cx": 0.0,
-        "cy": 0.0,
-        "t": 1.0,
-        "k": 20.0
+        "cx": 0,
+        "cy": 0,
+        "t": 1,
+        "k": 20
       },
       "attach": {
         "t": 0.05,
-        "k": 58.0
+        "k": 58
       }
     }
   ],
@@ -119,7 +119,7 @@
       ]
     }
   ],
-  "ambient_C": 25.0,
+  "ambient_C": 25,
   "solver": {
     "linear_tolerance": "auto"
   },
@@ -127,5 +127,12 @@
     "fine": 0.1,
     "copper": 0.5,
     "max": 2.265
+  },
+  "view_range": {
+    "baseline": {
+      "auto": true,
+      "lo": 40,
+      "hi": 80
+    }
   }
 }
