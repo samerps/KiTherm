@@ -278,18 +278,58 @@ does not change the board thickness. Checked in the browser and through
   bottom. Copper 71.12 µm, matching `stack_levels`.
 - **Per layer:** the horizontal faces in the layer's bottom plane (planes
   sorted bottom up, two per layer) are that layer's copper, already fused.
-  - Each face is rebuilt as `addPlaneSurface([outer loop])` and the real
-    holes are cut out with one 2D `occ.cut`.
-  - Loops come from `occ.getCurveLoops`. **Trap:** `addPlaneSurface(outer,
-    holes)` with loops read back from an OCC face *adds* the holes, because
-    Gmsh reverses hole loops itself and OCC's are already reversed
-    (the 4-layer buck DC-DC board came out 27–35 % over).
   - Holes of a drill's radius centred on a via or plated hole are left out,
     so the copper is solid there and our 8-gon via prisms overlap it as with
     the built-in reader.
   - Faces no larger than a via pad on a via are isolated lands, dropped.
-  - Faces whose boxes overlap are fused in 2D: KiCad's fusing left a
-    pad and track overlapping.
+  - Faces that touch or overlap are fused in 2D (fuzzy, `FUSE_TOL`): KiCad's
+    fusing left a pad and track overlapping.
+- **How the faces are rebuilt (MODEL_VERSION 14), in two scratch models:**
+  - `_kicad_copper_read` (model `_kt_copper_read`): imports the STEP and
+    turns every kept loop into plain data, a head-to-tail chain of lines and
+    3-point arcs (`_loop_chain`; a full circle becomes two arcs), with its
+    exact area (`_chain_area`: chord polygon + circular segments). Then the
+    whole model is deleted: no per-entity `occ.remove`.
+  - `_kicad_copper_faces` (model `_kt_copper`): each face is
+    `addPlaneSurface([outer, *holes])` from **new** points, lines and arcs,
+    every loop wound counter-clockwise. No boolean. Check: the face's
+    `getMass` must equal the imported face's area plus its filled drill
+    holes (1e-7 relative); otherwise it falls back to outline minus holes by
+    one 2D cut (logged as a note; none on the boards tried).
+  - Fuse groups are the faces that really touch or overlap
+    (`_touch_groups`: outlines as chords within `FUSE_TOL` plus the arc
+    sag, by a 0.5 mm spatial hash, or one holding a point of the other), not
+    every face whose box overlaps: with pours, the box rule made each layer
+    one group, 4–7 s a fuse with nothing to merge (BMS C1).
+  - The faces go back to the main model through a BREP file
+    (`Geometry.OCCExportOnlyVisible` with only the faces visible, so no
+    leftover points or curves come along), then translate and extrude there.
+  - Only lines and circles occur in KiCad 10's export (BMS C1: 24,244 lines,
+    15,548 circles); another curve type raises, and the built-in reader
+    takes over.
+- **Traps found on the way (all measured):**
+  - Loops come from `occ.getCurveLoops`, which returns **unsigned** curve
+    tags. OCC's `addCurveLoop` orients a wire of existing curves by its
+    first curve, so a rebuilt loop's winding is unknown: `addPlaneSurface
+    (outer, holes)` from read-back loops *adds* some holes (Gmsh reverses
+    hole loops itself). The 4-layer buck board came out 27–35 % over; on
+    the MHz inverter 7 of the 13 holed faces were wrong. Rotating the start
+    curve fixed 15 of 295 bad holes; single-curve circles cannot be
+    flipped. Single-loop faces always have a positive `getMass`, so that
+    gives no winding either. Hence new curves with a known winding.
+  - `occ.healShapes` on one face healed (and returned) the whole model: 50 s.
+  - An OCC boolean through Gmsh costs in proportion to the model it runs
+    in: a 2D fuse of 19 small polygons, 0.03 s in an empty model, 6.7 s
+    with ~58k entities; one `occ.remove` call costs ~1–25 s in the import
+    of BMS C1. Booleans on faces made from the *imported* edges are also
+    slow (MHz: 5.5 s for a 22-face fuse vs 0.6 s rebuilt) and are unified
+    differently, see below.
+  - Gmsh's booleans run OCC's same-domain unify (`Geometry.
+    OCCBooleanSimplify`, default 1). The old faces, built on KiCad's own
+    edges, were never unified across faces; rebuilt faces are. MHz
+    inverter: 4 pads overlapping the B.Cu pour and one pad on F.Cu now
+    merge into the copper they overlap (log: B.Cu 22 → 18 shapes, F.Cu 37
+    → 36), same area to 1.4e-8. BMS C1: counts unchanged.
 - **Import cleanup:**
   - `occ.synchronize()` *before* taking the "before" entity snapshot.
     Otherwise the slabs and vias made so far count as imported (11 planes
@@ -381,6 +421,16 @@ volumes). Runs on the same machine, single-threaded unless noted:
     copper step).
 - **Numba / C / Python threads:** no help; the time is inside OCC's C++
   general fuse.
+- **Booleans cost what the model holds, not just their arguments.** A 2D
+  fuse of 19 small polygons: 0.03 s in an empty model, 6.7 s in one with
+  ~58k entities. So any 2D boolean that `build()` needs before the fragment
+  belongs in a scratch model (`gmsh.model.add(...)`, then
+  `gmsh.model.remove()` and `setCurrent`), or is better avoided:
+  - KiCad copper (`_kicad_copper`), LibreSolar BMS C1 (135 × 70 mm, 4
+    layers, 805 vias): one 2D cut per face in the main model, ~1050 s
+    (563 s cropped to ~20 × 23 mm); the same cuts in a scratch model
+    holding only the import, 99 s; faces rebuilt without booleans in a
+    second scratch model, BMS_NEW_S (most of it the STEP import itself).
 
 ## Custom pads
 
