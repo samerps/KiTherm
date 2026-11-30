@@ -119,7 +119,7 @@ def via_block_k(drill, plating, k_cu, k_d, phi, k_fill=0.0, k_via=None, kz=None)
 
 
 # Bump when the geometry code changes, so existing meshes are rebuilt.
-MODEL_VERSION = 15           # 12: box-source attach reaches the laminate where no copper lies under it; 13: finer mesh along pad edges; 14: box attach on pads merged in 2D (_pad_attach); 15: region edges moved off copper that would leave a sliver (_clear_region_edges)
+MODEL_VERSION = 16           # 12: box-source attach reaches the laminate where no copper lies under it; 13: finer mesh along pad edges; 14: box attach on pads merged in 2D (_pad_attach); 15: region edges moved off copper that would leave a sliver (_clear_region_edges); 16: hole loops of merged pad outlines snapped onto the copper
 
 
 def geometry_hash(proj: dict, board_file: Path) -> str:
@@ -1361,7 +1361,10 @@ def build(proj: dict, out_dir: Path | None = None, log=print, mesh_override: dic
             try:
                 loops = [loop(pts)]
                 for h in holes:
-                    hp = kicad.simplify_loop(kicad.clean_loop([local(*p) for p in h], 2e-4))
+                    hp = [local(*p) for p in h]
+                    if snap is not None:     # holes of merged pad outlines (_pad_attach) snap like the outer loop
+                        hp = [snap(p) for p in hp]
+                    hp = kicad.simplify_loop(kicad.clean_loop(hp, 2e-4))
                     if len(hp) >= 3 and abs(kicad.poly_area(hp)) > 1e-6:
                         # Gmsh wants hole loops wound the same way as the outer
                         # loop (it reverses them itself); KiCad winds them opposite

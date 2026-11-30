@@ -6,7 +6,7 @@ attach layer covers exactly the union of the pads.
 
 ```bash
 python case_studies/attach_pads_check/attach_pads_check.py            # all checks (~15 s)
-python case_studies/attach_pads_check/attach_pads_check.py --no-build # checks 1-2b only (< 1 s)
+python case_studies/attach_pads_check/attach_pads_check.py --no-build # checks 1-2b only, no builds (< 1 s)
 ```
 
 ## Why
@@ -60,6 +60,7 @@ a tab of three touching rectangles (8.7 × 2.9, 10.1 × 1.4 and 9.7 × 3.7 mm),
 | 2 | `_pad_attach` in a bare Gmsh session (fallback disabled), "copper" vertices 1 nm off the tab corners | 53 shapes → 25 kept, 93.1800 mm² (2D fuse of all shapes: 93.1800), corners snapped, nothing left over in the model, 0.06 s |
 | 2b | `_union_polys` on four pads forming a frame | outer 100 mm², one hole of 36 mm² |
 | 3 | `model.build` on a 40 × 30 mm 2-layer board (zones under the part on both layers), `exposed_pad` source, built-in copper | heat-source stage **0.2 s** (old code 8.9 s), whole build 14.4 s, attach 93.18 mm² |
+| 4 | `model.build` with four pads forming a frame (union with a 6 × 6 mm hole), no copper zone under them, the copper's vertices shifted 1 nm as KiCad's are | attach 64 mm²; all 8 vertices, the 4 hole corners included, on the copper's vertices (on main before this check: the hole corners stayed off) |
 
 ## Log (2026-11-30, cloud container, Gmsh 4.15.2, KiCad 10.0.8 for kicad-cli)
 

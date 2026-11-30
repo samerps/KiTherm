@@ -1121,6 +1121,9 @@ image is quicker when Docker Hub is reachable.
     (still snapped onto the copper's vertices with `_near`) and extruded
     once: no boolean runs in the board model. If the scratch union fails,
     it falls back to `_merge_extrude` in the board model.
+  - **Holes snap too:** `poly_surface` snaps hole loops as well as the outer
+    loop when given `snap` (only `_pad_attach` passes both), so a hole edge
+    on a copper edge ~1 nm off leaves no sliver (MODEL_VERSION 16; check 4).
   - **Copper fill under pad contact:** built only from the pads on nets left
     out. Both copper readers keep every pad of a kept net, so the other pads
     always have copper under them (the fill added nothing for the TOLLs and
