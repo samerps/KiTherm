@@ -3,8 +3,10 @@ runs on its own: each one is started by the user.
 
   coupling    one solve per heat source at 1 W (others off) on the same mesh:
               self / mutual thermal resistance matrix (K/W) and the fields
-              for instant what-if power mixes (superposition: the problem is
-              linear unless radiation is on)
+              for instant what-if power mixes (superposition). Natural h and
+              radiation are linearised at the case's temperatures (frozen h,
+              and a frozen radiation h per face), so the matrix reproduces
+              the case at its own powers; at other powers it is approximate
   sweep       one setting (a power, a boundary's h / T / q, a conductivity,
               via plating) over a list of values, one solve each
   profile     temperature along lines on the top / bottom map or a section
@@ -79,16 +81,21 @@ def _case(proj: dict, case: str):
     return results.Case(P.output_dir(proj), case)
 
 
-def _variant(proj: dict, tag: str, edit, log=print, nat_h: dict | None = None):
+def _variant(proj: dict, tag: str, edit, log=print, nat_h: dict | None = None, rad_lin=None):
     """Solve a copy of the project changed by edit(copy) as case "_<tag>" on
     the existing mesh; -> (results.Case, project copy). Call _drop after.
     nat_h: natural-convection h frozen at a case's values (superposition:
-    the unit solves are linearised at that case's temperatures)."""
+    the unit solves are linearised at that case's temperatures).
+    rad_lin: a solved results.Case whose temperatures linearise radiation
+    (elmer.write_sif: radiation h = eps sigma (T^2 + Tr^2)(T + Tr) frozen at
+    them, on every face; the variant is then exactly linear)."""
     from . import elmer
     q = copy.deepcopy(proj)
     edit(q)
     if nat_h:
         q["_natural_h"] = nat_h
+    if rad_lin is not None:
+        q["_rad_lin"] = dict(T_C=rad_lin.temp, X=rad_lin.X)
     name = "_" + P.safe(tag)
     elmer.solve(q, name, log=log)
     return _case(q, name), q
@@ -131,11 +138,14 @@ def _uniform_boundaries(proj: dict, t_ref: float) -> bool:
     return True
 
 
-def coupling(proj: dict, case: str, log=print, on_unit=None) -> dict:
+def coupling(proj: dict, case: str, log=print, on_unit=None, linearise_radiation: bool = True) -> dict:
     """Thermal coupling matrix: one solve per source at 1 W (the others off).
     theta[i][j] = rise of source i's Tmax per W in source j (K/W).
     on_unit(ref, case) is called with each unit solve (the thermal network
-    uses them)."""
+    uses them). Natural h and radiation are frozen at the case's
+    temperatures, so the unit solves are linear and superpose exactly to the
+    case at its own powers. linearise_radiation=False leaves radiation
+    non-linear in the unit solves (the old behaviour; for comparison only)."""
     t0 = time.time()
     _drop_left(proj, f"cpl_{case}_")
     base = _case(proj, case)
@@ -147,13 +157,16 @@ def coupling(proj: dict, case: str, log=print, on_unit=None) -> dict:
     nodes = {r: base.source_nodes(r) for r in refs}
     refs = [r for r in refs if len(nodes[r])]
     rad = _radiation(proj)
+    rad_lin = base if (rad and linearise_radiation) else None
+    if rad_lin is not None:
+        log("coupling: radiation linearised at the case's temperatures (a frozen radiation h on every face)")
     arrays = {}
     T0 = {r: np.full(len(nodes[r]), t_ref) for r in refs}
     zero_solved = False
     if not _uniform_boundaries(proj, t_ref):
         log("=== coupling: boundaries not all at the reference temperature: solving with no power ===")
         c, _ = _variant(proj, f"cpl_{case}_zero", lambda q: [P.set_source_power(s, 0.0) for s in q["sources"]], log,
-                        nat_h=base.meta.get("natural_h"))
+                        nat_h=base.meta.get("natural_h"), rad_lin=rad_lin)
         T0 = {r: c.temp[nodes[r]].copy() for r in refs}
         _drop(proj, f"cpl_{case}_zero")
         zero_solved = True
@@ -165,7 +178,8 @@ def coupling(proj: dict, case: str, log=print, on_unit=None) -> dict:
         log(f"=== coupling: {j} at 1 W, the others off ({n} of {len(refs)}) ===")
         tag = f"cpl_{case}_{j}"
         c, _ = _variant(proj, tag, lambda q, j=j: [P.set_source_power(s, 1.0 if s["ref"] == j else 0.0)
-                                                  for s in q["sources"]], log, nat_h=base.meta.get("natural_h"))
+                                                  for s in q["sources"]], log, nat_h=base.meta.get("natural_h"),
+                        rad_lin=rad_lin)
         if len(c.temp) != len(base.temp):
             raise RuntimeError("the variant solved on a different mesh; solve the case again first")
         for i in refs:
@@ -179,7 +193,8 @@ def coupling(proj: dict, case: str, log=print, on_unit=None) -> dict:
     np.savez_compressed(adir(proj, case) / "coupling.npz", **arrays)
     powers = {s["ref"]: P.source_power(s) for s in proj["sources"] if s["ref"] in refs}
     solved = {s["ref"]: s["T_max_C"] for s in res["sources"]}
-    data = dict(refs=refs, theta=theta, T_ref_C=t_ref, radiation=rad, zero_solved=zero_solved, natural=_natural(proj),
+    data = dict(refs=refs, theta=theta, T_ref_C=t_ref, radiation=rad, rad_linearised=rad_lin is not None,
+                zero_solved=zero_solved, natural=_natural(proj),
                 powers=powers, solved_T_max_C=solved, heat_out_per_W=heat, seconds=round(time.time() - t0, 1))
     data["check"] = whatif(proj, case, powers, data=data)
     log(f"coupling matrix done in {data['seconds']} s; check against the case: "
@@ -227,8 +242,9 @@ def _boundary_q(c) -> np.ndarray:
             qq = float(b.get("h", 0.0)) * (Tm[m] - Ta)
             eps = float(b.get("emissivity") or 0.0)
             if eps:
-                from .results import K0
-                qq = qq + eps * 5.670374e-8 * ((Tm[m] + K0) ** 4 - (Ta + K0) ** 4)
+                from .results import rad_flux
+                lin = c.rad_lin_face()                  # a linearised unit solve: the frozen radiation h
+                qq = qq + rad_flux(eps, Tm[m], float(b.get("T_rad", Ta)), lin[m] if lin is not None else None)
             q[m] = qq * A[m]
         elif b["type"] == "flux":
             q[m] = -float(b.get("q", 0.0)) * A[m]
@@ -399,7 +415,8 @@ def whatif(proj: dict, case: str, powers: dict, data: dict | None = None) -> dic
     diffs = [abs(o["T_max_C"] - data["solved_T_max_C"][o["ref"]]) for o in out
              if o["ref"] in data.get("solved_T_max_C", {})]
     same = all(abs(float(powers.get(r, 0) or 0) - float(data["powers"].get(r, 0))) < 1e-12 for r in refs)
-    return dict(sources=out, approximate=bool(data.get("radiation")),
+    lin = bool(data.get("radiation") or data.get("natural"))
+    return dict(sources=out, approximate=lin and not same, linearised=lin,
                 max_diff_K=(max(diffs) if diffs and same else None))
 
 

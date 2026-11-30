@@ -975,9 +975,28 @@ for the whole app, not one board:
    - **Coupling matrix:** one solve per heat source at 1 W, with the others
      off. It gives a K/W matrix: the diagonal is self heating, and the rest
      is how much each part heats the others. A *what-if* table recomputes
-     every source's Tmax instantly for any powers, by superposition: the
-     problem is linear, unless radiation is on, in which case the results
-     are marked approximate. On the 4-layer buck DC-DC board, 4 solves took 111 s:
+     every source's Tmax instantly for any powers, by superposition.
+     Conduction and a fixed h are linear. Natural convection and radiation
+     are not, so the unit solves are linearised at the case's temperatures:
+     - every natural-convection surface keeps the h it had in the case;
+     - radiation becomes a frozen h on every face,
+       h_rad = εσ(T² + T_a²)(T + T_a), with T the case's temperature there
+       (SPARTA: at each face Gauss point; Elmer: one Picard step restarted
+       from the case's field, per node).
+
+     The unit solves are then exactly linear. At the case's own powers the
+     matrix reproduces the case: within 0.0001 K with SPARTA and 0.003 K
+     with Elmer on the radiation check board
+     (`case_studies/coupling_radiation`). At other powers h would change,
+     so the what-if is approximate there. Before the linearisation, each
+     unit solve radiated at its own, much cooler temperatures and the
+     what-if overstated the rises. On the LibreSolar BMS C1 power stage
+     (eight TOLL MOSFETs at 1 W, natural convection, ε 0.9; the README's
+     picture) it read 110.9–112.3 °C against the solve's 102.2–103.6 °C
+     (8.7 K too high); it now matches it to 0.0001 K. On the check board
+     the error was 2.3 K.
+
+     On the 4-layer buck DC-DC board, 4 solves took 111 s:
      - at the case's own powers it reproduced the solved Tmax within
        0.006 K
      - with Q2 at 0.5 W it gave the same Tmax as a separate solve
