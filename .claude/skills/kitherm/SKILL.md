@@ -330,6 +330,19 @@ does not change the board thickness. Checked in the browser and through
     inverter: 4 pads overlapping the B.Cu pour and one pad on F.Cu now
     merge into the copper they overlap (log: B.Cu 22 → 18 shapes, F.Cu 37
     → 36), same area to 1.4e-8. BMS C1: counts unchanged.
+- **Measured (KiCad 10.0.8 export, Gmsh 4.15.2, one core):**
+
+  | Board | Old | New | Counts | Copper area, new vs old |
+  |---|---|---|---|---|
+  | BMS C1, full build | ~1050 s | 35 s | unchanged | — |
+  | BMS C1, `_kicad_copper` alone (empty model) | 330 s | 35 s | unchanged (72 / 22 / 16 / 220) | ≤ 2.1e-9 |
+  | MHz inverter, alone | 48 s | 14 s | B.Cu 22 → 18, F.Cu 37 → 36 (unify, above) | ≤ 1.4e-8 |
+
+  - BMS C1, full build: the heat-source stage after the copper took 15 s
+    (the first `occ.synchronize` after the old import, ~395 s, is gone:
+    the old import also left its ~24k points in the board model).
+  - MHz inverter, full build: meshes (862k tets, no degenerate ones).
+  - LM1117 L1 (built-in copper, untouched): 116.37 K/W, same as main.
 - **Import cleanup:**
   - `occ.synchronize()` *before* taking the "before" entity snapshot.
     Otherwise the slabs and vias made so far count as imported (11 planes
@@ -471,7 +484,8 @@ volumes). Runs on the same machine, single-threaded unless noted:
     layers, 805 vias): one 2D cut per face in the main model, ~1050 s
     (563 s cropped to ~20 × 23 mm); the same cuts in a scratch model
     holding only the import, 99 s; faces rebuilt without booleans in a
-    second scratch model, BMS_NEW_S (most of it the STEP import itself).
+    second scratch model, 35 s in a full build (vias done at 1 s, last
+    copper line at 37 s; ~22 s of it is the STEP import itself).
 
 ## Custom pads
 
