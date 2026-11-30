@@ -317,6 +317,45 @@ does not change the board thickness. Checked in the browser and through
   - **The fix:** the 2D fuse runs at `FUSE_TOL` = 1e-5 mm (10 nm). The
     tolerance is saved before the fuse and restored after it. The board then
     meshes: 1.10 M tets in 363 s.
+- **The same offset against the region edge** (`geometry.region` crop).
+  - **Board:** LibreSolar BMS C1 (public, github.com/LibreSolar/bms-c1,
+    CERN-OHL-W; not in this repository). KiCad copper, region
+    [84, 60, 142, 100].
+  - **What went wrong:** the volume mesh failed with "Invalid boundary mesh
+    (overlapping facets) on surface 3841 surface 8407", then "Gmsh could not
+    mesh the volume". 3841 was the crop face at model x = 29.0. 8407 was a
+    plane only 0.6 µm wide (x 28.9994..29.0): a copper edge that KiCad's
+    STEP put at 141.9994 instead of 142. `overlap_hint` found no shared
+    triangles, so the log said nowhere.
+  - **Cause:** `_kicad_copper` places KiCad's faces unsnapped. Only the
+    built-in reader goes through `local()`, whose 2 µm snap to the board /
+    region edge prevents this. Copper 2–5 µm off the edge was not snapped
+    either.
+  - **The fix:** `_clear_region_edges`, before anything is cropped.
+    - It moves a region edge 10 µm outward (`REGION_EDGE_SHIFT`) when copper
+      runs along it or touches it within 5 µm (`REGION_EDGE_TOL`). Copper is
+      read from the board file: zones, copper graphics, tracks, pads, vias.
+      Each move is logged ("region x1 142 -> 142.01 mm: …"). `model.json`
+      records the region modelled; the project keeps the one set.
+    - What counts (`_sliver_hit`): an outline edge running along the line,
+      or an outline whose outermost point touches it.
+    - Copper crossing the line does not count. A first version counted
+      every vertex within 5 µm. On BMS C1 it moved x1 three times, because
+      flattened zone arcs have µm-short edges, and it moved y0 for vias
+      centred on y = 60, which the crop cuts straight through.
+  - **After the fix**, same region:
+    - one move, x1 142 → 142.01 (an F.Cu zone edge);
+    - 981 k tets, no degenerate ones;
+    - 1712 s, peak memory 3.6 GB.
+    - Where the time went: copper import 855 s, crop 1028 s, fragment of
+      652 solids 607 s, volume mesh 58 s (default mesh sizes, no heat
+      sources).
+  - Moving the region by hand to [84.37, 60.41, 142.53, 99.63] also worked.
+  - Test: `tests/test_region_edge.py`. Unit cases, plus a synthetic 4-layer
+    board whose zones end on the crop line, or 0.6 / 3 µm short of it. It
+    meshes with both copper sources (kicad-cli 10.0.8 from the
+    cloud-cad-tools image). The plain rectangles there meshed even before
+    the fix: the failure needs a crowded crop face like BMS C1's.
 - **The geometry cache was never read back** (fixed with the above).
   - **Cause:** the via-grouping loop in `build()` reused the name `gkey`
     for its group key. That overwrote the cache key from `geometry_key`, so
@@ -770,7 +809,11 @@ To force a rebuild after changing code, run `build` explicitly.
 - **Diagnosing "overlapping facets":** HXT prints it to stdout, not to the
   Gmsh logger. On a failed volume mesh, `overlap_hint` scans all surface
   triangles for ones shared by two faces and logs where, and which solids
-  they bound (`KT_DEBUG=1` adds face types, areas and curves). Bisect by
+  they bound (`KT_DEBUG=1` adds face types, areas and curves). First, for
+  the surfaces Gmsh names ("… on surface A surface B", from the logger or
+  the exception), it logs their KiCad-coords box, size in µm, area and the
+  volumes they bound. It flags a face under 5 µm wide, and names the region
+  edge when the face lies on one. Bisect by
   cropping the region around one part (`geometry.region`, `sources`
   filtered): a crop builds in under a minute, the full 4-layer buck DC-DC board
   takes about 15 min here (the 807-solid fragment alone is 9 min).

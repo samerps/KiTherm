@@ -236,6 +236,91 @@ def _covered(pts, zones):
 
 
 FUSE_TOL = 1e-5     # mm: tolerance of the 2D fuse of touching KiCad copper faces (10 nm; KiCad's vertices sit ~1 nm off)
+REGION_EDGE_TOL = 5e-3     # mm: a region edge this close to a copper vertex ...
+REGION_EDGE_SHIFT = 1e-2   # mm: ... is moved outward by this much (_clear_region_edges)
+
+
+def _copper_polygons(board):
+    """(points, what) for every copper outline of the board, in KiCad mm:
+    zone fills, copper graphics, tracks, pads and via lands."""
+    for z in board.zones:
+        yield z.pts, f"{z.layer} zone"
+    for g in board.graphics:
+        if g.layer.endswith(".Cu"):
+            yield g.pts, f"{g.layer} graphic"
+    for t in board.tracks:
+        yield kicad.track_polygon(*t[2:7]), f"{t[0]} track"
+    for fp in board.footprints:
+        for p in fp.pads:
+            for poly in kicad.pad_polygons(p):
+                yield poly, f"{fp.ref} pad {p.number}"
+    for v in board.vias:          # (16 points: the four extremes are exact)
+        yield kicad.circle_points(v.x, v.y, v.size / 2, 16), "via"
+
+
+def _sliver_hit(polys, axis: int, val: float, lo: float, hi: float, tol: float):
+    """The copper outline that would leave a sliver against the line
+    (axis = 0: x = val, 1: y = val) between lo and hi on the other axis:
+    an outline edge lying along the line (both ends within tol, and running
+    along it rather than across: flattened arcs have um-short edges), or an
+    outline whose outermost point on the axis is within tol of it (copper
+    touching the line from one side: a via land, a round pad's tip). Copper
+    crossing the line, flattened arcs included, leaves no sliver and does
+    not count. -> (distance, what) of the nearest, or None."""
+    o = 1 - axis
+    best = None
+    for pts, what in polys:
+        if not pts:
+            continue
+        cs = [p[axis] for p in pts]
+        if min(cs) > val + tol or max(cs) < val - tol:
+            continue
+        ds = [abs(c - val) for c in cs]
+        for k in range(len(pts)):
+            j = k - 1
+            if (ds[k] < tol and ds[j] < tol and abs(cs[k] - cs[j]) <= 0.2 * abs(pts[k][o] - pts[j][o])
+                    and max(pts[k][o], pts[j][o]) >= lo and min(pts[k][o], pts[j][o]) <= hi):
+                d = max(ds[k], ds[j])
+            elif ds[k] < tol and lo <= pts[k][o] <= hi and (cs[k] == min(cs) or cs[k] == max(cs)):
+                d = ds[k]
+            else:
+                continue
+            if best is None or d < best[0]:
+                best = (d, what)
+    return best
+
+
+def _clear_region_edges(board, region, log=print, tol: float = REGION_EDGE_TOL,
+                        shift: float = REGION_EDGE_SHIFT) -> list:
+    """The region to model: `region` ([x0, y0, x1, y1], KiCad mm) with each
+    edge that copper runs along or touches (within `tol`, `_sliver_hit`)
+    moved outward by `shift` (again, at most 5 times, if the moved edge
+    lands on more copper).
+
+    KiCad's STEP export puts copper vertices 1 nm to 1 um off the board grid,
+    and `_kicad_copper` places them unsnapped (only the built-in reader goes
+    through `local()`'s 2 um snap). A region edge on such a copper edge then
+    leaves a face under 1 um wide between the crop face and the copper wall,
+    and the volume mesh fails with "Invalid boundary mesh (overlapping
+    facets)" (LibreSolar BMS C1, region x1 = 142, copper at 141.9994).
+    Edges at or beyond the board's own edge crop nothing and are left alone."""
+    r = [float(v) for v in region]
+    bb = board.bbox
+    polys = list(_copper_polygons(board))
+    m = 0.5                                 # copper this far past the edge's ends still counts
+    for i, (name, axis, sgn) in enumerate((("x0", 0, -1), ("y0", 1, -1), ("x1", 0, 1), ("y1", 1, 1))):
+        for _ in range(5):
+            val = r[i]
+            if (val - bb[i]) * sgn > -tol:      # at or beyond the board's edge: nothing is cropped there
+                break
+            lo, hi = (r[1], r[3]) if axis == 0 else (r[0], r[2])
+            hit = _sliver_hit(polys, axis, val, lo - m, hi + m, tol)
+            if hit is None:
+                break
+            r[i] = round(val + sgn * shift, 6)
+            log(f"region {name} {val:g} -> {r[i]:g} mm: a copper edge ({hit[1]}) {1000 * hit[0]:.1f} um from it "
+                f"would leave a sliver face, so the edge is moved {1000 * shift:g} um outward")
+    return r
 
 
 def _kicad_copper(gmsh, step: Path, z_of: dict, copper_names: list, cx: float, cy: float, board,
@@ -1039,6 +1124,8 @@ def build(proj: dict, out_dir: Path | None = None, log=print, mesh_override: dic
     # ---- frame -----------------------------------------------------------
     region = geo.get("region")
     if region:
+        # (proj keeps the region as set; model.json records the one modelled)
+        region = _clear_region_edges(board, region, log)
         rx0, ry0, rx1, ry1 = region
     else:
         rx0, ry0, rx1, ry1 = board.bbox
@@ -1906,10 +1993,52 @@ def build(proj: dict, out_dir: Path | None = None, log=print, mesh_override: dic
     import re as _re
     gmsh.logger.start()
 
-    def overlap_hint():
+    def named_surfaces(msgs):
+        """The surfaces Gmsh names in "... (overlapping facets) on surface A
+        surface B": where they are, how thin, and what they bound."""
+        tags = []
+        for m in msgs:
+            for mm in _re.finditer(r"surface (\d+)(?: and|,)? surface (\d+)|surfaces? (\d+) and (\d+)", m):
+                for t in mm.groups():
+                    if t and int(t) not in tags:
+                        tags.append(int(t))
+        have = {t for _, t in gmsh.model.getEntities(2)}
+        if region:
+            ru0, rv1 = local(rx0, ry0)
+            ru1, rv0 = local(rx1, ry1)
+        for f in tags[:4]:
+            if f not in have:
+                continue
+            try:
+                bb = gmsh.model.getBoundingBox(2, f)
+                ext = [bb[3] - bb[0], bb[4] - bb[1], bb[5] - bb[2]]
+                vols = gmsh.model.getAdjacencies(2, f)[0]
+                desc = [f"{kinds[k]['ref']} '{kinds[k].get('solid_name', k)}'" if k in kinds and kinds[k].get("solid")
+                        else k for k in (owner.get(v, "?") for v in vols)]
+                planar = sorted(e for e in ext if e > 1e-9)
+                thin = planar[0] if planar else 0.0
+                msg = (f"surface {f}: x {bb[0] + cx:.4f}..{bb[3] + cx:.4f}, y {cy - bb[4]:.4f}..{cy - bb[1]:.4f} mm "
+                       f"(KiCad coords), z {bb[2]:.3f}..{bb[5]:.3f} mm, {1000 * ext[0]:.1f} x {1000 * ext[1]:.1f} x "
+                       f"{1000 * ext[2]:.1f} um, area {occ.getMass(2, f):.3g} mm2; it bounds: {', '.join(desc) or 'nothing'}")
+                if thin < 5e-3:
+                    msg += f". Only {1000 * thin:.2f} um wide"
+                    if region:
+                        for nm, val, lo, hi in (("x", ru0, bb[0], bb[3]), ("x", ru1, bb[0], bb[3]),
+                                                ("y", rv0, bb[1], bb[4]), ("y", rv1, bb[1], bb[4])):
+                            if hi - lo < 5e-3 and min(abs(lo - val), abs(hi - val)) < 5e-3:
+                                edge = val + cx if nm == "x" else cy - val
+                                msg += (f": a copper edge {1000 * (hi - lo):.2f} um from the region edge {nm} = "
+                                        f"{edge:g} mm leaves this sliver; move that region edge by about 0.1 mm")
+                                break
+                log(msg)
+            except Exception as e:     # noqa: BLE001
+                log(f"note: could not describe surface {f} ({e})")
+
+    def overlap_hint(extra=()):
         msgs = gmsh.logger.get()
         gmsh.logger.stop()
         gmsh.logger.start()
+        named_surfaces(list(msgs) + [str(x) for x in extra])
         pts = []
         for m in msgs:
             mm = _re.search(r"1st: \[(\d+), (\d+), (\d+)\]", m)
@@ -1968,16 +2097,18 @@ def build(proj: dict, out_dir: Path | None = None, log=print, mesh_override: dic
     for algo, label in algos:
         used_algo = algo
         gmsh.option.setNumber("Mesh.Algorithm3D", algo)
+        raised = []
         try:
             gmsh.model.mesh.generate(3)
         except Exception as e:     # noqa: BLE001
             log(f"{label} volume mesher raised: {e}")
+            raised.append(str(e))
         miss = unmeshed() if n_tets() > 0 else []
         if n_tets() > 0 and not miss:
             break
         if miss:
             log(f"{label} left {len(miss)} volume(s) unmeshed ({', '.join(sorted({owner[v] for v in miss}))})")
-        overlap_hint()
+        overlap_hint(raised)
         if not miss:
             log(f"{label} volume mesher produced no tetrahedra; trying the next one")
         gmsh.model.mesh.clear()
@@ -1998,7 +2129,8 @@ def build(proj: dict, out_dir: Path | None = None, log=print, mesh_override: dic
         gmsh.finalize()
         raise RuntimeError(
             "Gmsh could not mesh the volume (usually overlapping or near-touching copper "
-            "features). Try: excluding tracks, cropping the region, or a coarser copper size.")
+            "features). Try: excluding tracks, cropping the region, moving the region's edges away "
+            "from copper edges, or a coarser copper size.")
     gmsh.model.mesh.optimize("")
     log(f"volume mesh done in {time.time() - t_mesh:.0f} s")
 
