@@ -20,6 +20,9 @@ Checks:
 3. `model.build` on a 40 x 30 mm 2-layer board with the footprint (copper
    zones under it on both layers) as an `exposed_pad` source with contact
    "pads": the heat-source stage takes seconds and logs the union's area.
+4. `model.build` with a footprint of four pads forming a frame (their union
+   has a hole) and the copper's vertices shifted 1 nm, as KiCad's are: every
+   vertex of the attach, the hole's corners included, snaps onto the copper.
 """
 from __future__ import annotations
 
@@ -145,8 +148,12 @@ def zone(net, layer, x0, y0, x1, y1) -> str:
 """
 
 
-def board_text() -> str:
+def board_text(fp_text: str | None = None, zones_text: str | None = None) -> str:
     tx, ty = FX + TAB[0], FY + TAB[1]
+    if fp_text is None:
+        fp_text = footprint()
+    if zones_text is None:
+        zones_text = zone("D", "F.Cu", tx - 7, ty - 5.8, tx + 7, ty + 5) + zone("D", "B.Cu", 1, 1, 39, 29)
     return f"""(kicad_pcb
 	(version 20260206)
 	(generator "kitherm_attach_pads_check")
@@ -200,7 +207,7 @@ def board_text() -> str:
 	(net 1 "D")
 	(net 2 "G")
 	(net 3 "S")
-{footprint()}	(gr_rect
+{fp_text}	(gr_rect
 		(start 0 0)
 		(end 40 30)
 		(stroke
@@ -211,7 +218,7 @@ def board_text() -> str:
 		(layer "Edge.Cuts")
 		(uuid "{u()}")
 	)
-{zone("D", "F.Cu", tx - 7, ty - 5.8, tx + 7, ty + 5)}{zone("D", "B.Cu", 1, 1, 39, 29)}	(embedded_fonts no)
+{zones_text}	(embedded_fonts no)
 )
 """
 
@@ -331,10 +338,100 @@ def check_build(board_file: Path, work: Path):
     assert abs(area - UNION_MM2) < 0.01, area
 
 
+def frame_footprint() -> str:
+    """Four pads forming a 10 x 10 mm frame: their union has a 6 x 6 mm hole."""
+    pads = []
+    for x, y, w, h in ((0, -4, 10, 2), (0, 4, 10, 2), (-4, 0, 2, 10), (4, 0, 2, 10)):
+        pads.append(f"""		(pad "3" smd rect
+			(at {x:g} {y:g})
+			(size {w:g} {h:g})
+			(layers "F.Cu" "F.Mask")
+			(net "D")
+			(uuid "{u()}")
+		)
+""")
+    return f"""	(footprint "attach_check:Frame_pads"
+		(layer "F.Cu")
+		(uuid "{u()}")
+		(at {FX:g} {FY:g})
+		(property "Reference" "Q1"
+			(at 0 -7 0)
+			(layer "F.SilkS")
+			(uuid "{u()}")
+		)
+		(property "Value" "Frame"
+			(at 0 7 0)
+			(layer "F.Fab")
+			(uuid "{u()}")
+		)
+{"".join(pads)}	)
+"""
+
+
+def check_hole_snap(work: Path):
+    """In a real build, the hole of a merged outline snaps onto the copper's
+    vertices like the outer loop. The copper's vertices are shifted 1 nm, as
+    KiCad's sit about 1 nm off the board file's coordinates."""
+    import gmsh
+    board_file = work / "attach_hole_snap.kicad_pcb"
+    board_file.write_text(board_text(frame_footprint(), zone("D", "B.Cu", 1, 1, 39, 29)))   # no F.Cu zone
+    pr = P.default_project(board_file)
+    pr["_path"] = str(board_file.with_suffix(".thermal.json"))
+    pr["output_dir"] = str(work / "out_hole")
+    pr["geometry"]["copper_source"] = "builtin"
+    pr["sources"] = [P.new_source(kicad.load_board(board_file).footprint("Q1"), "exposed_pad", 2.0)]
+    shifted, seen = {}, []
+    plane_vertices, pad_attach = model._plane_vertices, model._pad_attach
+
+    def shifted_vertices(gmsh_, dts, z):
+        xs, ys = plane_vertices(gmsh_, dts, z)
+        shifted["x"] = [round(x + 1e-6, 9) for x in xs]
+        shifted["y"] = [round(y + 1e-6, 9) for y in ys]
+        return shifted["x"], shifted["y"]
+
+    def recording_attach(gmsh_, pads, z, dz, poly_surface, extrude, snap=None):
+        solids, n = pad_attach(gmsh_, pads, z, dz, poly_surface, extrude, snap)
+        gmsh_.model.occ.synchronize()
+        seen.extend(tuple(gmsh_.model.getValue(0, p, [])[:2])
+                    for _, p in gmsh_.model.getBoundary(solids, combined=False, recursive=True))
+        seen.append(("area", sum(gmsh_.model.occ.getMass(*e) for e in solids) / abs(dz)))
+        return solids, n
+
+    class Stop(Exception):
+        pass
+
+    def log(msg):
+        if "heat sources:" in str(msg):
+            raise Stop
+    model._plane_vertices, model._pad_attach = shifted_vertices, recording_attach
+    try:
+        model.build(pr, work / "out_hole", log=log, _use_cache=False)
+    except Stop:
+        pass
+    finally:
+        model._plane_vertices, model._pad_attach = plane_vertices, pad_attach
+        if gmsh.isInitialized():
+            gmsh.finalize()
+    area = next(a for k, a in seen if k == "area")
+    pts = {(round(x, 9), round(y, 9)) for x, y in seen if x != "area"}
+    sx, sy = set(shifted["x"]), set(shifted["y"])
+    off = sorted(p for p in pts if p[0] not in sx or p[1] not in sy)
+    # the hole's corners: 3 mm from the frame's centre on both axes (the frame's centre is the
+    # midpoint of its outer corners)
+    xs_, ys_ = sorted({p[0] for p in pts}), sorted({p[1] for p in pts})
+    cx, cy = (xs_[0] + xs_[-1]) / 2, (ys_[0] + ys_[-1]) / 2
+    hole = [p for p in pts if abs(abs(p[0] - cx) - 3) < 1e-3 and abs(abs(p[1] - cy) - 3) < 1e-3]
+    print(f"4. hole snapping in a build: attach {area:.4f} mm² (frame 100 - hole 36 = 64), {len(pts)} vertices, "
+          f"{len(hole)} hole corners, {len(off)} off the copper's (shifted) vertices")
+    assert abs(area - 64) < 1e-3, area
+    assert len(hole) == 4, hole
+    assert not off, f"vertices not snapped onto the copper: {off}"
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--work", type=Path, help="scratch folder for the board and the build (default: a temp dir)")
-    ap.add_argument("--no-build", action="store_true", help="skip check 3 (the board build)")
+    ap.add_argument("--no-build", action="store_true", help="skip checks 3 and 4 (the board builds)")
     a = ap.parse_args()
     work = a.work or Path(tempfile.mkdtemp(prefix="attach_pads_check_"))
     work.mkdir(parents=True, exist_ok=True)
@@ -346,6 +443,7 @@ def main():
     check_union_hole()
     if not a.no_build:
         check_build(board_file, work)
+        check_hole_snap(work)
     print("all checks passed")
 
 
