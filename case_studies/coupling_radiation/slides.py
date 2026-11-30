@@ -122,10 +122,12 @@ def build():
 <tr><td>conv</td><td>h 10 W/m²K (control)</td></tr></table>
 <p class="note">check.py generates the board, solves each case, runs the coupling matrix and fails above 0.1 K.</p></div></div>""", "Regression check")
     slide("Results: SPARTA", table(OWN), "Regression check")
-    slide("Results: Elmer 9", table(ELM) + """<p class="note">Elmer's base solve converges with Newton on nodal-interpolated T⁴, and the Picard step freezes a nodal h. The two differ at the discretisation level, about 0.01 K here.</p>""", "Regression check")
+    slide("Results: Elmer 9", table(ELM) + """<p class="note">Elmer's base solve converges with Newton on nodal-interpolated T⁴, and the Picard step freezes a nodal h. The two differ at the discretisation level, 0.003 K here.</p>""", "Regression check")
+    slide("LibreSolar BMS C1: the matrix now", f"""<img class="chart" style="max-height:440px" src="{img('../../docs/images/bms_c1_coupling.png')}">
+<p class="small">Eight TOLL MOSFETs at 1 W, natural convection and ε 0.9, 1.62 M nodes, SPARTA (the README's picture). The what-if equals the full solve, 102.2–103.6 °C; before the fix it read 110.9–112.3 °C. Self heating fell from 13.7–15.3 to 12.6–14.2 K/W, and heating by the neighbours from 9.2–12.7 to 8.2–11.6 K/W.</p>""", "Board level")
     slide("Before and after", f"""<img class="chart" src="{img('max_diff.png')}">""", "Summary")
     slide("Summary", """<ul class="big">
-<li>With radiation on, the coupling matrix and the what-if now reproduce the case at its own powers: within 0.0001 K with SPARTA and 0.02 K with Elmer, against 1.4–8.7 K before.</li>
+<li>With radiation on, the coupling matrix and the what-if now reproduce the case at its own powers: within 0.0001 K with SPARTA and 0.003 K with Elmer, against 1.4–8.7 K before.</li>
 <li>At other powers the what-if stays approximate, because both h<sub>rad</sub> and natural h would change. The UI now says so plainly.</li>
 <li>The thermal network uses the same unit solves, so its heat split (part surface vs board) is now consistent: heat out per W is exactly 1.</li>
 <li>The regression check is <code>case_studies/coupling_radiation/check.py</code>: about 30 s with SPARTA and 3 min with Elmer.</li></ul>""", "Summary")

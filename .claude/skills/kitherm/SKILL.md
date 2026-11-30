@@ -1293,7 +1293,7 @@ image is quicker when Docker Hub is reachable.
       X / `mesh.nodes`) with both solvers. `write_rad_lin` checks the
       coordinates.
     - **Check board results:** SPARTA reproduces the case within 1e-4 K.
-      Elmer is within 0.015 K: its base solve converges with Newton on the
+      Elmer is within 0.003 K (0.014 K with the parts at 2 / 1 W): its base solve converges with Newton on the
       nodal-interpolated T⁴, and the Picard step's interpolated h·T differs
       from that at the discretisation level.
     - **Boundary heat of a linearised variant:** `results.rad_flux(...,

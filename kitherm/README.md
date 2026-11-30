@@ -985,7 +985,7 @@ for the whole app, not one board:
        from the case's field, per node).
 
      The unit solves are then exactly linear. At the case's own powers the
-     matrix reproduces the case: within 0.0001 K with SPARTA and 0.015 K
+     matrix reproduces the case: within 0.0001 K with SPARTA and 0.003 K
      with Elmer on the radiation check board
      (`case_studies/coupling_radiation`). At other powers h would change,
      so the what-if is approximate there. Before the linearisation, each

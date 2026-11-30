@@ -51,7 +51,9 @@ solved Tmax of every source.
 | rad | SPARTA | 108.21 / 90.22 | 0.0000 K | 2.29 K |
 | natrad | SPARTA | 98.21 / 81.08 | 0.0000 K | 1.40 K |
 | conv | SPARTA | 154.68 / 135.16 | 0.0000 K | (linear) |
-| rad | Elmer | see `results_elmer.json` | | |
+| rad | Elmer | 108.21 / 90.22 | 0.0032 K | 2.29 K |
+| natrad | Elmer | 98.21 / 81.08 | 0.0031 K | 1.40 K |
+| conv | Elmer | 154.68 / 135.16 | 0.0000 K | (linear) |
 
 Before the fix, each unit solve ran its own radiation Newton loop at its own,
 much cooler temperatures. Its radiation h was therefore lower than in the
@@ -72,4 +74,4 @@ MOSFETs at 1 W, natural convection, ε 0.9, 1.62 M nodes, SPARTA;
 - **Elmer:** the variant restarts from the case's field (`rad_lin.result`)
   and makes one Picard step, which freezes h per node. Elmer's own base
   solve converges with Newton on nodal-interpolated T⁴, so the match is at
-  the discretisation level (about 0.01 K here) rather than at round-off.
+  the discretisation level (0.003 K here) rather than at round-off.
