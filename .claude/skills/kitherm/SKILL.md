@@ -284,7 +284,7 @@ does not change the board thickness. Checked in the browser and through
   - Faces no larger than a via pad on a via are isolated lands, dropped.
   - Faces that touch or overlap are fused in 2D (fuzzy, `FUSE_TOL`): KiCad's
     fusing left a pad and track overlapping.
-- **How the faces are rebuilt (MODEL_VERSION 14), in two scratch models:**
+- **How the faces are rebuilt (MODEL_VERSION 16), in two scratch models:**
   - `_kicad_copper_read` (model `_kt_copper_read`): imports the STEP and
     turns every kept loop into plain data, a head-to-tail chain of lines and
     3-point arcs (`_loop_chain`; a full circle becomes two arcs), with its
@@ -357,6 +357,47 @@ does not change the board thickness. Checked in the browser and through
   - **The fix:** the 2D fuse runs at `FUSE_TOL` = 1e-5 mm (10 nm). The
     tolerance is saved before the fuse and restored after it. The board then
     meshes: 1.10 M tets in 363 s.
+- **The same offset against the region edge** (`geometry.region` crop).
+  - **Board:** LibreSolar BMS C1 (public, github.com/LibreSolar/bms-c1,
+    CERN-OHL-W; not in this repository). KiCad copper, region
+    [84, 60, 142, 100].
+  - **What went wrong:** the volume mesh failed with "Invalid boundary mesh
+    (overlapping facets) on surface 3841 surface 8407", then "Gmsh could not
+    mesh the volume". 3841 was the crop face at model x = 29.0. 8407 was a
+    plane only 0.6 µm wide (x 28.9994..29.0): a copper edge that KiCad's
+    STEP put at 141.9994 instead of 142. `overlap_hint` found no shared
+    triangles, so the log said nowhere.
+  - **Cause:** `_kicad_copper` places KiCad's faces unsnapped. Only the
+    built-in reader goes through `local()`, whose 2 µm snap to the board /
+    region edge prevents this. Copper 2–5 µm off the edge was not snapped
+    either.
+  - **The fix:** `_clear_region_edges`, before anything is cropped.
+    - It moves a region edge 10 µm outward (`REGION_EDGE_SHIFT`) when copper
+      runs along it or touches it within 5 µm (`REGION_EDGE_TOL`). Copper is
+      read from the board file: zones, copper graphics, tracks, pads, vias.
+      Each move is logged ("region x1 142 -> 142.01 mm: …"). `model.json`
+      records the region modelled; the project keeps the one set.
+    - `MODEL_VERSION` 15: a region near copper now builds a different model,
+      so cached geometry from before is rebuilt.
+    - What counts (`_sliver_hit`): an outline edge running along the line,
+      or an outline whose outermost point touches it.
+    - Copper crossing the line does not count. A first version counted
+      every vertex within 5 µm. On BMS C1 it moved x1 three times, because
+      flattened zone arcs have µm-short edges, and it moved y0 for vias
+      centred on y = 60, which the crop cuts straight through.
+  - **After the fix**, same region:
+    - one move, x1 142 → 142.01 (an F.Cu zone edge);
+    - 981 k tets, no degenerate ones;
+    - 1712 s, peak memory 3.6 GB.
+    - Where the time went: copper import 855 s, crop 1028 s, fragment of
+      652 solids 607 s, volume mesh 58 s (default mesh sizes, no heat
+      sources).
+  - Moving the region by hand to [84.37, 60.41, 142.53, 99.63] also worked.
+  - Test: `tests/test_region_edge.py`. Unit cases, plus a synthetic 4-layer
+    board whose zones end on the crop line, or 0.6 / 3 µm short of it. It
+    meshes with both copper sources (kicad-cli 10.0.8 from the
+    cloud-cad-tools image). The plain rectangles there meshed even before
+    the fix: the failure needs a crowded crop face like BMS C1's.
 - **The geometry cache was never read back** (fixed with the above).
   - **Cause:** the via-grouping loop in `build()` reused the name `gkey`
     for its group key. That overwrote the cache key from `geometry_key`, so
@@ -444,7 +485,8 @@ volumes). Runs on the same machine, single-threaded unless noted:
   under 1 µm) plus the primitives, rotated by `p.angle` (absolute, like
   `pad_polygon`) and moved to the pad.
 - **Used by:** model copper, `_solder` (with the `custom` parameter
-  through `_step_source`), the box attach, `parts3d.pad_contacts` (samples
+  through `_step_source`), the box attach (`_pad_attach`, see "Box attach on
+  many overlapping pads" in the traps), `parts3d.pad_contacts` (samples
   over all shapes; the size is the shapes' bounding box) and
   `server.board_json` (one pad entry per shape).
 - **Option:** `geometry.custom_pads` (default on).
@@ -820,7 +862,11 @@ To force a rebuild after changing code, run `build` explicitly.
 - **Diagnosing "overlapping facets":** HXT prints it to stdout, not to the
   Gmsh logger. On a failed volume mesh, `overlap_hint` scans all surface
   triangles for ones shared by two faces and logs where, and which solids
-  they bound (`KT_DEBUG=1` adds face types, areas and curves). Bisect by
+  they bound (`KT_DEBUG=1` adds face types, areas and curves). First, for
+  the surfaces Gmsh names ("… on surface A surface B", from the logger or
+  the exception), it logs their KiCad-coords box, size in µm, area and the
+  volumes they bound. It flags a face under 5 µm wide, and names the region
+  edge when the face lies on one. Bisect by
   cropping the region around one part (`geometry.region`, `sources`
   filtered): a crop builds in under a minute, the full 4-layer buck DC-DC board
   takes about 15 min here (the 807-solid fragment alone is 9 min).
@@ -1102,6 +1148,52 @@ image is quicker when Docker Hub is reachable.
   - Fixed temperature: use Elmer's reaction heat (and the element-gradient
     estimate). The gradient estimate under weak convection read -57 % on a
     correct solution.
+- **Box attach on many overlapping pads (`model._pad_attach`).** A box
+  source with `contact: "pads"` used to extrude every pad shape on the outer
+  copper and fuse all prisms in one 3D `occ.fuse`, then build the copper
+  fill the same way and `occ.cut` it against the copper.
+  - **What went wrong:** a TOLL MOSFET footprint with thermal vias
+    (PG-HSOF-8-1: a custom tab of 3 rectangles plus 42 plated-hole circles
+    inside it, all pad "3"; 54 shapes on F.Cu) took over 20 min in that fuse
+    on the public LibreSolar BMS C1 board (Q2–Q9, `exposed_pad`).
+  - **Why:** an OCC boolean through Gmsh costs in proportion to the model it
+    runs in, not just to its arguments. The same 54 prisms fuse in 1.5 s in
+    an empty model; 19 polygons fuse in 2D in 0.03 s alone and in 6.7 s next
+    to ~58k entities. With KiCad's copper loaded, even a 2D fuse of the
+    remaining pads took ~18 s and the fill's cut ~26 s, per FET.
+  - **The fix:** `_drop_contained` leaves out shapes wholly inside a larger
+    one (every vertex inside and clear of its edges, no edge crossing, so a
+    concave custom pad cannot swallow a pad that pokes out; 54 → 19 on the
+    TOLL: the 7 circles straddling the tab's inner edges stay). `_union_polys`
+    unites the rest in a scratch Gmsh model (`gmsh.model.add`, then
+    `remove` and `setCurrent` back) and returns the merged outlines with
+    their holes. Those are built in the board model with `poly_surface`
+    (still snapped onto the copper's vertices with `_near`) and extruded
+    once: no boolean runs in the board model. If the scratch union fails,
+    it falls back to `_merge_extrude` in the board model.
+  - **Copper fill under pad contact:** built only from the pads on nets left
+    out. Both copper readers keep every pad of a kept net, so the other pads
+    always have copper under them (the fill added nothing for the TOLLs and
+    cost ~45 s each). Contact "full" fills under the outline as before.
+  - **Timings** (BMS C1, whole board, KiCad 10 copper, heat-source stage for
+    Q2–Q9): fix in board-model 2D fuses 1098 s (Q2 509 s, then ~75 s per
+    FET); scratch-model union 498 s (Q2 478 s, then 2.4–2.8 s per FET).
+    Q2's lump is the first `occ.synchronize` after the KiCad copper import
+    (py-spy: ~395 s in the old code too), paid once whatever the attach
+    does; the copper import itself (~18 min, the per-face hole `occ.cut` in
+    `_kicad_copper`) had the same model-size cost; it now takes 35 s, with
+    no boolean in the board model (MODEL_VERSION 16, see "Copper from
+    KiCad").
+    Old code: ~13 min per FET (3D fuse ~6 min, fill cut ~7 min; stopped
+    at 30 min in Q3). Attach area 95.1 mm² per FET, the 2D union of all 54
+    shapes. Built-in copper, region cropped to one FET: 57 s → 3 s.
+    ThinPAK 8×8 V2 (box source, pads) Rth 12.99 → 12.98 K/W.
+  - **Check:** `case_studies/attach_pads_check/attach_pads_check.py` (a
+    generated TOLL-like footprint; area, snapping, holes, build time).
+  - **Not changed:** `_solder` (3D part models) still uses `_merge_extrude`
+    in the board model, as its pads are indexed for the gap data. If a part
+    model with many overlapping pads is slow, apply `_drop_contained` /
+    `_union_polys` there too.
 - **Stale meshes.**
   - The mesh fingerprint covers the project's geometry inputs, the board
     file and `MODEL_VERSION`. **Bump `MODEL_VERSION` in `model.py` whenever
