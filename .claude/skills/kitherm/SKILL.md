@@ -603,7 +603,25 @@ stop are wanted.
   in Settings › Tool locations), it terminates the job (then kills it after
   10 s) and emits a "stopped by the memory guard" line. `JOB.status()["mem"]`
   feeds the readout above the log.
+- **Action:** `sysmem.guard_action()`: KT_MEMORY_GUARD, else setting
+  `memory_guard_action` (`stop` default / `warn`). In `warn`, `_watch` emits
+  one "memory above the limit ... Keeping going" line per crossing, sets
+  `mem.over` (the readout turns red) and never kills.
 - **Not covered:** command-line runs are not guarded.
+- **Own solver memory:** `fem.solver_memory()`: KT_LINEAR, else setting
+  `solver_memory` (`direct` / `lowmem`); `_default_kind(None)` returns
+  `"lowmem"`, so solve_case and solve_case_units (coupling) use it; the air
+  (unsymmetric) stays direct. `Linear._lowmem`: CG with pyamg smoothed
+  aggregation if importable, else Jacobi; rtol 1e-10 and the true residual
+  checked (<= 1e-7), with up to 3 restarts from x because Jacobi-CG's own
+  residual drifts over thousands of iterations (buck: CG said converged at
+  a true 6e-6). In `solve_system` the Newton step is solved for the new T
+  from the current T (the work shrinks as Newton converges), and
+  `fem._WARM` starts each natural-convection round from the last field.
+- **BMS C1 one linear solve** (1.5 M nodes, 21.5 M nnz, 4 cores): SPARTA
+  direct 31 s / 5.4 GB peak (its analyse predicted 14.3 GB: factor_bytes +
+  front_bytes overestimates); CG + pyamg SA 241 s / 1.3 GB, 330 its, setup
+  9.5 s; CG + Jacobi 352 s / 0.39 GB, 5560 its; all within 2e-10 K.
 - **Measured peaks** (Linux, Gmsh 4.15, Elmer 26.2):
 
   | Run | Mesh | Mesh peak | Solve |

@@ -35,7 +35,7 @@ from pathlib import Path
 from . import kicad, project as P, sysmem
 
 
-# Settings › Tool locations › Meshing (settings.json): the volume mesher tried
+# Settings › Memory and meshing (settings.json): the volume mesher tried
 # first and Gmsh's thread count. KT_ALGO3D / KT_THREADS override them for a run.
 ALGO3D = {"delaunay": (1, "Delaunay"), "hxt": (10, "HXT")}
 DEFAULT_ALGO3D = "delaunay"
