@@ -1009,7 +1009,15 @@ for the whole app, not one board:
      (8.7 K too high); it now matches it to 0.0001 K. On the check board
      the error was 2.3 K.
 
-     On the 4-layer buck DC-DC board, 4 solves took 111 s:
+     With the built-in solver, these unit solves share one matrix, so it is
+     factored once: the case with no power and every source at 1 W are
+     then back-substitutions on that factor (Elmer solves each in turn). On
+     the 4-layer buck DC-DC board (4 sources, natural convection and
+     radiation) the coupling took 53 s instead of 120 s and the thermal
+     network 91 s instead of 161 s, with the same matrix to 4e-8 K/W.
+     `KT_CPL_BATCH=0` goes back to one solve per source.
+
+     Earlier, on the 4-layer buck DC-DC board, 4 solves took 111 s:
      - at the case's own powers it reproduced the solved Tmax within
        0.006 K
      - with Q2 at 0.5 W it gave the same Tmax as a separate solve
