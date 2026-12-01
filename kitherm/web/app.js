@@ -2860,6 +2860,20 @@ function wire() {
       else { S.env = r; loadEnv(); }
     } finally { b.disabled = false; }
   };
+  // the memory and meshing choices save as soon as they change (no Save button):
+  // the memory guard reads them every second, a mesh or solve from its start
+  for (const [id, key] of [["#memLimit", "memory_limit_pct"], ["#memAction", "memory_guard_action"],
+                           ["#solverMemory", "solver_memory"], ["#algo3d", "mesh_algo3d"], ["#gmshThreads", "gmsh_threads"]]) {
+    const el = $(id);
+    if (!el) continue;
+    el.onchange = async () => {
+      try {
+        S.env = await api("settings", { [key]: key === "gmsh_threads" ? (el.value || 0) : el.value });
+        const s = $("#memSaved");
+        if (s) { s.textContent = "saved"; clearTimeout(s._t); s._t = setTimeout(() => (s.textContent = ""), 2500); }
+      } catch (e) { alert("Saving the setting failed: " + e.message); }
+    };
+  }
   $("#elmerSave").onclick = async () => { S.env = await api("settings", { python: $("#pyPath").value, elmer_bin: $("#elmerBin").value, elmer_cmd: $("#elmerCmd").value, gmsh_python: $("#gmshPy").value, kicad_cli: $("#kicadCli").value, sparta_path: $("#spartaPath").value, model_dirs: $("#modelDirs").value, memory_limit_pct: $("#memLimit").value, memory_guard_action: $("#memAction").value, solver_memory: $("#solverMemory").value, mesh_algo3d: $("#algo3d").value, gmsh_threads: $("#gmshThreads").value || 0 }); loadEnv(); };
   $("#caseSel").onchange = (e) => loadResult(e.target.value);
   $("#refreshCases").onclick = renderStep7;

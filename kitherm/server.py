@@ -348,9 +348,10 @@ class Job:
             self.mem["over"] = over
             if over:
                 self.guard_msg = (f"=== stopped by the memory guard: the computer's memory use reached {used_pct:.0f} % "
-                                  f"(limit {lim:.0f} %; this job used {sysmem.fmt(rss)} of {sysmem.fmt(tot)}). "
-                                  "Use larger element sizes or crop the region (Materials & geometry), close other "
-                                  "programs, or raise the limit under Settings › Tool locations. ===")
+                                  f"(limit {lim:.0f} %, set to stop the run; this job used {sysmem.fmt(rss)} of "
+                                  f"{sysmem.fmt(tot)}). Use larger element sizes or crop the region (Materials & "
+                                  "geometry), close other programs, or under Settings › Tool locations raise the "
+                                  "limit or choose 'warn and keep going'. ===")
                 self._emit(self.guard_msg)
                 self.queue = []
                 self._kill_tree(proc, grace=10)
