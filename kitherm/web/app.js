@@ -252,7 +252,7 @@ const FEATURES = [
   ["adaptive_mesh", "Adaptive mesh",
     "Solve › <i>Adaptive mesh</i>: starts from a coarse mesh and re-meshes where the estimated error is largest, pass by pass, until every source's Tmax moves by less than 0.5 % of its rise; each pass costs one mesh and one solve. The adapted mesh is kept for later solves."],
   ["gmsh_nightly", "Gmsh nightly (5.0, unreleased)",
-    "Meshes with Gmsh's nightly development build (5.0) from gmsh.info instead of the released Gmsh 4.x. Its 3D mesher is much faster on large boards (see the user guide for timings), but it changes every night and may break a build: meshes made with it are kept apart from 4.x meshes, and switching it off goes back to the released Gmsh. Update it now and then (below, or <code>kitherm setup --gmsh-nightly</code>)."],
+    "Meshes with Gmsh's nightly development build (5.0) from gmsh.info instead of the released Gmsh 4.x. It meshed a 9 M-tetrahedron board 39 % faster with the same temperatures (see the user guide), but it changes every night and may break a build: meshes made with it are kept apart from 4.x meshes, and switching it off goes back to the released Gmsh. Update it now and then (below, or <code>kitherm setup --gmsh-nightly</code>)."],
   ["via_blocks", "Dense via arrays as one block",
     "Vias › each dense via array becomes one block of the equivalent conductivity: fewer elements; the mesh is rebuilt."],
 ];

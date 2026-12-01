@@ -95,6 +95,9 @@ for the whole app, not one board:
   - *Adaptive mesh* (Solve): re-meshes where the estimated error is largest,
     pass by pass;
   - *Dense via arrays as one block* (Vias).
+  - *Gmsh nightly (5.0, unreleased)* (Mesh): meshes with Gmsh's nightly
+    development build instead of the released 4.x. See
+    [Gmsh nightly](#gmsh-nightly-experimental) below.
 
   **Off means off.** A board that uses a feature that is off shows a notice
   instead of its controls, with two choices: *Turn it on in Settings*, or
@@ -1475,6 +1478,40 @@ Output goes in `thermal_sim/` next to the project file:
 Not modelled: solder mask, silkscreen, components that aren't heat sources,
 air flow (use a convection coefficient instead), contact resistances other
 than the attach layer, and anything time-dependent.
+
+## Gmsh nightly (experimental)
+
+*Settings › Experimental › Gmsh nightly*, or `kitherm setup --gmsh-nightly`.
+KiTherm downloads this computer's nightly SDK from gmsh.info (Linux x86-64,
+macOS Intel and Apple Silicon, Windows), checks it against the published
+SHA-256 and keeps one copy in its tools folder. **Update** (or the same
+command again) replaces it; nothing is downloaded when gmsh.info still has
+the same build. While the switch is on:
+
+- the mesh is made with the nightly, and Gmsh 5.x is accepted;
+- meshes made with it carry their own fingerprint, so switching back to the
+  released Gmsh rebuilds instead of reusing them;
+- the build log names the Gmsh that meshed and notes when the nightly is not
+  fetched (another Gmsh is used) or is more than 14 days old.
+
+Set `KT_GMSH_NIGHTLY=0` (or `1`) to override the setting for one run.
+
+Measured on LibreSolar BMS C1 (the power-stage region, 8 MOSFETs, 9.16 M
+tetrahedra, the same project and machine, one run after the other):
+
+| stage | Gmsh 4.15.2 | 5.0.0.dev20261201 |
+|---|---|---|
+| copper from KiCad, all layers (after the export) | 676 s | 345 s |
+| fragment | 643 s | 505 s |
+| surface mesh | 80 s | 60 s |
+| volume mesh | 599 s | 227 s |
+| **mesh total** | **2135 s** | **1300 s** (−39 %) |
+| tetrahedra | 9 158 921 | 9 159 649 |
+| Tmax per MOSFET | 102.22–103.62 °C | the same to 0.01 K |
+| end to end (build + coupling solves) | 46 min | 34 min |
+
+The nightly changes every night and may break a build; if it does, switch
+it off and report the build log.
 
 ## Real 3D part models
 

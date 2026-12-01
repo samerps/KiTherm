@@ -487,6 +487,28 @@ volumes). Runs on the same machine, single-threaded unless noted:
     second scratch model, 35 s in a full build (vias done at 1 s, last
     copper line at 37 s; ~22 s of it is the STEP import itself).
 
+## Gmsh nightly (5.0, experimental feature `gmsh_nightly`)
+
+- `fetch.fetch_gmsh_nightly` downloads `gmsh.info/bin/<OS>/<asset>-sdk.tgz|zip`
+  (Linux `gmsh-nox-git-Linux64-sdk.tgz`, macOS `gmsh-git-MacOSARM-sdk.tgz` /
+  `gmsh-git-MacOSX-sdk.tgz`, Windows `gmsh-git-Windows64-sdk.zip`), checks
+  the `.sha256` next to it, keeps `gmsh.py` + libs in
+  `<tools>/gmsh-nightly/` with `.ok` (version, build date, sha). Same sha
+  upstream = no download. `KT_GMSH_NIGHTLY_URL` points it at a fake site
+  (tests); `KT_GMSH_NIGHTLY=0/1` overrides the setting.
+- While on: the loader tries the nightly first and skips the remembered
+  Gmsh; versions up to 5.x are accepted; `geometry_hash` gets
+  `_gmsh_nightly`, so 4.x and nightly meshes never reuse each other.
+  Not fetched -> falls back to the normal order with a log note.
+- BMS C1 power-stage region (9.16 M tets, 8 TOLL sources), 4.15.2 vs
+  5.0.0.dev20261201, same machine, back to back: copper conversion 676 ->
+  345 s, fragment 643 -> 505 s, surface 80 -> 60 s, volume 599 -> 227 s,
+  mesh 2135 -> 1300 s (-39 %); tets +0.008 %; per-source Tmax identical to
+  0.01 K; mesh peak memory 6.5 GB both. No code change was needed for the
+  KiTherm build on 5.0 (the changelog's boolean/transform changes didn't
+  bite). The buck board (other session): rebuild 49 vs 106 s, fresh 170 vs
+  279 s, Tmax within 0.019 K.
+
 ## Custom pads
 
 - **Reading:** `kicad._pad_primitives` turns `(primitives ...)` into
