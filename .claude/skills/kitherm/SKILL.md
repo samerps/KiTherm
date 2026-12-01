@@ -918,8 +918,17 @@ with `kicad-cli pcb drc` (KiCad 10.0.8 image, cloud-cad-tools skill).
 
 - **Heat sources.** Footprint references and watts. Pick a preset:
   `bare_die`, `smd_package`, `exposed_pad`, `resistor` or `custom`.
-  - Body size defaults to the courtyard; correct it for bare dice (e.g.
-    1.00 x 1.56 x 0.27 mm).
+  - Body size defaults to the fab-layer package outline
+    (`kicad.Footprint.body_box`), else the courtyard; correct it for bare
+    dice (e.g. 1.00 x 1.56 x 0.27 mm). The fab box must span 35 % of the
+    pads' extent on each axis and lie within the courtyard (a lone pin-1
+    mark or a 0.06 mm fragment falls back). `local_box` (courtyard first)
+    stays for part heights, outlines and airflow obstacles. Stored bodies
+    are never recomputed. The project's `body_outline` ("fab" default, or
+    "courtyard": `local_box`) picks the outline (`P.body_outline`,
+    `new_source(..., outline=)`, the UI's *New bodies* select). Each source card has its own outline select (`outlineSelect` in app.js), derived by matching the stored box to `body_box` / `local_box`, else "own size";
+    `case_studies/lm1117_to252/make_boards.py` pins "courtyard" so its
+    committed results regenerate.
   - `contact: full` puts the attach layer under the whole body;
     `contact: pads` puts it under the footprint pads only. Use `pads` for
     soldered packages.

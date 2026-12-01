@@ -582,7 +582,7 @@ def components(proj: dict, case: str, bins: int = 40) -> dict:
                            Tx=c.temp[c.tri[ti]].max(axis=1), A=c.tri_area[ti])
     for fp in board.footprints:
         side = fp.side
-        box = fp.fab or fp.local_box()
+        box = fp.body_box()
         poly = np.array(fp.box_board(box))
         d = cache[side]
         inside = d["on"] & _in_poly(d["x"], d["y"], poly)
