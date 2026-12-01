@@ -6,13 +6,16 @@ in your browser. The geometry comes straight from the `.kicad_pcb`: every
 copper layer, via and part. Gmsh builds the mesh, and the built-in solver
 (SPARTA) solves it; Elmer FEM can be used instead.
 
+<p align="center"><img src="docs/images/buck_dcdc_board_temperature.png" alt="The buck DC-DC board as KiCad renders it, next to its temperature from KiTherm"></p>
+<p align="center"><b>Buck DC-DC board</b>, 3.5 W in still air: the board as KiCad renders it, and its temperature from KiTherm with each heat source's peak (<a href="examples/buck_dcdc"><code>examples/buck_dcdc</code></a>).</p>
+
 <table>
 <tr>
-<td width="50%"><img src="docs/images/buck_dcdc_temperature.png" alt="Buck DC-DC board, 3D temperature"></td>
+<td width="50%"><img src="docs/images/buck_dcdc_overlay.png" alt="Buck DC-DC board, its temperature laid over the KiCad render"></td>
 <td width="50%"><img src="docs/images/mhz_inverter_airflow.png" alt="MHz inverter in a 2 m/s airflow"></td>
 </tr>
 <tr>
-<td><b>Buck DC-DC board</b>, 3.5 W in still air: the 3D temperature of the board and its parts, with the colour bar (<a href="examples/buck_dcdc"><code>examples/buck_dcdc</code></a>).</td>
+<td>The same result laid over the board: Q2 at 2 W reaches 89 °C, and it heats Q1, L4 and U1 through the copper.</td>
 <td><b>MHz inverter</b> in a 2 m/s airflow, with the parts in the air's way: the air speed in a section along the flow, and the board's temperature (<a href="examples/mhz_inverter"><code>examples/mhz_inverter</code></a>).</td>
 </tr>
 <tr>
@@ -20,7 +23,7 @@ copper layer, via and part. Gmsh builds the mesh, and the built-in solver
 <td><img src="docs/images/measured_vs_kitherm.png" alt="KiTherm against 22 measured still-air boards"></td>
 </tr>
 <tr>
-<td>The <b>mesh</b> around the buck converter's power stage: copper layers, vias, solder and part bodies, each its own solid, finer at the parts and pads.</td>
+<td>The <b>mesh</b> of the buck converter: copper layers, vias, solder and part bodies (each heat source at its 3D model's size), each its own solid, finer at the parts and pads.</td>
 <td>Checked against <b>measurements</b>: θJA of 22 still-air boards from TI AN-1520, the LM1117 datasheet and Nexperia AN50019 (<a href="case_studies/natural_check"><code>case_studies/natural_check</code></a>).</td>
 </tr>
 </table>

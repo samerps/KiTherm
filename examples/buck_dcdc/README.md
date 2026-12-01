@@ -16,12 +16,15 @@ Python 3.14).
 kitherm examples/buck_dcdc/buck_dcdc.thermal.json
 ```
 
-![The buck DC-DC board, 3D temperature](../../docs/images/buck_dcdc_temperature.png)
+![The buck DC-DC board as KiCad renders it, next to its temperature](../../docs/images/buck_dcdc_board_temperature.png)
 
 ## The setup (`buck_dcdc.thermal.json`)
 
 - **Heat sources:** 3.5 W in all. Q2 2 W; Q1, L4 and U1
-  0.5 W each, as SMD package boxes.
+  0.5 W each, as SMD package boxes the size of their 3D models: Q1 and Q2
+  6.15 × 5.15 × 1.03 mm, L4 10.92 × 10.30 × 4.0 mm, U1 3.5 × 4.5 × 0.9 mm.
+  L4's footprint has no fab or courtyard outline, so its box was first
+  taken from its two pads (12.1 × 3.3 × 1 mm), which read it 9 K too hot.
 - **Boundaries:** natural convection and radiation (ε 0.9) on every face,
   still air at 25 °C.
 - **Solver:** SPARTA (built in).
@@ -31,18 +34,23 @@ kitherm examples/buck_dcdc/buck_dcdc.thermal.json
 ## Results
 
 `kitherm run examples/buck_dcdc/buck_dcdc.thermal.json`, in a 4-core cloud
-container: 2.0 M elements, 8 min for the build and the solve (the natural
-convection loop needs 3 solves), 3 GB peak.
+container: 2.7 M elements, 10 min for the build and the solve (the natural
+convection loop needs 3 solves), 3.9 GB peak.
 
 | Part | Power | Tmax | Rise | Rth |
 |---|---|---|---|---|
-| Q2 | 2.0 W | 93.5 °C | 68.5 K | 34.3 K/W |
-| L4 | 0.5 W | 88.2 °C | 63.2 K | 126.3 K/W |
-| Q1 | 0.5 W | 86.7 °C | 61.7 K | 123.4 K/W |
-| U1 | 0.5 W | 76.2 °C | 51.2 K | 102.3 K/W |
+| Q2 | 2.0 W | 88.6 °C | 63.6 K | 31.8 K/W |
+| Q1 | 0.5 W | 81.5 °C | 56.5 K | 113.0 K/W |
+| L4 | 0.5 W | 79.1 °C | 54.1 K | 108.2 K/W |
+| U1 | 0.5 W | 73.3 °C | 48.3 K | 96.7 K/W |
 
 Energy balance: 3.500 W in, 3.500 W out. The parts heat each other through the
-board's copper: L4 and Q1 read nearly as hot as Q2 at a quarter of its power.
+board's copper: Q1 and L4 read within 10 K of Q2 at a quarter of its power.
+
+![The temperature laid over the board](../../docs/images/buck_dcdc_overlay.png)
+
+The pictures are made by [`docs/images/make_buck_images.py`](../../docs/images/make_buck_images.py)
+from a `kicad-cli pcb render` of the board and the solved field.
 
 `thermal_sim/` is not shipped. It is rebuilt on the first build.
 

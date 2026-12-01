@@ -50,6 +50,7 @@ and the studies quote their measured or simulated values with a reference.
 | Image | Board | Licence |
 |---|---|---|
 | `docs/images/bms_c1_coupling.png` | [LibreSolar BMS C1](https://github.com/LibreSolar/bms-c1), simulated by KiTherm from its KiCad files (not included) | the board's hardware design is CERN-OHL-W 2.0 |
+| `docs/images/buck_dcdc_board_temperature.png`, `buck_dcdc_overlay.png` | the buck DC-DC board (`examples/buck_dcdc`), rendered with `kicad-cli pcb render`, with the 3D models embedded in its board file and the [KiCad library](https://gitlab.com/kicad/libraries/kicad-packages3D)'s (CC-BY-SA 4.0 with the KiCad library exception) | the board as the repository; the 3D models as above |
 | `case_studies/gmsh5_nightly/board_iso.png`, `board_top.png` | [LibreSolar BMS C1](https://github.com/LibreSolar/bms-c1), rendered with `kicad-cli pcb render` from its KiCad files (not included) and 3D models from the [KiCad library](https://gitlab.com/kicad/libraries/kicad-packages3D) (CC-BY-SA 4.0 with the KiCad library exception) and [Espressif](https://github.com/espressif/kicad-libraries) | the board's hardware design is CERN-OHL-W 2.0 |
 | `case_studies/gmsh5_nightly/mesh_3d.png`, `mesh_section.png` and the deck | LibreSolar BMS C1, meshed by KiTherm from its KiCad files (not included) | the board's hardware design is CERN-OHL-W 2.0 |
 
