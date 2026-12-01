@@ -148,3 +148,62 @@ def test_loader_prefers_the_nightly(tmp_path):
     first, notes = out.stdout.splitlines()[:2]
     assert first.startswith("5.0.0 the Gmsh nightly (build 20261201")
     assert "days old" in notes                       # fetched at epoch 0: due an update
+
+
+def test_why_not_names_the_switch(monkeypatch):
+    monkeypatch.setenv("KT_GMSH_NIGHTLY", "0")
+    assert "older than 4.11" in fetch.why_not("gmsh", "4.10.5")
+    assert "Gmsh nightly on" in fetch.why_not("gmsh", "5.0.0")        # not "older than 4.11"
+    monkeypatch.setenv("KT_GMSH_NIGHTLY", "1")
+    assert "newer than" in fetch.why_not("gmsh", "6.0.0")
+
+
+def _run_loader(tmp_path, home, code, nightly="1", gmsh_python=None, setting=None):
+    """Run code in a fresh Python with a fake HOME (settings.json from setting)."""
+    if setting:
+        cfg = home / ".config" / "kicad_thermal"
+        cfg.mkdir(parents=True, exist_ok=True)
+        (cfg / "settings.json").write_text(json.dumps(setting))
+    env = dict(os.environ, HOME=str(home), KT_GMSH_NIGHTLY=nightly, KT_FIND_EXISTING="0", PYTHONPATH=str(ROOT))
+    env.pop("GMSH_PYTHON", None)
+    env.pop("KT_AUTO_GMSH_PYTHON", None)
+    if gmsh_python:
+        env["GMSH_PYTHON"] = str(gmsh_python)
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env, cwd=tmp_path)
+    assert out.returncode == 0, out.stderr
+    return out.stdout.splitlines()
+
+
+def _fake_gmsh(d: Path, version: str) -> Path:
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "gmsh.py").write_text(f'GMSH_API_VERSION = "{version}"\n__version__ = GMSH_API_VERSION\n')
+    return d
+
+
+def test_own_gmsh5_beats_a_4x_found_first(tmp_path):
+    """Switch on, nothing fetched: the user's own Gmsh 5 (here the Tool
+    locations setting) wins over a 4.15 that comes first (GMSH_PYTHON); with
+    the switch off the 4.15 is used and the 5.0 is named as passed over."""
+    home = tmp_path / "home"
+    g4, g5 = _fake_gmsh(tmp_path / "g4", "4.15.2"), _fake_gmsh(tmp_path / "g5", "5.0.0")
+    code = ("from kitherm import gmsh_loader as g; m = g.import_gmsh(); "
+            "print(m.__version__, g.source()['source']); print('|'.join(g.nightly_notes()))")
+    first, notes = _run_loader(tmp_path, home, code, gmsh_python=g4, setting={"gmsh_python": str(g5)})[:2]
+    assert first.startswith("5.0.0 your own Gmsh 5 (your setting (Tool locations), experimental)")
+    assert "not fetched; using your own Gmsh 5" in notes
+    first = _run_loader(tmp_path, home, code, nightly="0", gmsh_python=g4, setting={"gmsh_python": str(g5)})[0]
+    assert first.startswith("4.15.2 GMSH_PYTHON")
+
+
+def test_planned_says_what_the_next_build_uses(tmp_path):
+    home = tmp_path / "home"
+    g5 = _fake_gmsh(tmp_path / "g5", "5.0.0")
+    code = "import json; from kitherm import gmsh_loader as g; print(json.dumps(g.planned()))"
+    assert json.loads(_run_loader(tmp_path, home, code, nightly="0", gmsh_python=g5)[0]) == {}
+    p = json.loads(_run_loader(tmp_path, home, code, gmsh_python=g5)[0])
+    assert p["version"] == "5.0.0" and p["source"].startswith("your own Gmsh 5 (GMSH_PYTHON")
+    nightly = home / ".cache" / "kicad_thermal" / "fetched" / "gmsh-nightly"
+    _fake_gmsh(nightly, "5.0.0")
+    (nightly / ".ok").write_text(json.dumps(dict(version="5.0.0", build="20261201", fetched=0)))
+    p = json.loads(_run_loader(tmp_path, home, code, gmsh_python=g5)[0])
+    assert p["source"].startswith("the Gmsh nightly (build 20261201")

@@ -1496,6 +1496,31 @@ the same build. While the switch is on:
 
 Set `KT_GMSH_NIGHTLY=0` (or `1`) to override the setting for one run.
 
+**Already have Gmsh 4.x?** Keep it. The nightly goes into KiTherm's own
+folder, beside your Gmsh, and is used only while the switch is on; switch it
+off and KiTherm goes back to your 4.x. There are two ways to get Gmsh 5:
+
+1. **Fetch** (above): ticking the switch fetches it when there is no copy
+   yet. Easiest, and **Update** keeps it current.
+2. **Your own Gmsh 5,** e.g. Gmsh's development wheel in a folder of its own
+   (not over your 4.x):
+
+   ```bash
+   pip install --pre --no-deps --target ~/gmsh5 -i https://gmsh.info/python-packages-dev-nox gmsh
+   ```
+
+   then point *Settings › Tool locations › Gmsh* (or `GMSH_PYTHON`) at
+   `~/gmsh5`. Any Gmsh 5 KiTherm can find works: Tool locations,
+   `GMSH_PYTHON`, Homebrew / conda / SDK folders, or a pip install in a
+   Python.
+
+With the switch on, KiTherm uses the fetched nightly first; if none is
+fetched, a Gmsh 5 of your own wherever it finds one (even when a 4.x comes
+first in the [usual order](#what-you-need)); then the usual order. With the switch
+off, a Gmsh 5 is passed over (*Tool locations* says why). *Tool locations ›
+Gmsh* shows the copy the server loaded and, when the switch or a fetch
+changed it, the one the next build will use.
+
 Measured on LibreSolar BMS C1 (the power-stage region, 8 MOSFETs, 9.16 M
 tetrahedra, the same project and machine, one run after the other):
 

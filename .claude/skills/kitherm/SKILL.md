@@ -499,7 +499,20 @@ volumes). Runs on the same machine, single-threaded unless noted:
 - While on: the loader tries the nightly first and skips the remembered
   Gmsh; versions up to 5.x are accepted; `geometry_hash` gets
   `_gmsh_nightly`, so 4.x and nightly meshes never reuse each other.
-  Not fetched -> falls back to the normal order with a log note.
+  Not fetched -> a Gmsh 5 of the user's own first (`gmsh_loader.own_gmsh5`:
+  Tool locations, GMSH_PYTHON, system dirs, this Python, other Pythons; no
+  import), then the normal order, with a log note.
+- `gmsh_loader.planned()` says what the next build loads without importing;
+  the server loads Gmsh once (`describe()`, cached in sys.modules), so
+  Settings › Tool locations adds "Next build: …" after a switch or fetch
+  (builds are subprocesses and pick it up). Ticking the switch with no copy
+  and no own Gmsh 5 starts the fetch.
+- Switch off: a Gmsh 5 is passed over with `fetch.why_not` ("unreleased: …
+  Gmsh nightly on"), not "older than 4.11".
+- Own Gmsh 5 side by side: `pip install --pre --no-deps --target ~/gmsh5 -i
+  https://gmsh.info/python-packages-dev-nox gmsh`, then GMSH_PYTHON=~/gmsh5
+  (checked: loads and meshes). A plain `pip install --pre -i …` into a venv
+  with system site-packages says "already satisfied" by 4.x.
 - BMS C1 power-stage region (9.16 M tets, 8 TOLL sources), 4.15.2 vs
   5.0.0.dev20261201, same machine, back to back: copper conversion 676 ->
   345 s, fragment 643 -> 505 s, surface 80 -> 60 s, volume 599 -> 227 s,

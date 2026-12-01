@@ -88,9 +88,13 @@ PKG_PARENT = Path(__file__).resolve().parents[1]
 def _nightly_env() -> dict:
     """Settings › Experimental › Gmsh nightly: the fetched copy and whether
     there is one for this computer."""
-    from . import fetch
+    from . import fetch, gmsh_loader
+    try:
+        nxt = gmsh_loader.planned()
+    except Exception:      # noqa: BLE001
+        nxt = {}
     return dict(info=fetch.nightly_info(), available=bool(fetch.nightly_asset()),
-                stale_days=fetch.NIGHTLY_STALE_DAYS, on=fetch.gmsh_nightly())
+                stale_days=fetch.NIGHTLY_STALE_DAYS, on=fetch.gmsh_nightly(), next=nxt)
 
 
 def environment():

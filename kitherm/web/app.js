@@ -195,6 +195,20 @@ async function save() {
 }
 
 // ------------------------------------------------------------------ env
+// Settings › Tool locations › Gmsh: the copy the server loaded, and the one
+// the next build will use when the Gmsh nightly switch or a fetch changed it
+// (the server loads Gmsh once; builds run in a fresh process)
+function showGmshWhere(e) {
+  const el = $("#gmshWhere");
+  if (!e || !el) return;
+  const gnx = e.gmsh_nightly || {}, nx = gnx.next || {};
+  const nextGmsh = gnx.on && nx.version && nx.version !== e.gmsh ? `\nNext build: Gmsh ${nx.version} from ${nx.source}`
+    : !gnx.on && e.gmsh && /^5\./.test(e.gmsh) ? "\nNext build: the released Gmsh (the Gmsh nightly is off)" : "";
+  el.textContent = (e.gmsh ? `Gmsh ${e.gmsh} from ${e.gmsh_where}` : e.gmsh_where) + nextGmsh;
+  el.style.color = e.gmsh ? "" : "var(--err)";
+  el.style.whiteSpace = "pre-wrap";
+}
+
 async function loadEnv() {
   try {
     S.env = await api("env");
@@ -223,9 +237,7 @@ async function loadEnv() {
   $("#pyPath").value = e.settings.python || "";
   $("#pyInfo").textContent = `Running on Python ${e.python}: ${e.executable} (${e.py?.why || "?"})` + (e.py?.advice ? ` — ${e.py.advice}` : "")
     + (e.settings.python && e.py?.chosen && e.settings.python !== e.executable && e.py?.why !== "your setting" ? " · the Python set above is used from the next start" : "");
-  $("#gmshWhere").textContent = e.gmsh ? `Gmsh ${e.gmsh} from ${e.gmsh_where}` : e.gmsh_where;
-  $("#gmshWhere").style.color = e.gmsh ? "" : "var(--err)";
-  $("#gmshWhere").style.whiteSpace = "pre-wrap";
+  showGmshWhere(e);
   if (!e.gmsh || !e.elmer.mode) $("#elmerBox").open = true;
   $("#elmerCmd").value = e.settings.elmer_cmd || "";
   $("#kicadCli").value = e.settings.kicad_cli || "";
@@ -252,7 +264,7 @@ const FEATURES = [
   ["adaptive_mesh", "Adaptive mesh",
     "Solve › <i>Adaptive mesh</i>: starts from a coarse mesh and re-meshes where the estimated error is largest, pass by pass, until every source's Tmax moves by less than 0.5 % of its rise; each pass costs one mesh and one solve. The adapted mesh is kept for later solves."],
   ["gmsh_nightly", "Gmsh nightly (5.0, unreleased)",
-    "Meshes with Gmsh's nightly development build (5.0) from gmsh.info instead of the released Gmsh 4.x. It meshed a 9 M-tetrahedron board 39 % faster with the same temperatures (see the user guide), but it changes every night and may break a build: meshes made with it are kept apart from 4.x meshes, and switching it off goes back to the released Gmsh. Update it now and then (below, or <code>kitherm setup --gmsh-nightly</code>)."],
+    "Meshes with Gmsh's nightly development build (5.0) from gmsh.info instead of the released Gmsh 4.x. It meshed a 9 M-tetrahedron board 39 % faster with the same temperatures (see the user guide), but it changes every night and may break a build: meshes made with it are kept apart from 4.x meshes, and switching it off goes back to the released Gmsh. Ticking it fetches the nightly into KiTherm's own folder, beside your Gmsh (or point Tool locations at a Gmsh 5 of your own); update it now and then (below, or <code>kitherm setup --gmsh-nightly</code>)."],
   ["via_blocks", "Dense via arrays as one block",
     "Vias › each dense via array becomes one block of the equivalent conductivity: fewer elements; the mesh is rebuilt."],
 ];
@@ -297,6 +309,7 @@ function renderSettings() {
   if (f && f.gmsh_nightly && gn) {
     const i = gn.info, old = i && i.age_days > gn.stale_days;
     const what = !gn.available ? "No nightly build for this computer at gmsh.info: the released Gmsh is used."
+      : !i && gn.next && gn.next.version ? `Not fetched: ${esc(gn.next.source)}, Gmsh ${esc(gn.next.version)}, is used (Fetch to use the nightly instead).`
       : !i ? "Not fetched yet: the released Gmsh is used until it is."
       : `Gmsh ${esc(i.version || "?")}, build ${esc(i.build || "?")}, fetched ${fmt(i.age_days, 1)} day(s) ago${old ? " — <b>due an update</b>" : ""}.`;
     $("#featList").insertAdjacentHTML("beforeend", `<div class="feat gmshNightly"><b>Gmsh nightly</b>
@@ -327,8 +340,15 @@ function renderSettings() {
     try { S.env = await api("settings", { features: { [cb.dataset.feat]: cb.checked } }); }
     catch (e) { alert("Saving the setting failed: " + e.message); }
     renderSettings();
+    // switching the Gmsh nightly on with no copy (and none of the user's own Gmsh 5): fetch it now
+    const gn = S.env && S.env.gmsh_nightly;
+    if (cb.dataset.feat === "gmsh_nightly" && cb.checked && gn && gn.available && !gn.info && !(gn.next && gn.next.version)) {
+      const btn = $("#gmshNightlyFetch");
+      if (btn) btn.click();
+    }
     if (S.proj) { saveStateShow(); updateNav(); if (S.data) showProblems(); }
   }));
+  showGmshWhere(S.env);
 }
 
 // ------------------------------------------------------------------ step 1

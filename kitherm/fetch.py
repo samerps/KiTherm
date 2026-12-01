@@ -95,6 +95,18 @@ def accepted(kind: str, version) -> bool:
     return lo <= v < hi
 
 
+def why_not(kind: str, version) -> str:
+    """Why a found version is passed over (accepted() is False), for the
+    "found but could not use" list."""
+    v, lab = vtuple(version), f"{LABEL[kind]} {version}"
+    lo, hi = NIGHTLY_ACCEPT if kind == "gmsh" and gmsh_nightly() else ACCEPT[kind]
+    if v < lo:
+        return f"{lab}: older than {'.'.join(map(str, lo))}"
+    if kind == "gmsh" and v < NIGHTLY_ACCEPT[1]:
+        return f"{lab} is unreleased: KiTherm uses it only with Settings › Experimental › Gmsh nightly on"
+    return f"{lab}: newer than KiTherm supports"
+
+
 def gmsh_py_version(path) -> str | None:
     """GMSH_API_VERSION from a gmsh.py, without importing it."""
     try:
