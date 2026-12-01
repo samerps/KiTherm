@@ -1260,11 +1260,30 @@ image is quicker when Docker Hub is reachable.
   - A zero-power solve runs only when the boundaries aren't all at T_ref.
   - Node order is the same across cases on one mesh.
   - The 4-layer buck DC-DC board results:
-    - 4 solves, 111 s
+    - 4 solves, 111 s (one solve per source)
     - at the case's powers, within 0.0055 K (solver tolerance and VTU
       digits)
     - Q2 at 0.5 W reproduced the q2_half solve to 0.01 K
     - the matrix is not symmetric: Tmax sits at different nodes
+  - **One factor for all unit solves (own engine, `KT_CPL_BATCH`, default on).**
+    With natural h and radiation frozen, every unit solve has the same
+    matrix. `_coupling_batch` writes one case `_cpl_<case>_batch` (every
+    source at 1 W) through `elmer.solve(..., runner=)`, and
+    `fem.solve_case_units` assembles once with the source bodies' Heat
+    Source left out, factors once (`Linear.solve_many`: SPARTA factorize +
+    back-substitutions, GPU solves residual-checked; SciPy splu), and solves
+    T0 (no power) and u_j (source j's 1 W vector, built like `assemble`
+    adds body heat). `T_j = T0 + u_j`; nodal heat `Kb T_j - (fb + f_j)`.
+    `_unit_view` is a shallow copy of the batch `results.Case` with `temp`,
+    `node_loads` and the meta's powers swapped, so `analyse()` and
+    `network_of` run unchanged (their caches are geometry only).
+    - Same results: theta 9e-8 K/W, boundary heat 3e-10 W, network 3e-6
+      relative, on the radiation check board (rad, natrad, conv, and a 50 C
+      fixed plate); the residue is the old path's VTU digits (%.10g).
+    - The 4-layer buck DC-DC board (4 sources, natural + radiation): coupling
+      120 -> 53 s, network 161 -> 91 s, theta within 4.5e-8 K/W.
+    - Elmer, and unlinearised radiation (`linearise_radiation=False`), keep
+      one solve per source; a failed batch logs a note and falls back.
   - **Radiation is linearised at the case** (`_variant(..., rad_lin=base)`
     → `proj["_rad_lin"]` → `elmer.write_rad_lin`), like natural h
     (`_natural_h`). Unfrozen, each unit solve ran its own radiation Newton at
