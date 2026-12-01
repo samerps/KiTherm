@@ -914,9 +914,12 @@ def check_solver_log(text: str, case_dir: Path):
         return True, "Elmer reported: " + "; ".join(dict.fromkeys(other))[:300]
     return True, ""
 
-def solve(proj: dict, case: str | None = None, log=print, engine: str | None = None) -> Path:
+def solve(proj: dict, case: str | None = None, log=print, engine: str | None = None, runner=None) -> Path:
     """Solve one case. engine: "elmer" (default) or "own" (fem.py + SPARTA,
-    prototype; see solver_engine). Both get the same case.sif and mesh."""
+    prototype; see solver_engine). Both get the same case.sif and mesh.
+    runner(case_dir, log) -> (ok, problem, text): with the own engine, run
+    this instead of fem.solve_case once the case folder is written (the
+    coupling study's superposition solve, fem.solve_case_units)."""
     engine = solver_engine(engine, proj)
     if engine == "own":
         _check_own(log)
@@ -982,7 +985,10 @@ def solve(proj: dict, case: str | None = None, log=print, engine: str | None = N
         sif_precond = None if precond == "own" else precond      # the own solver ignores the linear-system keys
         write_sif(case_dir, proj, info, log=log, precond=sif_precond, via_k=via_k, mask_split=mask_split, mask_op=mask_op)
         log(f"running {'SPARTA' if engine == 'own' else 'ElmerSolver'} for case '{case}' ({label[precond]}) ...")
-        ok, problem, text = _run_case(case_dir, engine, log, base, own_backend(proj))
+        if runner is not None and engine == "own":
+            ok, problem, text = runner(case_dir, log)
+        else:
+            ok, problem, text = _run_case(case_dir, engine, log, base, own_backend(proj))
         if ok:
             ok, problem = _natural_iterations(case_dir, proj, info, out, case, sif_precond, log, base,
                                               dict(via_k=via_k, mask_split=mask_split, mask_op=mask_op), engine)

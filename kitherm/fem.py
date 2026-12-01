@@ -490,6 +490,42 @@ class Linear:
         self.F = None
         return self._sparta(A, b)
 
+    def solve_many(self, A, bs):
+        """Solve A x = b for each b in bs on one factor of A (a generator, so
+        only one solution is held at a time). SPARTA: one factorisation, then
+        back-substitutions; on the GPU each solve is checked as in _sparta and
+        a failed one goes through _sparta again (equilibration, then the CPU).
+        SciPy: one SuperLU factor (CG solves each in turn)."""
+        from scipy import sparse
+        from scipy.sparse import linalg as sla
+        it = iter(bs)
+        first = next(it, None)
+        if first is None:
+            return
+        t = time.perf_counter()
+        if self.kind == "sparta":
+            yield self._sparta(A, first)          # analyse + factor (+ the GPU checks)
+            self.info.setdefault("linear_s", []).append(time.perf_counter() - t)
+            for b in it:
+                t = time.perf_counter()
+                x = np.real(self.F.solve(b))
+                if self.backend != "cpu":
+                    res = float(np.linalg.norm(b - A @ x) / max(np.linalg.norm(b), 1e-300))
+                    if not np.all(np.isfinite(x)) or res > GPU_ACCEPT:
+                        self.log(f"  SPARTA GPU: back-substitution residual {res:.1e}; solving this one again")
+                        x = self._sparta(A, b)
+                self.info.setdefault("linear_s", []).append(time.perf_counter() - t)
+                yield x
+            return
+        if self.kind == "scipy-direct":
+            lu = sla.splu(sparse.csc_matrix(A))
+            for b in (first, *it):
+                yield lu.solve(b)
+            self.info.setdefault("linear_s", []).append(time.perf_counter() - t)
+            return
+        for b in (first, *it):
+            yield self.solve(A, b)
+
     def solve(self, A, b):
         from scipy import sparse
         from scipy.sparse import linalg as sla
@@ -911,32 +947,22 @@ def write_vtu(path: Path, X, tet, body, tri, bnd, T, loads):
 
 
 # ---------------------------------------------------------------- driver
-def solve_case(case_dir: Path, kind: str | None = None, log=print, write=True, backend: str | None = None,
-               hybrid=None) -> dict:
-    case_dir = Path(case_dir)
-    if kind is None:
-        try:
-            from .sparta_loader import import_sparta
-            import_sparta()
-            kind = "sparta"
-        except ImportError:
-            kind = "scipy-direct"
-    t0 = time.perf_counter()
+def read_case(case_dir: Path, log=print):
+    """A case folder's setup and mesh: (setup, X, tet, body, tri, bnd, dim,
+    T_lin), T_lin being the field radiation is linearised at (or None)."""
     secs = parse_sif(case_dir / "case.sif")
     setup = case_setup(secs)
     if (case_dir / "mesh" / "mesh.npz").exists():      # binary mesh (mesh_io), straight from model.msh
         from .mesh_io import load_npz
         m = load_npz(case_dir / "mesh" / "mesh.npz")
         X, tet, body, tri, bnd = m["X"], m["bulk"], m["body"], m["bnd"], m["bnd_id"]
-        ids = np.arange(1, len(X) + 1)
         dim = 3 if m["bulk_t"] == 504 else 2
     else:
         dim = mesh_dim(case_dir / "mesh")
         if dim == 2:
-            X, ids, tet, body, tri, bnd = read_mesh_2d(case_dir / "mesh")
+            X, _, tet, body, tri, bnd = read_mesh_2d(case_dir / "mesh")
         else:
-            X, ids, tet, body, tri, bnd = read_mesh(case_dir / "mesh")
-    t1 = time.perf_counter()
+            X, _, tet, body, tri, bnd = read_mesh(case_dir / "mesh")
     T_lin = None
     if dim == 3 and setup["restart"] and setup["nl_max"] == 1 and any(b.get("eps") for b in setup["bcs"]):
         # one Picard step from the restart field, as Elmer: radiation frozen at it
@@ -944,6 +970,99 @@ def solve_case(case_dir: Path, kind: str | None = None, log=print, write=True, b
         if len(T_lin) != len(X):
             raise RuntimeError(f"restart field has {len(T_lin)} values for {len(X)} nodes")
         log(f"radiation linearised at the restart field ({Path(setup['restart']).stem}.npy): one linear solve")
+    return setup, X, tet, body, tri, bnd, dim, T_lin
+
+
+def _default_kind(kind):
+    if kind is None:
+        try:
+            from .sparta_loader import import_sparta
+            import_sparta()
+            kind = "sparta"
+        except ImportError:
+            kind = "scipy-direct"
+    return kind
+
+
+def solve_case_units(case_dir: Path, groups: dict, kind: str | None = None, log=print, backend: str | None = None,
+                     hybrid=None) -> dict:
+    """Superposition on one factorisation (analysis.coupling): the case folder
+    is solved once with every heat source off (T0) and once per source with
+    only that source's bodies heated (groups: {ref: [body ids]}, at the Heat
+    Source the case.sif gives them), all on one factor of the same matrix.
+    The case must be linear: any boundaries, but radiation only when it is
+    linearised (a restart field and one nonlinear iteration in the case.sif,
+    elmer.write_rad_lin).
+
+    Writes the case's VTU with T0 (so results.Case can read the folder) and
+    returns dict(stats, X, T0 (K), T={ref: field (K)}, loads={ref: nodal
+    boundary heat (W)}), each T[ref] equal to a solve of the case with only
+    that source on."""
+    case_dir = Path(case_dir)
+    kind = _default_kind(kind)
+    t0 = time.perf_counter()
+    setup, X, tet, body, tri, bnd, dim, T_lin = read_case(case_dir, log)
+    if dim != 3:
+        raise RuntimeError("superposition solve: 3D cases only")
+    src_bodies = {int(b) for bs in groups.values() for b in bs}
+    setup0 = dict(setup, q={b: q for b, q in setup["q"].items() if int(b) not in src_bodies})
+    t1 = time.perf_counter()
+    K, f0, fixed, Tfix, rad, ex = assemble(X * setup["scale"], tet, body, tri, bnd, setup0, T_lin=T_lin)
+    if rad:
+        raise RuntimeError("superposition solve: radiation is not linearised (no restart field)")
+    if not fixed.any() and not any(b["type"] == "convection" for b in setup["bcs"]):
+        raise RuntimeError("no fixed or convection boundary: the steady state is undefined")
+    V = ex["V"]
+    n = len(X)
+
+    def source_vector(bids):
+        f = np.zeros(n)
+        for b in bids:
+            q = setup["q"].get(b, setup["q"].get(int(b), 0.0))
+            m = body == int(b)
+            if q and m.any():
+                np.add.at(f, tet[m].ravel(), np.repeat(q * V[m] / 4.0, 4))
+        return f
+    fsrc = {r: source_vector(bs) for r, bs in groups.items()}
+    t2 = time.perf_counter()
+    log(f"{n} nodes, {len(tet)} tets, {len(tri)} boundary faces, {int(fixed.sum())} fixed nodes, {K.nnz} nonzeros; "
+        f"solver {kind}: one factor for the case with no power and {len(groups)} source(s) at 1 W")
+    free = ~fixed
+    Kff = K[free][:, free].tocsr()
+    rhs0 = f0[free] - K[free][:, fixed] @ Tfix[fixed]
+    lin = Linear(kind, backend=backend, hybrid=hybrid, log=log)
+    refs = list(groups)
+    sols = lin.solve_many(Kff, [rhs0] + [fsrc[r][free] for r in refs])
+    T0 = np.where(fixed, Tfix, 0.0)
+    T0[free] = next(sols)
+    out_T, out_loads = {}, {}
+    for r in refs:
+        u = np.zeros(n)
+        u[free] = next(sols)
+        T = T0 + u
+        out_T[r] = T
+        # nodal heat leaving through the boundaries, as solve_case (bulk equations only)
+        out_loads[r] = ex["Kb"] @ T - (ex["fb"] + fsrc[r])
+    t3 = time.perf_counter()
+    info = lin.info
+    stats = dict(solver=kind, nodes=n, tets=len(tet), nnz=int(K.nnz), read_s=t1 - t0, assemble_s=t2 - t1,
+                 solve_s=t3 - t2, units=len(refs), Tmax_C=float(T0.max() - 273.15),
+                 **{k: v for k, v in info.items()})
+    write_vtu(case_dir / "mesh" / "case_t0001.vtu", X, tet, body, tri, bnd, T0, ex["Kb"] @ T0 - ex["fb"])
+    stats["write_s"] = time.perf_counter() - t3
+    (case_dir / "fem_stats.json").write_text(json.dumps(stats, indent=1))
+    log("  " + ", ".join(f"{k} {v:.3g}" if isinstance(v, float) else f"{k} {v}" for k, v in stats.items()
+                         if not isinstance(v, (list, dict))))
+    return dict(stats, X=X, T0=T0, T=out_T, loads=out_loads)
+
+
+def solve_case(case_dir: Path, kind: str | None = None, log=print, write=True, backend: str | None = None,
+               hybrid=None) -> dict:
+    case_dir = Path(case_dir)
+    kind = _default_kind(kind)
+    t0 = time.perf_counter()
+    setup, X, tet, body, tri, bnd, dim, T_lin = read_case(case_dir, log)
+    t1 = time.perf_counter()
     if dim == 2:
         K, f, fixed, Tfix, rad, ex = assemble_2d(X * setup["scale"], tet, body, tri, bnd, setup, setup["axisym"])
     else:

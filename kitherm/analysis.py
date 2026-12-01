@@ -138,6 +138,72 @@ def _uniform_boundaries(proj: dict, t_ref: float) -> bool:
     return True
 
 
+def _coupling_batch(proj: dict, case: str, refs: list, nat_h, rad_lin, log=print):
+    """The coupling's unit solves on one factorisation (own engine,
+    fem.solve_case_units): one case folder "_cpl_<case>_batch" with every
+    source at 1 W is written as a unit solve would be, then solved once with
+    no power (T0) and once per source. -> (results.Case of the folder, the
+    solve's dict, {body name: ref})."""
+    import os
+    from . import elmer, fem
+    q = copy.deepcopy(proj)
+    for s in q["sources"]:
+        P.set_source_power(s, 1.0 if s["ref"] in refs else 0.0)
+    if nat_h:
+        q["_natural_h"] = nat_h
+    if rad_lin is not None:
+        q["_rad_lin"] = dict(T_C=rad_lin.temp, X=rad_lin.X)
+    name = "_" + P.safe(f"cpl_{case}_batch")
+    held = {}
+
+    def runner(case_dir, lg):
+        meta = json.loads((case_dir / "case.json").read_text())
+        info = json.loads((P.output_dir(q) / "model.json").read_text())
+        safe_ref = {P.safe(r): r for r in refs}
+        owner, groups = {}, {r: [] for r in refs}
+        for bname in meta.get("heat_sources") or {}:
+            ref = info["volumes"].get(bname, {}).get("ref") or safe_ref.get(bname.split("_", 1)[1])
+            if ref in groups:
+                groups[ref].append(int(meta["bodies"][bname]))
+                owner[bname] = ref
+        lines = []
+
+        def _l(m):
+            lines.append(m)
+            lg(m)
+        try:
+            held["r"] = fem.solve_case_units(case_dir, groups, log=_l, backend=elmer.own_backend(q))
+            ok, problem = True, ""
+        except Exception as e:      # noqa: BLE001
+            ok, problem = False, f"{type(e).__name__}: {e}"
+            lines.append(problem)
+        held["owner"] = owner
+        text = "\n".join(lines)
+        (case_dir / "solver.log").write_text(text + "\n")
+        return ok, problem, text
+    if os.environ.get("KT_CPL_BATCH_FAIL"):      # tests: the fallback to one solve per source
+        raise RuntimeError("KT_CPL_BATCH_FAIL is set")
+    elmer.solve(q, name, log=log, engine="own", runner=runner)
+    return _case(q, name), held["r"], held["owner"]
+
+
+def _unit_view(c, T_K, loads, ref: str, owner: dict):
+    """results.Case c (the batch folder) seen as the solve with only `ref` on:
+    its temperatures and nodal boundary heat swapped in, and the powers in its
+    meta set as that solve's case.json would have them."""
+    from .results import K0
+    v = copy.copy(c)
+    v.temp = np.asarray(T_K, float) - K0
+    v.node_loads = np.asarray(loads, float)
+    meta = copy.deepcopy(c.meta)
+    for s in meta["project"]["sources"]:
+        P.set_source_power(s, 1.0 if s["ref"] == ref else 0.0)
+    # a unit solve's case.json lists only the bodies that carry power
+    meta["heat_sources"] = {k: d for k, d in (meta.get("heat_sources") or {}).items() if owner.get(k) == ref}
+    v.meta = meta
+    return v
+
+
 def coupling(proj: dict, case: str, log=print, on_unit=None, linearise_radiation: bool = True) -> dict:
     """Thermal coupling matrix: one solve per source at 1 W (the others off).
     theta[i][j] = rise of source i's Tmax per W in source j (K/W).
@@ -163,18 +229,53 @@ def coupling(proj: dict, case: str, log=print, on_unit=None, linearise_radiation
     arrays = {}
     T0 = {r: np.full(len(nodes[r]), t_ref) for r in refs}
     zero_solved = False
-    if not _uniform_boundaries(proj, t_ref):
+    theta = {i: {} for i in refs}
+    heat = {}
+    # own engine and a linear problem: every unit solve has the same matrix,
+    # so factor it once and solve each source as a right-hand side
+    import os
+    from . import elmer
+    batch = None
+    if (refs and os.environ.get("KT_CPL_BATCH", "1") != "0" and elmer.solver_engine(None, proj) == "own"
+            and (not rad or rad_lin is not None)):
+        try:
+            batch = _coupling_batch(proj, case, refs, base.meta.get("natural_h"), rad_lin, log)
+        except Exception as e:      # noqa: BLE001
+            log(f"note: the one-factor solve failed ({e}); solving each source in turn")
+            _drop(proj, f"cpl_{case}_batch")
+    if batch is not None:
+        from .results import K0
+        cb, r, owner = batch
+        if len(cb.temp) != len(base.temp):
+            raise RuntimeError("the variant solved on a different mesh; solve the case again first")
+        if not _uniform_boundaries(proj, t_ref):
+            log("=== coupling: boundaries not all at the reference temperature: the case with no power, "
+                "on the same factor ===")
+            T0 = {i: r["T0"][nodes[i]] - K0 for i in refs}
+            zero_solved = True
+        for i in refs:
+            arrays["T0|" + i] = T0[i]
+        for n, j in enumerate(refs, 1):
+            log(f"=== coupling: {j} at 1 W, the others off ({n} of {len(refs)}) ===")
+            c = _unit_view(cb, r["T"][j], r["loads"][j], j, owner)
+            for i in refs:
+                f = c.temp[nodes[i]] - T0[i]
+                arrays[f"{j}|{i}"] = f
+                theta[i][j] = float(f.max())
+            heat[j] = {b["name"]: b["heat_out_W"] for b in c.analyse()["boundaries"]}
+            if on_unit:
+                on_unit(j, c)
+        _drop(proj, f"cpl_{case}_batch")
+    if batch is None and not _uniform_boundaries(proj, t_ref):
         log("=== coupling: boundaries not all at the reference temperature: solving with no power ===")
         c, _ = _variant(proj, f"cpl_{case}_zero", lambda q: [P.set_source_power(s, 0.0) for s in q["sources"]], log,
                         nat_h=base.meta.get("natural_h"), rad_lin=rad_lin)
         T0 = {r: c.temp[nodes[r]].copy() for r in refs}
         _drop(proj, f"cpl_{case}_zero")
         zero_solved = True
-    for r in refs:
+    for r in refs if batch is None else []:
         arrays["T0|" + r] = T0[r]
-    theta = {i: {} for i in refs}
-    heat = {}
-    for n, j in enumerate(refs, 1):
+    for n, j in enumerate(refs if batch is None else [], 1):
         log(f"=== coupling: {j} at 1 W, the others off ({n} of {len(refs)}) ===")
         tag = f"cpl_{case}_{j}"
         c, _ = _variant(proj, tag, lambda q, j=j: [P.set_source_power(s, 1.0 if s["ref"] == j else 0.0)
