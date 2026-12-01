@@ -85,6 +85,26 @@ PKG_PARENT = Path(__file__).resolve().parents[1]
 
 
 # ---------------------------------------------------------------- helpers
+def _nightly_env() -> dict:
+    """Settings › Experimental › Gmsh nightly: the fetched copy and whether
+    there is one for this computer."""
+    from . import fetch, gmsh_loader
+    try:
+        nxt = gmsh_loader.planned()
+    except Exception:      # noqa: BLE001
+        nxt = {}
+    return dict(info=fetch.nightly_info(), available=bool(fetch.nightly_asset()),
+                stale_days=fetch.NIGHTLY_STALE_DAYS, on=fetch.gmsh_nightly(), next=nxt)
+
+
+def _meshing_env() -> dict:
+    """Settings › Meshing: the volume mesher tried first and Gmsh's threads, as
+    a build would use them now (environment variables included)."""
+    from . import model
+    return dict(algo3d=model.algo3d(), threads=model.gmsh_threads(),
+                env_algo3d=bool(os.environ.get("KT_ALGO3D")), env_threads=bool(os.environ.get("KT_THREADS")))
+
+
 def environment():
     from . import elmer
     from .gmsh_loader import describe
@@ -106,7 +126,8 @@ def environment():
                 matplotlib=mpl_ok,
                 own=elmer.own_status(),
                 defaults=dict(solver=elmer.default_engine(), flow_engine=__import__("kitherm.airbox", fromlist=["default_flow_engine"]).default_flow_engine()),
-                elmer=elmer.find_elmer(), settings=elmer.load_settings(), features=elmer.features(), build=b, version_text=text(b),
+                elmer=elmer.find_elmer(), settings=elmer.load_settings(), features=elmer.features(), gmsh_nightly=_nightly_env(),
+                cpus=os.cpu_count(), meshing=_meshing_env(), build=b, version_text=text(b),
                 kicad_cli=dict(found=bool(kc["cmd"]), version=kc.get("version"), path=kc.get("path"), note=kc.get("note")),
                 memory=dict(__import__("kitherm.sysmem", fromlist=["system"]).system(),
                             limit_pct=__import__("kitherm.sysmem", fromlist=["limit_pct"]).limit_pct()))
@@ -514,6 +535,13 @@ class Handler(BaseHTTPRequestHandler):
         for k in ("elmer_bin", "elmer_cmd", "gmsh_python", "kicad_cli", "sparta_path"):
             if k in body:
                 s[k] = body[k].strip()
+        if body.get("mesh_algo3d") in ("delaunay", "hxt"):      # Settings › Meshing
+            s["mesh_algo3d"] = body["mesh_algo3d"]
+        if "gmsh_threads" in body:                              # 0 or empty: every core
+            try:
+                s["gmsh_threads"] = max(0, min(1024, int(float(body["gmsh_threads"] or 0))))
+            except (TypeError, ValueError):
+                pass
         if "memory_limit_pct" in body:
             try:
                 s["memory_limit_pct"] = max(0.0, min(99.0, float(body["memory_limit_pct"])))
@@ -540,6 +568,12 @@ class Handler(BaseHTTPRequestHandler):
         """Settings > Tool locations > Fetch SPARTA: download the pinned wheel
         from PyPI into KiTherm's cache (only when none was found)."""
         from . import fetch, sparta_loader
+        if body.get("kind") == "gmsh-nightly":          # Settings › Experimental › Gmsh nightly: fetch / update
+            try:
+                fetch.fetch_gmsh_nightly(log=lambda m: print(m, flush=True), force=bool(body.get("force")))
+            except RuntimeError as e:
+                return {"error": str(e)}
+            return environment()
         if body.get("kind") != "sparta":
             return {"error": "only SPARTA can be fetched from here (Gmsh: kitherm setup)"}
         try:

@@ -16,12 +16,16 @@ whole story):
 
 gmsh.py loads libgmsh from its own (real) folder, so adding that folder to
 sys.path is enough. The library must match the Python's architecture
-(arm64 vs x86_64 on a Mac). Versions below 4.11 are passed over.
+(arm64 vs x86_64 on a Mac). Versions below 4.11 are passed over, and so is
+Gmsh 5 (unreleased) unless the experimental Gmsh nightly is on. While it is
+on: KiTherm's fetched nightly first, then (not fetched) a Gmsh 5 of the
+user's own anywhere in the order above, then the order above.
 """
 from __future__ import annotations
 
 import glob
 import importlib
+import importlib.util
 import os
 import shutil
 import subprocess
@@ -104,7 +108,7 @@ def _try_dir(d: Path, tried: list):
         return None
     v = fetch.gmsh_py_version(f)
     if not fetch.accepted("gmsh", v):
-        tried.append(f"{d} (Gmsh {v}: older than 4.11)")
+        tried.append(f"{d} ({fetch.why_not('gmsh', v)})")
         return None
     # gmsh.py on its own, never its whole folder: a site-packages folder holds
     # other packages (its numpy, built for another Python, would come first)
@@ -143,17 +147,96 @@ def _own():
         raise ImportError(f"gmsh was found but failed to load: {e}") from e
 
 
+OWN5 = "your own Gmsh 5"
+
+
+def _own5_label(where: str) -> str:
+    return f"{OWN5} ({where}, experimental)"
+
+
+def _is5(v) -> bool:
+    return fetch.vtuple(v) >= (5,)
+
+
+def own_gmsh5() -> list[tuple]:
+    """[(folder or gmsh.py, label, version, how)]: Gmsh 5 copies of the
+    user's own (not KiTherm's nightly), in the loader's order, found without
+    importing. how: "dir" (a folder holding gmsh.py), "own" (this Python's),
+    "other" (another Python's gmsh.py, to link)."""
+    out = []
+    for d, lab in explicit_dirs() + system_dirs():
+        if fetch.NIGHTLY == d or fetch.NIGHTLY in d.parents:
+            continue
+        v = fetch.gmsh_py_version(d / "gmsh.py") if (d / "gmsh.py").exists() else None
+        if _is5(v):
+            out.append((d, lab, v, "dir"))
+    try:
+        spec = importlib.util.find_spec("gmsh")
+    except (ImportError, ValueError):
+        spec = None
+    if spec and spec.origin and spec.origin.endswith(".py"):
+        v = fetch.gmsh_py_version(spec.origin)
+        if _is5(v):
+            out.append((Path(spec.origin).parent, fetch.OWN, v, "own"))
+    for py in fetch.other_pythons():
+        hit = py["found"].get("gmsh")
+        if hit and hit.get("origin") and _is5(hit.get("version")):
+            out.append((Path(hit["origin"]), f"another Python ({py['path']})", hit.get("version"), "other"))
+    return out
+
+
+def planned() -> dict:
+    """What the next build will load, as far as it can be told without
+    importing: dict(version, source, folder), or {} for "the usual Gmsh"
+    (the released one, found in the usual order)."""
+    if not fetch.gmsh_nightly():
+        return {}
+    i = fetch.nightly_info()
+    if i and (fetch.NIGHTLY / "gmsh.py").exists():
+        return dict(version=i.get("version"), source=f"the Gmsh nightly (build {i.get('build') or '?'}, experimental)",
+                    folder=str(fetch.NIGHTLY))
+    for where, lab, v, how in own_gmsh5():
+        f = where if how == "other" else where / "gmsh.py"
+        return dict(version=v, source=_own5_label(lab), folder=str(f.resolve().parent))
+    return {}
+
+
 def import_gmsh():
     """Return the gmsh module: the copy already on this computer first (see
     the module docstring); ImportError with what to do if there is none."""
     if "gmsh" in sys.modules and getattr(sys.modules["gmsh"], "__file__", None):
         return sys.modules["gmsh"]
     tried: list = []
+    if fetch.gmsh_nightly():                            # 0. the Gmsh nightly, when switched on (experimental)
+        if (fetch.NIGHTLY / "gmsh.py").exists():
+            m = _try_dir(fetch.NIGHTLY, tried)
+            if m:
+                i = fetch.nightly_info() or {}
+                return _found(m, fetch.NIGHTLY, f"the Gmsh nightly (build {i.get('build') or '?'}, experimental)",
+                              keep=False)
+        else:
+            tried.append("the Gmsh nightly is switched on but not fetched (Settings › Experimental, "
+                         "or kitherm setup --gmsh-nightly)")
+            for where, lab, v, how in own_gmsh5():      # 0b. not fetched: a Gmsh 5 of the user's own, before any 4.x
+                if how == "own":
+                    m = _own()
+                    if m:
+                        return _found(m, None, _own5_label(lab), keep=False)
+                    continue
+                if how == "other":
+                    try:
+                        where = fetch.link("gmsh", where)
+                    except OSError as e:
+                        tried.append(f"{where} (could not link: {e})")
+                        continue
+                m = _try_dir(where, tried)
+                if m:
+                    return _found(m, where, _own5_label(lab), keep=False)
     for d, lab in explicit_dirs():                      # 1. what the user set
         m = _try_dir(d, tried)
         if m:
             return _found(m, d, lab, keep=False)
-    r = fetch.recall("gmsh")                            # 2. where it was last time
+    r = None if fetch.gmsh_nightly() else fetch.recall("gmsh")     # 2. where it was last time
     if r:
         if r.get("folder"):
             m = _try_dir(Path(r["folder"]), [])
@@ -170,14 +253,14 @@ def import_gmsh():
     if m and fetch.accepted("gmsh", getattr(m, "__version__", None)):
         return _found(m, None, fetch.OWN)
     if m:
-        tried.append(f"{m.__file__} (Gmsh {m.__version__}: older than 4.11)")
+        tried.append(f"{m.__file__} ({fetch.why_not('gmsh', m.__version__)})")
         sys.modules.pop("gmsh", None)
     for py in fetch.other_pythons():                    # 5. pip-installed in another Python
         hit = py["found"].get("gmsh")
         if not hit or not hit.get("origin"):
             continue
         if not fetch.accepted("gmsh", hit.get("version")):
-            tried.append(f"{py['path']} (Gmsh {hit.get('version')}: older than 4.11)")
+            tried.append(f"{py['path']} ({fetch.why_not('gmsh', hit.get('version'))})")
             continue
         try:
             d = fetch.link("gmsh", Path(hit["origin"]))
@@ -198,6 +281,10 @@ def import_gmsh():
             "  Or install Gmsh yourself (brew install gmsh, apt install python3-gmsh, pip install gmsh): KiTherm "
             "uses the copy it finds. A Gmsh in another folder: set the folder that contains gmsh.py in the UI "
             "(Settings > Tool locations) or in the GMSH_PYTHON environment variable.")
+    if fetch.gmsh_nightly():
+        hint += ("\n  The Gmsh nightly is on: fetch it (Settings › Experimental › Gmsh nightly, or kitherm setup "
+                 "--gmsh-nightly), or use your own Gmsh 5 (GMSH_PYTHON, or pip install -i "
+                 "https://gmsh.info/python-packages-dev-nox gmsh).")
     if tried:
         hint += "\n  Found gmsh.py but could not use it from: " + "; ".join(tried)
     raise ImportError(hint)
@@ -206,6 +293,27 @@ def import_gmsh():
 def source() -> dict:
     """dict(folder, source) of the loaded Gmsh (after import_gmsh)."""
     return dict(_source)
+
+
+def nightly_notes() -> list[str]:
+    """For the build log, while the Gmsh nightly is switched on: which Gmsh
+    is in use, and whether the nightly is missing or due an update."""
+    if not fetch.gmsh_nightly():
+        return []
+    s, i = source(), fetch.nightly_info()
+    if not i:
+        if (s.get("source") or "").startswith(OWN5):
+            return [f"note: the Gmsh nightly is switched on but not fetched; using {s['source']} at {s.get('folder')}"]
+        return [f"note: the Gmsh nightly is switched on but not fetched; using {s.get('source') or 'the usual Gmsh'} "
+                "(fetch it in Settings › Experimental, or kitherm setup --gmsh-nightly)"]
+    out = []
+    if "nightly" not in (s.get("source") or ""):
+        out.append(f"note: the Gmsh nightly is switched on but {s.get('source') or 'another Gmsh'} was loaded "
+                   "(set before the switch, or the nightly failed to load)")
+    if i.get("age_days", 0) > fetch.NIGHTLY_STALE_DAYS:
+        out.append(f"note: the Gmsh nightly is {i['age_days']:.0f} days old (build {i.get('build') or '?'}); update it "
+                   "in Settings › Experimental, or kitherm setup --gmsh-nightly")
+    return out
 
 
 def describe():

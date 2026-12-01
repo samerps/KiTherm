@@ -116,7 +116,8 @@ conductivities and boundaries never need a new one.
   ParaView (`.vtu`).
 
 **Experimental** (off by default, under *Settings › Experimental features*):
-the airflow simulation, buoyancy, via blocks and the adaptive mesh. The user
+the airflow simulation, buoyancy, via blocks, the adaptive mesh and the
+Gmsh nightly (5.0, unreleased; meshed BMS C1 39 % faster). The user
 guide's [steps](kitherm/README.md#the-steps) describe every option in
 detail.
 

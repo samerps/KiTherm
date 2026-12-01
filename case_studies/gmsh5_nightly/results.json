@@ -1,0 +1,241 @@
+{
+ "_about": "Gmsh 4.15.2 (the release) against the Gmsh 5.0 nightly (5.0.0.dev20261201, gmsh.info), same KiTherm projects, one run after the other in one Linux cloud container with 4 cores and 15 GB (KiTherm v0.2.0 build 12-14, SPARTA solver, kicad-cli 10.0.8). One run per setting; the same setting repeated differs by up to about 20 % (the 4.15.2 Delaunay volume mesh of BMS C1 took 599 s and later 485 s). 'cores' is the mean number of cores busy in a stage (CPU seconds of the process tree / wall seconds, cpu_sample.py and cpu_stages.py). Boards: LibreSolar BMS C1 (github.com/LibreSolar/bms-c1, CERN-OHL-W 2.0; its files are not in this repository), region [84.37, 60.41, 142.53, 99.63] mm, eight TOLL MOSFETs (Q2-Q9, exposed_pad boxes 10.375 x 9.9 x 0.9 mm, full contact) at 1 W, natural convection + radiation (eps 0.9), mesh near 0.1 / copper 0.5 / max 3 mm; and the 4-layer buck DC-DC board (examples/buck_dcdc, as shipped).",
+ "machine": {
+  "cpus": 4,
+  "memory_GB": 15,
+  "os": "Linux x86-64 (cloud container)"
+ },
+ "gmsh": {
+  "g4": "4.15.2 (pip)",
+  "g5": "5.0.0.dev20261201 (gmsh.info nightly SDK / dev wheel)"
+ },
+ "bms_fresh": {
+  "_about": "A fresh build: KiCad copper export, conversion, fragment, mesh, then the coupling study (kitherm run).",
+  "stages_s": {
+   "copper export (kicad-cli)": {
+    "g4": 114,
+    "g5": 131
+   },
+   "copper conversion": {
+    "g4": 676,
+    "g5": 345
+   },
+   "fragment": {
+    "g4": 643,
+    "g5": 505
+   },
+   "surface mesh": {
+    "g4": 80,
+    "g5": 60
+   },
+   "volume mesh (Delaunay)": {
+    "g4": 599,
+    "g5": 227
+   }
+  },
+  "mesh_total_s": {
+   "g4": 2135,
+   "g5": 1300
+  },
+  "end_to_end_min": {
+   "g4": 46.1,
+   "g5": 33.7
+  },
+  "tets": {
+   "g4": 9158921,
+   "g5": 9159649
+  },
+  "surface_triangles": {
+   "g4": 2441476,
+   "g5": 2441506
+  },
+  "mesh_peak_GB": {
+   "g4": 6.5,
+   "g5": 6.5
+  },
+  "Tmax_C": {
+   "g4": {
+    "Q2": 102.22,
+    "Q3": 103.17,
+    "Q4": 103.38,
+    "Q5": 102.91,
+    "Q6": 102.44,
+    "Q7": 103.4,
+    "Q8": 103.62,
+    "Q9": 103.14
+   },
+   "g5": {
+    "Q2": 102.22,
+    "Q3": 103.18,
+    "Q4": 103.38,
+    "Q5": 102.91,
+    "Q6": 102.44,
+    "Q7": 103.4,
+    "Q8": 103.62,
+    "Q9": 103.14
+   }
+  }
+ },
+ "bms_rebuild": {
+  "_about": "The mesh again from the cached geometry (no export or fragment), KT_ALGO3D=delaunay or hxt.",
+  "runs": {
+   "g4_delaunay": {
+    "surface_s": 87.9,
+    "surface_cores": 3.66,
+    "volume_s": 484.5,
+    "volume_cores": 1.0,
+    "mesh_total_s": 627.9,
+    "tets": 9159212
+   },
+   "g4_hxt": {
+    "surface_s": 77.1,
+    "surface_cores": 3.69,
+    "volume_s": 162.1,
+    "volume_cores": 2.41,
+    "mesh_total_s": 281.6,
+    "tets": 8296946
+   },
+   "g5_delaunay": {
+    "surface_s": 56.2,
+    "surface_cores": 3.65,
+    "volume_s": 144.5,
+    "volume_cores": 1.02,
+    "mesh_total_s": 252.6,
+    "tets": 9159649
+   },
+   "g5_hxt": {
+    "surface_s": 54.6,
+    "surface_cores": 3.69,
+    "volume_s": 130.8,
+    "volume_cores": 2.47,
+    "mesh_total_s": 222.1,
+    "tets": 8296752
+   }
+  },
+  "Tmax_C_hxt": {
+   "g4": {
+    "Q2": 102.19,
+    "Q3": 103.15,
+    "Q4": 103.36,
+    "Q5": 102.89,
+    "Q6": 102.41,
+    "Q7": 103.38,
+    "Q8": 103.6,
+    "Q9": 103.12
+   },
+   "g5": {
+    "Q2": 102.19,
+    "Q3": 103.15,
+    "Q4": 103.36,
+    "Q5": 102.89,
+    "Q6": 102.41,
+    "Q7": 103.38,
+    "Q8": 103.6,
+    "Q9": 103.12
+   }
+  }
+ },
+ "buck_fresh": {
+  "_about": "examples/buck_dcdc, a fresh build (kitherm build), cores per stage.",
+  "stages": {
+   "copper export (kicad-cli)": {
+    "g4": [
+     15.4,
+     1.01
+    ],
+    "g5": [
+     13.5,
+     1.07
+    ]
+   },
+   "fragment": {
+    "g4": [
+     143.9,
+     0.99
+    ],
+    "g5": [
+     143.8,
+     0.99
+    ]
+   },
+   "tags and sizes": {
+    "g4": [
+     7.8,
+     0.98
+    ],
+    "g5": [
+     8.3,
+     0.99
+    ]
+   },
+   "surface mesh": {
+    "g4": [
+     15.2,
+     3.65
+    ],
+    "g5": [
+     15.2,
+     3.62
+    ]
+   },
+   "volume mesh (Delaunay)": {
+    "g4": [
+     88.4,
+     1.0
+    ],
+    "g5": [
+     89.6,
+     1.01
+    ]
+   },
+   "checks and write": {
+    "g4": [
+     9.1,
+     0.99
+    ],
+    "g5": [
+     8.2,
+     0.99
+    ]
+   }
+  },
+  "mesh_total_s": {
+   "g4": 288.8,
+   "g5": 286.9
+  },
+  "tets": {
+   "g4": 1965159,
+   "g5": 1964356
+  }
+ },
+ "buck_rebuild": {
+  "_about": "examples/buck_dcdc from the cached geometry.",
+  "runs": {
+   "g5_delaunay": {
+    "volume_s": 89.8,
+    "volume_cores": 1.0,
+    "mesh_total_s": 116.7,
+    "tets": 1964179
+   },
+   "g5_hxt": {
+    "volume_s": 145.9,
+    "volume_cores": 3.14,
+    "mesh_total_s": 171.4,
+    "tets": 1794417
+   },
+   "g4_hxt": {
+    "volume_s": 141.5,
+    "volume_cores": 3.01,
+    "mesh_total_s": 168.2,
+    "tets": 1795235
+   }
+  }
+ },
+ "mac_builds": {
+  "_about": "Checked for an OpenMP runtime inside libgmsh (strings: LLVM openmp-14.0.6 kmp_* sources) and Homebrew's formula dependencies.",
+  "pip gmsh 4.15.2 macosx_12_0_arm64": "OpenMP (LLVM 14, built in)",
+  "gmsh.info nightly gmsh-git-MacOSARM-sdk": "OpenMP (LLVM 14, built in)",
+  "Homebrew gmsh 4.15.2": "depends on libomp"
+ },
+ "kitherm_threads": "General.NumThreads = min(8, cpu count) (KT_THREADS overrides); the fragment runs in OpenCASCADE on one core (Geometry.OCCParallel measured no faster: 728 s vs 727 s)."
+}

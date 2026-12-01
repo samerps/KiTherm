@@ -95,6 +95,9 @@ for the whole app, not one board:
   - *Adaptive mesh* (Solve): re-meshes where the estimated error is largest,
     pass by pass;
   - *Dense via arrays as one block* (Vias).
+  - *Gmsh nightly (5.0, unreleased)* (Mesh): meshes with Gmsh's nightly
+    development build instead of the released 4.x. See
+    [Gmsh nightly](#gmsh-nightly-experimental) below.
 
   **Off means off.** A board that uses a feature that is off shows a notice
   instead of its controls, with two choices: *Turn it on in Settings*, or
@@ -106,8 +109,10 @@ for the whole app, not one board:
   the quick method while the simulation is off. The command line and
   scripts are not gated. The switches are saved under `features` in
   `~/.config/kicad_thermal/settings.json`.
-- **Tool locations:** Elmer, Gmsh, kicad-cli, SPARTA, the 3D model folders
-  and the memory guard (formerly in the Solve step). They are saved in the
+- **Tool locations:** Elmer, Gmsh, kicad-cli, SPARTA, the 3D model folders,
+  the memory guard (formerly in the Solve step) and *Meshing*: the volume
+  mesher tried first (Delaunay or HXT) and Gmsh's threads (default: every
+  core; see [Gmsh nightly](#gmsh-nightly-experimental) for the timings). They are saved in the
   same file. *Save* is enabled once the current values have loaded, so it
   can't blank them.
 
@@ -1475,6 +1480,85 @@ Output goes in `thermal_sim/` next to the project file:
 Not modelled: solder mask, silkscreen, components that aren't heat sources,
 air flow (use a convection coefficient instead), contact resistances other
 than the attach layer, and anything time-dependent.
+
+## Gmsh nightly (experimental)
+
+*Settings › Experimental › Gmsh nightly*, or `kitherm setup --gmsh-nightly`.
+KiTherm downloads this computer's nightly SDK from gmsh.info (Linux x86-64,
+macOS Intel and Apple Silicon, Windows), checks it against the published
+SHA-256 and keeps one copy in its tools folder. **Update** (or the same
+command again) replaces it; nothing is downloaded when gmsh.info still has
+the same build. While the switch is on:
+
+- the mesh is made with the nightly, and Gmsh 5.x is accepted;
+- meshes made with it carry their own fingerprint, so switching back to the
+  released Gmsh rebuilds instead of reusing them;
+- the build log names the Gmsh that meshed and notes when the nightly is not
+  fetched (another Gmsh is used) or is more than 14 days old.
+
+Set `KT_GMSH_NIGHTLY=0` (or `1`) to override the setting for one run.
+
+**Already have Gmsh 4.x?** Keep it. The nightly goes into KiTherm's own
+folder, beside your Gmsh, and is used only while the switch is on; switch it
+off and KiTherm goes back to your 4.x. There are two ways to get Gmsh 5:
+
+1. **Fetch** (above): ticking the switch fetches it when there is no copy
+   yet. Easiest, and **Update** keeps it current.
+2. **Your own Gmsh 5,** e.g. Gmsh's development wheel in a folder of its own
+   (not over your 4.x):
+
+   ```bash
+   pip install --pre --no-deps --target ~/gmsh5 -i https://gmsh.info/python-packages-dev-nox gmsh
+   ```
+
+   then point *Settings › Tool locations › Gmsh* (or `GMSH_PYTHON`) at
+   `~/gmsh5`. Any Gmsh 5 KiTherm can find works: Tool locations,
+   `GMSH_PYTHON`, Homebrew / conda / SDK folders, or a pip install in a
+   Python.
+
+With the switch on, KiTherm uses the fetched nightly first; if none is
+fetched, a Gmsh 5 of your own wherever it finds one (even when a 4.x comes
+first in the [usual order](#what-you-need)); then the usual order. With the switch
+off, a Gmsh 5 is passed over (*Tool locations* says why). *Tool locations ›
+Gmsh* shows the copy the server loaded and, when the switch or a fetch
+changed it, the one the next build will use.
+
+Measured on LibreSolar BMS C1 (the power-stage region, 8 MOSFETs, 9.16 M
+tetrahedra, the same project and machine, one run after the other):
+
+| stage | Gmsh 4.15.2 | 5.0.0.dev20261201 |
+|---|---|---|
+| copper from KiCad, all layers (after the export) | 676 s | 345 s |
+| fragment | 643 s | 505 s |
+| surface mesh | 80 s | 60 s |
+| volume mesh | 599 s | 227 s |
+| **mesh total** | **2135 s** | **1300 s** (−39 %) |
+| tetrahedra | 9 158 921 | 9 159 649 |
+| Tmax per MOSFET | 102.22–103.62 °C | the same to 0.01 K |
+| end to end (build + coupling solves) | 46 min | 34 min |
+
+**Not every board gains.** The 4-layer buck DC-DC board (2.0 M tets) took
+289 s with 4.15.2 and 287 s with the nightly, stage for stage the same.
+
+**Cores.** Most of a build runs on one core, in both versions: the KiCad
+export, OpenCASCADE's fragment and Gmsh's Delaunay volume mesher. Only the
+surface mesh uses all of them.
+Gmsh's HXT volume mesher (`KT_ALGO3D=hxt`) uses several: on BMS C1 it took
+162 s on 2.4 of 4 cores against Delaunay's 485 s with 4.15.2 (131 s against
+145 s with the nightly), temperatures within 0.03 K; on the buck board it was
+slower (146 s against 90 s). The case study
+[`case_studies/gmsh5_nightly`](../case_studies/gmsh5_nightly/README.md) has
+the deck, the numbers and a script that measures the cores per stage on your
+computer.
+
+**Settings › Tool locations › Meshing** picks the volume mesher tried first,
+*Delaunay* (the default) or *HXT* (the other one is the fallback either way),
+and Gmsh's threads (empty: every core; this was capped at 8 before). For one
+run, `KT_ALGO3D=hxt|delaunay` and `KT_THREADS=N` override them. The build log
+says which: `volume mesher: HXT (Delaunay if it fails), Gmsh threads 12`.
+
+The nightly changes every night and may break a build; if it does, switch
+it off and report the build log.
 
 ## Real 3D part models
 
