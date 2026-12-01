@@ -145,19 +145,63 @@ class Footprint:
     def side(self):
         return "bottom" if self.layer.startswith("B.") else "top"
 
+    def pads_box(self):
+        """Bounding box of the pads (footprint-local), or None without pads."""
+        if not self.pads:
+            return None
+        xs, ys = [], []
+        for p in self.pads:
+            xs += [p.lx - p.w / 2, p.lx + p.w / 2]
+            ys += [p.ly - p.h / 2, p.ly + p.h / 2]
+        return (min(xs), min(ys), max(xs), max(ys))
+
     def local_box(self):
-        """Best guess of the part body outline, footprint-local."""
+        """The part's keep-out outline, footprint-local: the courtyard, else
+        the fab outline, else the pads (part outlines, heights, airflow
+        obstacles). A heat source's body uses body_box."""
         if self.courtyard:
             return self.courtyard
         if self.fab:
             return self.fab
-        if self.pads:
-            xs, ys = [], []
-            for p in self.pads:
-                xs += [p.lx - p.w / 2, p.lx + p.w / 2]
-                ys += [p.ly - p.h / 2, p.ly + p.h / 2]
-            return (min(xs), min(ys), max(xs), max(ys))
-        return (-0.5, -0.5, 0.5, 0.5)
+        return self.pads_box() or (-0.5, -0.5, 0.5, 0.5)
+
+    def fab_is_package(self) -> bool:
+        """Is the fab box a credible package outline? Not when the fab layer
+        holds only a pin-1 mark or a fragment: it must span at least 35 % of
+        the pads' extent on each axis (a gull-wing SOT-363 body is ~48 % of
+        its pad span) and lie within the courtyard, when there is one."""
+        f = self.fab
+        if not f or f[2] - f[0] < 0.2 or f[3] - f[1] < 0.2:
+            return False
+        pb = self.pads_box()
+        if pb and (f[2] - f[0] < 0.35 * (pb[2] - pb[0]) or f[3] - f[1] < 0.35 * (pb[3] - pb[1])):
+            return False
+        c = self.courtyard
+        if c and (f[0] < c[0] - 0.05 or f[1] < c[1] - 0.05 or f[2] > c[2] + 0.05 or f[3] > c[3] + 0.05):
+            return False
+        return True
+
+    def body_box(self, outline: str = "fab"):
+        """A heat source's body outline, footprint-local. outline "fab" (the
+        default; the project's body_outline): the package outline on the fab
+        layer (F.Fab / B.Fab) when it is credible, else the courtyard, else
+        the pads. The courtyard adds the placement margin (a TOLL: courtyard
+        13.8 x 10.6 mm, package 10.375 x 9.9 mm), so a body sized from it
+        puts its attach over bare laminate. outline "courtyard": local_box
+        (the courtyard, else the fab outline, else the pads)."""
+        if outline == "courtyard":
+            return self.local_box()
+        if self.fab_is_package():
+            return self.fab
+        return self.courtyard or self.pads_box() or (-0.5, -0.5, 0.5, 0.5)
+
+    def body_from(self, outline: str = "fab") -> str:
+        """Where body_box(outline) comes from: "fab", "courtyard", "pads" or "none"."""
+        if outline == "courtyard":
+            return "courtyard" if self.courtyard else ("fab" if self.fab else ("pads" if self.pads else "none"))
+        if self.fab_is_package():
+            return "fab"
+        return "courtyard" if self.courtyard else ("pads" if self.pads else "none")
 
     def to_board(self, lx, ly):
         rx, ry = rot(lx, ly, self.angle)

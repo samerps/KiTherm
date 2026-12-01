@@ -392,7 +392,7 @@ function renderStep1() {
 function polyPts(flat) { let s = ""; for (let i = 0; i < flat.length; i += 2) s += `${flat[i]},${flat[i + 1]} `; return s; }
 function pathD(flat) { let s = "M"; for (let i = 0; i < flat.length; i += 2) s += `${flat[i]} ${flat[i + 1]} `; return s + "Z"; }
 // a part's outline on the board (flat x,y list): the heat source's body when it
-// is one, else the measured or estimated body (courtyard / fab / pads)
+// is one, else the measured or estimated body (fab outline / courtyard / pads)
 function partBox(f) {
   const s = S.proj.sources.find((x) => x.ref === f.ref);
   const b = s ? s.body : bodyOf(f), pts = [];
@@ -605,8 +605,12 @@ async function loadParts() {
   try { S.parts = await api("parts", undefined, { project: S.path }); } catch (e) { S.parts = {}; }
 }
 function bodyOf(f) {
-  const [x0, y0, x1, y1] = f.local_box;
-  let b = { w: x1 - x0, h: y1 - y0, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, t: f.height, kind: "estimate", source: f.height_src === "model name" ? "estimate: the height in the 3D model's name" : "estimate (courtyard + typical height)" };
+  // the project's body_outline: the package outline on the fab layer when
+  // credible, else the courtyard (server: Footprint.body_box), or the courtyard
+  const court = (S.proj?.body_outline || "fab") === "courtyard";
+  const [x0, y0, x1, y1] = (court ? f.local_box : f.body_box) || f.local_box;
+  const outline = { fab: "package outline (fab)", courtyard: "courtyard", pads: "pads" }[court ? f.local_from : f.body_from] || "courtyard";
+  let b = { w: x1 - x0, h: y1 - y0, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, t: f.height, kind: "estimate", source: f.height_src === "model name" ? `estimate: ${outline}, the height in the 3D model's name` : `estimate (${outline} + typical height)` };
   const m = (S.parts?.parts || {})[f.ref];
   if (m && m.w !== undefined) b = { w: m.w, h: m.h, cx: m.cx, cy: m.cy, t: m.t, kind: "model", source: m.source };
   else if (m) b.note = m.source;
@@ -690,10 +694,30 @@ function matOptions(k) {
 }
 // one line of a vertical form: label | control + unit
 const fr = (l, c) => `<label><span class="vl">${l}</span><span class="vc">${c}</span></label>`;
+// a heat source's box outline: which footprint outline its body matches
+// (Footprint.body_box: the fab package outline; local_box: the courtyard), else its own size
+function boxOf(box) { const [x0, y0, x1, y1] = box; return { w: x1 - x0, h: y1 - y0, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 }; }
+function sourceOutline(s, f) {
+  const same = (b) => ["w", "h", "cx", "cy"].every((k) => Math.abs((+s.body[k] || 0) - b[k]) < 1e-3);
+  if (f.body_box && f.body_from === "fab" && same(boxOf(f.body_box))) return "fab";
+  if (f.local_box && same(boxOf(f.local_box))) return "courtyard";
+  return "custom";
+}
+function outlineSelect(s, f) {
+  if (!f.local_box) return "a box.";
+  const cur = sourceOutline(s, f), dim = (b) => `${fmt(b.w, 3)} × ${fmt(b.h, 3)} mm`;
+  const fab = f.body_from === "fab" ? boxOf(f.body_box) : null, crt = boxOf(f.local_box);
+  const crtName = { courtyard: "courtyard", fab: "fab outline (no courtyard)", pads: "pads (no courtyard)" }[f.local_from] || "courtyard";
+  return `<select data-outline title="What this box is sized from: the package outline on the footprint's fab layer (F.Fab / B.Fab), or the courtyard, which adds the placement margin. Typing a width or length makes it its own size.">
+    <option value="fab" ${cur === "fab" ? "selected" : ""} ${fab ? "" : "disabled"}>a box: package outline (fab)${fab ? ", " + dim(fab) : " — none on this footprint"}</option>
+    <option value="courtyard" ${cur === "courtyard" ? "selected" : ""}>a box: ${crtName}, ${dim(crt)}</option>
+    ${cur === "custom" ? `<option value="custom" selected>a box: own size, ${dim(s.body)}</option>` : ""}</select>`;
+}
 function renderStep2() {
   $$("#sideSeg button").forEach((b) => b.classList.toggle("on", b.dataset.side === S.side));
   draw3d2Soon();
   boardView($("#bv2"), { mode: "select" });
+  $("#bodyOutline").value = S.proj.body_outline || "fab";
   const list = $("#srcList");
   const P = S.proj.sources;
   $("#totalPower").textContent = `${fmt(P.reduce((a, s) => a + (+s.power || 0), 0), 3)} W total`;
@@ -716,7 +740,7 @@ function renderStep2() {
     }
     return `<div class="src${col ? " collapsed" : ""}" data-i="${i}">${head}
       <div class="grid srcgroups">
-        <p class="hint" style="grid-column:1/-1">Body: a box. <button data-pm="${esc(s.ref)}" data-pmon="1" title="Build this part from its STEP model, solid by solid (step 3)">Use the 3D model…</button></p>
+        <p class="hint" style="grid-column:1/-1">Body: ${outlineSelect(s, f)} <button data-pm="${esc(s.ref)}" data-pmon="1" title="Build this part from its STEP model, solid by solid (step 3)">Use the 3D model…</button></p>
         <div class="srcgrp pkg"><div class="vcap">Package</div><div class="vform">
           ${fr("Type", `<select data-k="preset">${Object.entries(S.data.presets).map(([k, p]) => `<option value="${k}" ${k === s.preset ? "selected" : ""}>${esc(p.label)}</option>`).join("")}</select>`)}
           ${fr("Contact", `<select data-k="contact"><option value="full" ${s.contact === "full" ? "selected" : ""}>whole body</option><option value="pads" ${s.contact === "pads" ? "selected" : ""}>pads only</option></select>`)}
@@ -762,7 +786,14 @@ function renderStep2() {
       else if (k === "mesh_size") { const v = parseFloat(inp.value); if (v > 0) s.mesh_size = v; else delete s.mesh_size; }
       else { const [a, c] = k.split("."); const v = parseFloat(inp.value); if (c) s[a][c] = v; else s[a] = v; }
       changed();
+      if (k === "body.w" || k === "body.h") renderStep2();      // the outline select shows "own size"
       if (k === "power") $("#totalPower").textContent = `${fmt(P.reduce((a, x) => a + (+x.power || 0), 0), 3)} W total`;
+    }));
+    $$("[data-outline]", card).forEach((sel) => sel.addEventListener("change", () => {
+      const f = fpByRef(s.ref); if (!f || sel.value === "custom") return;
+      const b = boxOf(sel.value === "fab" ? f.body_box : f.local_box);
+      Object.assign(s.body, { w: +b.w.toFixed(4), h: +b.h.toFixed(4), cx: +b.cx.toFixed(4), cy: +b.cy.toFixed(4) });
+      changed(); renderStep2();
     }));
     $$("[data-mat]", card).forEach((sel) => sel.addEventListener("change", () => {
       if (!sel.value) return;
@@ -2702,6 +2733,21 @@ function wire() {
     renderStep2();
   };
   $("#partFilter").addEventListener("input", renderParts);
+  $("#bodyOutline").onchange = (e) => {
+    // heat sources still at the previous outline's size (not typed in, not from a 3D model):
+    // offer to resize them too
+    const same = (s, b) => ["w", "h", "cx", "cy"].every((k) => Math.abs((+s.body[k] || 0) - b[k]) < 1e-3);
+    const before = S.proj.sources.filter((s) => { const f = fpByRef(s.ref); const b = f && bodyOf(f); return b && b.kind === "estimate" && same(s, b); });
+    S.proj.body_outline = e.target.value;
+    const est = before;
+    if (est.length && confirm(`Resize the ${est.length} heat source(s) already added to the ${e.target.value === "fab" ? "package outline (fab)" : "courtyard"}?\n\nOK: resize them. Cancel: only new heat sources use it.`)) {
+      for (const s of est) {
+        const b = bodyOf(fpByRef(s.ref));
+        Object.assign(s.body, { w: +b.w.toFixed(4), h: +b.h.toFixed(4), cx: +b.cx.toFixed(4), cy: +b.cy.toFixed(4) });
+      }
+    }
+    changed(); renderStep2();
+  };
   $("#useModelSizes").onclick = () => {
     let n = 0;
     for (const s of S.proj.sources) {

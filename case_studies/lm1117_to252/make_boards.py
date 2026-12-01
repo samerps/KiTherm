@@ -249,7 +249,7 @@ def project(n, s, board_file, use_step, h_up, h_dn, eps_cu, eps_board):
     proj["_path"] = str(board_file.with_suffix(".thermal.json"))
     B = P.load_board(proj)
     fp = B.footprint("U1")
-    src = P.new_source(fp, "exposed_pad", POWER)
+    src = P.new_source(fp, "exposed_pad", POWER, outline="courtyard")   # as the committed results were made
     src["body"]["t"] = 2.3                       # TO-252 body height
     if use_step:
         info = parts3d.part_info(proj, "U1", log=lambda m: None)
