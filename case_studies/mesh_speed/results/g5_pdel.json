@@ -1,0 +1,197 @@
+{
+ "wall_s": 53.43,
+ "cpu_s": 80.75,
+ "peak_rss_mb": 2045.2,
+ "error": null,
+ "events": [
+  {
+   "name": "importShapes",
+   "t0": 0.299,
+   "t1": 1.019,
+   "cpu": 0.699,
+   "ok": true,
+   "file": "geometry.brep"
+  },
+  {
+   "name": "load_geometry",
+   "t0": 0.292,
+   "t1": 3.697,
+   "cpu": 3.339,
+   "ok": true
+  },
+  {
+   "name": "pad_edge_fields",
+   "t0": 4.916,
+   "t1": 5.001,
+   "cpu": 0.084,
+   "ok": true
+  },
+  {
+   "name": "generate",
+   "t0": 5.002,
+   "t1": 11.462,
+   "cpu": 22.844,
+   "ok": true,
+   "dim": 1
+  },
+  {
+   "name": "generate",
+   "t0": 11.462,
+   "t1": 13.187,
+   "cpu": 5.979,
+   "ok": true,
+   "dim": 2
+  },
+  {
+   "name": "generate",
+   "t0": 13.251,
+   "t1": 44.665,
+   "cpu": 38.318,
+   "ok": true,
+   "dim": 3
+  },
+  {
+   "name": "optimize",
+   "t0": 45.762,
+   "t1": 48.298,
+   "cpu": 2.648,
+   "ok": true,
+   "method": ""
+  },
+  {
+   "name": "qualities",
+   "t0": 48.299,
+   "t1": 48.809,
+   "cpu": 0.318,
+   "ok": true,
+   "calls": 1348
+  },
+  {
+   "name": "write",
+   "t0": 49.504,
+   "t1": 52.672,
+   "cpu": 3.021,
+   "ok": true,
+   "file": "model.msh"
+  }
+ ],
+ "logs": [
+  [
+   0.126,
+   "[     0 s] board: buck_dcdc.kicad_pcb: 50.00 x 46.00 mm, 1.554 mm thick, 4 copper layers, 65 footprints, 278 vias, 29 zone polygons, 180 track segments"
+  ],
+  [
+   0.126,
+   "[     0 s] stack-up (bottom -> top): B.Cu 71 um, dielectric 3 152 um, In2.Cu 71 um, dielectric 2 965 um, In1.Cu 71 um, dielectric 1 152 um, F.Cu 71 um"
+  ],
+  [
+   3.697,
+   "[     4 s] geometry from cache (1348 volumes): board construction and fragment skipped"
+  ],
+  [
+   4.915,
+   "[     5 s] surfaces: bottom_bare (391.81 mm2), bottom_cu (1969.30 mm2), edges (271.15 mm2), src_L4_sides (50.82 mm2), src_L4_top (39.22 mm2), src_Q1_sides (37.09 mm2), src_Q1_top (33.87 mm2), src_Q2_sides (37.08 mm2), src_Q2_top (33.87 mm2), src_U1_sides (29.00 mm2), src_U1_top (16.56 mm2), top_bare (517.48 mm2), top_cu (1801.07 mm2)"
+  ],
+  [
+   5.002,
+   "[     5 s] element sizes: in heat sources as near them, near them 0.1, copper 0.5, max 2.265; pad edges Q2 0.025, Q1 0.025, L4 0.025, U1 0.025 mm"
+  ],
+  [
+   5.002,
+   "[     5 s] geometry ready in 5 s; meshing surfaces ..."
+  ],
+  [
+   13.251,
+   "[    13 s] surface mesh: 616083 triangles in 8 s; meshing volume ..."
+  ],
+  [
+   48.298,
+   "[    48 s] volume mesh done in 43 s"
+  ],
+  [
+   48.809,
+   "[    49 s] mesh quality check: no degenerate tetrahedra"
+  ],
+  [
+   53.433,
+   "[    53 s] mesh: 348216 nodes, 1797600 tetrahedra in 53.4 s, peak memory 2.0 GB -> <scratch>/runs/buck5/model.msh"
+  ]
+ ],
+ "options": {
+  "General.Terminal": 1,
+  "General.Verbosity": 4,
+  "Geometry.ToleranceBoolean": 0.0,
+  "Mesh.MeshSizeMax": 2.265,
+  "Mesh.MeshSizeExtendFromBoundary": 0,
+  "Mesh.MeshSizeFromPoints": 0,
+  "Mesh.MeshSizeFromCurvature": 0,
+  "Mesh.Algorithm": 6,
+  "General.NumThreads": 4,
+  "Mesh.Algorithm3D": 1,
+  "Mesh.MshFileVersion": 2.2,
+  "Mesh.Binary": 0,
+  "Mesh.SaveAll": 0
+ },
+ "gmsh_version": "5.0.0",
+ "elements": 1797600,
+ "nodes": 348216,
+ "mesh": {
+  "fine": 0.1,
+  "copper": 0.5,
+  "max": 2.265
+ },
+ "volumes_count": 18,
+ "tets_by_kind": {
+  "cu": 642901,
+  "att": 91092,
+  "src": 378909,
+  "dielectric": 612743,
+  "via": 71955
+ },
+ "label": "g5_pdel",
+ "project": "<scratch>/proj/buck5.thermal.json",
+ "fresh": false,
+ "returncode": 0,
+ "hook": "proto_options:install",
+ "hook_args": "set=Mesh.Algorithm3D:11",
+ "no_cache": false,
+ "wall_parent_s": 54.37,
+ "gmsh_timers": [
+  {
+   "what": "meshing 1D",
+   "wall": 5.63265,
+   "cpu": 21.9553
+  },
+  {
+   "what": "meshing 2D",
+   "wall": 1.52417,
+   "cpu": 5.54312
+  },
+  {
+   "what": "tetrahedrizing 288475 nodes",
+   "wall": 4.96529,
+   "cpu": 4.68125
+  },
+  {
+   "what": "reconstructing mesh",
+   "wall": 13.0453,
+   "cpu": 11.1856
+  },
+  {
+   "what": "meshing 3D",
+   "wall": 30.9973,
+   "cpu": 35.6542
+  },
+  {
+   "what": "optimizing mesh",
+   "wall": 2.34972,
+   "cpu": 2.43503
+  }
+ ],
+ "env": {
+  "KT_STUDY_GMSH": "<scratch>/gmshgit/gmsh-git-Linux64-sdk/lib"
+ },
+ "threads": 4,
+ "cpu_count": 4,
+ "tail": null
+}

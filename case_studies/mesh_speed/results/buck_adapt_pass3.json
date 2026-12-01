@@ -1,0 +1,192 @@
+{
+ "wall_s": 206.34,
+ "cpu_s": 317.99,
+ "peak_rss_mb": 3711.5,
+ "error": null,
+ "events": [
+  {
+   "name": "importShapes",
+   "t0": 0.496,
+   "t1": 1.201,
+   "cpu": 0.695,
+   "ok": true,
+   "file": "geometry.brep"
+  },
+  {
+   "name": "load_geometry",
+   "t0": 0.489,
+   "t1": 3.761,
+   "cpu": 3.246,
+   "ok": true
+  },
+  {
+   "name": "pad_edge_fields",
+   "t0": 4.846,
+   "t1": 4.954,
+   "cpu": 0.107,
+   "ok": true
+  },
+  {
+   "name": "generate",
+   "t0": 6.402,
+   "t1": 80.901,
+   "cpu": 186.612,
+   "ok": true,
+   "dim": 2
+  },
+  {
+   "name": "generate",
+   "t0": 81.097,
+   "t1": 184.716,
+   "cpu": 103.653,
+   "ok": true,
+   "dim": 3
+  },
+  {
+   "name": "optimize",
+   "t0": 186.745,
+   "t1": 195.411,
+   "cpu": 8.52,
+   "ok": true,
+   "method": ""
+  },
+  {
+   "name": "qualities",
+   "t0": 195.413,
+   "t1": 197.114,
+   "cpu": 1.128,
+   "ok": true,
+   "calls": 1348
+  },
+  {
+   "name": "write",
+   "t0": 198.329,
+   "t1": 204.01,
+   "cpu": 5.469,
+   "ok": true,
+   "file": "model.msh"
+  }
+ ],
+ "logs": [
+  [
+   0.302,
+   "[     0 s] board: buck_dcdc.kicad_pcb: 50.00 x 46.00 mm, 1.554 mm thick, 4 copper layers, 65 footprints, 278 vias, 29 zone polygons, 180 track segments"
+  ],
+  [
+   0.302,
+   "[     0 s] stack-up (bottom -> top): B.Cu 71 um, dielectric 3 152 um, In2.Cu 71 um, dielectric 2 965 um, In1.Cu 71 um, dielectric 1 152 um, F.Cu 71 um"
+  ],
+  [
+   3.761,
+   "[     4 s] geometry from cache (1348 volumes): board construction and fragment skipped"
+  ],
+  [
+   4.845,
+   "[     5 s] surfaces: bottom_bare (391.81 mm2), bottom_cu (1969.30 mm2), edges (271.15 mm2), src_L4_sides (50.82 mm2), src_L4_top (39.22 mm2), src_Q1_sides (37.09 mm2), src_Q1_top (33.87 mm2), src_Q2_sides (37.08 mm2), src_Q2_top (33.87 mm2), src_U1_sides (29.00 mm2), src_U1_top (16.56 mm2), top_bare (517.48 mm2), top_cu (1801.07 mm2)"
+  ],
+  [
+   6.402,
+   "[     6 s] element sizes: from the error estimate on the previous mesh (1985334 tets), 0.0549..0.559 mm (5-95 %), max 2.265"
+  ],
+  [
+   6.402,
+   "[     6 s] geometry ready in 6 s; meshing surfaces ..."
+  ],
+  [
+   81.096,
+   "[    81 s] surface mesh: 816030 triangles in 75 s; meshing volume ..."
+  ],
+  [
+   195.411,
+   "[   195 s] volume mesh done in 189 s"
+  ],
+  [
+   197.114,
+   "[   197 s] mesh quality check: no degenerate tetrahedra"
+  ],
+  [
+   206.341,
+   "[   206 s] mesh: 463175 nodes, 2372511 tetrahedra in 206.2 s, peak memory 3.6 GB -> <scratch>/runs/buck/model.msh"
+  ]
+ ],
+ "options": {
+  "General.Terminal": 1,
+  "General.Verbosity": 4,
+  "Geometry.ToleranceBoolean": 0.0,
+  "Mesh.MeshSizeMax": 2.265,
+  "Mesh.MeshSizeExtendFromBoundary": 0,
+  "Mesh.MeshSizeFromPoints": 0,
+  "Mesh.MeshSizeFromCurvature": 0,
+  "Mesh.Algorithm": 6,
+  "General.NumThreads": 4,
+  "Mesh.Algorithm3D": 1,
+  "Mesh.MshFileVersion": 2.2,
+  "Mesh.Binary": 0,
+  "Mesh.SaveAll": 0
+ },
+ "gmsh_version": "4.15.2",
+ "elements": 2372511,
+ "nodes": 463175,
+ "mesh": {
+  "fine": 0.1,
+  "copper": 0.5,
+  "max": 2.265
+ },
+ "volumes_count": 18,
+ "tets_by_kind": {
+  "cu": 814186,
+  "att": 89442,
+  "src": 217868,
+  "dielectric": 1133438,
+  "via": 117577
+ },
+ "label": "buck_adapt_pass3",
+ "project": "<scratch>/proj/buck_dcdc.thermal.json",
+ "fresh": false,
+ "returncode": 0,
+ "hook": null,
+ "hook_args": "",
+ "no_cache": false,
+ "wall_parent_s": 207.8,
+ "gmsh_timers": [
+  {
+   "what": "meshing 1D",
+   "wall": 66.8971,
+   "cpu": 159.561
+  },
+  {
+   "what": "meshing 2D",
+   "wall": 6.95999,
+   "cpu": 24.59
+  },
+  {
+   "what": "tetrahedrizing 381498 nodes",
+   "wall": 7.44098,
+   "cpu": 6.34717
+  },
+  {
+   "what": "reconstructing mesh",
+   "wall": 25.5024,
+   "cpu": 22.0195
+  },
+  {
+   "what": "meshing 3D",
+   "wall": 91.7686,
+   "cpu": 87.7121
+  },
+  {
+   "what": "optimizing mesh",
+   "wall": 10.9392,
+   "cpu": 10.8291
+  },
+  {
+   "what": "optimizing mesh",
+   "wall": 8.1497,
+   "cpu": 7.97774
+  }
+ ],
+ "env": {},
+ "threads": 4,
+ "cpu_count": 4,
+ "tail": null
+}

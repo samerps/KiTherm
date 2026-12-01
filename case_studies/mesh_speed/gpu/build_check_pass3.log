@@ -1,0 +1,13 @@
+nvcc: Build cuda_13.5.r13.5/compiler.39125733_0
+host: g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+arch: sm_89
+
+== pass 3: + __int_as_float, standard headers, -fpermissive ==
+OK    gDel3D-pass3 KerPredicates.cu
+== gDel3D-pass3: 1 compiled, 0 failed
+OK    gQM3D-pass3 CudaInsertPoint.cu
+OK    gQM3D-pass3 MeshRefine.cpp
+OK    gQM3D-pass3 Mesh.cpp
+OK    gQM3D-pass3 MeshReconstruct.cpp
+OK    gQM3D-pass3 MeshChecker.cpp
+== gQM3D-pass3: 5 compiled, 0 failed

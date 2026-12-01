@@ -1,0 +1,170 @@
+{
+ "wall_s": 130.6,
+ "cpu_s": 143.45,
+ "peak_rss_mb": 1312.2,
+ "error": "SystemExit: 0",
+ "events": [
+  {
+   "name": "kicad_export",
+   "t0": 0.364,
+   "t1": 0.367,
+   "cpu": 0.003,
+   "ok": true
+  },
+  {
+   "name": "importShapes",
+   "t0": 0.642,
+   "t1": 5.384,
+   "cpu": 4.683,
+   "ok": true,
+   "file": "copper_kicad.step"
+  },
+  {
+   "name": "write",
+   "t0": 6.937,
+   "t1": 6.967,
+   "cpu": 0.03,
+   "ok": true,
+   "file": "copper.brep"
+  },
+  {
+   "name": "importShapes",
+   "t0": 6.978,
+   "t1": 7.012,
+   "cpu": 0.034,
+   "ok": true,
+   "file": "copper.brep"
+  },
+  {
+   "name": "kicad_copper",
+   "t0": 0.642,
+   "t1": 7.163,
+   "cpu": 6.453,
+   "ok": true
+  },
+  {
+   "name": "fragment",
+   "t0": 9.067,
+   "t1": 127.363,
+   "cpu": 131.179,
+   "ok": true,
+   "n_obj": 403
+  }
+ ],
+ "logs": [
+  [
+   0.162,
+   "[     0 s] board: buck_dcdc.kicad_pcb: 50.00 x 46.00 mm, 1.554 mm thick, 4 copper layers, 65 footprints, 278 vias, 29 zone polygons, 180 track segments"
+  ],
+  [
+   0.162,
+   "[     0 s] stack-up (bottom -> top): B.Cu 71 um, dielectric 3 152 um, In2.Cu 71 um, dielectric 2 965 um, In1.Cu 71 um, dielectric 1 152 um, F.Cu 71 um"
+  ],
+  [
+   0.364,
+   "[     0 s] dielectric slabs: 3"
+  ],
+  [
+   0.367,
+   "[     0 s] copper: KiCad export reused (kicad-cli 10.0.8)"
+  ],
+  [
+   0.642,
+   "[     1 s] vias/plated holes: 289 in 3 drill size / span group(s)"
+  ],
+  [
+   7.041,
+   "[     7 s] copper B.Cu: 13 shape(s) from KiCad, 0 drill holes filled, 53 isolated via lands left out"
+  ],
+  [
+   7.062,
+   "[     7 s] copper In2.Cu: 11 shape(s) from KiCad, 242 drill holes filled, 47 isolated via lands left out"
+  ],
+  [
+   7.094,
+   "[     7 s] copper In1.Cu: 8 shape(s) from KiCad, 125 drill holes filled, 164 isolated via lands left out"
+  ],
+  [
+   7.162,
+   "[     7 s] copper F.Cu: 42 shape(s) from KiCad, 289 drill holes filled"
+  ],
+  [
+   7.863,
+   "[     8 s] Q2: attach on 8 pad shapes, 23.1 mm\u00b2"
+  ],
+  [
+   8.17,
+   "[     8 s] Q1: attach on 8 pad shapes, 23.09 mm\u00b2"
+  ],
+  [
+   8.472,
+   "[     8 s] L4: attach on 2 pad shapes, 20.31 mm\u00b2"
+  ],
+  [
+   8.806,
+   "[     9 s] U1: attach on 25 pad shapes, 7.634 mm\u00b2"
+  ],
+  [
+   9.067,
+   "[     9 s] heat sources: 4"
+  ],
+  [
+   9.067,
+   "[     9 s] fragmenting 403 solids ..."
+  ],
+  [
+   129.753,
+   "[   130 s] fragment done"
+  ],
+  [
+   130.326,
+   "[   130 s] fragment stats: 121.2 s, 1348 volumes, 14950 faces"
+  ]
+ ],
+ "options": {
+  "General.Terminal": 1,
+  "General.Verbosity": 4,
+  "Geometry.ToleranceBoolean": 0.0,
+  "Geometry.OCCExportOnlyVisible": 0.0,
+  "General.NumThreads": 4,
+  "Geometry.OCCParallel": 1
+ },
+ "gmsh_version": "4.15.2",
+ "elements": null,
+ "nodes": null,
+ "mesh": null,
+ "volumes_count": 0,
+ "tets_by_kind": null,
+ "label": "frag_occpar",
+ "project": "<scratch>/proj/buckfrag.thermal.json",
+ "fresh": false,
+ "returncode": 3,
+ "hook": null,
+ "hook_args": "",
+ "no_cache": true,
+ "wall_parent_s": 130.8,
+ "gmsh_timers": [],
+ "env": {
+  "KT_STOP_AFTER": "fragment_stats",
+  "KT_OCC_PARALLEL": "1"
+ },
+ "threads": 4,
+ "cpu_count": 4,
+ "tail": [
+  "[     8 s] Q1: attach on 8 pad shapes, 23.09 mm\u00b2",
+  "[     8 s] L4: attach on 2 pad shapes, 20.31 mm\u00b2",
+  "Info    : Cannot bind existing OpenCASCADE surface 21 to second tag 22",
+  "Info    : Could not preserve tag of 2D object 22 (->21)",
+  "Info    : Cannot bind existing OpenCASCADE surface 21 to second tag 23",
+  "Info    : Could not preserve tag of 2D object 23 (->21)",
+  "Info    : Cannot bind existing OpenCASCADE surface 21 to second tag 24",
+  "Info    : Could not preserve tag of 2D object 24 (->21)",
+  "Info    : Cannot bind existing OpenCASCADE surface 21 to second tag 25",
+  "Info    : Could not preserve tag of 2D object 25 (->21)",
+  "[     9 s] U1: attach on 25 pad shapes, 7.634 mm\u00b2",
+  "[     9 s] heat sources: 4",
+  "[     9 s] fragmenting 403 solids ...",
+  "[   130 s] fragment done",
+  "[   130 s] fragment stats: 121.2 s, 1348 volumes, 14950 faces"
+ ]
+}
