@@ -926,7 +926,7 @@ with `kicad-cli pcb drc` (KiCad 10.0.8 image, cloud-cad-tools skill).
     stays for part heights, outlines and airflow obstacles. Stored bodies
     are never recomputed. The project's `body_outline` ("fab" default, or
     "courtyard": `local_box`) picks the outline (`P.body_outline`,
-    `new_source(..., outline=)`, the UI's *Body outline* select);
+    `new_source(..., outline=)`, the UI's *New bodies* select). Each source card has its own outline select (`outlineSelect` in app.js), derived by matching the stored box to `body_box` / `local_box`, else "own size";
     `case_studies/lm1117_to252/make_boards.py` pins "courtyard" so its
     committed results regenerate.
   - `contact: full` puts the attach layer under the whole body;

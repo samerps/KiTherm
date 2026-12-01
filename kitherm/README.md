@@ -193,10 +193,13 @@ for the whole app, not one board:
    - **Body size:** defaults to the package outline on the footprint's fab
      layer, else the courtyard (which adds the placement margin: a TOLL
      MOSFET's courtyard is 13.8 x 10.6 mm, its package 10.375 x 9.9 mm).
-     *Body outline* (next to the heat-source list) switches new bodies to the
-     courtyard, or back; it offers to resize the sources still at the other
-     outline's size (sizes you typed or took from a 3D model stay). It is
-     saved in the project as `body_outline` (`"fab"` or `"courtyard"`).
+     Each heat source's card picks its own box next to *Use the 3D model…*:
+     *package outline (fab)* or *courtyard*, each with its size; a width or
+     length you type makes it *own size*. *New bodies* (next to the
+     heat-source list) is the default for sources you add from now on, saved
+     in the project as `body_outline` (`"fab"` or `"courtyard"`); switching
+     it offers to resize the sources still at the other outline's size
+     (sizes you typed or took from a 3D model stay).
      Edit it to match the real part. Sources already in a project keep
      their size. With *pads* contact, pads outside the body (a package's
      leads) still get their attach, and the build log notes them.
