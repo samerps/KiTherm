@@ -109,8 +109,10 @@ for the whole app, not one board:
   the quick method while the simulation is off. The command line and
   scripts are not gated. The switches are saved under `features` in
   `~/.config/kicad_thermal/settings.json`.
-- **Tool locations:** Elmer, Gmsh, kicad-cli, SPARTA, the 3D model folders
-  and the memory guard (formerly in the Solve step). They are saved in the
+- **Tool locations:** Elmer, Gmsh, kicad-cli, SPARTA, the 3D model folders,
+  the memory guard (formerly in the Solve step) and *Meshing*: the volume
+  mesher tried first (Delaunay or HXT) and Gmsh's threads (default: every
+  core; see [Gmsh nightly](#gmsh-nightly-experimental) for the timings). They are saved in the
   same file. *Save* is enabled once the current values have loaded, so it
   can't blank them.
 
@@ -1540,7 +1542,7 @@ tetrahedra, the same project and machine, one run after the other):
 
 **Cores.** Most of a build runs on one core, in both versions: the KiCad
 export, OpenCASCADE's fragment and Gmsh's Delaunay volume mesher. Only the
-surface mesh uses all of them (KiTherm gives Gmsh `min(8, cores)` threads).
+surface mesh uses all of them.
 Gmsh's HXT volume mesher (`KT_ALGO3D=hxt`) uses several: on BMS C1 it took
 162 s on 2.4 of 4 cores against Delaunay's 485 s with 4.15.2 (131 s against
 145 s with the nightly), temperatures within 0.03 K; on the buck board it was
@@ -1548,6 +1550,12 @@ slower (146 s against 90 s). The case study
 [`case_studies/gmsh5_nightly`](../case_studies/gmsh5_nightly/README.md) has
 the deck, the numbers and a script that measures the cores per stage on your
 computer.
+
+**Settings › Tool locations › Meshing** picks the volume mesher tried first,
+*Delaunay* (the default) or *HXT* (the other one is the fallback either way),
+and Gmsh's threads (empty: every core; this was capped at 8 before). For one
+run, `KT_ALGO3D=hxt|delaunay` and `KT_THREADS=N` override them. The build log
+says which: `volume mesher: HXT (Delaunay if it fails), Gmsh threads 12`.
 
 The nightly changes every night and may break a build; if it does, switch
 it off and report the build log.

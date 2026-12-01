@@ -76,7 +76,8 @@ copper (brown), laminate (green).*
     switch, `Geometry.OCCParallel`, measured no faster: 728 s against 727 s.
   - Gmsh's Delaunay volume mesher, in both versions.
 - **All cores:** only the surface mesh, a few percent of a build. KiTherm
-  gives Gmsh `min(8, cores)` threads.
+  gave Gmsh `min(8, cores)` threads in these runs; it now uses every core
+  (*Settings › Tool locations › Meshing*).
 - **Mac builds can use every core:**
   - the pip wheel of Gmsh 4.15.2 for Apple Silicon and the 5.0 nightly
     SDK both have LLVM's OpenMP built in;

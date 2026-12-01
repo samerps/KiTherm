@@ -530,7 +530,11 @@ volumes). Runs on the same machine, single-threaded unless noted:
   90 s. So neither mesher wins everywhere; Delaunay stays first.
 - Mac builds have OpenMP: pip 4.15.2 macosx arm64 and the MacOSARM nightly
   SDK embed LLVM openmp 14 (strings in libgmsh); Homebrew gmsh depends on
-  libomp. KiTherm caps General.NumThreads at min(8, cpu_count).
+  libomp. KiTherm used to cap General.NumThreads at min(8, cpu_count); now
+  `model.gmsh_threads()`: KT_THREADS, else settings.json gmsh_threads (0 =
+  every core), else os.cpu_count(). `model.algo3d()`: KT_ALGO3D, else
+  mesh_algo3d (delaunay | hxt), else delaunay; Settings › Tool locations ›
+  Meshing; not in the mesh fingerprint (applies from the next build).
 - Run-to-run noise is about 20 % (4.15.2 Delaunay volume on BMS C1: 599 s,
   later 485 s). One run per setting is not enough for <20 % claims.
 - Deck figures: `kicad-cli pcb render` works in the KiCad 10 chroot; fetch

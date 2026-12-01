@@ -35,6 +35,43 @@ from pathlib import Path
 from . import kicad, project as P, sysmem
 
 
+# Settings › Tool locations › Meshing (settings.json): the volume mesher tried
+# first and Gmsh's thread count. KT_ALGO3D / KT_THREADS override them for a run.
+ALGO3D = {"delaunay": (1, "Delaunay"), "hxt": (10, "HXT")}
+DEFAULT_ALGO3D = "delaunay"
+
+
+def _setting(key, default=None):
+    try:
+        from .elmer import load_settings
+        return load_settings().get(key, default)
+    except Exception:      # noqa: BLE001
+        return default
+
+
+def gmsh_threads() -> int:
+    """Gmsh's threads: KT_THREADS, else the "gmsh_threads" setting (0 or unset:
+    every core). Only some stages use them (the surface mesh, HXT)."""
+    env = os.environ.get("KT_THREADS")
+    if env and env.strip().isdigit() and int(env) > 0:
+        return int(env)
+    try:
+        n = int(_setting("gmsh_threads") or 0)
+    except (TypeError, ValueError):
+        n = 0
+    return n if n > 0 else max(1, os.cpu_count() or 1)
+
+
+def algo3d() -> str:
+    """The volume mesher tried first ("delaunay" or "hxt"): KT_ALGO3D, else the
+    "mesh_algo3d" setting, else Delaunay. The other one is the fallback."""
+    env = (os.environ.get("KT_ALGO3D") or "").strip().lower()
+    if env in ALGO3D:
+        return env
+    s = str(_setting("mesh_algo3d") or "").lower()
+    return s if s in ALGO3D else DEFAULT_ALGO3D
+
+
 def via_k_eff(drill, plating, k_cu, k_fill=0.0):
     """Conductivity of a solid drill-sized cylinder that carries the same
     axial heat as the plated barrel (and the fill, if any)."""
@@ -1997,7 +2034,7 @@ def build(proj: dict, out_dir: Path | None = None, log=print, mesh_override: dic
         obj = [e for k in order for e in groups[k]]
         # OpenCASCADE's own switches (experiments: KT_OCC_PARALLEL, KT_OCC_SIMPLIFY)
         if os.environ.get("KT_OCC_PARALLEL"):
-            gmsh.option.setNumber("General.NumThreads", int(os.environ.get("KT_THREADS") or max(1, min(8, os.cpu_count() or 1))))
+            gmsh.option.setNumber("General.NumThreads", gmsh_threads())
             gmsh.option.setNumber("Geometry.OCCParallel", int(os.environ["KT_OCC_PARALLEL"]))
         if os.environ.get("KT_OCC_SIMPLIFY") is not None:
             gmsh.option.setNumber("Geometry.OCCBooleanSimplify", int(os.environ["KT_OCC_SIMPLIFY"]))
@@ -2319,7 +2356,7 @@ def build(proj: dict, out_dir: Path | None = None, log=print, mesh_override: dic
         fine_ = min(v["near"] for v in per_part.values()) if per_part else fine
         gmsh.option.setNumber("Mesh.MeshSizeMin", min(fine_, 0.5 * min(part_size.values())))
     gmsh.option.setNumber("Mesh.Algorithm", int(os.environ.get("KT_ALGO2D") or 6))
-    gmsh.option.setNumber("General.NumThreads", int(os.environ.get("KT_THREADS") or max(1, min(8, os.cpu_count() or 1))))
+    gmsh.option.setNumber("General.NumThreads", gmsh_threads())
     gmsh.option.setNumber("General.Verbosity", 3)
     cu_txt = (f"{size_cu:g}..{size_cu_far:g} (graded {float(g_near):g}-{float(g_far):g} mm from the heat sources)"
               if heat_surfs and cu_vols else f"{size_cu:g}")
@@ -2456,17 +2493,20 @@ def build(proj: dict, out_dir: Path | None = None, log=print, mesh_override: dic
             log(f"note: coincident face check failed ({e})")
     def unmeshed():
         return [v for v in owner if not sum(len(t) for t in gmsh.model.mesh.getElements(3, v)[1])]
-    # Delaunay first: on the 4-layer buck DC-DC board it meshed 893 k tets in 69 s
-    # single-threaded, where HXT took 182 s on 4 threads and crashed with
-    # heap corruption in about 2 of 5 runs (Gmsh 4.15.2). HXT is the
-    # fallback. KT_ALGO3D=hxt prefers HXT; KT_ALGO3D_RETRY (set by the
-    # server / adaptive retries after a crash) swaps the order.
-    algos = ((1, "Delaunay"), (10, "HXT"))
-    if os.environ.get("KT_ALGO3D", "").lower() == "hxt":
-        algos = algos[::-1]
+    # Delaunay first by default: on the 4-layer buck DC-DC board it meshed in 90 s
+    # on one core where HXT took 146 s on 3, and HXT crashed with heap
+    # corruption in about 2 of 5 full-board runs (Gmsh 4.15.2). On LibreSolar
+    # BMS C1 HXT was 3x faster (162 vs 485 s, Gmsh 4.15.2): Settings ›
+    # Meshing (mesh_algo3d) or KT_ALGO3D=hxt puts it first
+    # (case_studies/gmsh5_nightly). KT_ALGO3D_RETRY (set by the server /
+    # adaptive retries after a crash) swaps the order.
+    first = algo3d()
+    algos = (ALGO3D[first], ALGO3D["hxt" if first == "delaunay" else "delaunay"])
     if os.environ.get("KT_ALGO3D_RETRY"):
         algos = algos[::-1]
         log(f"volume mesher: {algos[0][1]} first (the other one crashed on the previous attempt)")
+    else:
+        log(f"volume mesher: {algos[0][1]} ({algos[1][1]} if it fails), Gmsh threads {gmsh_threads()}")
     used_algo = algos[0][0]
     for algo, label in algos:
         used_algo = algo

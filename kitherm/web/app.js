@@ -250,6 +250,14 @@ async function loadEnv() {
   $("#spartaFetchRow").style.display = so.sparta || !e.can_fetch?.sparta ? "none" : "";
   $("#kicadWhere").textContent = e.kicad_cli?.found ? `kicad-cli ${e.kicad_cli.version}: ${e.kicad_cli.path}` : (e.kicad_cli?.note || "");
   $("#memLimit").value = e.memory?.limit_pct ?? 90;
+  // Settings › Meshing: the volume mesher tried first, Gmsh's threads (0 / empty: every core)
+  const ms = e.meshing || {};
+  $("#algo3d").value = e.settings.mesh_algo3d || "delaunay";
+  $("#gmshThreads").value = e.settings.gmsh_threads || "";
+  $("#gmshThreads").placeholder = `all ${e.cpus || "?"}`;
+  $("#meshingInfo").textContent = (ms.env_algo3d || ms.env_threads)
+    ? `the next build: ${ms.algo3d === "hxt" ? "HXT" : "Delaunay"}, ${ms.threads} threads (KT_ALGO3D / KT_THREADS set)`
+    : `empty: every core (${e.cpus || "?"})`;
   $("#elmerSave").disabled = false;           // the fields now hold the saved values: saving can't blank them
   if (S.step === 11) renderSettings();
   if (S.proj && S.errors) saveStateShow();      // a board opened before the features were known
@@ -2845,7 +2853,7 @@ function wire() {
       else { S.env = r; loadEnv(); }
     } finally { b.disabled = false; }
   };
-  $("#elmerSave").onclick = async () => { S.env = await api("settings", { python: $("#pyPath").value, elmer_bin: $("#elmerBin").value, elmer_cmd: $("#elmerCmd").value, gmsh_python: $("#gmshPy").value, kicad_cli: $("#kicadCli").value, sparta_path: $("#spartaPath").value, model_dirs: $("#modelDirs").value, memory_limit_pct: $("#memLimit").value }); loadEnv(); };
+  $("#elmerSave").onclick = async () => { S.env = await api("settings", { python: $("#pyPath").value, elmer_bin: $("#elmerBin").value, elmer_cmd: $("#elmerCmd").value, gmsh_python: $("#gmshPy").value, kicad_cli: $("#kicadCli").value, sparta_path: $("#spartaPath").value, model_dirs: $("#modelDirs").value, memory_limit_pct: $("#memLimit").value, mesh_algo3d: $("#algo3d").value, gmsh_threads: $("#gmshThreads").value || 0 }); loadEnv(); };
   $("#caseSel").onchange = (e) => loadResult(e.target.value);
   $("#refreshCases").onclick = renderStep7;
   $$("#viewSeg button").forEach((b) => (b.onclick = () => { S.view = b.dataset.view; S.viewUser = true; $$("#viewSeg button").forEach((x) => x.classList.toggle("on", x === b)); loadView(); }));

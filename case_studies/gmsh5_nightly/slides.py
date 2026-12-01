@@ -85,7 +85,7 @@ manufacturer models (connectors, shunt, inductor) are not distributed, so those 
     slide("Which stages use the cores", f"""{img('cores.png', 'width:100%;max-height:380px;object-fit:contain;display:block;margin:0 auto')}
 <ul style="margin-top:4px">
 <li style="font-size:19px"><b>One core:</b> the KiCad export, OpenCASCADE's fragment (half of a fresh build; its parallel switch measured no faster) and Gmsh's Delaunay volume mesher, in both Gmsh versions.</li>
-<li style="font-size:19px"><b>All cores:</b> only the surface mesh, a few percent of the build. KiTherm gives Gmsh at most 8 threads.</li></ul>""", "Cores")
+<li style="font-size:19px"><b>All cores:</b> only the surface mesh, a few percent of the build. (KiTherm capped Gmsh at 8 threads then; it now uses every core.)</li></ul>""", "Cores")
 
     slide("Delaunay vs HXT, from the cached geometry", f"""{img('rebuild.png', 'width:100%;max-height:390px;object-fit:contain;display:block;margin:0 auto')}
 <ul style="margin-top:4px">
@@ -107,8 +107,8 @@ manufacturer models (connectors, shunt, inductor) are not distributed, so those 
     slide("On a Mac with more cores", """<div class="cols"><div><ul class="big" style="margin-top:0">
 <li><b>The Mac builds can use every core:</b> the pip wheel of Gmsh 4.15.2 and the 5.0 nightly for Apple Silicon have LLVM's OpenMP built in; Homebrew's Gmsh depends on libomp.</li>
 <li><b>But KiTherm's stages mostly run on one core,</b> so a faster core helps more than more cores.</li>
-<li><b>HXT</b> is the stage that would gain from more cores, up to KiTherm's 8-thread cap.</li></ul></div>
-<div><p style="margin-top:0"><b>Try it</b> (the volume mesh line in the build log):</p>
+<li><b>HXT</b> is the stage that would gain from more cores. <i>Settings › Tool locations › Meshing</i> picks it and the threads (default: every core).</li></ul></div>
+<div><p style="margin-top:0"><b>Try it</b>: <i>Settings › Meshing › HXT</i>, or for one run (the volume mesh line in the build log):</p>
 <div class="formula" style="font-size:17px"><code>KT_ALGO3D=hxt KT_THREADS=$(sysctl -n hw.ncpu) kitherm build board.thermal.json</code></div>
 <p class="small" style="margin-top:16px"><b>Measure the cores</b> per stage, as here:</p>
 <div class="formula" style="font-size:16px"><code>python case_studies/gmsh5_nightly/cpu_sample.py run -- kitherm build board.thermal.json</code><br>
