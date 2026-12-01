@@ -519,8 +519,28 @@ volumes). Runs on the same machine, single-threaded unless noted:
   mesh 2135 -> 1300 s (-39 %); tets +0.008 %; per-source Tmax identical to
   0.01 K; mesh peak memory 6.5 GB both. No code change was needed for the
   KiTherm build on 5.0 (the changelog's boolean/transform changes didn't
-  bite). The buck board (other session): rebuild 49 vs 106 s, fresh 170 vs
-  279 s, Tmax within 0.019 K.
+  bite). The buck board, same container: fresh build 289 s (4.15.2) vs
+  287 s (nightly), every stage the same; another session had measured
+  170 vs 279 s fresh and 49 vs 106 s rebuild on its machine.
+- Cores busy per stage (case_studies/gmsh5_nightly, cpu_sample.py +
+  cpu_stages.py, 4 cores): export 1, fragment 1, tags 1, surface 3.6-3.7,
+  Delaunay volume 1, checks 1, in both versions. HXT volume: BMS C1 2.4-2.5
+  cores, 162 s (4.15.2) / 131 s (nightly) vs Delaunay 485 / 145 s, 8.30 M vs
+  9.16 M tets, Tmax within 0.03 K; buck 3.0-3.1 cores, 142-146 s vs Delaunay
+  90 s. So neither mesher wins everywhere; Delaunay stays first.
+- Mac builds have OpenMP: pip 4.15.2 macosx arm64 and the MacOSARM nightly
+  SDK embed LLVM openmp 14 (strings in libgmsh); Homebrew gmsh depends on
+  libomp. KiTherm caps General.NumThreads at min(8, cpu_count).
+- Run-to-run noise is about 20 % (4.15.2 Delaunay volume on BMS C1: 599 s,
+  later 485 s). One run per setting is not enough for <20 % claims.
+- Deck figures: `kicad-cli pcb render` works in the KiCad 10 chroot; fetch
+  the board's standard 3D models from gitlab.com/kicad/libraries/
+  kicad-packages3D raw URLs (reachable) into a folder, point KISYS3DMOD /
+  KICAD6..10_3DMODEL_DIR at it, and write renders beside the board (the
+  chroot only sees the scratchpad). LibreSolar's manufacturer models are
+  not distributed. The Mesh › 3D view screenshots fine in headless Chromium,
+  but zooming in hard (Ctrl+wheel x45) crashed the page; use
+  MeshPreview._cut for a close-up section instead (figures.py section).
 
 ## Custom pads
 

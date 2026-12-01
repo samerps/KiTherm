@@ -1535,6 +1535,20 @@ tetrahedra, the same project and machine, one run after the other):
 | Tmax per MOSFET | 102.22–103.62 °C | the same to 0.01 K |
 | end to end (build + coupling solves) | 46 min | 34 min |
 
+**Not every board gains.** The 4-layer buck DC-DC board (2.0 M tets) took
+289 s with 4.15.2 and 287 s with the nightly, stage for stage the same.
+
+**Cores.** Most of a build runs on one core, in both versions: the KiCad
+export, OpenCASCADE's fragment and Gmsh's Delaunay volume mesher. Only the
+surface mesh uses all of them (KiTherm gives Gmsh `min(8, cores)` threads).
+Gmsh's HXT volume mesher (`KT_ALGO3D=hxt`) uses several: on BMS C1 it took
+162 s on 2.4 of 4 cores against Delaunay's 485 s with 4.15.2 (131 s against
+145 s with the nightly), temperatures within 0.03 K; on the buck board it was
+slower (146 s against 90 s). The case study
+[`case_studies/gmsh5_nightly`](../case_studies/gmsh5_nightly/README.md) has
+the deck, the numbers and a script that measures the cores per stage on your
+computer.
+
 The nightly changes every night and may break a build; if it does, switch
 it off and report the build log.
 

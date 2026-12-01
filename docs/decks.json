@@ -120,6 +120,16 @@
    "source": "Self-consistency: the case solved with non-linear radiation, against the superposed linearised unit solves at the same powers (SPARTA and Elmer 9.0)",
    "steps": [6, 7],
    "date": "2026-11-30"
+  },
+  {
+   "id": "gmsh5-nightly",
+   "title": "Gmsh 5 nightly and multi-core meshing",
+   "kind": "case study",
+   "file": "case_studies/gmsh5_nightly/gmsh5_nightly_slides.pdf",
+   "summary": "Gmsh 4.15.2 against the unreleased Gmsh 5.0 nightly on the LibreSolar BMS C1 power stage (9.2 M tets): the mesh 2135 s -> 1300 s (-39 %) with the same MOSFET temperatures (0.01 K), but no gain on the smaller buck board. Which build stages use the cores (only the surface mesh uses them all; the fragment and the Delaunay volume mesh run on one), and Delaunay against the multi-core HXT volume mesher (3x faster on BMS C1 with Gmsh 4, slower on the buck board, temperatures within 0.03 K).",
+   "source": "Gmsh 4.15.2 (release) vs Gmsh 5.0.0.dev20261201 (nightly), same projects, one run each on the same 4-core machine",
+   "steps": [5],
+   "date": "2026-12-01"
   }
  ]
 }
