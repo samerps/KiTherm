@@ -2874,7 +2874,7 @@ function wire() {
       } catch (e) { alert("Saving the setting failed: " + e.message); }
     };
   }
-  $("#elmerSave").onclick = async () => { S.env = await api("settings", { python: $("#pyPath").value, elmer_bin: $("#elmerBin").value, elmer_cmd: $("#elmerCmd").value, gmsh_python: $("#gmshPy").value, kicad_cli: $("#kicadCli").value, sparta_path: $("#spartaPath").value, model_dirs: $("#modelDirs").value, memory_limit_pct: $("#memLimit").value, memory_guard_action: $("#memAction").value, solver_memory: $("#solverMemory").value, mesh_algo3d: $("#algo3d").value, gmsh_threads: $("#gmshThreads").value || 0 }); loadEnv(); };
+  $("#elmerSave").onclick = async () => { S.env = await api("settings", { python: $("#pyPath").value, elmer_bin: $("#elmerBin").value, elmer_cmd: $("#elmerCmd").value, gmsh_python: $("#gmshPy").value, kicad_cli: $("#kicadCli").value, sparta_path: $("#spartaPath").value, model_dirs: $("#modelDirs").value }); loadEnv(); };
   $("#caseSel").onchange = (e) => loadResult(e.target.value);
   $("#refreshCases").onclick = renderStep7;
   $$("#viewSeg button").forEach((b) => (b.onclick = () => { S.view = b.dataset.view; S.viewUser = true; $$("#viewSeg button").forEach((x) => x.classList.toggle("on", x === b)); loadView(); }));

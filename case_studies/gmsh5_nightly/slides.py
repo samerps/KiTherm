@@ -107,7 +107,7 @@ manufacturer models (connectors, shunt, inductor) are not distributed, so those 
     slide("On a Mac with more cores", """<div class="cols"><div><ul class="big" style="margin-top:0">
 <li><b>The Mac builds can use every core:</b> the pip wheel of Gmsh 4.15.2 and the 5.0 nightly for Apple Silicon have LLVM's OpenMP built in; Homebrew's Gmsh depends on libomp.</li>
 <li><b>But KiTherm's stages mostly run on one core,</b> so a faster core helps more than more cores.</li>
-<li><b>HXT</b> is the stage that would gain from more cores. <i>Settings › Tool locations › Meshing</i> picks it and the threads (default: every core).</li></ul></div>
+<li><b>HXT</b> is the stage that would gain from more cores. <i>Settings › Memory and meshing</i> picks it and the threads (default: every core).</li></ul></div>
 <div><p style="margin-top:0"><b>Try it</b>: <i>Settings › Meshing › HXT</i>, or for one run (the volume mesh line in the build log):</p>
 <div class="formula" style="font-size:17px"><code>KT_ALGO3D=hxt KT_THREADS=$(sysctl -n hw.ncpu) kitherm build board.thermal.json</code></div>
 <p class="small" style="margin-top:16px"><b>Measure the cores</b> per stage, as here:</p>

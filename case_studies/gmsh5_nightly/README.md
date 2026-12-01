@@ -77,7 +77,7 @@ copper (brown), laminate (green).*
   - Gmsh's Delaunay volume mesher, in both versions.
 - **All cores:** only the surface mesh, a few percent of a build. KiTherm
   gave Gmsh `min(8, cores)` threads in these runs; it now uses every core
-  (*Settings › Tool locations › Meshing*).
+  (*Settings › Memory and meshing*).
 - **Mac builds can use every core:**
   - the pip wheel of Gmsh 4.15.2 for Apple Silicon and the 5.0 nightly
     SDK both have LLVM's OpenMP built in;

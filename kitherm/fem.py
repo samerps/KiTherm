@@ -545,7 +545,7 @@ class Linear:
             x0 = x
         if not np.all(np.isfinite(x)) or res > LOWMEM_ACCEPT:
             raise RuntimeError(f"the low-memory solver (CG, {how}) did not converge: relative residual {res:.1e} after "
-                               f"{its[0]} iterations. Use the direct solver (Settings › Tool locations › Memory).")
+                               f"{its[0]} iterations. Use the direct solver (Settings › Memory and meshing).")
         lm = self.info.setdefault("lowmem", dict(preconditioner=how, its=[]))
         lm["its"].append(its[0])
         self.log(f"  low-memory solver (CG, {how}): {its[0]} iterations, residual {res:.1e}, "

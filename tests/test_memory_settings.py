@@ -1,4 +1,4 @@
-"""Settings › Tool locations › Memory: what the guard does above the limit
+"""Settings › Memory and meshing: what the guard does above the limit
 (stop / warn and keep going) and the own solver's memory (direct / low
 memory: conjugate gradients)."""
 import json

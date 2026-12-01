@@ -109,12 +109,16 @@ for the whole app, not one board:
   the quick method while the simulation is off. The command line and
   scripts are not gated. The switches are saved under `features` in
   `~/.config/kicad_thermal/settings.json`.
-- **Tool locations:** Elmer, Gmsh, kicad-cli, SPARTA, the 3D model folders,
-  the memory guard (formerly in the Solve step) and *Meshing*: the volume
-  mesher tried first (Delaunay or HXT) and Gmsh's threads (default: every
-  core; see [Gmsh nightly](#gmsh-nightly-experimental) for the timings). They are saved in the
-  same file. *Save* is enabled once the current values have loaded, so it
-  can't blank them.
+- **Memory and meshing** (saved as soon as you change them):
+  - the memory guard: the limit, and above it *stop the run* or *warn and
+    keep going* (see [Memory](#memory));
+  - the own solver: *Direct* or *Low memory*;
+  - the volume mesher tried first (Delaunay or HXT) and Gmsh's threads
+    (default: every core; see [Gmsh nightly](#gmsh-nightly-experimental) for
+    the timings).
+- **Tool locations:** Elmer, Gmsh, kicad-cli, SPARTA and the 3D model
+  folders, saved in the same file with *Save tool locations*. *Save* is
+  enabled once the current values have loaded, so it can't blank them.
 
 ## The steps
 
@@ -1551,7 +1555,7 @@ slower (146 s against 90 s). The case study
 the deck, the numbers and a script that measures the cores per stage on your
 computer.
 
-**Settings › Tool locations › Meshing** picks the volume mesher tried first,
+**Settings › Memory and meshing** picks the volume mesher tried first,
 *Delaunay* (the default) or *HXT* (the other one is the fallback either way),
 and Gmsh's threads (empty: every core; this was capped at 8 before). For one
 run, `KT_ALGO3D=hxt|delaunay` and `KT_THREADS=N` override them. The build log
@@ -1686,10 +1690,10 @@ and can freeze, so the app watches every mesh and solve it starts:
   the log, turns the memory line red and lets the run finish. The computer
   then swaps to disk and slows down (a Mac compresses memory first); on Linux
   without swap the system may still end the job. Change the limit, or set 0
-  to switch the guard off, under *Settings › Tool locations › Memory guard*.
+  to switch the guard off, under *Settings › Memory and meshing*.
   Saved as `memory_limit_pct` and `memory_guard_action` (`stop` / `warn`) in
   `~/.config/kicad_thermal/settings.json`; `KT_MEMORY_GUARD=warn` for one run.
-- **Own solver memory** (*Settings › Tool locations › Own solver*): *Direct*
+- **Own solver memory** (*Settings › Memory and meshing › Own solver*): *Direct*
   factors the system with SPARTA (fast; about 5 GB for 1.5 M nodes). *Low
   memory* solves it by conjugate gradients instead, with the same
   temperatures, a quarter to a tenth of the memory and several times the

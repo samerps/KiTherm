@@ -319,7 +319,7 @@ class Job:
     def _watch(self, proc):
         """Memory guard: every second, read the job's memory and the
         computer's. When the computer's memory in use goes above the limit
-        (Settings › Tool locations; default 90 %): "stop" (the default) stops
+        (Settings › Memory and meshing; default 90 %): "stop" (the default) stops
         the job before it starts swapping and freezes; "warn" writes one
         warning per crossing and lets it run (it may swap and slow down)."""
         import time
@@ -341,7 +341,7 @@ class Job:
                 if not self.mem["over"]:
                     self._emit(f"=== memory above the limit: the computer's memory use reached {used_pct:.0f} % "
                                f"(limit {lim:.0f} %; this job uses {sysmem.fmt(rss)} of {sysmem.fmt(tot)}). Keeping "
-                               "going as set in Settings › Tool locations; the computer may slow down while it swaps. ===")
+                               "going as set in Settings › Memory and meshing; the computer may slow down while it swaps. ===")
                 self.mem["over"] = True
                 time.sleep(1.0)
                 continue
@@ -350,7 +350,7 @@ class Job:
                 self.guard_msg = (f"=== stopped by the memory guard: the computer's memory use reached {used_pct:.0f} % "
                                   f"(limit {lim:.0f} %, set to stop the run; this job used {sysmem.fmt(rss)} of "
                                   f"{sysmem.fmt(tot)}). Use larger element sizes or crop the region (Materials & "
-                                  "geometry), close other programs, or under Settings › Tool locations raise the "
+                                  "geometry), close other programs, or under Settings › Memory and meshing raise the "
                                   "limit or choose 'warn and keep going'. ===")
                 self._emit(self.guard_msg)
                 self.queue = []
