@@ -181,18 +181,24 @@ class Footprint:
             return False
         return True
 
-    def body_box(self):
-        """A heat source's body outline, footprint-local: the package outline
-        on the fab layer (F.Fab / B.Fab) when it is credible, else the
-        courtyard, else the pads. The courtyard adds the placement margin
-        (a TOLL: courtyard 13.8 x 10.6 mm, package 10.375 x 9.9 mm), so a
-        body sized from it puts its attach over bare laminate."""
+    def body_box(self, outline: str = "fab"):
+        """A heat source's body outline, footprint-local. outline "fab" (the
+        default; the project's body_outline): the package outline on the fab
+        layer (F.Fab / B.Fab) when it is credible, else the courtyard, else
+        the pads. The courtyard adds the placement margin (a TOLL: courtyard
+        13.8 x 10.6 mm, package 10.375 x 9.9 mm), so a body sized from it
+        puts its attach over bare laminate. outline "courtyard": local_box
+        (the courtyard, else the fab outline, else the pads)."""
+        if outline == "courtyard":
+            return self.local_box()
         if self.fab_is_package():
             return self.fab
         return self.courtyard or self.pads_box() or (-0.5, -0.5, 0.5, 0.5)
 
-    def body_from(self) -> str:
-        """Where body_box comes from: "fab", "courtyard", "pads" or "none"."""
+    def body_from(self, outline: str = "fab") -> str:
+        """Where body_box(outline) comes from: "fab", "courtyard", "pads" or "none"."""
+        if outline == "courtyard":
+            return "courtyard" if self.courtyard else ("fab" if self.fab else ("pads" if self.pads else "none"))
         if self.fab_is_package():
             return "fab"
         return "courtyard" if self.courtyard else ("pads" if self.pads else "none")

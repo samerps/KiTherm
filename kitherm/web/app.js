@@ -605,9 +605,11 @@ async function loadParts() {
   try { S.parts = await api("parts", undefined, { project: S.path }); } catch (e) { S.parts = {}; }
 }
 function bodyOf(f) {
-  // the package outline on the fab layer when credible, else the courtyard (server: Footprint.body_box)
-  const [x0, y0, x1, y1] = f.body_box || f.local_box;
-  const outline = { fab: "package outline (fab)", courtyard: "courtyard", pads: "pads" }[f.body_from] || "courtyard";
+  // the project's body_outline: the package outline on the fab layer when
+  // credible, else the courtyard (server: Footprint.body_box), or the courtyard
+  const court = (S.proj?.body_outline || "fab") === "courtyard";
+  const [x0, y0, x1, y1] = (court ? f.local_box : f.body_box) || f.local_box;
+  const outline = { fab: "package outline (fab)", courtyard: "courtyard", pads: "pads" }[court ? f.local_from : f.body_from] || "courtyard";
   let b = { w: x1 - x0, h: y1 - y0, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, t: f.height, kind: "estimate", source: f.height_src === "model name" ? `estimate: ${outline}, the height in the 3D model's name` : `estimate (${outline} + typical height)` };
   const m = (S.parts?.parts || {})[f.ref];
   if (m && m.w !== undefined) b = { w: m.w, h: m.h, cx: m.cx, cy: m.cy, t: m.t, kind: "model", source: m.source };
@@ -696,6 +698,7 @@ function renderStep2() {
   $$("#sideSeg button").forEach((b) => b.classList.toggle("on", b.dataset.side === S.side));
   draw3d2Soon();
   boardView($("#bv2"), { mode: "select" });
+  $("#bodyOutline").value = S.proj.body_outline || "fab";
   const list = $("#srcList");
   const P = S.proj.sources;
   $("#totalPower").textContent = `${fmt(P.reduce((a, s) => a + (+s.power || 0), 0), 3)} W total`;
@@ -2704,6 +2707,21 @@ function wire() {
     renderStep2();
   };
   $("#partFilter").addEventListener("input", renderParts);
+  $("#bodyOutline").onchange = (e) => {
+    // heat sources still at the previous outline's size (not typed in, not from a 3D model):
+    // offer to resize them too
+    const same = (s, b) => ["w", "h", "cx", "cy"].every((k) => Math.abs((+s.body[k] || 0) - b[k]) < 1e-3);
+    const before = S.proj.sources.filter((s) => { const f = fpByRef(s.ref); const b = f && bodyOf(f); return b && b.kind === "estimate" && same(s, b); });
+    S.proj.body_outline = e.target.value;
+    const est = before;
+    if (est.length && confirm(`Resize the ${est.length} heat source(s) already added to the ${e.target.value === "fab" ? "package outline (fab)" : "courtyard"}?\n\nOK: resize them. Cancel: only new heat sources use it.`)) {
+      for (const s of est) {
+        const b = bodyOf(fpByRef(s.ref));
+        Object.assign(s.body, { w: +b.w.toFixed(4), h: +b.h.toFixed(4), cx: +b.cx.toFixed(4), cy: +b.cy.toFixed(4) });
+      }
+    }
+    changed(); renderStep2();
+  };
   $("#useModelSizes").onclick = () => {
     let n = 0;
     for (const s of S.proj.sources) {

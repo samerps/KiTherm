@@ -122,6 +122,7 @@ def default_project(board_path: Path, board: kicad.Board | None = None) -> dict:
             "region": None,           # [x0, y0, x1, y1] board mm, or None for the whole board
             "solder_mask": "board",   # "board": masked / exposed faces from the board's mask; "none": all one
         },
+        "body_outline": "fab",     # new heat-source bodies: "fab" (package outline, else courtyard) or "courtyard"
         "sources": [],
         "boundaries": [
             {"name": "Cold plate under the board", "type": "fixed", "T": 25.0,
@@ -241,9 +242,21 @@ def auto_mesh(project: dict, board: kicad.Board) -> dict:
     return out
 
 
-def new_source(fp: kicad.Footprint, preset="smd_package", power=0.5) -> dict:
+BODY_OUTLINES = ("fab", "courtyard")      # what a new heat source's body is sized from (project body_outline)
+
+
+def body_outline(project: dict | None) -> str:
+    """The project's body_outline: "fab" (the package outline on the fab
+    layer, else the courtyard; the default) or "courtyard"."""
+    o = (project or {}).get("body_outline") or "fab"
+    return o if o in BODY_OUTLINES else "fab"
+
+
+def new_source(fp: kicad.Footprint, preset="smd_package", power=0.5, outline: str = "fab") -> dict:
+    """A heat source on footprint fp; its body is sized from outline ("fab":
+    the package outline when credible, else the courtyard; "courtyard")."""
     p = copy.deepcopy(SOURCE_PRESETS[preset])
-    x0, y0, x1, y1 = fp.body_box()          # the package outline (fab) when credible, else the courtyard
+    x0, y0, x1, y1 = fp.body_box(outline)
     return {
         "ref": fp.ref,
         "power": power,

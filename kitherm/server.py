@@ -173,7 +173,7 @@ def board_json(b: kicad.Board):
         box = f.local_box()
         eh = estimate_height(f)
         fps.append(dict(ref=f.ref, value=f.value, lib=f.lib_id, side=f.side, x=f.x, y=f.y, angle=f.angle,
-                        box=flat(f.box_board(box)), local_box=box, body_box=f.body_box(), body_from=f.body_from(),
+                        box=flat(f.box_board(box)), local_box=box, body_box=f.body_box(), body_from=f.body_from(), local_from=f.body_from("courtyard"),
                         height=eh[0], height_src=eh[1],
                         pads=[dict(layers=p.layers, pts=flat(q), drill=p.drill, net=p.net, num=p.number)
                               for p in f.pads for q in kicad.pad_polygons(p)]))

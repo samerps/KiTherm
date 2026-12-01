@@ -924,7 +924,11 @@ with `kicad-cli pcb drc` (KiCad 10.0.8 image, cloud-cad-tools skill).
     pads' extent on each axis and lie within the courtyard (a lone pin-1
     mark or a 0.06 mm fragment falls back). `local_box` (courtyard first)
     stays for part heights, outlines and airflow obstacles. Stored bodies
-    are never recomputed.
+    are never recomputed. The project's `body_outline` ("fab" default, or
+    "courtyard": `local_box`) picks the outline (`P.body_outline`,
+    `new_source(..., outline=)`, the UI's *Body outline* select);
+    `case_studies/lm1117_to252/make_boards.py` pins "courtyard" so its
+    committed results regenerate.
   - `contact: full` puts the attach layer under the whole body;
     `contact: pads` puts it under the footprint pads only. Use `pads` for
     soldered packages.

@@ -101,10 +101,10 @@
     <!-- 2 SOURCES -->
     <section class="step" data-step="2">
       <h2>2 · Pick the components that generate heat</h2>
-      <p class="hint">Click components on the board to add or remove them. Each one becomes a block (the part body) sitting on the board, with the power spread through its volume. Sizes default to the footprint courtyard — edit them to match the real part.</p>
+      <p class="hint">Click components on the board to add or remove them. Each one becomes a block (the part body) sitting on the board, with the power spread through its volume. Sizes default to the package outline on the footprint's fab layer, or to its courtyard (<i>Body outline</i>) — edit them to match the real part.</p>
       <div class="two">
         <div class="box">
-          <div class="row tight"><h3 class="grow">Heat sources</h3><button id="collapseAll" title="Collapse or expand all heat-source cards">Collapse all</button><button id="useModelSizes" title="Copy the body sizes measured from 3D models (or edited in Step 1 › Components) into all heat sources">Use 3D-model sizes</button><span id="totalPower" class="pill"></span></div>
+          <div class="row tight"><h3 class="grow">Heat sources</h3><button id="collapseAll" title="Collapse or expand all heat-source cards">Collapse all</button><label class="tight" title="What a new heat source's body is sized from: the package outline drawn on the footprint's fab layer (F.Fab / B.Fab; the courtyard when the fab layer has no credible outline), or the courtyard, which adds the placement margin around the part">Body outline <select id="bodyOutline"><option value="fab">package (fab)</option><option value="courtyard">courtyard</option></select></label><button id="useModelSizes" title="Copy the body sizes measured from 3D models (or edited in Step 1 › Components) into all heat sources">Use 3D-model sizes</button><span id="totalPower" class="pill"></span></div>
           <div id="srcList" class="srclist"><p class="hint">No components selected yet.</p></div>
         </div>
         <div class="box viewbox">

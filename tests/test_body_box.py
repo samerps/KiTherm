@@ -96,3 +96,22 @@ def test_parsed_board_front_and_back_fab(tmp_path):
         assert (round(x1 - x0, 4), round(y1 - y0, 4)) == (10.375, 9.9), ref
         cx0, cy0, cx1, cy1 = f.local_box()
         assert (round(cx1 - cx0, 4), round(cy1 - cy0, 4)) == (13.8, 10.6), ref
+
+
+def test_courtyard_outline_option():
+    """The project's body_outline "courtyard" sizes new bodies from the courtyard (local_box)."""
+    f = fp(fab=(-5.1875, -4.95, 5.1875, 4.95), courtyard=(-6.9, -5.3, 6.9, 5.3),
+           pads=((-4.0, 0.0, 2.0, 9.0), (4.0, 0.0, 2.0, 9.0)))
+    assert f.body_box("courtyard") == (-6.9, -5.3, 6.9, 5.3) and f.body_from("courtyard") == "courtyard"
+    b = P.new_source(f, "exposed_pad", 1.0, outline="courtyard")["body"]
+    assert (b["w"], b["h"]) == (13.8, 10.6)
+    # without a courtyard, "courtyard" takes what local_box takes: the fab outline, then the pads
+    g = fp(fab=(-2.0, -1.5, 2.0, 1.5))
+    assert g.body_box("courtyard") == (-2.0, -1.5, 2.0, 1.5) and g.body_from("courtyard") == "fab"
+    assert fp().body_from("courtyard") == "pads"
+
+
+def test_project_body_outline_setting():
+    assert P.body_outline({}) == "fab"
+    assert P.body_outline({"body_outline": "courtyard"}) == "courtyard"
+    assert P.body_outline({"body_outline": "nonsense"}) == "fab"
