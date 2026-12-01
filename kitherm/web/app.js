@@ -250,6 +250,8 @@ async function loadEnv() {
   $("#spartaFetchRow").style.display = so.sparta || !e.can_fetch?.sparta ? "none" : "";
   $("#kicadWhere").textContent = e.kicad_cli?.found ? `kicad-cli ${e.kicad_cli.version}: ${e.kicad_cli.path}` : (e.kicad_cli?.note || "");
   $("#memLimit").value = e.memory?.limit_pct ?? 90;
+  $("#memAction").value = e.settings.memory_guard_action || "stop";
+  $("#solverMemory").value = e.settings.solver_memory || "direct";
   // Settings › Meshing: the volume mesher tried first, Gmsh's threads (0 / empty: every core)
   const ms = e.meshing || {};
   $("#algo3d").value = e.settings.mesh_algo3d || "delaunay";
@@ -1988,9 +1990,14 @@ async function pollJob() {
   S.jobSince = r.next;
   const mm = r.mem || {};
   const live = r.running && mm.total ? `Memory: this job ${gb(mm.rss)} now, peak ${gb(mm.peak)} · computer ${Math.round(mm.used_pct)} % in use of ${gb(mm.total)}` +
-    (mm.limit_pct > 0 ? ` (the run is stopped above ${Math.round(mm.limit_pct)} %)` : " (memory guard off)") :
+    (mm.limit_pct <= 0 ? " (memory guard off)" : mm.action === "warn"
+      ? (mm.over ? ` — above the ${Math.round(mm.limit_pct)} % limit, keeping going as set` : ` (warns above ${Math.round(mm.limit_pct)} %)`)
+      : ` (the run is stopped above ${Math.round(mm.limit_pct)} %)`) :
     (!r.running && mm.peak ? `Last job peak memory ${gb(mm.peak)}` : "");
-  $("#jobMem5").textContent = live; $("#jobMem6").textContent = live;
+  for (const id of ["#jobMem5", "#jobMem6"]) {
+    const el = $(id); if (!el) continue;
+    el.textContent = live; el.style.color = r.running && mm.over ? "var(--err)" : "";
+  }
   if (r.lines.length) {
     for (const id of ["#log5", "#log6", "#log1", "#logB", "#logA", "#logV"]) { const el = $(id); if (!el) continue; el.textContent += r.lines.join("\n") + "\n"; el.scrollTop = el.scrollHeight; }
   }
@@ -2853,7 +2860,7 @@ function wire() {
       else { S.env = r; loadEnv(); }
     } finally { b.disabled = false; }
   };
-  $("#elmerSave").onclick = async () => { S.env = await api("settings", { python: $("#pyPath").value, elmer_bin: $("#elmerBin").value, elmer_cmd: $("#elmerCmd").value, gmsh_python: $("#gmshPy").value, kicad_cli: $("#kicadCli").value, sparta_path: $("#spartaPath").value, model_dirs: $("#modelDirs").value, memory_limit_pct: $("#memLimit").value, mesh_algo3d: $("#algo3d").value, gmsh_threads: $("#gmshThreads").value || 0 }); loadEnv(); };
+  $("#elmerSave").onclick = async () => { S.env = await api("settings", { python: $("#pyPath").value, elmer_bin: $("#elmerBin").value, elmer_cmd: $("#elmerCmd").value, gmsh_python: $("#gmshPy").value, kicad_cli: $("#kicadCli").value, sparta_path: $("#spartaPath").value, model_dirs: $("#modelDirs").value, memory_limit_pct: $("#memLimit").value, memory_guard_action: $("#memAction").value, solver_memory: $("#solverMemory").value, mesh_algo3d: $("#algo3d").value, gmsh_threads: $("#gmshThreads").value || 0 }); loadEnv(); };
   $("#caseSel").onchange = (e) => loadResult(e.target.value);
   $("#refreshCases").onclick = renderStep7;
   $$("#viewSeg button").forEach((b) => (b.onclick = () => { S.view = b.dataset.view; S.viewUser = true; $$("#viewSeg button").forEach((x) => x.classList.toggle("on", x === b)); loadView(); }));

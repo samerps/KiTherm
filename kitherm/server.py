@@ -130,7 +130,8 @@ def environment():
                 cpus=os.cpu_count(), meshing=_meshing_env(), build=b, version_text=text(b),
                 kicad_cli=dict(found=bool(kc["cmd"]), version=kc.get("version"), path=kc.get("path"), note=kc.get("note")),
                 memory=dict(__import__("kitherm.sysmem", fromlist=["system"]).system(),
-                            limit_pct=__import__("kitherm.sysmem", fromlist=["limit_pct"]).limit_pct()))
+                            limit_pct=__import__("kitherm.sysmem", fromlist=["limit_pct"]).limit_pct(),
+                            action=__import__("kitherm.sysmem", fromlist=["guard_action"]).guard_action()))
 
 
 def part_height(f: kicad.Footprint) -> float:
@@ -317,22 +318,35 @@ class Job:
 
     def _watch(self, proc):
         """Memory guard: every second, read the job's memory and the
-        computer's; stop the job when the computer's memory in use goes
-        above the limit (Tool locations; default 90 %), before it starts
-        swapping and freezes."""
+        computer's. When the computer's memory in use goes above the limit
+        (Settings › Tool locations; default 90 %): "stop" (the default) stops
+        the job before it starts swapping and freezes; "warn" writes one
+        warning per crossing and lets it run (it may swap and slow down)."""
         import time
         from . import sysmem
         self.mem["peak"] = 0
+        self.mem["over"] = False
         while proc.poll() is None:
             rss = sysmem.tree_rss(proc.pid)
             sm = sysmem.system()
             avail, tot = sm.get("available"), sm.get("total")
             lim = sysmem.limit_pct()
+            action = sysmem.guard_action()
             used_pct = 100.0 * (1 - avail / tot) if avail is not None and tot else None
-            self.mem.update(rss=rss, available=avail, total=tot, used_pct=used_pct, limit_pct=lim)
+            self.mem.update(rss=rss, available=avail, total=tot, used_pct=used_pct, limit_pct=lim, action=action)
             if rss:
                 self.mem["peak"] = max(self.mem["peak"] or 0, rss)
-            if used_pct is not None and lim > 0 and used_pct > lim:
+            over = used_pct is not None and lim > 0 and used_pct > lim
+            if over and action == "warn":
+                if not self.mem["over"]:
+                    self._emit(f"=== memory above the limit: the computer's memory use reached {used_pct:.0f} % "
+                               f"(limit {lim:.0f} %; this job uses {sysmem.fmt(rss)} of {sysmem.fmt(tot)}). Keeping "
+                               "going as set in Settings › Tool locations; the computer may slow down while it swaps. ===")
+                self.mem["over"] = True
+                time.sleep(1.0)
+                continue
+            self.mem["over"] = over
+            if over:
                 self.guard_msg = (f"=== stopped by the memory guard: the computer's memory use reached {used_pct:.0f} % "
                                   f"(limit {lim:.0f} %; this job used {sysmem.fmt(rss)} of {sysmem.fmt(tot)}). "
                                   "Use larger element sizes or crop the region (Materials & geometry), close other "
@@ -542,6 +556,10 @@ class Handler(BaseHTTPRequestHandler):
                 s["gmsh_threads"] = max(0, min(1024, int(float(body["gmsh_threads"] or 0))))
             except (TypeError, ValueError):
                 pass
+        if body.get("memory_guard_action") in ("stop", "warn"):   # Settings › Memory guard
+            s["memory_guard_action"] = body["memory_guard_action"]
+        if body.get("solver_memory") in ("direct", "lowmem"):      # Settings › own solver: direct or low memory
+            s["solver_memory"] = body["solver_memory"]
         if "memory_limit_pct" in body:
             try:
                 s["memory_limit_pct"] = max(0.0, min(99.0, float(body["memory_limit_pct"])))

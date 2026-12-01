@@ -170,6 +170,16 @@ def fmt(b) -> str:
 
 
 DEFAULT_LIMIT_PCT = 90
+GUARD_ACTIONS = ("stop", "warn")          # Settings › Memory: what the guard does above the limit
+
+
+def guard_action() -> str:
+    """"stop" (the default: the job is stopped above the limit) or "warn" (a
+    warning in the log, the job keeps going and the computer may swap):
+    KT_MEMORY_GUARD, else the setting "memory_guard_action"."""
+    from .elmer import load_settings
+    a = (os.environ.get("KT_MEMORY_GUARD") or str(load_settings().get("memory_guard_action") or "")).strip().lower()
+    return a if a in GUARD_ACTIONS else "stop"
 
 
 def limit_pct() -> float:

@@ -351,6 +351,30 @@ def assemble(X, tet, body, tri, bnd, setup, T_lin=None):
 # ---------------------------------------------------------------- solvers
 GPU_RTOL = 1e-10       # refinement target (relative residual) for the GPU path
 GPU_ACCEPT = 1e-8      # our own double-precision residual must be at most this
+# Low memory (Settings › own solver, "solver_memory": "lowmem"): conjugate
+# gradients instead of SPARTA's factorisation. LibreSolar BMS C1 (1.5 M
+# nodes, 21.5 M nonzeros): direct 31 s / 5.4 GB; CG + pyamg smoothed
+# aggregation 241 s / 1.3 GB (330 iterations); CG + Jacobi 352 s / 0.39 GB
+# (5560 iterations); all within 2e-10 K of the direct solution.
+LOWMEM_RTOL = 1e-10
+LOWMEM_ACCEPT = 1e-7   # the true relative residual a low-memory solve must reach
+
+
+_WARM: dict = {}       # low memory: the last field solved per case folder (the next round starts there)
+
+
+def solver_memory() -> str:
+    """"direct" (SPARTA's factorisation, the default) or "lowmem" (conjugate
+    gradients): KT_LINEAR, else the setting "solver_memory" (Settings › Tool
+    locations › Memory)."""
+    v = (os.environ.get("KT_LINEAR") or "").strip().lower()
+    if v not in ("direct", "lowmem"):
+        try:
+            from .elmer import load_settings
+            v = str(load_settings().get("solver_memory") or "").lower()
+        except Exception:      # noqa: BLE001
+            v = ""
+    return v if v in ("direct", "lowmem") else "direct"
 
 
 def sparta_backend(backend: str | None = None) -> str:
@@ -490,6 +514,44 @@ class Linear:
         self.F = None
         return self._sparta(A, b)
 
+    def _lowmem(self, A, b, x0=None):
+        """Conjugate gradients, preconditioned by pyamg's smoothed aggregation
+        when pyamg is installed, else by the diagonal (Jacobi), from x0 (the
+        caller's best guess: solve_system passes the current temperatures)."""
+        from scipy import sparse
+        from scipy.sparse import linalg as sla
+        A = sparse.csr_matrix(A)
+        n = A.shape[0]
+        t = time.perf_counter()
+        try:
+            import pyamg
+            ml = pyamg.smoothed_aggregation_solver(A, symmetry="symmetric")
+            M, how, maxit = ml.aspreconditioner(cycle="V"), "pyamg smoothed aggregation", 5000
+        except ImportError:
+            M, how, maxit = sparse.diags(1.0 / A.diagonal()), "Jacobi", 200_000
+        x0 = x0 if x0 is not None and len(x0) == n else None
+        its = [0]
+
+        def count(_):
+            its[0] += 1
+        nb = max(np.linalg.norm(b), 1e-300)
+        for restart in range(4):
+            # CG's own residual drifts from the true one over thousands of
+            # iterations (Jacobi): restart from x until the true residual is met
+            x, info = sla.cg(A, b, x0=x0, rtol=LOWMEM_RTOL, maxiter=maxit, M=M, callback=count)
+            res = float(np.linalg.norm(A @ x - b) / nb)
+            if not np.all(np.isfinite(x)) or res <= LOWMEM_ACCEPT:
+                break
+            x0 = x
+        if not np.all(np.isfinite(x)) or res > LOWMEM_ACCEPT:
+            raise RuntimeError(f"the low-memory solver (CG, {how}) did not converge: relative residual {res:.1e} after "
+                               f"{its[0]} iterations. Use the direct solver (Settings › Tool locations › Memory).")
+        lm = self.info.setdefault("lowmem", dict(preconditioner=how, its=[]))
+        lm["its"].append(its[0])
+        self.log(f"  low-memory solver (CG, {how}): {its[0]} iterations, residual {res:.1e}, "
+                 f"{time.perf_counter() - t:.0f} s")
+        return x
+
     def solve_many(self, A, bs):
         """Solve A x = b for each b in bs on one factor of A (a generator, so
         only one solution is held at a time). SPARTA: one factorisation, then
@@ -526,7 +588,8 @@ class Linear:
         for b in (first, *it):
             yield self.solve(A, b)
 
-    def solve(self, A, b):
+    def solve(self, A, b, x0=None):
+        """x0: a starting guess, used by the low-memory (iterative) solver only."""
         from scipy import sparse
         from scipy.sparse import linalg as sla
         t = time.perf_counter()
@@ -538,6 +601,8 @@ class Linear:
             return x
         if not self.symmetric:
             self._last = A
+            if self.kind == "lowmem":
+                self.log("  low-memory solver: this system is not symmetric (the air); solved directly")
             if self.kind == "sparta":
                 x = self._sparta(A, b)
                 self._factor_solve = self.F.solve
@@ -549,6 +614,8 @@ class Linear:
             return x
         if self.kind == "sparta":
             x = self._sparta(A, b)
+        elif self.kind == "lowmem":
+            x = self._lowmem(A, b, x0)
         elif self.kind == "scipy-direct" or not self.symmetric:
             x = sla.spsolve(A.tocsc(), b)
         else:
@@ -610,14 +677,20 @@ def solve_system(K, f, fixed, Tfix, rad, sigma, T0, kind="sparta", log=print, ba
                 J = Ji if J is None else J + Ji
             # Newton: (K + J) dT = -(K T - f + r)
             res = (Kff @ T[free] - rhs0) + r[free]
-            dT = lin.solve(Kff + J[free][:, free], -res)
+            A_ = Kff + J[free][:, free]
+            if lin.kind == "lowmem":
+                # iterative: the same step written for the new T, from the
+                # current T, so its work shrinks as Newton converges
+                dT = lin.solve(A_, A_ @ T[free] - res, x0=T[free]) - T[free]
+            else:
+                dT = lin.solve(A_, -res)
             T[free] += dT
             step = float(np.abs(dT).max())
             log(f"  radiation Newton {it}: max change {step:.3e} K")
             if step < 1e-8 * max(1.0, float(np.abs(T).max())):
                 break
         else:
-            T[free] = lin.solve(Kff, rhs0)
+            T[free] = lin.solve(Kff, rhs0, x0=T[free] if lin.kind == "lowmem" else None)
             break
     loads = K @ T - f          # nodal reaction heat (W); nonzero only at fixed nodes
     for R in rad:
@@ -974,6 +1047,8 @@ def read_case(case_dir: Path, log=print):
 
 
 def _default_kind(kind):
+    if kind is None and solver_memory() == "lowmem":
+        return "lowmem"
     if kind is None:
         try:
             from .sparta_loader import import_sparta
@@ -1076,8 +1151,15 @@ def solve_case(case_dir: Path, kind: str | None = None, log=print, write=True, b
     if not fixed.any() and not any(b["type"] == "convection" for b in setup["bcs"]):
         raise RuntimeError("no fixed or convection boundary: the steady state is undefined")
     # the 2D via cells are tiny: the CPU in double precision is always right for them
-    T, loads, info = solve_system(K, f, fixed, Tfix, rad, setup["sigma"], setup["T0"], kind, log,
+    T0 = setup["T0"]
+    warm = _WARM.get(str(case_dir.resolve()))
+    if kind == "lowmem" and warm is not None and len(warm) == len(X):
+        T0 = warm              # the natural-convection rounds: start from the last round's field
+    T, loads, info = solve_system(K, f, fixed, Tfix, rad, setup["sigma"], T0, kind, log,
                                   backend="cpu" if dim == 2 else backend, hybrid=hybrid)
+    if kind == "lowmem":
+        _WARM.clear()
+        _WARM[str(case_dir.resolve())] = T.copy()
     if info.get("backend"):
         g = info.get("gpu_solves") or []
         log(f"  SPARTA backend: {info['backend']}" + (f"; GPU refinement: {g[-1]['status']}, {g[-1]['corrections']} "
@@ -1107,7 +1189,7 @@ def solve_case(case_dir: Path, kind: str | None = None, log=print, write=True, b
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("case_dir")
-    ap.add_argument("--solver", choices=["sparta", "scipy-direct", "scipy-cg"])
+    ap.add_argument("--solver", choices=["sparta", "scipy-direct", "scipy-cg", "lowmem"])
     ap.add_argument("--no-write", action="store_true")
     ap.add_argument("--backend", choices=["auto", "gpu", "cpu"], help="SPARTA backend (default: KT_SPARTA_BACKEND / setting / auto)")
     ap.add_argument("--hybrid", type=float, default=None, help="GPU: share of the factorization the CPU takes (Apple)")
