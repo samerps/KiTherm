@@ -362,18 +362,49 @@ function renderSettings() {
 }
 
 // ------------------------------------------------------------------ step 1
+// Step 1's file dialog: folder shortcuts, Up, a path field, the folders and
+// the boards / projects of a folder with size and date. The last folder
+// browsed is remembered in this browser.
+const FB_KEY = "kt_browse_dir";
 async function browse(path) {
-  const r = await api("browse", undefined, path ? { path } : {});
-  const box = $("#browser");
-  box.classList.remove("hidden");
-  box.innerHTML = `<div class="cur">${esc(r.path)}</div><a data-d="${esc(r.parent)}">⬆ ..</a>` +
-    r.dirs.map((d) => `<a data-d="${esc(r.path + "/" + d)}">📁 ${esc(d)}</a>`).join("") +
-    r.files.map((f) => `<a class="f" data-f="${esc(r.path + "/" + f)}">${f.endsWith(".json") ? "🧾" : "🟩"} ${esc(f)}</a>`).join("");
-  $$("a", box).forEach((a) => a.addEventListener("click", () => {
-    if (a.dataset.d) browse(a.dataset.d);
-    else { $("#pathInput").value = a.dataset.f; box.classList.add("hidden"); openPath(a.dataset.f); }
-  }));
+  $("#browseModal").classList.remove("hidden");
+  if (!path) { try { path = localStorage.getItem(FB_KEY) || null; } catch (e) { /* storage blocked */ } }
+  let r;
+  try {
+    r = await api("browse", undefined, { ...(path ? { path } : {}), current: $("#pathInput").value.trim() });
+  } catch (e) { $("#fbNote").textContent = e.message; return; }
+  try { localStorage.setItem(FB_KEY, r.path); } catch (e) { /* storage blocked */ }
+  const sep = r.sep || "/";
+  const join = (name) => (r.path.endsWith(sep) ? r.path + name : r.path + sep + name);
+  const size = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${(b / 1024).toFixed(1)} KB`);
+  const date = (s) => new Date(s * 1000).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  $("#fbPath").value = r.path;
+  $("#fbUp").disabled = r.parent === r.path;
+  $("#fbUp").dataset.p = r.parent;
+  $("#fbShort").innerHTML = (r.shortcuts || []).map((s) =>
+    `<button data-p="${esc(s.path)}" class="${s.path === r.path ? "on" : ""}" title="${esc(s.path)}">${esc(s.label)}</button>`).join("");
+  $("#fbList").innerHTML = r.error ? `<p class="empty">${esc(r.error)}</p>`
+    : (!r.dirs.length && !r.files.length ? `<p class="empty">No folders, boards or projects here.</p>` : "") +
+      r.dirs.map((d) => `<a tabindex="0" data-d="${esc(join(d))}"><span>📁</span><span>${esc(d)}</span><span></span><span></span></a>`).join("") +
+      r.files.map((f) => {
+        const proj = f.name.endsWith(".thermal.json");
+        return `<a tabindex="0" class="f" data-f="${esc(join(f.name))}"><span>${proj ? "🧾" : "🟩"}</span>` +
+          `<span><span class="nm">${esc(f.name)}</span>${proj ? '<span class="tag">project</span>' : ""}</span>` +
+          `<span class="meta dt">${date(f.mtime)}</span><span class="meta">${size(f.size)}</span></a>`;
+      }).join("");
+  $("#fbNote").textContent = r.error ? "" : `${r.dirs.length} folder${r.dirs.length === 1 ? "" : "s"}, ` +
+    `${r.files.length} board${r.files.length === 1 ? "" : "s"} or project${r.files.length === 1 ? "" : "s"}`;
+  $$("a", $("#fbList")).forEach((a) => {
+    const go = () => {
+      if (a.dataset.d) browse(a.dataset.d);
+      else { $("#pathInput").value = a.dataset.f; closeBrowse(); openPath(a.dataset.f); }
+    };
+    a.addEventListener("click", go);
+    a.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+  });
+  $("#fbList").scrollTop = 0;
 }
+function closeBrowse() { $("#browseModal").classList.add("hidden"); }
 async function openPath(path) {
   try {
     const r = await api("open", { path });
@@ -2747,6 +2778,14 @@ function wire() {
   $$("#steps button").forEach((b) => b.addEventListener("click", () => setStep(+b.dataset.step)));
   $$("[data-go]").forEach((b) => b.addEventListener("click", () => setStep(+b.dataset.go)));
   $("#browseBtn").onclick = () => browse($("#pathInput").value.trim() || null);
+  $("#fbShort").onclick = (e) => { const b = e.target.closest("button[data-p]"); if (b) browse(b.dataset.p); };
+  $("#fbUp").onclick = () => browse($("#fbUp").dataset.p);
+  $("#fbGo").onclick = () => browse($("#fbPath").value.trim() || null);
+  $("#fbPath").onkeydown = (e) => { if (e.key === "Enter") browse($("#fbPath").value.trim() || null); };
+  $("#fbClose").onclick = closeBrowse;
+  $("#fbCancel").onclick = closeBrowse;
+  $("#browseModal").onclick = (e) => { if (e.target.id === "browseModal") closeBrowse(); };   // a click outside the box
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#browseModal").classList.contains("hidden")) closeBrowse(); });
   $("#openBtn").onclick = () => $("#pathInput").value.trim() && openPath($("#pathInput").value.trim());
   $("#pathInput").addEventListener("keydown", (e) => e.key === "Enter" && $("#openBtn").click());
   $$("#sideSeg button").forEach((b) => (b.onclick = () => { S.side = b.dataset.side; renderStep2(); }));

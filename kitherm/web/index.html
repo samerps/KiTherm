@@ -52,7 +52,6 @@
         <button id="browseBtn">Browse…</button>
         <button id="openBtn" class="primary">Open</button>
       </div>
-      <div id="browser" class="browser hidden"></div>
       <div id="boardInfo" class="hidden">
         <div class="cards" id="boardCards"></div>
         <div id="boardWarn"></div>
@@ -574,6 +573,13 @@
     </section>
   </main>
 </div>
+<div class="modal hidden" id="browseModal"><div class="modalbox fbox" role="dialog" aria-labelledby="fbTitle">
+  <div class="fhead"><h3 id="fbTitle">Select a .kicad_pcb or .thermal.json file</h3><button id="fbClose" title="close (Esc)" aria-label="close">✕</button></div>
+  <div class="fshort" id="fbShort"></div>
+  <div class="row tight fpath"><button id="fbUp" title="the folder above">↑ Up</button><input id="fbPath" class="grow" spellcheck="false" aria-label="folder"><button id="fbGo">Go</button></div>
+  <div class="flist" id="fbList"></div>
+  <div class="row"><span class="hint grow" id="fbNote"></span><button id="fbCancel">Cancel</button></div>
+</div></div>
 <div class="modal hidden" id="cleanModal"><div class="modalbox">
   <h3>Clean up simulation files</h3>
   <p class="hint">Small result files (results.json, case and model summaries) are always kept, so the tables stay. Everything below can be made again by meshing or solving. Ticked items are safe to remove.</p>
