@@ -161,9 +161,11 @@ for the whole app, not one board:
        away from the parts. That hits the small controller U1 and the
        inductor L4 hardest. The FETs Q1 and Q2 sit on via arrays straight
        down to the cold plate and rise by about 10 %.
-   - **Sizes start as estimates:** the courtyard plus a typical height, or
-     the height in the 3D model's name when it has one (`CP_Elec_10x10.5`:
-     10.5 mm).
+   - **Sizes start as estimates:** the package outline on the fab layer
+     (F.Fab / B.Fab), else the courtyard, plus a typical height, or the
+     height in the 3D model's name when it has one (`CP_Elec_10x10.5`:
+     10.5 mm). A fab layer holding only a pin-1 mark or a fragment is not
+     taken as the package.
    - **Read sizes from 3D models** opens the STEP/WRL models the footprints
      refer to and measures each body. It runs only when you press the
      button, and caches each model, so a second read is quick.
@@ -188,8 +190,12 @@ for the whole app, not one board:
    through its volume. For each block:
    - **Type:** bare die, SMD package, exposed-pad package, chip resistor or
      custom. Each type fills in the defaults below.
-   - **Body size:** defaults to the footprint courtyard; edit it to match the
-     real part.
+   - **Body size:** defaults to the package outline on the footprint's fab
+     layer, else the courtyard (which adds the placement margin: a TOLL
+     MOSFET's courtyard is 13.8 x 10.6 mm, its package 10.375 x 9.9 mm).
+     Edit it to match the real part. Sources already in a project keep
+     their size. With *pads* contact, pads outside the body (a package's
+     leads) still get their attach, and the build log notes them.
    - **Body conductivity:** pick a material or type a value.
    - **Attach layer:** die attach, solder or thermal interface material,
      given as a thickness and conductivity.

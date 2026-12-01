@@ -392,7 +392,7 @@ function renderStep1() {
 function polyPts(flat) { let s = ""; for (let i = 0; i < flat.length; i += 2) s += `${flat[i]},${flat[i + 1]} `; return s; }
 function pathD(flat) { let s = "M"; for (let i = 0; i < flat.length; i += 2) s += `${flat[i]} ${flat[i + 1]} `; return s + "Z"; }
 // a part's outline on the board (flat x,y list): the heat source's body when it
-// is one, else the measured or estimated body (courtyard / fab / pads)
+// is one, else the measured or estimated body (fab outline / courtyard / pads)
 function partBox(f) {
   const s = S.proj.sources.find((x) => x.ref === f.ref);
   const b = s ? s.body : bodyOf(f), pts = [];
@@ -605,8 +605,10 @@ async function loadParts() {
   try { S.parts = await api("parts", undefined, { project: S.path }); } catch (e) { S.parts = {}; }
 }
 function bodyOf(f) {
-  const [x0, y0, x1, y1] = f.local_box;
-  let b = { w: x1 - x0, h: y1 - y0, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, t: f.height, kind: "estimate", source: f.height_src === "model name" ? "estimate: the height in the 3D model's name" : "estimate (courtyard + typical height)" };
+  // the package outline on the fab layer when credible, else the courtyard (server: Footprint.body_box)
+  const [x0, y0, x1, y1] = f.body_box || f.local_box;
+  const outline = { fab: "package outline (fab)", courtyard: "courtyard", pads: "pads" }[f.body_from] || "courtyard";
+  let b = { w: x1 - x0, h: y1 - y0, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, t: f.height, kind: "estimate", source: f.height_src === "model name" ? `estimate: ${outline}, the height in the 3D model's name` : `estimate (${outline} + typical height)` };
   const m = (S.parts?.parts || {})[f.ref];
   if (m && m.w !== undefined) b = { w: m.w, h: m.h, cx: m.cx, cy: m.cy, t: m.t, kind: "model", source: m.source };
   else if (m) b.note = m.source;

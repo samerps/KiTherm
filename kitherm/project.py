@@ -243,7 +243,7 @@ def auto_mesh(project: dict, board: kicad.Board) -> dict:
 
 def new_source(fp: kicad.Footprint, preset="smd_package", power=0.5) -> dict:
     p = copy.deepcopy(SOURCE_PRESETS[preset])
-    x0, y0, x1, y1 = fp.local_box()
+    x0, y0, x1, y1 = fp.body_box()          # the package outline (fab) when credible, else the courtyard
     return {
         "ref": fp.ref,
         "power": power,

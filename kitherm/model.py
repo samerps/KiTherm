@@ -1858,6 +1858,14 @@ def build(proj: dict, out_dir: Path | None = None, log=print, mesh_override: dic
                     if not pads:
                         log(f"warning: {src['ref']} has no pads on {layer}; using full contact")
                         pads = [outline]
+                    else:
+                        # pads beyond the body (a package's leads, with a body sized to the
+                        # package outline) still get attach, standing alone outside the body
+                        n_out = sum(1 for q in pads if not kicad.point_in_poly(
+                            (sum(x for x, _ in q) / len(q), sum(y for _, y in q) / len(q)), outline))
+                        if n_out:
+                            log(f"note: {src['ref']}: {n_out} of its {len(pads)} pad shapes on {layer} lie outside "
+                                "its body; their attach stands alone there (a lead outside the package)")
                 else:
                     pads = [outline]
                 occ.synchronize()
