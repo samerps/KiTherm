@@ -134,6 +134,48 @@ def environment():
                             action=__import__("kitherm.sysmem", fromlist=["guard_action"]).guard_action()))
 
 
+def browse_shortcuts(current: Path | None = None) -> list[dict]:
+    """[{label, path}] for step 1's file dialog: the folders that exist, in
+    order: the current folder, home, Desktop, Documents, Downloads, KiCad's
+    projects and demos, KiTherm's examples."""
+    import glob
+    home = Path.home()
+    out, seen = [], set()
+
+    def add(label, path):
+        try:
+            path = Path(path).expanduser()
+            if path.is_file():
+                path = path.parent
+            path = path.resolve()
+        except OSError:
+            return
+        if path.is_dir() and str(path) not in seen:
+            seen.add(str(path))
+            out.append(dict(label=label, path=str(path)))
+    if current:
+        add("Current folder", current)
+    add("Home", home)
+    for name in ("Desktop", "Documents", "Downloads"):
+        add(name, home / name)
+
+    def ver(p):                  # KiCad's version folders, newest first ("10.0" > "9.0")
+        try:
+            return tuple(int(x) for x in Path(p).parent.name.split("."))
+        except ValueError:
+            return (0,)
+    projects = sorted(glob.glob(str(home / "Documents" / "KiCad" / "*" / "projects")), key=ver, reverse=True)
+    add("KiCad projects", projects[0] if projects else home / "Documents" / "KiCad")
+    demos = ["/Applications/KiCad/KiCad.app/Contents/SharedSupport/demos", "/usr/share/kicad/demos",
+             "/usr/local/share/kicad/demos", *sorted(glob.glob("C:/Program Files/KiCad/*/share/kicad/demos"), reverse=True)]
+    for d in demos:
+        if Path(d).is_dir():
+            add("KiCad demos", d)
+            break
+    add("KiTherm examples", REPO / "examples")
+    return out
+
+
 def part_height(f: kicad.Footprint) -> float:
     """Rough body height (mm) for drawing a component as a box: KiCad does
     not store heights outside the 3D models, so this is only an estimate."""
@@ -604,21 +646,35 @@ class Handler(BaseHTTPRequestHandler):
         return environment()
 
     def api_browse(self, q, body):
-        p = Path(q.get("path") or self.server.start_dir).expanduser().resolve()
+        """Step 1's file dialog: the folders and boards / projects in a
+        folder (with size and date), and the shortcut folders that exist."""
+        p = Path(q.get("path") or self.server.start_dir).expanduser()
+        try:
+            p = p.resolve()
+        except OSError:
+            pass
         if p.is_file():
             p = p.parent
-        dirs, files = [], []
+        if not p.is_dir():          # a typed path that isn't there: its nearest existing parent
+            p = next((a for a in p.parents if a.is_dir()), Path.home())
+        dirs, files, error = [], [], None
         try:
             for c in sorted(p.iterdir(), key=lambda x: x.name.lower()):
                 if c.name.startswith("."):
                     continue
-                if c.is_dir():
-                    dirs.append(c.name)
-                elif c.suffix == ".kicad_pcb" or c.name.endswith(".thermal.json"):
-                    files.append(c.name)
-        except PermissionError:
-            pass
-        return dict(path=str(p), parent=str(p.parent), dirs=dirs, files=files)
+                try:
+                    if c.is_dir():
+                        dirs.append(c.name)
+                    elif c.suffix == ".kicad_pcb" or c.name.endswith(".thermal.json"):
+                        st = c.stat()
+                        files.append(dict(name=c.name, size=st.st_size, mtime=st.st_mtime))
+                except OSError:
+                    continue
+        except OSError as e:
+            error = f"this folder can't be read ({e.strerror or e})"
+        cur = Path(q.get("current") or self.server.start_dir).expanduser()
+        return dict(path=str(p), parent=str(p.parent), sep=os.sep, dirs=dirs, files=files, error=error,
+                    shortcuts=browse_shortcuts(cur))
 
     def api_open(self, q, body):
         path = Path(body["path"]).expanduser().resolve()

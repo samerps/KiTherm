@@ -122,7 +122,12 @@ for the whole app, not one board:
 
 ## The steps
 
-1. **Board.** Pick a `.kicad_pcb` file. A *Copper layers* view shows each
+1. **Board.** Pick a `.kicad_pcb` file (or a `.thermal.json` project).
+   *Browse…* opens a file dialog with shortcuts to the current folder, Home,
+   Desktop, Documents, Downloads, KiCad's projects and demos folders and
+   KiTherm's examples (those that exist on this computer), an *Up* button, a
+   path box (Enter goes there) and the boards and projects of the folder with
+   their size and date; it reopens in the last folder browsed. A *Copper layers* view shows each
    layer on its own (or all layers together). The stack-up table gives each
    layer's zone fill and its track and pad counts. A *3D* view shows the
    board with components as boxes; it has an *explode layers* slider and a
