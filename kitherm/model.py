@@ -191,6 +191,11 @@ def _fingerprint(proj: dict, board_file: Path, with_mesh: bool) -> str:
         from . import kicad_step
         keys["_kicad_cli"] = kicad_step.version_key()
     keys["_via_sides"] = os.environ.get("KT_VIA_SIDES", "8")
+    # the Gmsh nightly (experimental) meshes differently: its meshes are its own
+    # (only while it is on, so the fingerprints of everyone else's meshes stay)
+    from . import fetch
+    if fetch.gmsh_nightly():
+        keys["_gmsh_nightly"] = True
     data = board_file.read_bytes()
     # custom pads are read from their outlines (when on): only boards that have
     # them get a new fingerprint, so other meshes stay valid
@@ -1455,6 +1460,11 @@ def build(proj: dict, out_dir: Path | None = None, log=print, mesh_override: dic
     def log(msg):                     # prefix every line with the elapsed time
         _log(f"[{time.time() - t_start:6.0f} s] {msg}")
     board_file = P.board_path(proj)
+    from . import fetch as _fetch, gmsh_loader
+    if _fetch.gmsh_nightly():                  # the Gmsh nightly (experimental): say which Gmsh meshes
+        log(f"Gmsh {gmsh.__version__} from {gmsh_loader.source().get('source') or '?'}")
+        for n in gmsh_loader.nightly_notes():
+            log(n)
     board = P.load_board(proj, board_file)      # with the stack-up thickness overrides
     for w in board.warnings:
         log("warning: " + w)

@@ -85,6 +85,14 @@ PKG_PARENT = Path(__file__).resolve().parents[1]
 
 
 # ---------------------------------------------------------------- helpers
+def _nightly_env() -> dict:
+    """Settings › Experimental › Gmsh nightly: the fetched copy and whether
+    there is one for this computer."""
+    from . import fetch
+    return dict(info=fetch.nightly_info(), available=bool(fetch.nightly_asset()),
+                stale_days=fetch.NIGHTLY_STALE_DAYS, on=fetch.gmsh_nightly())
+
+
 def environment():
     from . import elmer
     from .gmsh_loader import describe
@@ -106,7 +114,7 @@ def environment():
                 matplotlib=mpl_ok,
                 own=elmer.own_status(),
                 defaults=dict(solver=elmer.default_engine(), flow_engine=__import__("kitherm.airbox", fromlist=["default_flow_engine"]).default_flow_engine()),
-                elmer=elmer.find_elmer(), settings=elmer.load_settings(), features=elmer.features(), build=b, version_text=text(b),
+                elmer=elmer.find_elmer(), settings=elmer.load_settings(), features=elmer.features(), gmsh_nightly=_nightly_env(), build=b, version_text=text(b),
                 kicad_cli=dict(found=bool(kc["cmd"]), version=kc.get("version"), path=kc.get("path"), note=kc.get("note")),
                 memory=dict(__import__("kitherm.sysmem", fromlist=["system"]).system(),
                             limit_pct=__import__("kitherm.sysmem", fromlist=["limit_pct"]).limit_pct()))
@@ -540,6 +548,12 @@ class Handler(BaseHTTPRequestHandler):
         """Settings > Tool locations > Fetch SPARTA: download the pinned wheel
         from PyPI into KiTherm's cache (only when none was found)."""
         from . import fetch, sparta_loader
+        if body.get("kind") == "gmsh-nightly":          # Settings › Experimental › Gmsh nightly: fetch / update
+            try:
+                fetch.fetch_gmsh_nightly(log=lambda m: print(m, flush=True), force=bool(body.get("force")))
+            except RuntimeError as e:
+                return {"error": str(e)}
+            return environment()
         if body.get("kind") != "sparta":
             return {"error": "only SPARTA can be fetched from here (Gmsh: kitherm setup)"}
         try:

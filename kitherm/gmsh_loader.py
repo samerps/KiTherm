@@ -149,11 +149,21 @@ def import_gmsh():
     if "gmsh" in sys.modules and getattr(sys.modules["gmsh"], "__file__", None):
         return sys.modules["gmsh"]
     tried: list = []
+    if fetch.gmsh_nightly():                            # 0. the Gmsh nightly, when switched on (experimental)
+        if (fetch.NIGHTLY / "gmsh.py").exists():
+            m = _try_dir(fetch.NIGHTLY, tried)
+            if m:
+                i = fetch.nightly_info() or {}
+                return _found(m, fetch.NIGHTLY, f"the Gmsh nightly (build {i.get('build') or '?'}, experimental)",
+                              keep=False)
+        else:
+            tried.append("the Gmsh nightly is switched on but not fetched (Settings › Experimental, "
+                         "or kitherm setup --gmsh-nightly)")
     for d, lab in explicit_dirs():                      # 1. what the user set
         m = _try_dir(d, tried)
         if m:
             return _found(m, d, lab, keep=False)
-    r = fetch.recall("gmsh")                            # 2. where it was last time
+    r = None if fetch.gmsh_nightly() else fetch.recall("gmsh")     # 2. where it was last time
     if r:
         if r.get("folder"):
             m = _try_dir(Path(r["folder"]), [])
@@ -206,6 +216,25 @@ def import_gmsh():
 def source() -> dict:
     """dict(folder, source) of the loaded Gmsh (after import_gmsh)."""
     return dict(_source)
+
+
+def nightly_notes() -> list[str]:
+    """For the build log, while the Gmsh nightly is switched on: which Gmsh
+    is in use, and whether the nightly is missing or due an update."""
+    if not fetch.gmsh_nightly():
+        return []
+    s, i = source(), fetch.nightly_info()
+    if not i:
+        return [f"note: the Gmsh nightly is switched on but not fetched; using {s.get('source') or 'the usual Gmsh'} "
+                "(fetch it in Settings › Experimental, or kitherm setup --gmsh-nightly)"]
+    out = []
+    if "nightly" not in (s.get("source") or ""):
+        out.append(f"note: the Gmsh nightly is switched on but {s.get('source') or 'another Gmsh'} was loaded "
+                   "(set before the switch, or the nightly failed to load)")
+    if i.get("age_days", 0) > fetch.NIGHTLY_STALE_DAYS:
+        out.append(f"note: the Gmsh nightly is {i['age_days']:.0f} days old (build {i.get('build') or '?'}); update it "
+                   "in Settings › Experimental, or kitherm setup --gmsh-nightly")
+    return out
 
 
 def describe():

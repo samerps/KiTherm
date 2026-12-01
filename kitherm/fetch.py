@@ -68,12 +68,30 @@ def vtuple(s) -> tuple:
     return tuple(out)
 
 
+def gmsh_nightly() -> bool:
+    """Is the Gmsh nightly (5.0 development builds from gmsh.info) switched
+    on? KT_GMSH_NIGHTLY ("1" / "0"), else the experimental feature
+    "gmsh_nightly" (Settings › Experimental). Off by default."""
+    env = os.environ.get("KT_GMSH_NIGHTLY")
+    if env is not None and env.strip() != "":
+        return env.strip().lower() not in ("0", "false", "no", "off")
+    try:
+        from .elmer import features
+        return bool(features().get("gmsh_nightly"))
+    except Exception:      # noqa: BLE001
+        return False
+
+
+# with the nightly on, Gmsh 5.x (development) is accepted too
+NIGHTLY_ACCEPT = ((4, 11), (6,))
+
+
 def accepted(kind: str, version) -> bool:
     """Whether a found version is one KiTherm works with (unknown: yes)."""
     v = vtuple(version)
     if not v:
         return True
-    lo, hi = ACCEPT[kind]
+    lo, hi = NIGHTLY_ACCEPT if kind == "gmsh" and gmsh_nightly() else ACCEPT[kind]
     return lo <= v < hi
 
 
@@ -381,6 +399,142 @@ def status() -> dict:
             out[kind] = dict(version=None, error=str(e).splitlines()[0] if str(e) else type(e).__name__,
                              can_fetch=can_fetch(kind)[0])
     return out
+
+
+# ---------------------------------------------------------------- the Gmsh nightly (experimental)
+# Gmsh's development builds (5.0, unreleased), rebuilt every night at
+# gmsh.info. KiTherm keeps one copy, replaced by each update; the loader uses
+# it while gmsh_nightly() is on. Breaking changes land without notice, so it
+# stays an experimental feature, off by default.
+NIGHTLY = FETCHED / "gmsh-nightly"
+NIGHTLY_STALE_DAYS = 14          # older than this: the build log suggests an update
+
+
+def nightly_asset() -> tuple[str, str] | None:
+    """(folder, file) of this computer's nightly SDK at gmsh.info, or None."""
+    m = platform.machine().lower()
+    if sys.platform.startswith("linux") and m in ("x86_64", "amd64"):
+        return "Linux", "gmsh-nox-git-Linux64-sdk.tgz"            # no GUI: smaller, no X11 libraries
+    if sys.platform == "darwin":
+        return "macOS", "gmsh-git-MacOSARM-sdk.tgz" if m in ("arm64", "aarch64") else "gmsh-git-MacOSX-sdk.tgz"
+    if sys.platform.startswith("win") and m in ("amd64", "x86_64"):
+        return "Windows", "gmsh-git-Windows64-sdk.zip"
+    return None
+
+
+def nightly_url() -> str | None:
+    a = nightly_asset()
+    base = os.environ.get("KT_GMSH_NIGHTLY_URL", "https://gmsh.info/bin").rstrip("/")
+    return f"{base}/{a[0]}/{a[1]}" if a else None
+
+
+def nightly_info() -> dict | None:
+    """The fetched nightly: {version, build, fetched (epoch s), age_days,
+    sha256, url, folder}, or None if there is none."""
+    try:
+        d = json.loads((NIGHTLY / ".ok").read_text())
+    except (OSError, ValueError):
+        return None
+    d["folder"] = str(NIGHTLY)
+    d["age_days"] = round((time.time() - float(d.get("fetched") or 0)) / 86400, 1)
+    return d
+
+
+def _safe_members(names):
+    for n in names:
+        if n.startswith(("/", "\\")) or ".." in Path(n).parts or re.match(r"^[A-Za-z]:", n):
+            raise ValueError(f"unsafe path in the archive: {n}")
+
+
+def fetch_gmsh_nightly(log=print, progress=None, force=False) -> Path:
+    """Download this computer's Gmsh nightly SDK from gmsh.info, check it
+    against the .sha256 published next to it, and unpack gmsh.py with its
+    library into NIGHTLY (replacing the copy there). Without force, a copy
+    whose sha256 matches the current nightly is kept. Returns the folder."""
+    import tarfile
+    url = nightly_url()
+    if not url:
+        raise RuntimeError(f"no Gmsh nightly for {sys.platform} {platform.machine()} at gmsh.info")
+    try:
+        req = urllib.request.Request(url + ".sha256", headers={"User-Agent": "kitherm"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            sha = r.read().decode().split()[0].strip().lower()
+    except Exception as e:          # noqa: BLE001
+        raise RuntimeError(f"could not reach gmsh.info for the nightly's checksum: {e}") from e
+    if not re.fullmatch(r"[0-9a-f]{64}", sha):
+        raise RuntimeError(f"gmsh.info gave no sha256 for {url}")
+    info = nightly_info()
+    if info and info.get("sha256") == sha and not force:
+        log(f"the Gmsh nightly is up to date ({info.get('version')}, build {info.get('build') or '?'})")
+        return NIGHTLY
+    CACHE.mkdir(parents=True, exist_ok=True)
+    name = url.rsplit("/", 1)[1]
+    part = CACHE / (name + ".part")
+    log(f"fetching {name} (Gmsh nightly) from gmsh.info")
+    h, done = hashlib.sha256(), 0
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "kitherm"})
+        with urllib.request.urlopen(req, timeout=60) as r, open(part, "wb") as f:
+            total = int(r.headers.get("Content-Length") or 0)
+            while True:
+                b = r.read(1 << 20)
+                if not b:
+                    break
+                f.write(b)
+                h.update(b)
+                done += len(b)
+                if progress:
+                    progress(done, total)
+    except Exception as e:          # noqa: BLE001
+        part.unlink(missing_ok=True)
+        raise RuntimeError(f"download of {name} failed: {e}") from e
+    if h.hexdigest() != sha:
+        part.unlink(missing_ok=True)
+        raise RuntimeError(f"{name}: the download does not match gmsh.info's sha256; not used")
+    raw = CACHE / "gmsh-nightly.raw"
+    new = CACHE / "gmsh-nightly.new"
+    for d in (raw, new):
+        shutil.rmtree(d, ignore_errors=True)
+    try:
+        raw.mkdir(parents=True)
+        if name.endswith(".zip"):
+            with zipfile.ZipFile(part) as z:
+                _safe_members(z.namelist())
+                z.extractall(raw)
+        else:
+            with tarfile.open(part) as z:
+                _safe_members(z.getnames())
+                if hasattr(tarfile, "data_filter"):
+                    z.extractall(raw, filter="data")
+                else:
+                    z.extractall(raw)       # noqa: S202  (paths checked above)
+        py = next(raw.rglob("lib/gmsh.py"), None)
+        if py is None:
+            raise RuntimeError(f"{name} has no lib/gmsh.py")
+        new.mkdir(parents=True)
+        # gmsh.py looks for its library next to itself: gmsh.py and libgmsh* (lib),
+        # and on Windows the DLLs in bin
+        for f in py.parent.iterdir():
+            if f.name == "gmsh.py" or f.name.startswith(("libgmsh", "gmsh")) and f.suffix in (".so", ".dylib", ".dll", ".0") \
+                    or ".so." in f.name or f.suffix == ".dll":
+                shutil.move(str(f), new / f.name)
+        for f in py.parent.parent.joinpath("bin").glob("*.dll"):
+            shutil.move(str(f), new / f.name)
+        build = next((m.group(1) for d in py.parent.glob("gmsh-*.dist-info")
+                      for m in [re.search(r"dev(\d{8})", d.name)] if m), None)
+        ver = gmsh_py_version(new / "gmsh.py")
+        (new / ".ok").write_text(json.dumps(dict(version=ver, build=build, sha256=sha, url=url,
+                                                fetched=int(time.time())), indent=1))
+        shutil.rmtree(NIGHTLY, ignore_errors=True)
+        NIGHTLY.parent.mkdir(parents=True, exist_ok=True)
+        os.replace(new, NIGHTLY)
+    finally:
+        shutil.rmtree(raw, ignore_errors=True)
+        shutil.rmtree(new, ignore_errors=True)
+        part.unlink(missing_ok=True)
+    i = nightly_info() or {}
+    log(f"Gmsh nightly {i.get('version')} (build {i.get('build') or '?'}) is in {NIGHTLY}")
+    return NIGHTLY
 
 
 def setup(log=print, fetch_missing=True) -> dict:

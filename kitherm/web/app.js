@@ -251,6 +251,8 @@ const FEATURES = [
     "Airflow around the board › <i>Still air</i>, or <i>Fan</i> › <i>include buoyancy</i>: the warm air rises, the flow solved again every round. Hours a run and about 4 GB; against measurement on two boards (TI AN-1520: +7 / −0.5 %). Needs the airflow simulation."],
   ["adaptive_mesh", "Adaptive mesh",
     "Solve › <i>Adaptive mesh</i>: starts from a coarse mesh and re-meshes where the estimated error is largest, pass by pass, until every source's Tmax moves by less than 0.5 % of its rise; each pass costs one mesh and one solve. The adapted mesh is kept for later solves."],
+  ["gmsh_nightly", "Gmsh nightly (5.0, unreleased)",
+    "Meshes with Gmsh's nightly development build (5.0) from gmsh.info instead of the released Gmsh 4.x. Its 3D mesher is much faster on large boards (see the user guide for timings), but it changes every night and may break a build: meshes made with it are kept apart from 4.x meshes, and switching it off goes back to the released Gmsh. Update it now and then (below, or <code>kitherm setup --gmsh-nightly</code>)."],
   ["via_blocks", "Dense via arrays as one block",
     "Vias › each dense via array becomes one block of the equivalent conductivity: fewer elements; the mesh is rebuilt."],
 ];
@@ -290,6 +292,23 @@ function renderSettings() {
     return `<label class="chk feat${dis ? " dim" : ""}"><input type="checkbox" data-feat="${k}" ${f[k] ? "checked" : ""} ${dis ? "disabled" : ""}> <b>${l}</b></label>` +
       `<p class="hint feathint">${d}${dis ? " <i>Turn on the airflow simulation first.</i>" : ""}</p>`;
   }).join("");
+  // the Gmsh nightly: the fetched build, and fetch / update
+  const gn = S.env && S.env.gmsh_nightly;
+  if (f && f.gmsh_nightly && gn) {
+    const i = gn.info, old = i && i.age_days > gn.stale_days;
+    const what = !gn.available ? "No nightly build for this computer at gmsh.info: the released Gmsh is used."
+      : !i ? "Not fetched yet: the released Gmsh is used until it is."
+      : `Gmsh ${esc(i.version || "?")}, build ${esc(i.build || "?")}, fetched ${fmt(i.age_days, 1)} day(s) ago${old ? " — <b>due an update</b>" : ""}.`;
+    $("#featList").insertAdjacentHTML("beforeend", `<div class="feat gmshNightly"><b>Gmsh nightly</b>
+      <div class="row tight"><span class="hint grow">${what}</span>${gn.available ? `<button id="gmshNightlyFetch">${i ? "Update" : "Fetch"}</button>` : ""}</div></div>`);
+    const btn = $("#gmshNightlyFetch");
+    if (btn) btn.onclick = async () => {
+      btn.disabled = true; btn.textContent = "Fetching…";
+      try { const r = await api("fetch", { kind: "gmsh-nightly" }); if (r.error) alert(r.error); else S.env = r; }
+      catch (e) { alert(e.message); }
+      renderSettings();
+    };
+  }
   // who solves the airflow (settings.json "flow_engine"; a project's airflow.flow_engine wins)
   const fe = ((S.env && S.env.settings) || {}).flow_engine || ((S.env && S.env.defaults) || {}).flow_engine || "sparta";
   if (f && f.airflow_simulation) {

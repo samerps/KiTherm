@@ -284,6 +284,26 @@ def cmd_setup(python=None):
         print("\nWithout SPARTA the built-in solver uses SciPy's slower direct solver.")
 
 
+def cmd_setup_nightly():
+    """`kitherm setup --gmsh-nightly`: fetch (or update) the Gmsh nightly from
+    gmsh.info and switch on the experimental feature that meshes with it."""
+    from . import elmer, fetch
+    try:
+        fetch.fetch_gmsh_nightly(log=lambda m: print("  " + m, flush=True))
+    except RuntimeError as e:
+        sys.exit(f"Gmsh nightly: {e}")
+    s = elmer.load_settings()
+    f = elmer.features(s)
+    if not f.get("gmsh_nightly"):
+        f["gmsh_nightly"] = True
+        s["features"] = f
+        elmer.save_settings(s)
+        print("  switched on: meshes are built with the Gmsh nightly from now on "
+              "(Settings › Experimental › Gmsh nightly to switch it off)")
+    i = fetch.nightly_info() or {}
+    print(f"Gmsh nightly {i.get('version')} (build {i.get('build') or '?'}): {i.get('folder')}")
+
+
 def env_report(e: dict) -> str:
     """`kitherm env`: what is installed and what is missing, each with how to
     add it (server.environment's report, read for a person)."""
@@ -370,6 +390,8 @@ def main(argv=None):
     ap.add_argument("--no-browser", action="store_true")
     ap.add_argument("--json", action="store_true", help="env: the raw report as JSON")
     ap.add_argument("--python", help="setup: the Python (with NumPy and SciPy) to run KiTherm on from now on")
+    ap.add_argument("--gmsh-nightly", action="store_true",
+                    help="setup: fetch or update the Gmsh nightly (5.0 development builds; experimental) and switch it on")
     ap.add_argument("--all", action="store_true", help="clean: delete the whole thermal_sim/ folder; vias: every via type")
     ap.add_argument("--passes", type=int, help="adapt: refinement passes after the coarse start (default 3)")
     ap.add_argument("--param", help="sweep: the setting to vary (ids: python -m kitherm sweep ... --param list)")
@@ -407,7 +429,10 @@ def main(argv=None):
         from . import server
         server.serve(a.path, a.port, open_browser=not a.no_browser)
     elif a.cmd == "setup":
-        cmd_setup(a.python)
+        if a.gmsh_nightly:
+            cmd_setup_nightly()
+        else:
+            cmd_setup(a.python)
     elif a.cmd == "env":
         from . import server
         e = server.environment()
