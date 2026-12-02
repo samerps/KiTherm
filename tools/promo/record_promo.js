@@ -4,7 +4,7 @@
 //
 //   node tools/promo/record_promo.js <server url> <project.thermal.json> <out dir>
 //        [--case still_air] [--part L4] [--size 1080] [--scenes stack,part,results]
-//        [--air-case air_1] [--theme light|dark] [--tilt 0] [--spin -40] [--air-through L4]
+//        [--air-case air_1] [--theme light|dark] [--tilt 0] [--spin -40] [--air-through L4] [--air-own]
 //
 // Shots: "stack" (the stack-up thickened and exploded), "part" (a part's 3D model
 // alone, exploded), "onboard" (the parts on the board), "results" (the solved
@@ -21,8 +21,9 @@ const CASE = opt("--case", "still_air"), PART = opt("--part", "L4"), N = +opt("-
 const SCENES = opt("--scenes", "stack,part,results").split(","), AIRCASE = opt("--air-case", "air_1");
 const want = (s) => SCENES.includes(s);
 const THEME = opt("--theme", "light"), TILT = +opt("--tilt", "0");   // tilt: px of vertical drag before the air takes
-const SPIN = +opt("--spin", "-40");
-const THROUGH = opt("--air-through", "");                              // the air section through this part                                    // px of horizontal drag before the air takes
+const SPIN = +opt("--spin", "-40");                                    // px of horizontal drag before the air takes
+const THROUGH = opt("--air-through", "");                              // the air section through this part
+const AIROWN = process.argv.includes("--air-own");                     // air temperature on its own colour scale
 const BG = THEME === "dark" ? "#0f172a" : "#fff";
 if (!url || !project || !out) { console.error("usage: record_promo.js <url> <project> <out> [...]"); process.exit(2); }
 fs.mkdirSync(out, { recursive: true });
@@ -153,6 +154,13 @@ fs.mkdirSync(out, { recursive: true });
     for (const [name, field] of [["wake_T", "T"], ["wake_speed", "speed"]]) {
       if (!want(name)) continue;
       await page.locator("#airField").selectOption(field).catch(() => {}); await pause(4000);
+      if (field === "T" && AIROWN) {               // the warm wake on its own scale: brighter than on the board's
+        await page.evaluate(() => {
+          const c = document.querySelector("#airOwn");
+          if (c && !c.checked) { c.checked = true; c.dispatchEvent(new Event("change", { bubbles: true })); }
+        });
+        await pause(3000);
+      }
       await page.evaluate(() => { const b = document.querySelector("#r3dIso"); if (b) b.click(); });   // start each take from the 3D preset
       await pause(1500);
       await full("#v3d7", true);

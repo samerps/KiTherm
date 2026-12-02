@@ -287,6 +287,7 @@ def main():
     ap.add_argument("--toroid", default="none", help="x,y,height (mm) of a toroid to build (a part with no 3D model)")
     ap.add_argument("--shots", default="hook,reveal,plume,cmp_still,cmp_fan,hero", help="the shots to write")
     ap.add_argument("--hook-target", help="x,y,z (mm) the hook looks at (default: above the hottest point)")
+    ap.add_argument("--air-glow", type=float, default=3.0, help="brightness of the air section (plume, wake)")
     ap.add_argument("--mask-alpha", type=float, default=0.35, help="solder mask opacity (the traces show through)")
     ap.add_argument("--dist-scale", type=float, default=1.0, help="all camera distances times this (a smaller board: more)")
     ap.add_argument("--hot", help="x,y,z (mm) the heat spreads from in the hook (default: the hottest point)")
@@ -375,7 +376,7 @@ def main():
         coll = bpy.data.collections.new(name)
         ob = mesh(name, d["air_v"], d["air_f"], d["air_c"])
         bpy.context.scene.collection.objects.unlink(ob); coll.objects.link(ob)
-        m = air_material(3.0); m.name = name
+        m = air_material(a.air_glow); m.name = name
         nt = m.node_tree
         fade = nt.nodes["reveal"]
         at = nt.nodes.new("ShaderNodeAttribute"); at.attribute_type = "VIEW_LAYER"; at.attribute_name = "air_on"

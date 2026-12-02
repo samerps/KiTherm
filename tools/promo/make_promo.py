@@ -235,7 +235,7 @@ def trailer() -> Cut:
           Text(16.5, 17.95, "The warm wake behind every part", 44, font=B.F_SEMI, color=B.AMBER, pos="lower", dy=0.95, anim="slide")]
     S.append(Shot(18.0, 20.0, "cmp_still", wipe_to="cmp_fan", wipe_t=19.0, dim=0.3))
     T += [Text(18.0, 18.95, "Still air", 120, color="heat", pos="upper"),
-          Text(18.25, 18.95, "Q2 at 89 °C", 48, font=B.F_BOLD, color=B.AMBER, pos="upper", dy=1.15, anim="slide"),
+          Text(18.25, 18.95, "Q2 at 106 °C", 48, font=B.F_BOLD, color=B.AMBER, pos="upper", dy=1.15, anim="slide"),
           Text(19.0, 19.95, "With fan", 120, pos="upper"),
           Text(19.25, 19.95, "2 m/s · Q2 at 71 °C", 48, font=B.F_BOLD, color=(125, 211, 252), pos="upper", dy=1.15, anim="slide")]
     S.append(Shot(20.0, 21.0, "step_ic", mode="panel"))
@@ -280,7 +280,7 @@ def social() -> Cut:
     T.append(Text(8.0, 9.95, "Airflow.", 120, pos="lower"))
     S.append(Shot(10.0, 12.0, "cmp_still", wipe_to="cmp_fan", wipe_t=11.0, dim=0.3))
     T += [Text(10.0, 10.95, "Still air", 120, color="heat", pos="upper"), Text(11.0, 11.95, "With fan", 120, pos="upper"),
-          Text(10.25, 10.95, "Q2 at 89 °C", 48, font=B.F_BOLD, color=B.AMBER, pos="upper", dy=1.15, anim="slide"),
+          Text(10.25, 10.95, "Q2 at 106 °C", 48, font=B.F_BOLD, color=B.AMBER, pos="upper", dy=1.15, anim="slide"),
           Text(11.25, 11.95, "2 m/s · Q2 at 71 °C", 48, font=B.F_BOLD, color=(125, 211, 252), pos="upper", dy=1.15, anim="slide")]
     S.append(Shot(12.0, 15.0, "hero", speed=0.85, t_in=1.5, dim=0.42)); c.flashes.append(12.0)
     c.logo.append((12.0, 15.0, "center", 140))
