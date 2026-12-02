@@ -63,7 +63,19 @@ from a `kicad-cli pcb render` of the board and the solved field.
 - **Still air with buoyancy:** *Airflow › Still air* (the airflow simulation
   with buoyancy), instead of the textbook natural-convection h.
 - **The real parts:** *Part models* uses the embedded STEP models of L4 and U1
-  instead of boxes.
+  instead of boxes. With U1 split into moulding, lead frame and leads, and a
+  0.5 W die added on its exposed pad (U1 then reaches 73.8 °C at the die):
+
+  ![U1 in Part models: its STEP model split into solids, with a die added](../../docs/images/part_models_u1.png)
+
+  ![A true-scale section through U1, with the heat flow from the die to the bottom copper](../../docs/images/u1_section.png)
+
+## The mesh
+
+![The mesh of the buck converter: copper layers, vias, solder and part bodies](../../docs/images/buck_dcdc_mesh.png)
+
+Copper layers, vias, solder and part bodies (each heat source at its 3D
+model's size), each its own solid, finer at the parts and pads.
 
 ## Studies on this board
 

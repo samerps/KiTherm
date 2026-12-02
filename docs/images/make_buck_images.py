@@ -8,7 +8,8 @@ solved top-surface temperature, aligned pixel for pixel.
 
 <dir> holds top.png (KiCad 9 or later, with the KiCad 3D library: point
 KICAD10_3DMODEL_DIR at it). Writes docs/images/buck_dcdc_board_temperature.png
-(the board | its temperature, with the colour bar and each heat source's Tmax)
+(the board | its temperature | the two laid over each other, one colour bar,
+and each heat source's Tmax)
 and docs/images/buck_dcdc_overlay.png (the temperature over the board).
 """
 import json
@@ -164,27 +165,36 @@ def caption_strip(width, left, right, h=90, bg=(246, 247, 249)):
     return s
 
 
-# 2. side by side: the board | its temperature, with the colour bar
-gap = 70
-sb = Image.new("RGB", (W * 2 + gap + cbar.width, H), (246, 247, 249))
-sb.paste(render, (0, 0))
-sb.paste(draw_labels(thermal.copy()), (W + gap, 0))
-sb.paste(cbar, (2 * W + gap, 0), cbar)
+# the temperature laid over the render, stronger where hotter
+tn = np.asarray(thermal.convert("L"), dtype=float) / 255.0
+alpha = np.clip(0.35 + 0.5 * tn, 0, 0.85)
+ov_plain = Image.fromarray((np.asarray(render, dtype=float) * (1 - alpha[..., None])
+                            + np.asarray(thermal, dtype=float) * alpha[..., None]).astype(np.uint8))
+
+# 1. three in a row: the board | its temperature | the two laid over each other,
+# one colour bar; labels large enough to read at README width
+gap, head = 60, 96
+LS = 1.7                                                    # label scale
+sb = Image.new("RGB", (W * 3 + 2 * gap + cbar.width, H + head), (246, 247, 249))
+d3 = ImageDraw.Draw(sb)
+for k, (img, title) in enumerate([(render, "The board (KiCad render)"),
+                                  (draw_labels(thermal.copy(), LS), "Its temperature (KiTherm)"),
+                                  (draw_labels(ov_plain.copy(), LS), "Both, laid over each other")]):
+    x = k * (W + gap)
+    sb.paste(img, (x, head))
+    d3.text((x + 4, 22), title, font=font(52, True), fill=(52, 64, 84))
+sb.paste(cbar.resize((round(cbar.width * 1.3), round(cbar.height * 1.0))), (3 * W + 2 * gap - 10, head),
+         cbar.resize((round(cbar.width * 1.3), round(cbar.height * 1.0))))
 sb = shadowed(sb, pad=50, radius=0)
-cap = caption_strip(sb.width, "Buck DC-DC board  →  KiTherm, 3.5 W in still air",
-                    f"Q2 {max(l[1] for l in labels):.0f} °C · natural convection + radiation")
+cap = caption_strip(sb.width, "", "", h=10)
 full = Image.new("RGB", (sb.width, sb.height + cap.height), (246, 247, 249))
 full.paste(cap, (0, 0))
 full.paste(sb, (0, cap.height))
 full.thumbnail((2400, 99999), Image.LANCZOS)
 full.save(OUT / "buck_dcdc_board_temperature.png", optimize=True)
 
-# 4. overlay: the temperature laid over the render, stronger where hotter
-tn = np.asarray(thermal.convert("L"), dtype=float) / 255.0
-alpha = np.clip(0.35 + 0.5 * tn, 0, 0.85)
-ov = (np.asarray(render, dtype=float) * (1 - alpha[..., None]) + np.asarray(thermal, dtype=float) * alpha[..., None])
-ov = Image.fromarray(ov.astype(np.uint8))
-ov = draw_labels(ov, 0.9)
+# 2. the overlay alone (the example's README)
+ov = draw_labels(ov_plain.copy(), 0.9)
 op = Image.new("RGB", (W + cbar.width + 20, H), (246, 247, 249))
 op.paste(ov, (0, 0))
 op.paste(cbar, (W + 20, 0), cbar)
