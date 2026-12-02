@@ -1166,6 +1166,7 @@ KiTherm installed from GitHub into a fresh environment):
 | Board | On the Colab side | vs a local run |
 |---|---|---|
 | LM1117 TO-252, STEP part model in a file that was deleted after the export | install 21 s, build 7 s, solve 3 s | U1 141.38 °C both |
+| 4-layer buck DC-DC, KiCad copper | install 25 s (KiCad, KiTherm), copper 16 s, merge 173 s, mesh 126 s (2.0 M elements), solve 99 s | every source within 0.01 K |
 
 ## Command line
 
