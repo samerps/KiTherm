@@ -130,6 +130,16 @@
    "source": "Gmsh 4.15.2 (release) vs Gmsh 5.0.0.dev20261201 (nightly), same projects, one run each on the same 4-core machine",
    "steps": [5],
    "date": "2026-12-01"
+  },
+  {
+   "id": "flow-tolerance",
+   "title": "Airflow stop criterion: 1e-2 vs 1e-1",
+   "kind": "case study",
+   "file": "case_studies/flow_tolerance/flow_tolerance_slides.pdf",
+   "summary": "Could our own airflow solver (flow.py + SPARTA) stop at a 10 % velocity change per step instead of 1 %? On the 4-layer buck DC-DC board: laminar forced air at 2 m/s agrees within 0.03 K but runs only 13 % faster; with LVEL turbulence and obstacles the parts read 2.2-2.9 K too cool; in still air the board-air loop no longer converges and the run is 59 % slower; and a laminar flow that sheds eddies (no steady flow) is accepted instead of stopped. The stop stays at 1e-2.",
+   "source": "Self-consistency: the same runs at the current stop (1e-2) as the reference, one run each on a 4-core machine",
+   "steps": [4, 6],
+   "date": "2026-12-01"
   }
  ]
 }
