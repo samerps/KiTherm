@@ -60,15 +60,20 @@ class Stream:
     """Frames of one source clip, decoded lazily through an ffmpeg pipe at a fixed size."""
 
     def __init__(self, src: str, t_in: float, dur_out: float, speed: float, size: tuple[int, int],
-                 focus=(0.5, 0.5), interp=False, reverse=False):
+                 focus=(0.5, 0.5), interp=False, reverse=False, crop=None):
         self.w, self.h = size
         self.n = int(round(dur_out * FPS)) + 2
         vf = []
+        if crop:                                 # a part of the source frame (fractions x0, y0, x1, y1)
+            x0, y0, x1, y1 = crop
+            vf.append(f"crop=trunc(iw*{x1 - x0:.4f}/2)*2:trunc(ih*{y1 - y0:.4f}/2)*2:iw*{x0:.4f}:ih*{y0:.4f}")
         if interp:
             vf.append("minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:vsbmc=1")
         vf.append(f"setpts=(PTS-STARTPTS)/{speed:.5f},fps={FPS}")
         # cover-fit: scale so both sides cover, crop around the focus point
         sw, sh = probe_size(src)
+        if crop:
+            sw, sh = int(sw * (crop[2] - crop[0])) // 2 * 2, int(sh * (crop[3] - crop[1])) // 2 * 2
         s = max(self.w / sw, self.h / sh)
         W, H = math.ceil(sw * s / 2) * 2, math.ceil(sh * s / 2) * 2
         x = int(clamp(focus[0] * W - self.w / 2, 0, W - self.w))
@@ -230,9 +235,9 @@ def trailer() -> Cut:
           Text(16.5, 17.95, "The warm wake behind every part", 44, font=B.F_SEMI, color=B.AMBER, pos="lower", dy=0.95, anim="slide")]
     S.append(Shot(18.0, 20.0, "cmp_still", wipe_to="cmp_fan", wipe_t=19.0, dim=0.3))
     T += [Text(18.0, 18.95, "Fan or no fan?", 104, pos="upper"),
-          Text(18.25, 18.95, "Still air · Q2 at 73 °C", 48, font=B.F_BOLD, color=B.AMBER, pos="upper", dy=1.05, anim="slide"),
+          Text(18.25, 18.95, "Still air · Q2 at 89 °C", 48, font=B.F_BOLD, color=B.AMBER, pos="upper", dy=1.05, anim="slide"),
           Text(19.0, 19.95, "Know.", 140, color="heat", pos="upper"),
-          Text(19.25, 19.95, "1 m/s fan · Q2 at 54 °C", 48, font=B.F_BOLD, color=(125, 211, 252), pos="upper", dy=1.2, anim="slide")]
+          Text(19.25, 19.95, "2 m/s fan · Q2 at 71 °C", 48, font=B.F_BOLD, color=(125, 211, 252), pos="upper", dy=1.2, anim="slide")]
     S.append(Shot(20.0, 21.0, "step_ic", mode="panel"))
     S.append(Shot(21.0, 22.0, "coupling", mode="panel"))
     T += [Text(20.0, 20.95, "Real 3D parts, inside and out.", 80, pos="upper", dy=-0.2),
@@ -275,8 +280,8 @@ def social() -> Cut:
     T.append(Text(8.0, 9.95, "Airflow.", 120, pos="lower"))
     S.append(Shot(10.0, 12.0, "cmp_still", wipe_to="cmp_fan", wipe_t=11.0, dim=0.3))
     T += [Text(10.0, 10.95, "Fan or no fan?", 104, pos="upper"), Text(11.0, 11.95, "Know.", 140, color="heat", pos="upper"),
-          Text(10.25, 10.95, "Still air · Q2 at 73 °C", 48, font=B.F_BOLD, color=B.AMBER, pos="upper", dy=1.05, anim="slide"),
-          Text(11.25, 11.95, "1 m/s fan · Q2 at 54 °C", 48, font=B.F_BOLD, color=(125, 211, 252), pos="upper", dy=1.2, anim="slide")]
+          Text(10.25, 10.95, "Still air · Q2 at 89 °C", 48, font=B.F_BOLD, color=B.AMBER, pos="upper", dy=1.05, anim="slide"),
+          Text(11.25, 11.95, "2 m/s fan · Q2 at 71 °C", 48, font=B.F_BOLD, color=(125, 211, 252), pos="upper", dy=1.2, anim="slide")]
     S.append(Shot(12.0, 15.0, "hero", speed=0.85, t_in=1.5, dim=0.42)); c.flashes.append(12.0)
     c.logo.append((12.0, 15.0, "center", 140))
     T += [Text(12.25, 15.0, "Free · open source · in your browser", 50, font=B.F_BOLD, color=B.WHITE, pos="center", dy=1.45, anim="slide"),
@@ -504,10 +509,12 @@ def find_sources(shots: Path, ui: Path, turntable: Path | None, images: Path | N
             if f.exists():
                 SOURCES[k] = dict(src=str(f), t_in=0.0, interp=probe_fps(str(f)) < 25, fit=None)
                 break
-    m = json.loads((ui / "marks.json").read_text())
-    for sc in m["scenes"]:
-        key = "app_mesh_air" if sc["name"] == "mesh_air" else sc["name"]
-        SOURCES[key] = dict(src=m["video"], t_in=sc["start"], span=sc["end"] - sc["start"], interp=False)
+    for d in str(ui).split(","):                 # one or more takes (record_promo.js dirs)
+        m = json.loads((Path(d) / "marks.json").read_text())
+        for sc in m["scenes"]:
+            key = "app_mesh_air" if sc["name"] == "mesh_air" else sc["name"]
+            SOURCES[key] = dict(src=m["video"], t_in=sc["start"], span=sc["end"] - sc["start"], interp=False,
+                                crop=sc.get("crop"))
     if turntable and turntable.exists():
         SOURCES["turntable"] = dict(src=str(turntable), t_in=0.0, interp=False)
     if images:
@@ -529,7 +536,7 @@ def open_stream(key, shot: Shot, W, H, mode=None):
         speed = max(1.0, (f1 - f0) * s["span"] / dur)
     size = (900, 900) if (mode or shot.mode) == "card" else (W, H)
     foc = shot.focus_v if (H > W and shot.focus_v) else shot.focus
-    return Stream(s["src"], t_in, dur, speed, size, foc, s.get("interp", False), shot.reverse)
+    return Stream(s["src"], t_in, dur, speed, size, foc, s.get("interp", False), shot.reverse, s.get("crop"))
 
 
 def render(cut: Cut, fmt: str, out: Path, preview=False):
@@ -754,7 +761,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
     ap.add_argument("--shots", required=True, help="dir with the Blender shots (<name>.mp4 or <name>/orbit.mp4)")
-    ap.add_argument("--ui", required=True, help="record_promo.js take dir (marks.json)")
+    ap.add_argument("--ui", required=True, help="record_promo.js take dir(s), comma-separated (marks.json)")
     ap.add_argument("--turntable")
     ap.add_argument("--images", help="the README images (KiTherm docs/images)")
     ap.add_argument("--cut", default="trailer", choices=list(CUTS))
@@ -763,7 +770,7 @@ def main(argv=None):
     ap.add_argument("--still", type=float, help="write one frame at this time (per format) as PNG and stop")
     a = ap.parse_args(argv)
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    find_sources(Path(a.shots), Path(a.ui), Path(a.turntable) if a.turntable else None,
+    find_sources(Path(a.shots), a.ui, Path(a.turntable) if a.turntable else None,
                  Path(a.images) if a.images else None)
     cut = CUTS[a.cut]()
     missing = sorted(({s.src for s in cut.shots if s.src} | {s.wipe_to for s in cut.shots if s.wipe_to}

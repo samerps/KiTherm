@@ -385,7 +385,7 @@ def main():
     shots = a.shots.split(",")
     has_air = "air_v" in dS.files
     air_s = air(a.still, "air still") if has_air and {"plume", "cmp_still"} & set(shots) else None
-    air_f = air(a.fan, "air fan 1 m/s") if has_fan and "cmp_fan" in shots else None
+    air_f = air(a.fan, "air fan") if has_fan and "cmp_fan" in shots and "air_v" in np.load(a.fan).files else None
 
     shared = [board, lights]
     cdiag = diag * a.dist_scale                 # camera distances only; the lights keep diag
@@ -407,9 +407,9 @@ def main():
         keyprop(sc, "air_on", [(1, 1)])
     # the still-air / 1 m/s comparison: the same camera, two cases
     for name, coll, hs in (("cmp_still", air_s, 0.0), ("cmp_fan", air_f, 1.0)):
-        if name in shots and coll:
-            sc = new_shot(name, 75, shared + [coll], world)
-            camera_shot(sc, 75, (-5, 0, 10), (200, 212), 14, 1.15, cdiag, fstop=4)
+        if name in shots and (coll or name == "cmp_still"):   # still air may have no air section (h on the faces)
+            sc = new_shot(name, 75, shared + ([coll] if coll else []), world)
+            camera_shot(sc, 75, (centre[0] + 9, centre[1], 4), (262, 274), (34, 30), 1.35, cdiag, fstop=4)
             keyprop(sc, "air_on", [(1, 1)]); keyprop(sc, "heatset", [(1, hs)])
     # hero: the wide orbit for the end card
     if "hero" in shots:
