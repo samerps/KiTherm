@@ -195,6 +195,20 @@ async function save() {
 }
 
 // ------------------------------------------------------------------ env
+// Settings › Tool locations › Gmsh: the copy the server loaded, and the one
+// the next build will use when the Gmsh nightly switch or a fetch changed it
+// (the server loads Gmsh once; builds run in a fresh process)
+function showGmshWhere(e) {
+  const el = $("#gmshWhere");
+  if (!e || !el) return;
+  const gnx = e.gmsh_nightly || {}, nx = gnx.next || {};
+  const nextGmsh = gnx.on && nx.version && nx.version !== e.gmsh ? `\nNext build: Gmsh ${nx.version} from ${nx.source}`
+    : !gnx.on && e.gmsh && /^5\./.test(e.gmsh) ? "\nNext build: the released Gmsh (the Gmsh nightly is off)" : "";
+  el.textContent = (e.gmsh ? `Gmsh ${e.gmsh} from ${e.gmsh_where}` : e.gmsh_where) + nextGmsh;
+  el.style.color = e.gmsh ? "" : "var(--err)";
+  el.style.whiteSpace = "pre-wrap";
+}
+
 async function loadEnv() {
   try {
     S.env = await api("env");
@@ -223,9 +237,7 @@ async function loadEnv() {
   $("#pyPath").value = e.settings.python || "";
   $("#pyInfo").textContent = `Running on Python ${e.python}: ${e.executable} (${e.py?.why || "?"})` + (e.py?.advice ? ` — ${e.py.advice}` : "")
     + (e.settings.python && e.py?.chosen && e.settings.python !== e.executable && e.py?.why !== "your setting" ? " · the Python set above is used from the next start" : "");
-  $("#gmshWhere").textContent = e.gmsh ? `Gmsh ${e.gmsh} from ${e.gmsh_where}` : e.gmsh_where;
-  $("#gmshWhere").style.color = e.gmsh ? "" : "var(--err)";
-  $("#gmshWhere").style.whiteSpace = "pre-wrap";
+  showGmshWhere(e);
   if (!e.gmsh || !e.elmer.mode) $("#elmerBox").open = true;
   $("#elmerCmd").value = e.settings.elmer_cmd || "";
   $("#kicadCli").value = e.settings.kicad_cli || "";
@@ -238,6 +250,16 @@ async function loadEnv() {
   $("#spartaFetchRow").style.display = so.sparta || !e.can_fetch?.sparta ? "none" : "";
   $("#kicadWhere").textContent = e.kicad_cli?.found ? `kicad-cli ${e.kicad_cli.version}: ${e.kicad_cli.path}` : (e.kicad_cli?.note || "");
   $("#memLimit").value = e.memory?.limit_pct ?? 90;
+  $("#memAction").value = e.settings.memory_guard_action || "stop";
+  $("#solverMemory").value = e.settings.solver_memory || "direct";
+  // Settings › Meshing: the volume mesher tried first, Gmsh's threads (0 / empty: every core)
+  const ms = e.meshing || {};
+  $("#algo3d").value = e.settings.mesh_algo3d || "delaunay";
+  $("#gmshThreads").value = e.settings.gmsh_threads || "";
+  $("#gmshThreads").placeholder = `all ${e.cpus || "?"}`;
+  $("#meshingInfo").textContent = (ms.env_algo3d || ms.env_threads)
+    ? `the next build: ${ms.algo3d === "hxt" ? "HXT" : "Delaunay"}, ${ms.threads} threads (KT_ALGO3D / KT_THREADS set)`
+    : `empty: every core (${e.cpus || "?"})`;
   $("#elmerSave").disabled = false;           // the fields now hold the saved values: saving can't blank them
   if (S.step === 11) renderSettings();
   if (S.proj && S.errors) saveStateShow();      // a board opened before the features were known
@@ -251,6 +273,8 @@ const FEATURES = [
     "Airflow around the board › <i>Still air</i>, or <i>Fan</i> › <i>include buoyancy</i>: the warm air rises, the flow solved again every round. Hours a run and about 4 GB; against measurement on two boards (TI AN-1520: +7 / −0.5 %). Needs the airflow simulation."],
   ["adaptive_mesh", "Adaptive mesh",
     "Solve › <i>Adaptive mesh</i>: starts from a coarse mesh and re-meshes where the estimated error is largest, pass by pass, until every source's Tmax moves by less than 0.5 % of its rise; each pass costs one mesh and one solve. The adapted mesh is kept for later solves."],
+  ["gmsh_nightly", "Gmsh nightly (5.0, unreleased)",
+    "Meshes with Gmsh's nightly development build (5.0) from gmsh.info instead of the released Gmsh 4.x. It meshed a 9 M-tetrahedron board 39 % faster with the same temperatures (see the user guide), but it changes every night and may break a build: meshes made with it are kept apart from 4.x meshes, and switching it off goes back to the released Gmsh. Ticking it fetches the nightly into KiTherm's own folder, beside your Gmsh (or point Tool locations at a Gmsh 5 of your own); update it now and then (below, or <code>kitherm setup --gmsh-nightly</code>)."],
   ["via_blocks", "Dense via arrays as one block",
     "Vias › each dense via array becomes one block of the equivalent conductivity: fewer elements; the mesh is rebuilt."],
 ];
@@ -290,6 +314,24 @@ function renderSettings() {
     return `<label class="chk feat${dis ? " dim" : ""}"><input type="checkbox" data-feat="${k}" ${f[k] ? "checked" : ""} ${dis ? "disabled" : ""}> <b>${l}</b></label>` +
       `<p class="hint feathint">${d}${dis ? " <i>Turn on the airflow simulation first.</i>" : ""}</p>`;
   }).join("");
+  // the Gmsh nightly: the fetched build, and fetch / update
+  const gn = S.env && S.env.gmsh_nightly;
+  if (f && f.gmsh_nightly && gn) {
+    const i = gn.info, old = i && i.age_days > gn.stale_days;
+    const what = !gn.available ? "No nightly build for this computer at gmsh.info: the released Gmsh is used."
+      : !i && gn.next && gn.next.version ? `Not fetched: ${esc(gn.next.source)}, Gmsh ${esc(gn.next.version)}, is used (Fetch to use the nightly instead).`
+      : !i ? "Not fetched yet: the released Gmsh is used until it is."
+      : `Gmsh ${esc(i.version || "?")}, build ${esc(i.build || "?")}, fetched ${fmt(i.age_days, 1)} day(s) ago${old ? " — <b>due an update</b>" : ""}.`;
+    $("#featList").insertAdjacentHTML("beforeend", `<div class="feat gmshNightly"><b>Gmsh nightly</b>
+      <div class="row tight"><span class="hint grow">${what}</span>${gn.available ? `<button id="gmshNightlyFetch">${i ? "Update" : "Fetch"}</button>` : ""}</div></div>`);
+    const btn = $("#gmshNightlyFetch");
+    if (btn) btn.onclick = async () => {
+      btn.disabled = true; btn.textContent = "Fetching…";
+      try { const r = await api("fetch", { kind: "gmsh-nightly" }); if (r.error) alert(r.error); else S.env = r; }
+      catch (e) { alert(e.message); }
+      renderSettings();
+    };
+  }
   // who solves the airflow (settings.json "flow_engine"; a project's airflow.flow_engine wins)
   const fe = ((S.env && S.env.settings) || {}).flow_engine || ((S.env && S.env.defaults) || {}).flow_engine || "sparta";
   if (f && f.airflow_simulation) {
@@ -308,23 +350,61 @@ function renderSettings() {
     try { S.env = await api("settings", { features: { [cb.dataset.feat]: cb.checked } }); }
     catch (e) { alert("Saving the setting failed: " + e.message); }
     renderSettings();
+    // switching the Gmsh nightly on with no copy (and none of the user's own Gmsh 5): fetch it now
+    const gn = S.env && S.env.gmsh_nightly;
+    if (cb.dataset.feat === "gmsh_nightly" && cb.checked && gn && gn.available && !gn.info && !(gn.next && gn.next.version)) {
+      const btn = $("#gmshNightlyFetch");
+      if (btn) btn.click();
+    }
     if (S.proj) { saveStateShow(); updateNav(); if (S.data) showProblems(); }
   }));
+  showGmshWhere(S.env);
 }
 
 // ------------------------------------------------------------------ step 1
+// Step 1's file dialog: folder shortcuts, Up, a path field, the folders and
+// the boards / projects of a folder with size and date. The last folder
+// browsed is remembered in this browser.
+const FB_KEY = "kt_browse_dir";
 async function browse(path) {
-  const r = await api("browse", undefined, path ? { path } : {});
-  const box = $("#browser");
-  box.classList.remove("hidden");
-  box.innerHTML = `<div class="cur">${esc(r.path)}</div><a data-d="${esc(r.parent)}">⬆ ..</a>` +
-    r.dirs.map((d) => `<a data-d="${esc(r.path + "/" + d)}">📁 ${esc(d)}</a>`).join("") +
-    r.files.map((f) => `<a class="f" data-f="${esc(r.path + "/" + f)}">${f.endsWith(".json") ? "🧾" : "🟩"} ${esc(f)}</a>`).join("");
-  $$("a", box).forEach((a) => a.addEventListener("click", () => {
-    if (a.dataset.d) browse(a.dataset.d);
-    else { $("#pathInput").value = a.dataset.f; box.classList.add("hidden"); openPath(a.dataset.f); }
-  }));
+  $("#browseModal").classList.remove("hidden");
+  if (!path) { try { path = localStorage.getItem(FB_KEY) || null; } catch (e) { /* storage blocked */ } }
+  let r;
+  try {
+    r = await api("browse", undefined, { ...(path ? { path } : {}), current: $("#pathInput").value.trim() });
+  } catch (e) { $("#fbNote").textContent = e.message; return; }
+  try { localStorage.setItem(FB_KEY, r.path); } catch (e) { /* storage blocked */ }
+  const sep = r.sep || "/";
+  const join = (name) => (r.path.endsWith(sep) ? r.path + name : r.path + sep + name);
+  const size = (b) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${(b / 1024).toFixed(1)} KB`);
+  const date = (s) => new Date(s * 1000).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  $("#fbPath").value = r.path;
+  $("#fbUp").disabled = r.parent === r.path;
+  $("#fbUp").dataset.p = r.parent;
+  $("#fbShort").innerHTML = (r.shortcuts || []).map((s) =>
+    `<button data-p="${esc(s.path)}" class="${s.path === r.path ? "on" : ""}" title="${esc(s.path)}">${esc(s.label)}</button>`).join("");
+  $("#fbList").innerHTML = r.error ? `<p class="empty">${esc(r.error)}</p>`
+    : (!r.dirs.length && !r.files.length ? `<p class="empty">No folders, boards or projects here.</p>` : "") +
+      r.dirs.map((d) => `<a tabindex="0" data-d="${esc(join(d))}"><span>📁</span><span>${esc(d)}</span><span></span><span></span></a>`).join("") +
+      r.files.map((f) => {
+        const proj = f.name.endsWith(".thermal.json");
+        return `<a tabindex="0" class="f" data-f="${esc(join(f.name))}"><span>${proj ? "🧾" : "🟩"}</span>` +
+          `<span><span class="nm">${esc(f.name)}</span>${proj ? '<span class="tag">project</span>' : ""}</span>` +
+          `<span class="meta dt">${date(f.mtime)}</span><span class="meta">${size(f.size)}</span></a>`;
+      }).join("");
+  $("#fbNote").textContent = r.error ? "" : `${r.dirs.length} folder${r.dirs.length === 1 ? "" : "s"}, ` +
+    `${r.files.length} board${r.files.length === 1 ? "" : "s"} or project${r.files.length === 1 ? "" : "s"}`;
+  $$("a", $("#fbList")).forEach((a) => {
+    const go = () => {
+      if (a.dataset.d) browse(a.dataset.d);
+      else { $("#pathInput").value = a.dataset.f; closeBrowse(); openPath(a.dataset.f); }
+    };
+    a.addEventListener("click", go);
+    a.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+  });
+  $("#fbList").scrollTop = 0;
 }
+function closeBrowse() { $("#browseModal").classList.add("hidden"); }
 async function openPath(path) {
   try {
     const r = await api("open", { path });
@@ -1941,9 +2021,14 @@ async function pollJob() {
   S.jobSince = r.next;
   const mm = r.mem || {};
   const live = r.running && mm.total ? `Memory: this job ${gb(mm.rss)} now, peak ${gb(mm.peak)} · computer ${Math.round(mm.used_pct)} % in use of ${gb(mm.total)}` +
-    (mm.limit_pct > 0 ? ` (the run is stopped above ${Math.round(mm.limit_pct)} %)` : " (memory guard off)") :
+    (mm.limit_pct <= 0 ? " (memory guard off)" : mm.action === "warn"
+      ? (mm.over ? ` — above the ${Math.round(mm.limit_pct)} % limit, keeping going as set` : ` (warns above ${Math.round(mm.limit_pct)} %)`)
+      : ` (the run is stopped above ${Math.round(mm.limit_pct)} %)`) :
     (!r.running && mm.peak ? `Last job peak memory ${gb(mm.peak)}` : "");
-  $("#jobMem5").textContent = live; $("#jobMem6").textContent = live;
+  for (const id of ["#jobMem5", "#jobMem6"]) {
+    const el = $(id); if (!el) continue;
+    el.textContent = live; el.style.color = r.running && mm.over ? "var(--err)" : "";
+  }
   if (r.lines.length) {
     for (const id of ["#log5", "#log6", "#log1", "#logB", "#logA", "#logV"]) { const el = $(id); if (!el) continue; el.textContent += r.lines.join("\n") + "\n"; el.scrollTop = el.scrollHeight; }
   }
@@ -2693,6 +2778,14 @@ function wire() {
   $$("#steps button").forEach((b) => b.addEventListener("click", () => setStep(+b.dataset.step)));
   $$("[data-go]").forEach((b) => b.addEventListener("click", () => setStep(+b.dataset.go)));
   $("#browseBtn").onclick = () => browse($("#pathInput").value.trim() || null);
+  $("#fbShort").onclick = (e) => { const b = e.target.closest("button[data-p]"); if (b) browse(b.dataset.p); };
+  $("#fbUp").onclick = () => browse($("#fbUp").dataset.p);
+  $("#fbGo").onclick = () => browse($("#fbPath").value.trim() || null);
+  $("#fbPath").onkeydown = (e) => { if (e.key === "Enter") browse($("#fbPath").value.trim() || null); };
+  $("#fbClose").onclick = closeBrowse;
+  $("#fbCancel").onclick = closeBrowse;
+  $("#browseModal").onclick = (e) => { if (e.target.id === "browseModal") closeBrowse(); };   // a click outside the box
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#browseModal").classList.contains("hidden")) closeBrowse(); });
   $("#openBtn").onclick = () => $("#pathInput").value.trim() && openPath($("#pathInput").value.trim());
   $("#pathInput").addEventListener("keydown", (e) => e.key === "Enter" && $("#openBtn").click());
   $$("#sideSeg button").forEach((b) => (b.onclick = () => { S.side = b.dataset.side; renderStep2(); }));
@@ -2806,7 +2899,21 @@ function wire() {
       else { S.env = r; loadEnv(); }
     } finally { b.disabled = false; }
   };
-  $("#elmerSave").onclick = async () => { S.env = await api("settings", { python: $("#pyPath").value, elmer_bin: $("#elmerBin").value, elmer_cmd: $("#elmerCmd").value, gmsh_python: $("#gmshPy").value, kicad_cli: $("#kicadCli").value, sparta_path: $("#spartaPath").value, model_dirs: $("#modelDirs").value, memory_limit_pct: $("#memLimit").value }); loadEnv(); };
+  // the memory and meshing choices save as soon as they change (no Save button):
+  // the memory guard reads them every second, a mesh or solve from its start
+  for (const [id, key] of [["#memLimit", "memory_limit_pct"], ["#memAction", "memory_guard_action"],
+                           ["#solverMemory", "solver_memory"], ["#algo3d", "mesh_algo3d"], ["#gmshThreads", "gmsh_threads"]]) {
+    const el = $(id);
+    if (!el) continue;
+    el.onchange = async () => {
+      try {
+        S.env = await api("settings", { [key]: key === "gmsh_threads" ? (el.value || 0) : el.value });
+        const s = $("#memSaved");
+        if (s) { s.textContent = "saved"; clearTimeout(s._t); s._t = setTimeout(() => (s.textContent = ""), 2500); }
+      } catch (e) { alert("Saving the setting failed: " + e.message); }
+    };
+  }
+  $("#elmerSave").onclick = async () => { S.env = await api("settings", { python: $("#pyPath").value, elmer_bin: $("#elmerBin").value, elmer_cmd: $("#elmerCmd").value, gmsh_python: $("#gmshPy").value, kicad_cli: $("#kicadCli").value, sparta_path: $("#spartaPath").value, model_dirs: $("#modelDirs").value }); loadEnv(); };
   $("#caseSel").onchange = (e) => loadResult(e.target.value);
   $("#refreshCases").onclick = renderStep7;
   $$("#viewSeg button").forEach((b) => (b.onclick = () => { S.view = b.dataset.view; S.viewUser = true; $$("#viewSeg button").forEach((x) => x.classList.toggle("on", x === b)); loadView(); }));

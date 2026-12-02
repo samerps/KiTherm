@@ -487,6 +487,65 @@ volumes). Runs on the same machine, single-threaded unless noted:
     second scratch model, 35 s in a full build (vias done at 1 s, last
     copper line at 37 s; ~22 s of it is the STEP import itself).
 
+## Gmsh nightly (5.0, experimental feature `gmsh_nightly`)
+
+- `fetch.fetch_gmsh_nightly` downloads `gmsh.info/bin/<OS>/<asset>-sdk.tgz|zip`
+  (Linux `gmsh-nox-git-Linux64-sdk.tgz`, macOS `gmsh-git-MacOSARM-sdk.tgz` /
+  `gmsh-git-MacOSX-sdk.tgz`, Windows `gmsh-git-Windows64-sdk.zip`), checks
+  the `.sha256` next to it, keeps `gmsh.py` + libs in
+  `<tools>/gmsh-nightly/` with `.ok` (version, build date, sha). Same sha
+  upstream = no download. `KT_GMSH_NIGHTLY_URL` points it at a fake site
+  (tests); `KT_GMSH_NIGHTLY=0/1` overrides the setting.
+- While on: the loader tries the nightly first and skips the remembered
+  Gmsh; versions up to 5.x are accepted; `geometry_hash` gets
+  `_gmsh_nightly`, so 4.x and nightly meshes never reuse each other.
+  Not fetched -> a Gmsh 5 of the user's own first (`gmsh_loader.own_gmsh5`:
+  Tool locations, GMSH_PYTHON, system dirs, this Python, other Pythons; no
+  import), then the normal order, with a log note.
+- `gmsh_loader.planned()` says what the next build loads without importing;
+  the server loads Gmsh once (`describe()`, cached in sys.modules), so
+  Settings › Tool locations adds "Next build: …" after a switch or fetch
+  (builds are subprocesses and pick it up). Ticking the switch with no copy
+  and no own Gmsh 5 starts the fetch.
+- Switch off: a Gmsh 5 is passed over with `fetch.why_not` ("unreleased: …
+  Gmsh nightly on"), not "older than 4.11".
+- Own Gmsh 5 side by side: `pip install --pre --no-deps --target ~/gmsh5 -i
+  https://gmsh.info/python-packages-dev-nox gmsh`, then GMSH_PYTHON=~/gmsh5
+  (checked: loads and meshes). A plain `pip install --pre -i …` into a venv
+  with system site-packages says "already satisfied" by 4.x.
+- BMS C1 power-stage region (9.16 M tets, 8 TOLL sources), 4.15.2 vs
+  5.0.0.dev20261201, same machine, back to back: copper conversion 676 ->
+  345 s, fragment 643 -> 505 s, surface 80 -> 60 s, volume 599 -> 227 s,
+  mesh 2135 -> 1300 s (-39 %); tets +0.008 %; per-source Tmax identical to
+  0.01 K; mesh peak memory 6.5 GB both. No code change was needed for the
+  KiTherm build on 5.0 (the changelog's boolean/transform changes didn't
+  bite). The buck board, same container: fresh build 289 s (4.15.2) vs
+  287 s (nightly), every stage the same; another session had measured
+  170 vs 279 s fresh and 49 vs 106 s rebuild on its machine.
+- Cores busy per stage (case_studies/gmsh5_nightly, cpu_sample.py +
+  cpu_stages.py, 4 cores): export 1, fragment 1, tags 1, surface 3.6-3.7,
+  Delaunay volume 1, checks 1, in both versions. HXT volume: BMS C1 2.4-2.5
+  cores, 162 s (4.15.2) / 131 s (nightly) vs Delaunay 485 / 145 s, 8.30 M vs
+  9.16 M tets, Tmax within 0.03 K; buck 3.0-3.1 cores, 142-146 s vs Delaunay
+  90 s. So neither mesher wins everywhere; Delaunay stays first.
+- Mac builds have OpenMP: pip 4.15.2 macosx arm64 and the MacOSARM nightly
+  SDK embed LLVM openmp 14 (strings in libgmsh); Homebrew gmsh depends on
+  libomp. KiTherm used to cap General.NumThreads at min(8, cpu_count); now
+  `model.gmsh_threads()`: KT_THREADS, else settings.json gmsh_threads (0 =
+  every core), else os.cpu_count(). `model.algo3d()`: KT_ALGO3D, else
+  mesh_algo3d (delaunay | hxt), else delaunay; Settings › Tool locations ›
+  Meshing; not in the mesh fingerprint (applies from the next build).
+- Run-to-run noise is about 20 % (4.15.2 Delaunay volume on BMS C1: 599 s,
+  later 485 s). One run per setting is not enough for <20 % claims.
+- Deck figures: `kicad-cli pcb render` works in the KiCad 10 chroot; fetch
+  the board's standard 3D models from gitlab.com/kicad/libraries/
+  kicad-packages3D raw URLs (reachable) into a folder, point KISYS3DMOD /
+  KICAD6..10_3DMODEL_DIR at it, and write renders beside the board (the
+  chroot only sees the scratchpad). LibreSolar's manufacturer models are
+  not distributed. The Mesh › 3D view screenshots fine in headless Chromium,
+  but zooming in hard (Ctrl+wheel x45) crashed the page; use
+  MeshPreview._cut for a close-up section instead (figures.py section).
+
 ## Custom pads
 
 - **Reading:** `kicad._pad_primitives` turns `(primitives ...)` into
@@ -544,7 +603,25 @@ stop are wanted.
   in Settings › Tool locations), it terminates the job (then kills it after
   10 s) and emits a "stopped by the memory guard" line. `JOB.status()["mem"]`
   feeds the readout above the log.
+- **Action:** `sysmem.guard_action()`: KT_MEMORY_GUARD, else setting
+  `memory_guard_action` (`stop` default / `warn`). In `warn`, `_watch` emits
+  one "memory above the limit ... Keeping going" line per crossing, sets
+  `mem.over` (the readout turns red) and never kills.
 - **Not covered:** command-line runs are not guarded.
+- **Own solver memory:** `fem.solver_memory()`: KT_LINEAR, else setting
+  `solver_memory` (`direct` / `lowmem`); `_default_kind(None)` returns
+  `"lowmem"`, so solve_case and solve_case_units (coupling) use it; the air
+  (unsymmetric) stays direct. `Linear._lowmem`: CG with pyamg smoothed
+  aggregation if importable, else Jacobi; rtol 1e-10 and the true residual
+  checked (<= 1e-7), with up to 3 restarts from x because Jacobi-CG's own
+  residual drifts over thousands of iterations (buck: CG said converged at
+  a true 6e-6). In `solve_system` the Newton step is solved for the new T
+  from the current T (the work shrinks as Newton converges), and
+  `fem._WARM` starts each natural-convection round from the last field.
+- **BMS C1 one linear solve** (1.5 M nodes, 21.5 M nnz, 4 cores): SPARTA
+  direct 31 s / 5.4 GB peak (its analyse predicted 14.3 GB: factor_bytes +
+  front_bytes overestimates); CG + pyamg SA 241 s / 1.3 GB, 330 its, setup
+  9.5 s; CG + Jacobi 352 s / 0.39 GB, 5560 its; all within 2e-10 K.
 - **Measured peaks** (Linux, Gmsh 4.15, Elmer 26.2):
 
   | Run | Mesh | Mesh peak | Solve |

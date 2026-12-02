@@ -92,14 +92,45 @@ def system() -> dict:
     return dict(total=tot, available=avail, source=how)
 
 
+_LIBPROC = None
+
+
+def footprint(pid: int) -> int | None:
+    """macOS: a process's physical footprint (bytes), what Activity Monitor
+    shows as its memory: resident plus compressed pages. RSS alone drops when
+    macOS compresses or swaps a job under memory pressure (a 9 GB solve read
+    28 MB at 94 % in use). None elsewhere or when it can't be read."""
+    global _LIBPROC
+    if sys.platform != "darwin":
+        return None
+    try:
+        import ctypes
+        if _LIBPROC is None:
+            _LIBPROC = ctypes.CDLL("/usr/lib/libproc.dylib")
+        buf = ctypes.create_string_buffer(512)            # rusage_info_v2 and later fit
+        if _LIBPROC.proc_pid_rusage(ctypes.c_int(pid), ctypes.c_int(2), buf) != 0:     # RUSAGE_INFO_V2
+            return None
+        # ri_uuid (16 bytes), then uint64: user, system, pkg idle, interrupt,
+        # pageins, wired, resident, phys_footprint
+        return int.from_bytes(buf.raw[72:80], "little")
+    except (OSError, AttributeError, ValueError):
+        return None
+
+
+def _proc_mem(pid: int, rss: int) -> int:
+    f = footprint(pid)
+    return f if f else rss
+
+
 def tree_rss(pid: int) -> int | None:
-    """Resident memory (bytes) of a process and all its children, or None."""
+    """Memory (bytes) of a process and all its children, or None: resident
+    memory, on macOS the physical footprint (compressed pages included)."""
     try:
         import psutil
         try:
             p = psutil.Process(pid)
             procs = [p] + p.children(recursive=True)
-            return sum(q.memory_info().rss for q in procs if q.is_running())
+            return sum(_proc_mem(q.pid, q.memory_info().rss) for q in procs if q.is_running())
         except psutil.Error:
             return None
     except ImportError:
@@ -134,6 +165,14 @@ def tree_rss(pid: int) -> int | None:
             if len(a) == 3:
                 kids.setdefault(int(a[1]), []).append(int(a[0]))
                 rss[int(a[0])] = int(a[2]) * 1024
+        tree, todo = [], [pid]
+        while todo:
+            q = todo.pop()
+            tree.append(q)
+            todo += kids.get(q, [])
+        for q in tree:
+            if q in rss:
+                rss[q] = _proc_mem(q, rss[q])
         todo, tot = [pid], 0
         while todo:
             q = todo.pop()
@@ -170,6 +209,16 @@ def fmt(b) -> str:
 
 
 DEFAULT_LIMIT_PCT = 90
+GUARD_ACTIONS = ("stop", "warn")          # Settings › Memory: what the guard does above the limit
+
+
+def guard_action() -> str:
+    """"stop" (the default: the job is stopped above the limit) or "warn" (a
+    warning in the log, the job keeps going and the computer may swap):
+    KT_MEMORY_GUARD, else the setting "memory_guard_action"."""
+    from .elmer import load_settings
+    a = (os.environ.get("KT_MEMORY_GUARD") or str(load_settings().get("memory_guard_action") or "")).strip().lower()
+    return a if a in GUARD_ACTIONS else "stop"
 
 
 def limit_pct() -> float:

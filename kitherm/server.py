@@ -85,6 +85,26 @@ PKG_PARENT = Path(__file__).resolve().parents[1]
 
 
 # ---------------------------------------------------------------- helpers
+def _nightly_env() -> dict:
+    """Settings › Experimental › Gmsh nightly: the fetched copy and whether
+    there is one for this computer."""
+    from . import fetch, gmsh_loader
+    try:
+        nxt = gmsh_loader.planned()
+    except Exception:      # noqa: BLE001
+        nxt = {}
+    return dict(info=fetch.nightly_info(), available=bool(fetch.nightly_asset()),
+                stale_days=fetch.NIGHTLY_STALE_DAYS, on=fetch.gmsh_nightly(), next=nxt)
+
+
+def _meshing_env() -> dict:
+    """Settings › Meshing: the volume mesher tried first and Gmsh's threads, as
+    a build would use them now (environment variables included)."""
+    from . import model
+    return dict(algo3d=model.algo3d(), threads=model.gmsh_threads(),
+                env_algo3d=bool(os.environ.get("KT_ALGO3D")), env_threads=bool(os.environ.get("KT_THREADS")))
+
+
 def environment():
     from . import elmer
     from .gmsh_loader import describe
@@ -106,10 +126,54 @@ def environment():
                 matplotlib=mpl_ok,
                 own=elmer.own_status(),
                 defaults=dict(solver=elmer.default_engine(), flow_engine=__import__("kitherm.airbox", fromlist=["default_flow_engine"]).default_flow_engine()),
-                elmer=elmer.find_elmer(), settings=elmer.load_settings(), features=elmer.features(), build=b, version_text=text(b),
+                elmer=elmer.find_elmer(), settings=elmer.load_settings(), features=elmer.features(), gmsh_nightly=_nightly_env(),
+                cpus=os.cpu_count(), meshing=_meshing_env(), build=b, version_text=text(b),
                 kicad_cli=dict(found=bool(kc["cmd"]), version=kc.get("version"), path=kc.get("path"), note=kc.get("note")),
                 memory=dict(__import__("kitherm.sysmem", fromlist=["system"]).system(),
-                            limit_pct=__import__("kitherm.sysmem", fromlist=["limit_pct"]).limit_pct()))
+                            limit_pct=__import__("kitherm.sysmem", fromlist=["limit_pct"]).limit_pct(),
+                            action=__import__("kitherm.sysmem", fromlist=["guard_action"]).guard_action()))
+
+
+def browse_shortcuts(current: Path | None = None) -> list[dict]:
+    """[{label, path}] for step 1's file dialog: the folders that exist, in
+    order: the current folder, home, Desktop, Documents, Downloads, KiCad's
+    projects and demos, KiTherm's examples."""
+    import glob
+    home = Path.home()
+    out, seen = [], set()
+
+    def add(label, path):
+        try:
+            path = Path(path).expanduser()
+            if path.is_file():
+                path = path.parent
+            path = path.resolve()
+        except OSError:
+            return
+        if path.is_dir() and str(path) not in seen:
+            seen.add(str(path))
+            out.append(dict(label=label, path=str(path)))
+    if current:
+        add("Current folder", current)
+    add("Home", home)
+    for name in ("Desktop", "Documents", "Downloads"):
+        add(name, home / name)
+
+    def ver(p):                  # KiCad's version folders, newest first ("10.0" > "9.0")
+        try:
+            return tuple(int(x) for x in Path(p).parent.name.split("."))
+        except ValueError:
+            return (0,)
+    projects = sorted(glob.glob(str(home / "Documents" / "KiCad" / "*" / "projects")), key=ver, reverse=True)
+    add("KiCad projects", projects[0] if projects else home / "Documents" / "KiCad")
+    demos = ["/Applications/KiCad/KiCad.app/Contents/SharedSupport/demos", "/usr/share/kicad/demos",
+             "/usr/local/share/kicad/demos", *sorted(glob.glob("C:/Program Files/KiCad/*/share/kicad/demos"), reverse=True)]
+    for d in demos:
+        if Path(d).is_dir():
+            add("KiCad demos", d)
+            break
+    add("KiTherm examples", REPO / "examples")
+    return out
 
 
 def part_height(f: kicad.Footprint) -> float:
@@ -296,26 +360,40 @@ class Job:
 
     def _watch(self, proc):
         """Memory guard: every second, read the job's memory and the
-        computer's; stop the job when the computer's memory in use goes
-        above the limit (Tool locations; default 90 %), before it starts
-        swapping and freezes."""
+        computer's. When the computer's memory in use goes above the limit
+        (Settings › Memory and meshing; default 90 %): "stop" (the default) stops
+        the job before it starts swapping and freezes; "warn" writes one
+        warning per crossing and lets it run (it may swap and slow down)."""
         import time
         from . import sysmem
         self.mem["peak"] = 0
+        self.mem["over"] = False
         while proc.poll() is None:
             rss = sysmem.tree_rss(proc.pid)
             sm = sysmem.system()
             avail, tot = sm.get("available"), sm.get("total")
             lim = sysmem.limit_pct()
+            action = sysmem.guard_action()
             used_pct = 100.0 * (1 - avail / tot) if avail is not None and tot else None
-            self.mem.update(rss=rss, available=avail, total=tot, used_pct=used_pct, limit_pct=lim)
+            self.mem.update(rss=rss, available=avail, total=tot, used_pct=used_pct, limit_pct=lim, action=action)
             if rss:
                 self.mem["peak"] = max(self.mem["peak"] or 0, rss)
-            if used_pct is not None and lim > 0 and used_pct > lim:
+            over = used_pct is not None and lim > 0 and used_pct > lim
+            if over and action == "warn":
+                if not self.mem["over"]:
+                    self._emit(f"=== memory above the limit: the computer's memory use reached {used_pct:.0f} % "
+                               f"(limit {lim:.0f} %; this job uses {sysmem.fmt(rss)} of {sysmem.fmt(tot)}). Keeping "
+                               "going as set in Settings › Memory and meshing; the computer may slow down while it swaps. ===")
+                self.mem["over"] = True
+                time.sleep(1.0)
+                continue
+            self.mem["over"] = over
+            if over:
                 self.guard_msg = (f"=== stopped by the memory guard: the computer's memory use reached {used_pct:.0f} % "
-                                  f"(limit {lim:.0f} %; this job used {sysmem.fmt(rss)} of {sysmem.fmt(tot)}). "
-                                  "Use larger element sizes or crop the region (Materials & geometry), close other "
-                                  "programs, or raise the limit under Settings › Tool locations. ===")
+                                  f"(limit {lim:.0f} %, set to stop the run; this job used {sysmem.fmt(rss)} of "
+                                  f"{sysmem.fmt(tot)}). Use larger element sizes or crop the region (Materials & "
+                                  "geometry), close other programs, or under Settings › Memory and meshing raise the "
+                                  "limit or choose 'warn and keep going'. ===")
                 self._emit(self.guard_msg)
                 self.queue = []
                 self._kill_tree(proc, grace=10)
@@ -514,6 +592,17 @@ class Handler(BaseHTTPRequestHandler):
         for k in ("elmer_bin", "elmer_cmd", "gmsh_python", "kicad_cli", "sparta_path"):
             if k in body:
                 s[k] = body[k].strip()
+        if body.get("mesh_algo3d") in ("delaunay", "hxt"):      # Settings › Meshing
+            s["mesh_algo3d"] = body["mesh_algo3d"]
+        if "gmsh_threads" in body:                              # 0 or empty: every core
+            try:
+                s["gmsh_threads"] = max(0, min(1024, int(float(body["gmsh_threads"] or 0))))
+            except (TypeError, ValueError):
+                pass
+        if body.get("memory_guard_action") in ("stop", "warn"):   # Settings › Memory guard
+            s["memory_guard_action"] = body["memory_guard_action"]
+        if body.get("solver_memory") in ("direct", "lowmem"):      # Settings › own solver: direct or low memory
+            s["solver_memory"] = body["solver_memory"]
         if "memory_limit_pct" in body:
             try:
                 s["memory_limit_pct"] = max(0.0, min(99.0, float(body["memory_limit_pct"])))
@@ -540,6 +629,12 @@ class Handler(BaseHTTPRequestHandler):
         """Settings > Tool locations > Fetch SPARTA: download the pinned wheel
         from PyPI into KiTherm's cache (only when none was found)."""
         from . import fetch, sparta_loader
+        if body.get("kind") == "gmsh-nightly":          # Settings › Experimental › Gmsh nightly: fetch / update
+            try:
+                fetch.fetch_gmsh_nightly(log=lambda m: print(m, flush=True), force=bool(body.get("force")))
+            except RuntimeError as e:
+                return {"error": str(e)}
+            return environment()
         if body.get("kind") != "sparta":
             return {"error": "only SPARTA can be fetched from here (Gmsh: kitherm setup)"}
         try:
@@ -551,21 +646,35 @@ class Handler(BaseHTTPRequestHandler):
         return environment()
 
     def api_browse(self, q, body):
-        p = Path(q.get("path") or self.server.start_dir).expanduser().resolve()
+        """Step 1's file dialog: the folders and boards / projects in a
+        folder (with size and date), and the shortcut folders that exist."""
+        p = Path(q.get("path") or self.server.start_dir).expanduser()
+        try:
+            p = p.resolve()
+        except OSError:
+            pass
         if p.is_file():
             p = p.parent
-        dirs, files = [], []
+        if not p.is_dir():          # a typed path that isn't there: its nearest existing parent
+            p = next((a for a in p.parents if a.is_dir()), Path.home())
+        dirs, files, error = [], [], None
         try:
             for c in sorted(p.iterdir(), key=lambda x: x.name.lower()):
                 if c.name.startswith("."):
                     continue
-                if c.is_dir():
-                    dirs.append(c.name)
-                elif c.suffix == ".kicad_pcb" or c.name.endswith(".thermal.json"):
-                    files.append(c.name)
-        except PermissionError:
-            pass
-        return dict(path=str(p), parent=str(p.parent), dirs=dirs, files=files)
+                try:
+                    if c.is_dir():
+                        dirs.append(c.name)
+                    elif c.suffix == ".kicad_pcb" or c.name.endswith(".thermal.json"):
+                        st = c.stat()
+                        files.append(dict(name=c.name, size=st.st_size, mtime=st.st_mtime))
+                except OSError:
+                    continue
+        except OSError as e:
+            error = f"this folder can't be read ({e.strerror or e})"
+        cur = Path(q.get("current") or self.server.start_dir).expanduser()
+        return dict(path=str(p), parent=str(p.parent), sep=os.sep, dirs=dirs, files=files, error=error,
+                    shortcuts=browse_shortcuts(cur))
 
     def api_open(self, q, body):
         path = Path(body["path"]).expanduser().resolve()

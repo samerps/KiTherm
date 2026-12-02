@@ -130,6 +130,26 @@
    "source": "Self-consistency: every variant is a production build and solve compared per part with the production mesh (Tmax within 0.02 K; repeat-build noise 0.011 K); Gmsh 4.15.2 and the 5.0.0-git nightly of 2026-12-01; gDel3D and gQM3D sources, CUDA 13.5 compile check",
    "steps": [5],
    "date": "2026-12-01"
+  },
+  {
+   "id": "gmsh5-nightly",
+   "title": "Gmsh 5 nightly and multi-core meshing",
+   "kind": "case study",
+   "file": "case_studies/gmsh5_nightly/gmsh5_nightly_slides.pdf",
+   "summary": "Gmsh 4.15.2 against the unreleased Gmsh 5.0 nightly on the LibreSolar BMS C1 power stage (9.2 M tets): the mesh 2135 s -> 1300 s (-39 %) with the same MOSFET temperatures (0.01 K), but no gain on the smaller buck board. Which build stages use the cores (only the surface mesh uses them all; the fragment and the Delaunay volume mesh run on one), and Delaunay against the multi-core HXT volume mesher (3x faster on BMS C1 with Gmsh 4, slower on the buck board, temperatures within 0.03 K).",
+   "source": "Gmsh 4.15.2 (release) vs Gmsh 5.0.0.dev20261201 (nightly), same projects, one run each on the same 4-core machine",
+   "steps": [5],
+   "date": "2026-12-01"
+  },
+  {
+   "id": "flow-tolerance",
+   "title": "Airflow stop criterion: 1e-2 vs 1e-1",
+   "kind": "case study",
+   "file": "case_studies/flow_tolerance/flow_tolerance_slides.pdf",
+   "summary": "Could our own airflow solver (flow.py + SPARTA) stop at a 10 % velocity change per step instead of 1 %? On the 4-layer buck DC-DC board: laminar forced air at 2 m/s agrees within 0.03 K but runs only 13 % faster; with LVEL turbulence and obstacles the parts read 2.2-2.9 K too cool; in still air the board-air loop no longer converges and the run is 59 % slower; and a laminar flow that sheds eddies (no steady flow) is accepted instead of stopped. The stop stays at 1e-2.",
+   "source": "Self-consistency: the same runs at the current stop (1e-2) as the reference, one run each on a 4-core machine",
+   "steps": [4, 6],
+   "date": "2026-12-01"
   }
  ]
 }
