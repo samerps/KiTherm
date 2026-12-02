@@ -3,11 +3,14 @@
 // Writes the video (WebM) and marks.json into OUT.
 //
 //   node tools/promo/record_promo.js <server url> <project.thermal.json> <out dir>
-//        [--case still_air] [--part L4] [--size 1080]
+//        [--case still_air] [--part L4] [--size 1080] [--scenes stack,part,results]
+//        [--air-case air_1] [--theme light|dark] [--tilt 0] [--spin -40]
 //
 // Shots: "stack" (the stack-up thickened and exploded), "part" (a part's 3D model
-// alone, exploded), "onboard" (the parts on the board) and "results" (the solved
-// case in 3D). The project is only read; nothing is saved.
+// alone, exploded), "onboard" (the parts on the board), "results" (the solved
+// case in 3D), and for airflow projects "mesh_air" (the board's mesh with the
+// air's), "wake_T" and "wake_speed" (a section along the flow of --air-case,
+// coloured by air temperature or speed). The project is only read; nothing is saved.
 const { chromium } = require("playwright");
 const fs = require("fs");
 const path = require("path");
@@ -15,12 +18,17 @@ const path = require("path");
 const [url, project, out] = process.argv.slice(2);
 const opt = (k, d) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : d);
 const CASE = opt("--case", "still_air"), PART = opt("--part", "L4"), N = +opt("--size", "1080");
+const SCENES = opt("--scenes", "stack,part,results").split(","), AIRCASE = opt("--air-case", "air_1");
+const want = (s) => SCENES.includes(s);
+const THEME = opt("--theme", "light"), TILT = +opt("--tilt", "0");   // tilt: px of vertical drag before the air takes
+const SPIN = +opt("--spin", "-40");                                    // px of horizontal drag before the air takes
+const BG = THEME === "dark" ? "#0f172a" : "#fff";
 if (!url || !project || !out) { console.error("usage: record_promo.js <url> <project> <out> [...]"); process.exit(2); }
 fs.mkdirSync(out, { recursive: true });
 
 (async () => {
   const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] });
-  const ctx = await browser.newContext({ viewport: { width: N, height: N }, deviceScaleFactor: 1, colorScheme: "light",
+  const ctx = await browser.newContext({ viewport: { width: N, height: N }, deviceScaleFactor: 1, colorScheme: THEME,
     recordVideo: { dir: out, size: { width: N, height: N } } });
   const page = await ctx.newPage();
   page.on("dialog", (d) => d.dismiss());
@@ -40,14 +48,15 @@ fs.mkdirSync(out, { recursive: true });
   }
   async function zoom(n, dy = -120) { await page.mouse.move(N / 2, N / 2); for (let i = 0; i < n; i++) { await page.mouse.wheel(0, dy); await pause(120); } }
   async function full(sel, on) {
-    await page.evaluate(([sel, on]) => {
+    await page.evaluate(([sel, on, bg]) => {
       const el = document.querySelector(sel);
-      if (on) { el.dataset.oldStyle = el.getAttribute("style") || ""; el.style.cssText += ";position:fixed;inset:0;width:100vw;height:100vh;z-index:9000;background:#fff;border-radius:0"; }
+      if (on) { el.dataset.oldStyle = el.getAttribute("style") || ""; el.style.cssText += `;position:fixed;inset:0;width:100vw;height:100vh;z-index:9000;background:${bg};border-radius:0`; }
       else el.setAttribute("style", el.dataset.oldStyle || "");
-    }, [sel, on]);
+    }, [sel, on, BG]);
     await pause(1200);
   }
   // hide the viewer's own overlays (opacity sliders, labels) while full screen
+  await ctx.addInitScript((t) => { try { localStorage.setItem("kt_theme", t); } catch (e) {} }, THEME);
   await ctx.addInitScript(() => addEventListener("DOMContentLoaded", () => {
     const s = document.createElement("style");
     s.textContent = ".v3d .opac, .v3d input[type=range], .v3d .legend, .v3d .hint, .v3d .lbl { opacity: 0 !important; }";
@@ -64,6 +73,7 @@ fs.mkdirSync(out, { recursive: true });
   await page.evaluate(() => { document.title = "KiTherm"; });
 
   // ---- stack-up: the 3D board, layers thickened, then exploded while it turns
+  if (want("stack")) {
   await page.click('#v1Seg button[data-v="3d"]'); await pause(2500);
   await setv("#v1zs", "8", "change"); await pause(1500);
   await full("#v3d1", true);
@@ -77,8 +87,10 @@ fs.mkdirSync(out, { recursive: true });
   await full("#v3d1", false);
   await setv("#v1explode", "0", "input");
   await setv("#v1zs", "1", "change");
+  }
 
   // ---- the part on its own, then all the parts on the board
+  if (want("part")) {
   await step(9);
   const item = page.locator(`#pmList .pmitem[data-ref="${PART}"]`);
   if (await item.count()) {
@@ -105,8 +117,46 @@ fs.mkdirSync(out, { recursive: true });
       await full("#v3dPart", false);
     }
   }
+  }
+
+  // ---- the mesh, with the air's mesh around the board
+  if (want("mesh_air")) {
+    await step(5);
+    await page.click('#mpSeg button[data-k="3d"]').catch(() => {}); await pause(6000);
+    await page.locator("#m3AirMeshLbl input").check({ timeout: 3000 }).catch(() => {});
+    await page.locator("#m3Edges").check({ timeout: 3000 }).catch(() => {});
+    await pause(4000);
+    await full("#v3d5", true);
+    await turn(SPIN - 20, 25 + TILT, 600); await pause(1500);
+    scene("mesh_air");
+    await turn(-200, -10, 4500);
+    cut();
+    await full("#v3d5", false);
+  }
+
+  // ---- the airflow: a section along the flow, by air temperature then by speed
+  if (want("wake_T") || want("wake_speed")) {
+    await step(7);
+    await page.waitForSelector("#resBody:not(.hidden)", { timeout: 60e3 });
+    await page.locator("#caseSel").selectOption(AIRCASE); await pause(4000);
+    await page.click('#viewSeg button[data-view="3d"]'); await pause(5000);
+    await page.locator("#airPlane").selectOption("along").catch(() => {}); await pause(3000);
+    for (const [name, field] of [["wake_T", "T"], ["wake_speed", "speed"]]) {
+      if (!want(name)) continue;
+      await page.locator("#airField").selectOption(field).catch(() => {}); await pause(4000);
+      await page.evaluate(() => { const b = document.querySelector("#r3dIso"); if (b) b.click(); });   // start each take from the 3D preset
+      await pause(1500);
+      await full("#v3d7", true);
+      await turn(SPIN, 15 + TILT, 600); await pause(1500);
+      scene(name);
+      await turn(-160, -5, 4500);
+      cut();
+      await full("#v3d7", false);
+    }
+  }
 
   // ---- results in 3D
+  if (want("results")) {
   await step(7);
   await page.waitForSelector("#resBody:not(.hidden)", { timeout: 60e3 });
   const sel = page.locator("#caseSel");
@@ -119,6 +169,7 @@ fs.mkdirSync(out, { recursive: true });
   await turn(-260, -15, 5000);
   cut();
   await full("#v3d7", false);
+  }
 
   const video = page.video();
   await ctx.close();

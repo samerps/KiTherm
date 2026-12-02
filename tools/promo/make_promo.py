@@ -181,6 +181,7 @@ class Shot:
     reverse: bool = False
     part: tuple = (0.0, 1.0)            # UI takes: the fraction of the recorded scene to show
     # mode "panel": a README figure fitted whole into a floating panel (the type beside or under it)
+    steps: tuple = ()                   # panels: ((t, key), ...) wiped in one after another
 
 
 @dataclass
@@ -213,20 +214,20 @@ def trailer() -> Cut:
     c.logo.append((8.0, 9.95, "center", 170))
     T.append(Text(9.0, 9.95, "Thermal simulation for KiCad.", 52, font=B.F_SEMI, color=B.WHITE, pos="center", dy=1.55, anim="slide"))
     # bars 6-12: the features, one per bar
-    S.append(Shot(10.0, 12.0, "buck_kicad", mode="panel", wipe_to="buck_overlay", wipe_t=11.0))
+    S.append(Shot(10.0, 12.0, "buck_kicad", mode="panel", steps=((10.5, "buck_temp"), (11.0, "buck_overlay"))))
     T += [Text(10.0, 11.95, "Any KiCad\nboard.", 104, pos="side"),
           Text(10.5, 11.95, "Straight from your .kicad_pcb", 44, font=B.F_SEMI, color=B.AMBER, pos="side", dy=1.85, anim="slide")]
     S.append(Shot(12.0, 13.0, "stack", mode="card", card_side="right"))
-    S.append(Shot(13.0, 14.0, "mesh_air", focus=(0.6, 0.5), dim=0.2))
+    S.append(Shot(13.0, 14.0, "app_mesh_air", focus=(0.5, 0.5), dim=0.15))
     T += [Text(12.0, 13.95, "Every layer.\nEvery via.", 104, pos="side"),
           Text(12.5, 13.95, "Meshed with the air around it", 44, font=B.F_SEMI, color=B.AMBER, pos="side", dy=1.85, anim="slide")]
     S.append(Shot(14.0, 16.0, "results", mode="card", card_side="left"))
     T += [Text(14.0, 15.95, "See every\nhotspot.", 104, pos="side"),
           Text(14.5, 15.95, "In 3D, with the air around it", 44, font=B.F_SEMI, color=B.AMBER, pos="side", dy=1.85, anim="slide")]
-    S.append(Shot(16.0, 17.0, "still_temp", focus=(0.5, 0.5)))
-    S.append(Shot(17.0, 18.0, "still_speed", focus=(0.5, 0.5)))
-    T += [Text(16.0, 17.95, "Airflow. Buoyancy.", 104, pos="lower"),
-          Text(16.5, 17.95, "Watch the heat rise off your parts", 44, font=B.F_SEMI, color=B.AMBER, pos="lower", dy=0.95, anim="slide")]
+    S.append(Shot(16.0, 17.0, "wake_T", focus=(0.5, 0.5)))
+    S.append(Shot(17.0, 18.0, "wake_speed", focus=(0.5, 0.5)))
+    T += [Text(16.0, 17.95, "Airflow.", 120, pos="lower"),
+          Text(16.5, 17.95, "The warm wake behind every part", 44, font=B.F_SEMI, color=B.AMBER, pos="lower", dy=0.95, anim="slide")]
     S.append(Shot(18.0, 20.0, "cmp_still", wipe_to="cmp_fan", wipe_t=19.0, dim=0.3))
     T += [Text(18.0, 18.95, "Fan or no fan?", 104, pos="upper"),
           Text(18.25, 18.95, "Still air · Q2 at 73 °C", 48, font=B.F_BOLD, color=B.AMBER, pos="upper", dy=1.05, anim="slide"),
@@ -251,8 +252,8 @@ def trailer() -> Cut:
           Text(28.5, 30.0, "github.com/samerps/KiTherm", 54, font=B.F_BOLD, color=B.AMBER, pos="center", dy=2.3, anim="slide")]
     c.cues = [(0.0, "start: hook, heat spreading over the real board"), (2.0, "'run hot?' hit"), (4.0, "pain 1 (hard cut)"),
               (5.0, "pain 2"), (6.0, "pain 3"), (7.0, "'Until now.' (build)"), (8.0, "DROP: white flash, KiTherm reveal"),
-              (10.0, "feature: any KiCad board"), (11.0, "wipe: KiCad render to temperature"), (12.0, "feature: every layer"),
-              (13.0, "the mesh, with the air"), (14.0, "feature: see every hotspot"), (16.0, "feature: airflow, buoyancy"),
+              (10.0, "feature: any KiCad board"), (10.5, "wipe: its temperature"), (11.0, "wipe: both laid over each other"), (12.0, "feature: every layer"),
+              (13.0, "the mesh, with the air"), (14.0, "feature: see every hotspot"), (16.0, "feature: airflow (the wake)"),
               (17.0, "air speed"), (18.0, "fan or no fan?"), (19.0, "wipe hit: 'Know.'"), (20.0, "feature: inside every part"),
               (21.0, "coupling matrix"), (22.0, "proof: measurements"), (24.0, "offer: Free."), (24.5, "Open source."),
               (25.0, "Runs in your browser."), (28.0, "END HIT: flash, end card"), (30.0, "end")]
@@ -267,10 +268,11 @@ def social() -> Cut:
     T += [Text(0.0, 1.95, "Will your board", 92, pos="center", dy=-0.8), Text(1.0, 1.95, "run hot?", 150, color="heat", pos="center", dy=0.55)]
     S.append(Shot(2.0, 4.0, "reveal", dim=0.5)); c.flashes.append(2.0); c.logo.append((2.0, 3.95, "center", 160))
     T.append(Text(2.75, 3.95, "Thermal simulation for KiCad.", 50, font=B.F_SEMI, color=B.WHITE, pos="center", dy=1.55, anim="slide"))
-    S.append(Shot(4.0, 6.0, "buck_kicad", mode="panel", wipe_to="buck_overlay", wipe_t=5.0))
+    S.append(Shot(4.0, 6.0, "buck_kicad", mode="panel", steps=((4.5, "buck_temp"), (5.0, "buck_overlay"))))
     T.append(Text(4.0, 5.95, "Any KiCad\nboard.", 104, pos="side"))
     S.append(Shot(6.0, 8.0, "stack", mode="card")); T.append(Text(6.0, 7.95, "Every copper\nlayer.", 104, pos="side"))
-    S.append(Shot(8.0, 10.0, "still_temp")); T.append(Text(8.0, 9.95, "Airflow. Buoyancy.", 104, pos="lower"))
+    S.append(Shot(8.0, 9.0, "wake_T")); S.append(Shot(9.0, 10.0, "wake_speed"))
+    T.append(Text(8.0, 9.95, "Airflow.", 120, pos="lower"))
     S.append(Shot(10.0, 12.0, "cmp_still", wipe_to="cmp_fan", wipe_t=11.0, dim=0.3))
     T += [Text(10.0, 10.95, "Fan or no fan?", 104, pos="upper"), Text(11.0, 11.95, "Know.", 140, color="heat", pos="upper"),
           Text(10.25, 10.95, "Still air · Q2 at 73 °C", 48, font=B.F_BOLD, color=B.AMBER, pos="upper", dy=1.05, anim="slide"),
@@ -474,6 +476,7 @@ def fit_size(text, font, px, maxw):
 
 # ----------------------------------------------------------------------------- render
 SOURCES = {}   # key -> dict(src, t_in, dur, interp)
+STEP_STREAMS: dict = {}       # shot index -> [(t, ImageStream)] for panel step wipes
 
 
 # README figures (docs/images of the KiTherm repo): file and crop box in px (None = whole image)
@@ -503,7 +506,8 @@ def find_sources(shots: Path, ui: Path, turntable: Path | None, images: Path | N
                 break
     m = json.loads((ui / "marks.json").read_text())
     for sc in m["scenes"]:
-        SOURCES[sc["name"]] = dict(src=m["video"], t_in=sc["start"], span=sc["end"] - sc["start"], interp=False)
+        key = "app_mesh_air" if sc["name"] == "mesh_air" else sc["name"]
+        SOURCES[key] = dict(src=m["video"], t_in=sc["start"], span=sc["end"] - sc["start"], interp=False)
     if turntable and turntable.exists():
         SOURCES["turntable"] = dict(src=str(turntable), t_in=0.0, interp=False)
     if images:
@@ -559,6 +563,7 @@ def render(cut: Cut, fmt: str, out: Path, preview=False):
                 a = open_stream(sh.src, sh, W, H)
                 b = open_stream(sh.wipe_to, sh, W, H) if sh.wipe_to else None
                 streams[si] = (a, b)
+                STEP_STREAMS[si] = [(tt, open_stream(k, sh, W, H)) for tt, k in sh.steps]
             a, b = streams[si]
             k = int(round(lt * FPS))
             fr = a.frame(k)
@@ -578,6 +583,18 @@ def render(cut: Cut, fmt: str, out: Path, preview=False):
                 base = np.asarray(cv.convert("RGB"))
             elif sh.mode == "panel":
                 ra = a.region
+                chain = [(sh.t0, a.region)] + [(tt, st.region) for tt, st in STEP_STREAMS.get(si, [])]
+                if len(chain) > 1:                   # step wipes: the latest step wipes over the one before
+                    j = max(k for k, (tt, _) in enumerate(chain) if tt <= t + 1e-6)
+                    ra = chain[j][1]
+                    if j > 0:
+                        prev, cur = chain[j - 1][1], chain[j][1].resize(chain[j - 1][1].size, Image.LANCZOS)
+                        p = ease_out((t - chain[j][0]) / 0.35)
+                        hh, ww = prev.height, prev.width
+                        yy, xx = np.mgrid[0:hh, 0:ww].astype(np.float32)
+                        edge = (xx / ww + 0.25 * (1 - yy / hh)) / 1.25
+                        mk = np.clip((p * 1.15 - edge) / 0.06, 0, 1)[..., None]
+                        ra = Image.fromarray((np.asarray(prev) * (1 - mk) + np.asarray(cur) * mk).astype(np.uint8))
                 if b is not None:
                     rb = b.region.resize(ra.size, Image.LANCZOS)
                     p = ease_out((t - sh.wipe_t) / 0.35)
@@ -749,7 +766,8 @@ def main(argv=None):
     find_sources(Path(a.shots), Path(a.ui), Path(a.turntable) if a.turntable else None,
                  Path(a.images) if a.images else None)
     cut = CUTS[a.cut]()
-    missing = sorted(({s.src for s in cut.shots if s.src} | {s.wipe_to for s in cut.shots if s.wipe_to}) - set(SOURCES))
+    missing = sorted(({s.src for s in cut.shots if s.src} | {s.wipe_to for s in cut.shots if s.wipe_to}
+                      | {k for s in cut.shots for _, k in s.steps}) - set(SOURCES))
     if missing:
         sys.exit(f"missing sources: {missing}")
     write_cues(cut, out)

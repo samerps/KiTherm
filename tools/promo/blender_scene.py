@@ -79,6 +79,8 @@ def heat_group(img_still, img_fan, lo, hi, hot):
     """Shader group: Base Color in -> Color, Emission Color, Emission Strength out."""
     g = bpy.data.node_groups.new("KiTherm heat", "ShaderNodeTree")
     g.interface.new_socket("Base Color", in_out="INPUT", socket_type="NodeSocketColor")
+    st = g.interface.new_socket("Strength", in_out="INPUT", socket_type="NodeSocketFloat")
+    st.default_value = 1.0
     g.interface.new_socket("Color", in_out="OUTPUT", socket_type="NodeSocketColor")
     g.interface.new_socket("Emission Color", in_out="OUTPUT", socket_type="NodeSocketColor")
     g.interface.new_socket("Emission Strength", in_out="OUTPUT", socket_type="NodeSocketFloat")
@@ -132,7 +134,7 @@ def heat_group(img_still, img_fan, lo, hi, hot):
     rmask = math_("MINIMUM", math_("MAXIMUM", rmask, 0.0), 1.0)
     mask = math_("MULTIPLY", math_("MAXIMUM", wmask, rmask), attr("heat"))
     mix = node("ShaderNodeMix", data_type="RGBA")
-    L.new(math_("MULTIPLY", mask, 0.85), mix.inputs["Factor"])
+    L.new(math_("MULTIPLY", math_("MULTIPLY", mask, 0.85), gi.outputs["Strength"]), mix.inputs["Factor"])
     L.new(gi.outputs["Base Color"], mix.inputs["A"]); L.new(heat_col, mix.inputs["B"])
     L.new(mix.outputs["Result"], go.inputs["Color"])
     # the hot edge of the scan line: a thin bright band while the wipe is on the board
@@ -143,11 +145,12 @@ def heat_group(img_still, img_fan, lo, hi, hot):
     L.new(band, ecol.inputs["Factor"]); L.new(heat_col, ecol.inputs["A"])
     ecol.inputs["B"].default_value = (1.0, 0.75, 0.35, 1.0)
     L.new(ecol.outputs["Result"], go.inputs["Emission Color"])
-    L.new(math_("ADD", math_("MULTIPLY", mask, 0.55), math_("MULTIPLY", band, 8.0)), go.inputs["Emission Strength"])
+    L.new(math_("ADD", math_("MULTIPLY", math_("MULTIPLY", mask, 0.55), gi.outputs["Strength"]), math_("MULTIPLY", band, 8.0)),
+          go.inputs["Emission Strength"])
     return g
 
 
-def add_heat(mat: bpy.types.Material, group):
+def add_heat(mat: bpy.types.Material, group, strength=1.0):
     if mat is None or not mat.use_nodes or mat.get("kitherm_heat"):
         return
     nt = mat.node_tree
@@ -155,6 +158,7 @@ def add_heat(mat: bpy.types.Material, group):
     if b is None:
         return
     gn = nt.nodes.new("ShaderNodeGroup"); gn.node_tree = group; gn.location = b.location - Vector((260, 0))
+    gn.inputs["Strength"].default_value = strength
     bc = b.inputs["Base Color"]
     if bc.is_linked:
         nt.links.new(bc.links[0].from_socket, gn.inputs["Base Color"])
@@ -276,9 +280,15 @@ def new_shot(name, frames, shared, world):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("glb"); ap.add_argument("still"); ap.add_argument("fan"); ap.add_argument("out")
-    ap.add_argument("--offset", default="169.125,-71.4,0", help="GLB mm minus this = thermal model mm")
-    ap.add_argument("--toroid", default="2.875,0.25,13.5", help="x,y,height (mm) of the toroid to build, or none")
+    ap.add_argument("glb"); ap.add_argument("still"); ap.add_argument("fan", help="the fan case's scene, or none")
+    ap.add_argument("out")
+    ap.add_argument("--offset", default="auto", help="GLB mm minus this = thermal model mm (auto: match the "
+                    "board outlines' centres)")
+    ap.add_argument("--toroid", default="none", help="x,y,height (mm) of a toroid to build (a part with no 3D model)")
+    ap.add_argument("--shots", default="hook,reveal,plume,cmp_still,cmp_fan,hero", help="the shots to write")
+    ap.add_argument("--hook-target", help="x,y,z (mm) the hook looks at (default: above the hottest point)")
+    ap.add_argument("--mask-alpha", type=float, default=0.35, help="solder mask opacity (the traces show through)")
+    ap.add_argument("--dist-scale", type=float, default=1.0, help="all camera distances times this (a smaller board: more)")
     ap.add_argument("--hot", help="x,y,z (mm) the heat spreads from in the hook (default: the hottest point)")
     a = ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else None)
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -292,7 +302,8 @@ def main():
     centre = (lo + hi) / 2
 
     img_s = heat_image(Path(a.still), "still_air", lo, hi)
-    img_f = heat_image(Path(a.fan), "fan", lo, hi)
+    has_fan = a.fan != "none"
+    img_f = heat_image(Path(a.fan), "fan", lo, hi) if has_fan else img_s
     group = heat_group(img_s, img_f, lo, hi, hot)
 
     # the real board
@@ -301,7 +312,15 @@ def main():
     bpy.context.view_layer.active_layer_collection = bpy.context.view_layer.layer_collection.children["KiCad board"]
     bpy.ops.import_scene.gltf(filepath=str(Path(a.glb).resolve()))
     xf = bpy.data.objects.new("board transform", None); board.objects.link(xf)
-    off = [float(x) for x in a.offset.split(",")]
+    if a.offset == "auto":                      # the PCB body's outline centre onto the thermal board's
+        pcb = [o for o in board.objects if o.type == "MESH" and o.data.name.endswith("_PCB")]
+        bpy.context.view_layer.update()
+        pts = np.array([list(o.matrix_world @ Vector(c)) for o in pcb for c in o.bound_box]) * 1000
+        gc = (pts.min(0) + pts.max(0)) / 2
+        off = [gc[0] - centre[0], gc[1] - centre[1], 0.0]
+        print("GLB offset (mm):", [round(float(v), 3) for v in off])
+    else:
+        off = [float(x) for x in a.offset.split(",")]
     xf.scale = (1000 * S,) * 3
     xf.location = (-off[0] * S, -off[1] * S, -off[2] * S)
     for o in list(board.objects):
@@ -314,9 +333,26 @@ def main():
         top = max((o.matrix_world @ Vector(c)).z for o in pcb for c in o.bound_box) / S if pcb else 0.0
         toroid(board, tx, ty, top, th)
         bpy.context.view_layer.update()
+    # the board's own layers (KiCad GLB names): the mask see-through and painted lightly, the
+    # copper a copper tone, so the traces and planes read through the mask, cold or hot
     for o in board.objects:
-        for slot in getattr(o, "material_slots", []):
-            add_heat(slot.material, group)
+        if o.type != "MESH":
+            continue
+        n = o.data.name
+        for slot in o.material_slots:
+            m = slot.material
+            b = m and m.use_nodes and next((x for x in m.node_tree.nodes if x.type == "BSDF_PRINCIPLED"), None)
+            if b and not m.get("kitherm_heat"):
+                if n.endswith("_soldermask") or "_soldermask." in n:
+                    b.inputs["Alpha"].default_value = a.mask_alpha
+                    b.inputs["Roughness"].default_value = 0.35
+                elif any(n.endswith(k) for k in ("_copper", "_via", "_pad")):
+                    b.inputs["Base Color"].default_value = (0.95, 0.55, 0.30, 1)
+                    b.inputs["Metallic"].default_value = 1.0
+                    b.inputs["Roughness"].default_value = 0.3
+            strength = (0.25 if "_soldermask" in n else 0.45 if any(k in n for k in ("_copper", "_via", "_pad"))
+                        else 0.3 if "_silkscreen" in n else 1.0)
+            add_heat(m, group, strength)
 
     # lights (shared), aimed at the board centre
     lights = bpy.data.collections.new("lights")
@@ -346,31 +382,40 @@ def main():
         nt.links.new(at.outputs["Fac"], fade.inputs[1])
         ob.data.materials.append(m); ob.visible_shadow = False
         return coll
-    air_s, air_f = air(a.still, "air still"), air(a.fan, "air fan 1 m/s")
+    shots = a.shots.split(",")
+    has_air = "air_v" in dS.files
+    air_s = air(a.still, "air still") if has_air and {"plume", "cmp_still"} & set(shots) else None
+    air_f = air(a.fan, "air fan 1 m/s") if has_fan and "cmp_fan" in shots else None
 
     shared = [board, lights]
-    hz = (hot[0], hot[1], hot[2])
+    cdiag = diag * a.dist_scale                 # camera distances only; the lights keep diag
+    ht = [float(x) for x in a.hook_target.split(",")] if a.hook_target else [hot[0], hot[1], hot[2] + 2.0]
     # hook: macro on the hottest part, the heat spreading out from it
-    sc = new_shot("hook", 135, shared, world)
-    camera_shot(sc, 135, (-8, 0, 4), (196, 201), (13, 12), (0.66, 0.63), diag, lens=65, fstop=2.8)
-    keyprop(sc, "wipe", [(1, -1)]); keyprop(sc, "radius", [(10, 0.0), (110, 1.6)])
+    if "hook" in shots:
+        sc = new_shot("hook", 135, shared, world)
+        camera_shot(sc, 135, ht, (196, 201), (13, 12), (0.66, 0.63), cdiag, lens=65, fstop=2.8)
+        keyprop(sc, "wipe", [(1, -1)]); keyprop(sc, "radius", [(10, 0.0), (110, 1.6)])
     # reveal: top-down, the real board wiped to its temperature
-    sc = new_shot("reveal", 75, shared, world)
-    camera_shot(sc, 75, centre, (270, 282), (72, 64), (1.35, 1.15), diag)
-    keyprop(sc, "wipe", [(8, -0.05), (52, 1.05)])
+    if "reveal" in shots:
+        sc = new_shot("reveal", 75, shared, world)
+        camera_shot(sc, 75, centre, (270, 282), (72, 64), (1.35, 1.15), cdiag)
+        keyprop(sc, "wipe", [(8, -0.05), (52, 1.05)])
     # plume: still air rising off the parts
-    sc = new_shot("plume", 75, shared + [air_s], world)
-    camera_shot(sc, 75, (-5, 0, 12), (190, 215), 14, 1.15, diag, fstop=4)
-    keyprop(sc, "air_on", [(1, 1)])
+    if "plume" in shots and air_s:
+        sc = new_shot("plume", 75, shared + [air_s], world)
+        camera_shot(sc, 75, (-5, 0, 12), (190, 215), 14, 1.15, cdiag, fstop=4)
+        keyprop(sc, "air_on", [(1, 1)])
     # the still-air / 1 m/s comparison: the same camera, two cases
     for name, coll, hs in (("cmp_still", air_s, 0.0), ("cmp_fan", air_f, 1.0)):
-        sc = new_shot(name, 75, shared + [coll], world)
-        camera_shot(sc, 75, (-5, 0, 10), (200, 212), 14, 1.15, diag, fstop=4)
-        keyprop(sc, "air_on", [(1, 1)]); keyprop(sc, "heatset", [(1, hs)])
+        if name in shots and coll:
+            sc = new_shot(name, 75, shared + [coll], world)
+            camera_shot(sc, 75, (-5, 0, 10), (200, 212), 14, 1.15, cdiag, fstop=4)
+            keyprop(sc, "air_on", [(1, 1)]); keyprop(sc, "heatset", [(1, hs)])
     # hero: the wide orbit for the end card
-    sc = new_shot("hero", 195, shared, world)
-    camera_shot(sc, 195, centre, (120, 175), (30, 22), (1.25, 1.05), diag, lens=50)
-    keyprop(sc, "heat", [(1, 0.75)])               # keep some of the real board showing
+    if "hero" in shots:
+        sc = new_shot("hero", 195, shared, world)
+        camera_shot(sc, 195, centre, (120, 175), (30, 22), (1.25, 1.05), cdiag, lens=50)
+        keyprop(sc, "heat", [(1, 0.75)])           # keep some of the real board showing
 
     bpy.data.scenes.remove(base)
     # one file per shot: a file's own (only) scene is the one Blender animates in the
