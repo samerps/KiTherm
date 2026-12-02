@@ -1493,49 +1493,43 @@ image is quicker when Docker Hub is reachable.
 
 ## Export to Colab (`cloud.py`, `colab/`, sidebar page id 12)
 
-- **Everything heavy runs on Colab** (merge, mesh, study). The export
-  (`cloud.pack`) builds nothing: it ships the project (board renamed to its
-  file name, `output_dir` thermal_sim), the board, the STEP file each part
-  model resolves to here (`parts3d.find_model`, shipped as
-  `project/models/<ref>_<name>`), KiCad's copper export (the one local step,
-  `kicad_step.export`, only when `copper_source` is kicad and kicad-cli is
-  here), `geometry.brep/.json` only if already current (Colab then skips the
-  merge), small caches, and the kitherm package itself (`*.py`, `*.sh`,
-  build.json; no web/docs/blender), so Colab runs the local version.
-- **One file:** the job zip is embedded base64 in a hidden form cell
-  (`cellView: form`, inserted as cell 1) of a copy of
-  `colab/kitherm_colab.ipynb`: `<project>_<case>_colab.ipynb`. Over
-  `EMBED_MAX` (20 MB) a `_colab.zip` with the notebook + job zip instead.
-  `export_path()` returns whichever is newer.
-- **Same model without KiCad / the model libraries:**
-  - `KT_KICAD_CLI_KEY` = this computer's `kicad_step.version_key()` (in the
-    geometry key and the copper export's key); `export()` checks its cache
-    before requiring kicad-cli when it is set.
-  - `KT_REQUIRE_KICAD_COPPER=1` (set when the job ships the export): the
-    build raises instead of the built-in reader fallback.
-  - `KT_MODEL_FILES` = {ref: shipped path}; `find_model` uses it as the
-    override. The project's `body_model` fields stay as they were, so the
-    mesh fingerprint matches after import.
-  - Embedded models (`kicad-embed://`) need `zstandard` to extract; the
-    export ships the extracted file, so Colab does not need it.
-- **collect** sends what the run wrote (newer than `run.json`'s `started`;
-  unzipping does not keep file times), minus what came with the job, by name.
-  A geometry merged on Colab comes back (saves the merge if the project is
-  ever meshed locally). **unpack** keeps `<case>.old` and `mesh.old/`, clears
-  `preview/`, rewrites `model.json["board"]` and `results.json["vtu"]`.
-- **Routes:** `POST /api/run` stage `cloud-pack` (engine/backend via
-  `Job.start(extra=...)`); `GET /api/cloud_job` (the export file),
-  `/api/cloud_info`; `POST /api/cloud_import` (raw zip body, handled in
-  `do_POST` before the JSON parse; same-origin check; `IMPORT_MAX` 8 GB).
-- **Measured (4-core container, no GPU):** buck DC-DC: export 0.6 s, 1.7 MB
-  notebook; cloud side build 502 s (merge 370 s), solve 101 s, report 11 s;
-  Tmax within 0.01 K of a local run. LM1117 with its STEP model in an
-  external file removed after the export: 141.37 vs 141.38 °C. A coupling job
-  and an adaptive job (1 pass) ran the same way (before the merge moved to
-  Colab; the stages did not change).
-- **Not yet run on a real Colab GPU:** `colab_vulkan.sh` (loader → NVIDIA
-  library on the machine → Ubuntu `libnvidia-gl-<major>` at the exact driver
-  version → NVIDIA's installer of that version).
+- **Colab gets the board and the project only**, and installs everything:
+  KiCad from `ppa:kicad/kicad-<major>.0-releases` (`--no-install-recommends`:
+  36 s and 53 MB here, KiCad 10.0.8 on Ubuntu 24.04; the major version is
+  the board's `generator_version`, since a KiCad 10 board needs kicad-cli 10),
+  `kitherm[all] @ git+https://github.com/samerps/KiTherm@<ref>` (Gmsh,
+  SPARTA, zstandard, NumPy, SciPy), and the Vulkan script. `<ref>` is this
+  checkout's HEAD when `git branch -r --contains` finds it, else main. Note
+  that `build.json`'s commit is the *previous* one (stamped before the commit).
+- **Embedded board** (`models3d.embed_models`): text edits only.
+  `_blocks()` walks the s-expression, skipping quoted strings and
+  `|data|`. For each heat source with a STEP part model: the file
+  `find_model` resolves here is embedded under its own name (one name per
+  distinct model; an identical model already in the board is reused), the
+  footprint's first `(model "…")` path becomes `kicad-embed://<name>` (or a
+  model entry is added), and the files go into the root `(embedded_files …)`
+  block (created if missing). kicad-cli 10 reads such a board
+  (`pcb export step` includes the model).
+- **The project is not changed** (its `body_model.file` stays a local path,
+  part of the fingerprint): `find_model` falls back to an embedded model of
+  the same file name when that path is missing.
+- **Fingerprint after import:** Colab's mesh hash is from the embedded board
+  and Colab's kicad-cli. `cloud._adopt_mesh` recomputes it from the export
+  folder's board (`_cloud_keys`: `kicad_step.version_key` patched to Colab's
+  version, recorded by `collect` in `result.json` machine.kicad_cli). If it
+  matches, it rewrites `model.json`, the case's `model.json`,
+  `adapt_state.json` and `geometry.json`'s key to the local values
+  (`model.json["cloud"]` records both kicad-cli versions).
+- **Runtime:** notebook metadata `accelerator: GPU`, `colab.gpuType` (T4, L4,
+  A100, G4, H100) and `colab.machine_shape: "hm"` (High RAM). Colab connects
+  with them when it opens the notebook. Cell 1 checks the GPU name and RAM
+  (< 40 GB = not High RAM) before installing anything. The "G4" value is
+  taken from Colab's dialog label and is untested.
+- `KT_REQUIRE_KICAD_COPPER=1` on Colab for KiCad-copper projects: no silent
+  built-in fallback. `collect` sends files newer than the run's start
+  (10 ms slack), including a geometry merged there.
+- **Not yet run on a real Colab machine:** the Vulkan setup and the PPA on
+  Colab's own Ubuntu release.
 
 ## Forced air: the board <-> air loop (`airflow.py`, case_studies/airflow_verification)
 

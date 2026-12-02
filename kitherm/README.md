@@ -1119,44 +1119,53 @@ materials never need a new mesh.
 on a Google Colab machine: the board merge, the volume mesh and the study
 chosen in the Solve step (general, adaptive, coupling, network or sweep),
 with SPARTA on Colab's GPU when it can use one. Colab helps with memory
-(meshes of millions of elements, High-RAM runtimes) and with the GPU; nothing
-heavy runs on this computer.
+(meshes of millions of elements, High RAM) and with the GPU. Nothing is
+merged, meshed or exported on this computer.
 
-1. **Export notebook** saves `thermal_sim/cloud/<project>_<case>_colab.ipynb`
-   and downloads it. That one file is the notebook with the whole job inside
-   (in a hidden *Job data* cell): the board file, the project, the STEP file of
-   each part model (as found on this computer), KiCad's copper export and
-   this version of KiTherm. The only step that runs here is KiCad's copper
-   export (kicad-cli, seconds), so that Colab builds the same model without
-   KiCad. When the merged geometry is already up to date here, it goes with
-   the job too and Colab skips the merge. A job over 20 MB is not embedded:
-   the export is then `<project>_<case>_colab.zip`, with the notebook and the
-   job zip (the notebook asks for it).
-2. In Google Colab: *File › Upload notebook* and pick that file, *Runtime ›
-   Change runtime type* → a GPU, then *Runtime › Run all*. The notebook installs
-   Gmsh and SPARTA, sets up the NVIDIA driver's Vulkan part that SPARTA needs
-   for the GPU (`colab/colab_vulkan.sh`; without it SPARTA runs on the CPU
-   with the same results), runs the job, and downloads `kitherm_results.zip`.
+1. **Export** writes `thermal_sim/cloud/<project>_<case>/` and downloads the
+   three files in one zip (each can also be downloaded on its own):
+   - `<board>_embedded.kicad_pcb`: a copy of the board with the STEP part
+     models of the heat sources embedded (`kicad-embed://`, KiCad's own
+     `embedded_files`), because Colab has no 3D model libraries. Every other
+     byte of the board is kept, and the original is not changed. Box parts
+     need no model: their sizes are in the project.
+   - `<project>.thermal.json`: the project, pointing at that board.
+   - `kitherm_colab.ipynb`: the notebook, with a *Job settings* cell (case,
+     study, solver, the KiCad and KiTherm versions to install) and the Colab
+     runtime chosen on the page (GPU type, High RAM) in its metadata. Colab
+     connects with that runtime when the notebook is opened.
+2. In Google Colab: *File › Upload notebook* and pick `kitherm_colab.ipynb`,
+   then *Runtime › Run all*. The first cell says whether the runtime is the
+   one asked for, before anything is installed, so switching then loses
+   nothing. Cell 2 asks for the board and the project files, or takes them
+   from the Files pane. The notebook then installs:
+   - KiCad (kicad-cli, from KiCad's PPA for the board's major version), for
+     the copper;
+   - KiTherm with Gmsh and SPARTA (`kitherm[all]` from GitHub, at this
+     copy's commit when it is on GitHub, else main);
+   - the NVIDIA driver's Vulkan part SPARTA needs for the GPU
+     (`colab/colab_vulkan.sh`; without it SPARTA runs on the CPU, with the
+     same results).
+
+   It then runs the job and downloads `kitherm_results.zip`.
 3. **Import results…** puts the mesh and the case into `thermal_sim/`. An
    existing case of the same name is kept as `<case>.old`, and the replaced
-   mesh as `mesh.old/`. Results then opens on that case, and the Mesh and Solve
-   steps show the imported mesh as up to date.
+   mesh as `mesh.old/`. Results then opens on that case.
 
-On Colab the job runs with this computer's kicad-cli version
-(`KT_KICAD_CLI_KEY`, part of the geometry key and of the copper export's
-key), the shipped STEP files in place of the parts' model paths
-(`KT_MODEL_FILES`), and `KT_REQUIRE_KICAD_COPPER=1`: a build that cannot use
-the shipped copper stops instead of using the built-in reader, which would
-give another model. The airflow simulation (experimental) cannot run there
-yet.
+The mesh made on Colab carries a fingerprint of the embedded board and
+Colab's kicad-cli. Import recognises it as this project's mesh (from the
+export folder's board), so the Mesh and Solve steps show it as current. On
+Colab, `KT_REQUIRE_KICAD_COPPER=1` stops a build that cannot run kicad-cli,
+instead of switching to the built-in copper reader. The airflow simulation
+(experimental) cannot run there yet. `python -m kitherm embed-models
+project.thermal.json` writes the embedded board on its own.
 
-Checked here (4-core cloud container, no GPU, Colab's side run by the
-notebook's own cells):
+Checked here (4-core cloud container, no GPU; the notebook's own cells, with
+KiTherm installed from GitHub into a fresh environment):
 
-| Board | Export here | On the cloud side | vs a local run |
-|---|---|---|---|
-| 4-layer buck DC-DC | 0.6 s, 1.7 MB notebook | merge + mesh 502 s (merge 370 s), solve 101 s (2.0 M elements) | every source within 0.01 K |
-| LM1117 TO-252 (STEP part model, its file removed here after the export) | 0.6 MB notebook | 10 s in all | U1 141.37 vs 141.38 °C |
+| Board | On the Colab side | vs a local run |
+|---|---|---|
+| LM1117 TO-252, STEP part model in a file that was deleted after the export | install 21 s, build 7 s, solve 3 s | U1 141.38 °C both |
 
 ## Command line
 
@@ -1246,11 +1255,19 @@ Free disk space (safe items only; `--all` deletes the whole `thermal_sim/`):
 python -m kitherm clean board.thermal.json
 ```
 
-Export to Colab (see *Export to Colab* above): write the notebook with the
-job inside, then, after it ran on Colab, import its results:
+A copy of the board with the STEP part models of the heat sources embedded
+(written next to the board as `<board>_embedded.kicad_pcb` unless a file is
+given):
 
 ```bash
-python -m kitherm cloud-pack board.thermal.json --case baseline [--engine own|elmer] [--backend auto|gpu|cpu]
+python -m kitherm embed-models board.thermal.json [out.kicad_pcb]
+```
+
+Export to Colab (see *Export to Colab* above): write the embedded board, the
+project and the notebook, then, after it ran on Colab, import its results:
+
+```bash
+python -m kitherm cloud-pack board.thermal.json --case baseline [--engine own|elmer] [--backend auto|gpu|cpu] [--gpu T4|L4|A100|G4|H100|cpu] [--standard-ram]
 ```
 
 ```bash
@@ -1905,8 +1922,8 @@ mesh view of the Wireless Power Coil EM project. Nothing is added to the
 | `preview.py` | Mesh preview images painted with numpy (PNG via zlib): top, bottom, each layer, sections, via overlay |
 | `cleanup.py` | Lists and deletes large simulation files (only inside `thermal_sim/`) |
 | `blender_export.py` | Writes `view.npz` (mesh, bodies, layers, vias, temperatures) for the Blender viewer |
-| `cloud.py` | Export to Colab: the job (project, board, STEP models, KiCad's copper export, this package) inside a notebook; run and collect it on the cloud machine; import the results |
-| `colab/` | The Colab notebook template (`kitherm_colab.ipynb`; the export adds the job) and `colab_vulkan.sh` (the NVIDIA driver's Vulkan part for SPARTA's GPU) |
+| `cloud.py` | Export to Colab: the embedded board, the project and the notebook; run and collect the job on the cloud machine; import the results |
+| `colab/` | The Colab notebook template (`kitherm_colab.ipynb`; the export adds the Job settings and the runtime) and `colab_vulkan.sh` (the NVIDIA driver's Vulkan part for SPARTA's GPU) |
 | `blender/` | Blender 5+ add-on: `view_core.py` (numpy, testable without Blender) and `__init__.py` (GPU drawing, panel) |
 | `gmsh_loader.py` | Finds the Gmsh Python API (pip, Homebrew, SDK, or a configured folder) |
 | `server.py` | Local web server and background job runner |
