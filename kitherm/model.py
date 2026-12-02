@@ -1483,11 +1483,19 @@ def _load_geometry(gmsh, out: Path, key: str, log):
 
 
 def build(proj: dict, out_dir: Path | None = None, log=print, mesh_override: dict | None = None,
-          size_map: dict | None = None, adapt: dict | None = None, _use_cache: bool = True) -> dict:
+          size_map: dict | None = None, adapt: dict | None = None, _use_cache: bool = True,
+          geometry_only: bool = False) -> dict:
     """Build the board model and mesh it. mesh_override replaces the
     project's element sizes (the fingerprint stays the project's: used by
     the adaptive passes); size_map = dict(X, T, h) is a background size field
-    on an earlier mesh (nodal sizes, mm), used in place of the board sizes."""
+    on an earlier mesh (nodal sizes, mm), used in place of the board sizes.
+
+    geometry_only: stop once the merged geometry is in the cache
+    (thermal_sim/geometry.brep), without meshing: the step before a mesh and
+    solve on another machine (cloud.py). With KT_GEOMETRY_CACHE_ONLY=1 the
+    build must find that cache and stops with an error instead of building
+    the board again (on a machine without kicad-cli or the STEP models, a
+    rebuild would give a different model)."""
     from .gmsh_loader import import_gmsh
     gmsh = import_gmsh()
 
@@ -1625,6 +1633,11 @@ def build(proj: dict, out_dir: Path | None = None, log=print, mesh_override: dic
         return float(bm_.get("mesh_size") or 0) if bm_ else 0.0
 
     cache = _load_geometry(gmsh, out, gkey, log) if _use_cache else None
+    if cache is None and os.environ.get("KT_GEOMETRY_CACHE_ONLY") == "1":
+        gmsh.finalize()
+        raise SystemExit("the merged geometry shipped with this job (thermal_sim/geometry.brep) does not match the "
+                         "project, or could not be read: pack the job again on the computer that made it "
+                         "(KT_GEOMETRY_CACHE_ONLY is set, so the board is not rebuilt here)")
     if cache is not None:
         owner, kinds, sources_meta, via_meta = cache
         part_size = {k: _part_size(kd, user_size(kd["ref"]), mesh) for k, kd in kinds.items()
@@ -2127,8 +2140,14 @@ def build(proj: dict, out_dir: Path | None = None, log=print, mesh_override: dic
                 for f in ("geometry.brep", "geometry.json"):
                     (out / f).unlink(missing_ok=True)
                 log("note: the geometry could not be read back; building once more without the cache")
-                return build(proj, out_dir, _log, mesh_override, size_map, adapt, _use_cache=False)
+                return build(proj, out_dir, _log, mesh_override, size_map, adapt, _use_cache=False,
+                             geometry_only=geometry_only)
             owner = again[0]
+    if geometry_only:
+        gmsh.finalize()
+        log(f"geometry ready in {out / 'geometry.brep'} ({len(owner)} volumes); no mesh built")
+        return dict(geometry=str(out / "geometry.brep"), key=gkey, volumes=len(owner),
+                    cached=cache is not None)
     if part_size:
         # tight bounding boxes for curved STEP faces (the default ones are
         # loose). Only now: with this on, affineTransform crashes (Gmsh 4.15).

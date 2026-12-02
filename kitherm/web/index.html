@@ -431,7 +431,7 @@
             <tr class="st st-general" id="adaptRow"><td>Adaptive mesh</td><td><label class="chk"><input type="checkbox" id="adaptOn"> on, up to <input type="number" id="adaptPasses" class="short" min="1" max="6" step="1"> passes</label> <button id="readaptBtn" title="start over from the coarse mesh, even though the adapted mesh is up to date">Adapt again</button><div id="adaptState" class="hint"></div></td><td class="hint">starts from a coarse mesh (twice the board sizes), then re-meshes where the estimated error is largest and solves again, until every source's Tmax moves by less than 0.5 % of its rise. Each pass costs one mesh and one solve, so the first adaptive run takes several times as long as a single mesh + solve. The adapted mesh is kept: later runs with the same geometry, parts and mesh settings only solve, whatever the powers, materials' conductivity and boundaries.</td></tr>
           </table>
           <div id="adaptOff"></div>
-          <div class="row"><button id="solveBtn" class="primary">Run</button><button id="stopBtn">Stop</button><span class="hint" id="runPlan"></span><button type="button" class="info" data-src="#runPlan .more" aria-label="About: the run" aria-expanded="false">ⓘ</button><span class="grow"></span><button class="cleanBtn">Clean up…</button></div>
+          <div class="row"><button id="solveBtn" class="primary">Run</button><button id="stopBtn">Stop</button><span class="hint" id="runPlan"></span><button type="button" class="info" data-src="#runPlan .more" aria-label="About: the run" aria-expanded="false">ⓘ</button><span class="grow"></span><button id="colabBtn" title="Merge the board here, then mesh and solve this case on a Google Colab machine (GPU), and import the results">Run on Google Colab…</button><button class="cleanBtn">Clean up…</button></div>
           <div id="problems6" class="problems"></div>
           <div id="jobErr6" class="joberr hidden" role="alert"></div>
           <p class="hint">Tool locations (Elmer, Gmsh, kicad-cli, SPARTA, 3D model folders, the memory guard) are in <a href="#" data-go="11">Settings ›</a></p>
@@ -586,6 +586,21 @@
   <div id="cleanList"></div>
   <p class="hint" id="cleanTotal"></p>
   <div class="row"><button id="cleanGo" class="primary">Delete selected</button><button id="cleanAll" class="danger">Delete everything for this project</button><span class="grow"></span><button id="cleanCancel">Close</button></div>
+</div></div>
+<div class="modal hidden" id="colabModal"><div class="modalbox" role="dialog" aria-labelledby="colabTitle">
+  <h3 id="colabTitle">Run on Google Colab</h3>
+  <p class="hint">The board is merged here, on this computer (the slow step that needs kicad-cli and the 3D models; skipped when the merged geometry is already up to date). A Colab machine then builds the mesh from it and runs <b id="colabStudy"></b> for case <b id="colabCase"></b>, with SPARTA on its GPU when it can use one. What is uploaded to Colab: the board file, this project, the merged geometry and this version of KiTherm.</p>
+  <table class="form">
+    <tr><td>Solver on Colab</td><td><select id="colabEngine"><option value="own">SPARTA (built in)</option><option value="elmer">Elmer (installed there, slower)</option></select></td><td class="hint">SPARTA needs nothing else; Elmer takes a few more minutes to install on Colab and uses the CPU only</td></tr>
+    <tr id="colabBackendRow"><td>SPARTA on</td><td><select id="colabBackend"><option value="auto">GPU when usable, else CPU</option><option value="cpu">CPU (double precision)</option></select></td><td class="hint">choose a GPU runtime in Colab (Runtime › Change runtime type); the notebook sets up the NVIDIA driver's Vulkan part SPARTA needs, and falls back to the CPU with the same results if it cannot</td></tr>
+  </table>
+  <ol class="colabsteps">
+    <li><button id="colabPack" class="primary">Prepare job</button> <span class="hint" id="colabJob"></span></li>
+    <li><a id="colabOpen" href="#" target="_blank" rel="noopener">Open the notebook in Google Colab</a>, choose a GPU runtime, <i>Runtime › Run all</i>, and upload the job zip when it asks. <span class="hint" id="colabNb"></span></li>
+    <li><button id="colabImport">Import results…</button><input type="file" id="colabFile" accept=".zip,application/zip" class="hidden"> <span class="hint" id="colabImpInfo">the <code>kitherm_results.zip</code> the notebook downloads</span></li>
+  </ol>
+  <pre class="log small" id="logC"></pre>
+  <div class="row"><span class="grow"></span><button id="colabClose">Close</button></div>
 </div></div>
 <div class="modal hidden" id="blendModal"><div class="modalbox">
   <h3>Blender GPU viewer</h3>

@@ -4,6 +4,11 @@
     python -m kitherm init  board.kicad_pcb          # write a default project file
     python -m kitherm check project.thermal.json     # validate the project
     python -m kitherm build project.thermal.json     # Gmsh model + mesh
+    python -m kitherm build project.thermal.json --geometry-only   # merged geometry only (thermal_sim/geometry.brep)
+    python -m kitherm cloud-pack project.thermal.json [--case NAME] [--engine own|elmer] [--backend auto|gpu|cpu]
+    python -m kitherm cloud-run JOB_DIR              # on Google Colab (the notebook runs it): mesh + solve
+    python -m kitherm cloud-collect JOB_DIR [results.zip] [--no-mesh]
+    python -m kitherm cloud-unpack project.thermal.json results.zip   # the results into thermal_sim/
     python -m kitherm solve project.thermal.json [--case NAME]
     python -m kitherm report project.thermal.json [--case NAME]
     python -m kitherm run   project.thermal.json [--case NAME]   # build (if needed) + solve + report
@@ -75,7 +80,7 @@ def cmd_parts(proj):
     models3d.read_parts(proj, log=_log)
 
 
-def cmd_build(proj):
+def cmd_build(proj, geometry_only=False):
     from .gmsh_loader import import_gmsh
     from .version import text
     _log(f"kitherm {text()}")
@@ -87,7 +92,7 @@ def cmd_build(proj):
     errs = P.validate(proj)
     if errs:
         sys.exit("project problems:\n  " + "\n  ".join(errs))
-    model.build(proj, log=_log)
+    model.build(proj, log=_log, geometry_only=geometry_only)
 
 
 def cmd_solve(proj, case):
@@ -379,12 +384,14 @@ def main(argv=None):
         from . import parts3d
         return parts3d.main(argv[1:])
     cmds = {"ui", "init", "check", "build", "solve", "report", "run", "adapt", "env", "parts", "clean", "blender-export",
-            "coupling", "sweep", "report-pdf", "network", "vias", "airflow", "setup"}
+            "coupling", "sweep", "report-pdf", "network", "vias", "airflow", "setup",
+            "cloud-pack", "cloud-run", "cloud-collect", "cloud-unpack"}
     if not argv or argv[0] not in cmds:
         argv = ["ui"] + argv
     ap = argparse.ArgumentParser(prog="python -m kitherm")
     ap.add_argument("cmd", choices=sorted(cmds))
     ap.add_argument("path", nargs="?")
+    ap.add_argument("extra", nargs="?", help="cloud-unpack: the results zip; cloud-pack / cloud-collect: the zip to write")
     ap.add_argument("--case")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--no-browser", action="store_true")
@@ -397,6 +404,11 @@ def main(argv=None):
     ap.add_argument("--param", help="sweep: the setting to vary (ids: python -m kitherm sweep ... --param list)")
     ap.add_argument("--values", help="sweep: comma-separated values")
     ap.add_argument("--mesh-only", action="store_true", help="airflow: build the air mesh only")
+    ap.add_argument("--engine", choices=["own", "elmer"], help="cloud-pack: solver on the cloud machine (default own = SPARTA)")
+    ap.add_argument("--backend", choices=["auto", "gpu", "cpu"], help="cloud-pack: SPARTA backend there (default auto)")
+    ap.add_argument("--no-mesh", action="store_true", help="cloud-collect: leave the mesh out of the results zip")
+    ap.add_argument("--geometry-only", action="store_true",
+                    help="build: merge the board into the geometry cache and stop (no mesh); for cloud-pack")
     ap.add_argument("--loop", action="store_true", help="airflow: the board <-> air loop on the board's own mesh")
     ap.add_argument("--frozen", action="store_true",
                     help="airflow: one solve with the h a loop case found (project airflow.frozen_case)")
@@ -437,6 +449,11 @@ def main(argv=None):
         from . import server
         e = server.environment()
         print(json.dumps(e, indent=1) if a.json else env_report(e))
+    elif a.cmd.startswith("cloud-"):
+        if not a.path:
+            ap.error("cloud-run / cloud-collect need the job folder; cloud-pack / cloud-unpack the project file")
+        from . import cloud
+        cloud.main(a.cmd, a.path, a.extra, a.case, a.engine, a.backend, a.no_mesh)
     elif a.cmd == "init":
         bp = Path(a.path).resolve()
         pp = P.project_path_for(bp)
@@ -454,7 +471,7 @@ def main(argv=None):
             sys.exit(1 if errs else 0)
         {"parts": lambda: cmd_parts(proj), "clean": lambda: cmd_clean(proj, a.all),
          "blender-export": lambda: cmd_blender_export(proj, a.case),
-         "build": lambda: cmd_build(proj), "solve": lambda: cmd_solve(proj, a.case),
+         "build": lambda: cmd_build(proj, a.geometry_only), "solve": lambda: cmd_solve(proj, a.case),
          "report": lambda: cmd_report(proj, a.case), "run": lambda: cmd_run(proj, a.case),
          "adapt": lambda: cmd_adapt(proj, a.case, a.passes, a.again),
          "coupling": lambda: cmd_coupling(proj, a.case),

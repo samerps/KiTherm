@@ -84,7 +84,13 @@ def find_cli() -> dict:
 
 
 def version_key() -> str:
-    """For the mesh fingerprints: the kicad-cli version in use, or 'none'."""
+    """For the mesh fingerprints: the kicad-cli version in use, or 'none'.
+    KT_KICAD_CLI_KEY replaces it: a cloud job (cloud.py) sets the value of the
+    computer that merged the geometry, so its cached geometry.brep is used on
+    a machine without kicad-cli."""
+    forced = os.environ.get("KT_KICAD_CLI_KEY")
+    if forced:
+        return forced
     c = find_cli()
     return c["version"] if c["cmd"] else "none"
 

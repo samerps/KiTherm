@@ -964,6 +964,39 @@ for the whole app, not one board:
    results, with that study's view open. If Elmer isn't on the PATH, set
    its `bin` folder under *Elmer location*. *Clean up…* frees disk space
    (see below).
+   - **Run on Google Colab…** meshes and solves the case on a Google Colab
+     machine: its memory for meshes of millions of elements, and its GPU for
+     SPARTA. The board is still merged here: that step is single-threaded
+     and needs kicad-cli and the 3D models, so it would be slower there. The
+     dialog has three steps:
+     1. *Prepare job* merges the board if the cached geometry
+        (`thermal_sim/geometry.brep`) is out of date. It then writes
+        `thermal_sim/cloud/<project>_<case>_job.zip` (the project, the board,
+        the merged geometry and this version of KiTherm; 4 MB for the 4-layer
+        buck DC-DC board) and downloads it. The notebook
+        `kitherm_colab.ipynb` is copied next to it.
+     2. *Open the notebook in Google Colab* (or upload the copied notebook),
+        choose a GPU runtime, *Run all*, and upload the job zip when it
+        asks. The notebook installs Gmsh and SPARTA, sets up the NVIDIA
+        driver's Vulkan part that SPARTA needs for the GPU
+        (`colab/colab_vulkan.sh`; without it SPARTA runs on the CPU with the
+        same results), builds the mesh from the merged geometry, runs the
+        study chosen here (general, adaptive, coupling, network or sweep),
+        and downloads `kitherm_results.zip`.
+     3. *Import results…* puts the mesh and the case into `thermal_sim/`. An
+        existing case of the same name is kept as `<case>.old`, and the
+        replaced mesh as `mesh.old/`. Results then opens on that case, and the
+        Mesh and Solve steps show the imported mesh as up to date.
+
+     On Colab every build runs with `KT_GEOMETRY_CACHE_ONLY=1`: a geometry
+     that does not match the project stops the run instead of merging the
+     board there (without kicad-cli it would use the built-in copper reader
+     and give a different model). The airflow simulation (experimental)
+     cannot run there yet. Checked on the 4-layer buck DC-DC board (merge
+     here 392 s; on the cloud side 2.0 M elements, mesh 132 s, solve 102 s,
+     every source within 0.01 K of a local mesh and solve from the same
+     geometry). The coupling matrix and the adaptive mesh were checked the
+     same way.
 9. **Results.** For each source: maximum temperature, rise above the
    reference temperature, and thermal resistance. For a 3D part model, each
    kept solid also gets its own row with its power and its maximum and mean
@@ -1198,6 +1231,25 @@ Free disk space (safe items only; `--all` deletes the whole `thermal_sim/`):
 ```bash
 python -m kitherm clean board.thermal.json
 ```
+
+Mesh and solve on Google Colab (see *Run on Google Colab…* in the Solve
+step): merge the board here and pack the job, then, after the notebook ran,
+import its results:
+
+```bash
+python -m kitherm build board.thermal.json --geometry-only
+```
+
+```bash
+python -m kitherm cloud-pack board.thermal.json --case baseline [--engine own|elmer] [--backend auto|gpu|cpu]
+```
+
+```bash
+python -m kitherm cloud-unpack board.thermal.json kitherm_results.zip
+```
+
+On the Colab machine the notebook runs `python -m kitherm cloud-run JOB_DIR`
+(the job's stages) and `python -m kitherm cloud-collect JOB_DIR results.zip`.
 
 Export the mesh and a case's temperatures for Blender:
 
@@ -1844,6 +1896,8 @@ mesh view of the Wireless Power Coil EM project. Nothing is added to the
 | `preview.py` | Mesh preview images painted with numpy (PNG via zlib): top, bottom, each layer, sections, via overlay |
 | `cleanup.py` | Lists and deletes large simulation files (only inside `thermal_sim/`) |
 | `blender_export.py` | Writes `view.npz` (mesh, bodies, layers, vias, temperatures) for the Blender viewer |
+| `cloud.py` | Run on Google Colab: pack a job (project, board, merged geometry, this package), run and collect it on the cloud machine, import the results |
+| `colab/` | The Colab notebook (`kitherm_colab.ipynb`) and `colab_vulkan.sh` (the NVIDIA driver's Vulkan part for SPARTA's GPU) |
 | `blender/` | Blender 5+ add-on: `view_core.py` (numpy, testable without Blender) and `__init__.py` (GPU drawing, panel) |
 | `gmsh_loader.py` | Finds the Gmsh Python API (pip, Homebrew, SDK, or a configured folder) |
 | `server.py` | Local web server and background job runner |

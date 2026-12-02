@@ -1491,6 +1491,45 @@ image is quicker when Docker Hub is reachable.
   analysis_ui groups the panel into Study results (view only: `studyRow` / `wireStudyRow`, which
   sets `study.type` and goes to step 6) and Post-processing.
 
+## Run on Google Colab (`cloud.py`, `colab/`, Solve step)
+
+- **Split:** the merge (fragment) stays local; the job ships
+  `thermal_sim/geometry.brep/.json` (+ `via_cells/`, `mask_openings.json`),
+  the project (board renamed to its file name, `output_dir` thermal_sim),
+  the board and the kitherm package itself (`*.py`, `*.sh`, build.json; no
+  web/docs/blender), so Colab runs the local version, uncommitted changes
+  included. `job.json` lists the stages (`cloud.job_stages` =
+  `study_stages(proj, [build, solve, report])`, the same rule
+  `server.api_run` uses).
+- **The geometry key includes `kicad_step.version_key()`**, which is "none"
+  without kicad-cli: Colab would reject the cache and rebuild the copper with
+  the built-in reader (another model). The job carries the local value in
+  `KT_KICAD_CLI_KEY`; every build there also runs with
+  `KT_GEOMETRY_CACHE_ONLY=1` (a miss raises SystemExit, no rebuild). STEP
+  files are not needed there: on a cache hit `parts3d.inspect` only warms its
+  cache and a missing file is skipped.
+- **`build(geometry_only=True)`** (`build --geometry-only`, server stage
+  `geometry`) returns after the cache read-back, before meshing.
+- **collect** sends what the run wrote: files newer than `run.json`'s
+  `started` (unzipping does not keep file times, so the shipped geometry is
+  also excluded by name). **unpack** keeps `<case>.old` and `mesh.old/`,
+  clears `preview/`, and rewrites `model.json["board"]` and
+  `results.json["vtu"]`. With the same key the imported mesh is fresh
+  (`mesh_state`), and an adapted mesh is recognised (`adapt_state.json`).
+- **Import route:** `POST /api/cloud_import?project=&name=` with the raw zip
+  as the body, handled in `do_POST` before the JSON parse (same-origin check
+  kept, `IMPORT_MAX` 8 GB). `GET /api/cloud_job` serves the zip;
+  `/api/cloud_info` feeds the dialog.
+- **Measured (4-layer buck DC-DC, 4-core container, no GPU):** merge 392 s
+  here; job 4.0 MB; cloud side mesh 132 s (2.0 M tets), solve 102 s, report
+  11 s, results 123 MB (95 MB for the adaptive run); every Tmax within 0.01 K
+  of a local mesh + solve on the same geometry (Gmsh's mesh differs by about
+  0.05 % in element count from run to run). Coupling job: matrix check
+  0.0000 K. Adaptive (1 pass): both passes from the cache.
+- **Not yet run on a real Colab GPU:** `colab_vulkan.sh` (loader → NVIDIA
+  library on the machine → Ubuntu `libnvidia-gl-<major>` at the exact driver
+  version → NVIDIA's installer of that version) is unverified there.
+
 ## Forced air: the board <-> air loop (`airflow.py`, case_studies/airflow_verification)
 
 Phases 1–4 of `kitherm/docs/AIRFLOW_PLAN.md`: core, verification, the air box, the loop on a real board and the UI.

@@ -140,6 +140,16 @@
    "source": "Self-consistency: the same runs at the current stop (1e-2) as the reference, one run each on a 4-core machine",
    "steps": [4, 6],
    "date": "2026-12-01"
+  },
+  {
+   "id": "colab-run",
+   "title": "Run on Google Colab: mesh and solve in the cloud",
+   "kind": "educational",
+   "file": "docs/colab/colab_slides.pdf",
+   "summary": "How Solve \u203a Run on Google Colab works: the board is merged here (the slow step that needs kicad-cli and the 3D models), a 4 MB job carries the merged geometry to a Colab notebook that builds the mesh and runs the chosen study with SPARTA on the GPU, and Import results brings the case back. On the 4-layer buck DC-DC board: merge 392 s here, mesh 132 s and solve 102 s on the cloud side, every source within 0.01 K of a local mesh and solve; the coupling matrix and the adaptive mesh run the same way.",
+   "source": "Self-consistency: the same geometry meshed and solved locally and through the job (4-core container, no GPU)",
+   "steps": [5, 6, 7],
+   "date": "2026-12-02"
   }
  ]
 }
