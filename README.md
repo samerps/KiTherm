@@ -6,24 +6,37 @@ in your browser. The geometry comes straight from the `.kicad_pcb`: every
 copper layer, via and part. Gmsh builds the mesh, and the built-in solver
 (SPARTA) solves it; Elmer FEM can be used instead.
 
+<p align="center"><img src="docs/images/buck_dcdc_board_temperature.png" alt="A buck DC-DC board as KiCad renders it, its temperature from KiTherm, and the two laid over each other"></p>
+<p align="center"><b>From KiCad to temperature:</b> a buck DC-DC board, 3.5 W in still air (<a href="examples/buck_dcdc"><code>examples/buck_dcdc</code></a>).</p>
+
+<p align="center"><img src="docs/images/mhz_inverter_mesh_air.png" alt="The board's mesh, and the air's mesh around it"></p>
+<p align="center"><b>Airflow:</b> the board's mesh, and the air's mesh around it (<a href="examples/mhz_inverter"><code>examples/mhz_inverter</code></a>).</p>
+
 <table>
 <tr>
-<td width="50%"><img src="docs/images/buck_dcdc_temperature.png" alt="Buck DC-DC board, 3D temperature"></td>
-<td width="50%"><img src="docs/images/mhz_inverter_airflow.png" alt="MHz inverter in a 2 m/s airflow"></td>
+<td width="50%"><img src="docs/images/mhz_inverter_fan_air_temperature.png" alt="With a fan: the warm wake behind the parts"></td>
+<td width="50%"><img src="docs/images/mhz_inverter_fan_air_speed.png" alt="With a fan: the air speed around the board"></td>
 </tr>
 <tr>
-<td><b>Buck DC-DC board</b>, 3.5 W in still air: the 3D temperature of the board and its parts, with the colour bar (<a href="examples/buck_dcdc"><code>examples/buck_dcdc</code></a>).</td>
-<td><b>MHz inverter</b> in a 2 m/s airflow, with the parts in the air's way: the air speed in a section along the flow, and the board's temperature (<a href="examples/mhz_inverter"><code>examples/mhz_inverter</code></a>).</td>
+<td><b>With a fan:</b> the warm wake behind the parts.</td>
+<td>The air speed: the slow wake behind the board and its tall parts.</td>
 </tr>
 <tr>
-<td><img src="docs/images/buck_dcdc_mesh.png" alt="Buck DC-DC board, 3D mesh preview"></td>
-<td><img src="docs/images/measured_vs_kitherm.png" alt="KiTherm against 22 measured still-air boards"></td>
+<td><img src="docs/images/mhz_inverter_still_air_temperature.png" alt="Still air: the warm air rising off the board"></td>
+<td><img src="docs/images/mhz_inverter_still_air_speed.png" alt="Still air: the buoyant flow the heat drives"></td>
 </tr>
 <tr>
-<td>The <b>mesh</b> around the buck converter's power stage: copper layers, vias, solder and part bodies, each its own solid, finer at the parts and pads.</td>
-<td>Checked against <b>measurements</b>: θJA of 22 still-air boards from TI AN-1520, the LM1117 datasheet and Nexperia AN50019 (<a href="case_studies/natural_check"><code>case_studies/natural_check</code></a>).</td>
+<td><b>Still air, with buoyancy:</b> the warm plume rising off the parts.</td>
+<td>The flow that the heat drives, up to 0.1 m/s.</td>
 </tr>
 </table>
+
+<p align="center"><img src="docs/images/step_model_ic.png" alt="An IC from its own STEP model with a die added, and the same view cut open after the solve"></p>
+<p align="center"><img src="docs/images/bms_c1_coupling_board.png" alt="Coupling matrix of eight MOSFETs, beside a render of the board"></p>
+<p align="center">Board: <a href="https://github.com/LibreSolar/bms-c1">LibreSolar BMS C1</a> (CERN-OHL-W 2.0).</p>
+
+<p align="center"><img src="docs/images/measured_vs_kitherm.png" width="60%" alt="KiTherm against 22 measured still-air boards"></p>
+<p align="center"><b>Checked against measurements:</b> θJA of 22 still-air boards (<a href="case_studies/natural_check"><code>case_studies/natural_check</code></a>).</p>
 
 The wizard has eight steps:
 
@@ -91,16 +104,6 @@ conductivities and boundaries never need a new one.
 - **Coupling matrix:** one solve per heat source at 1 W gives a K/W matrix of
   self-heating and how much each part heats the others. Its what-if table
   then predicts every part's Tmax for any powers, instantly.
-
-  ![Coupling matrix of eight MOSFETs on the LibreSolar BMS C1](docs/images/bms_c1_coupling.png)
-
-  *The power stage of the [LibreSolar BMS C1](https://github.com/LibreSolar/bms-c1)
-  (CERN-OHL-W 2.0), eight IPT012N08N5 MOSFETs (TOLL) on a 4-layer board in
-  still air. Each part heats itself by 13–14 K/W and each neighbour by
-  8–12 K/W, so with all eight at 1 W over 80 % of a part's rise comes from
-  the others. Natural convection and radiation are linearised at the case's
-  temperatures, so at these powers the what-if gives back the full solve
-  (102.2–103.6 °C); at other powers it is approximate.*
 - **Thermal network:** a junction → case → solder → PCB → ambient resistance
   ladder for each source, built from the 3D solution, like a datasheet's.
 - **Parameter sweep:** one setting over a list of values (a power, an h, a
