@@ -4,20 +4,26 @@
 #   bash kitherm/colab/colab_vulkan.sh            (as root; the Colab notebook runs it)
 #
 # SPARTA reaches NVIDIA GPUs on Linux through Vulkan. Colab's GPU machines have the
-# NVIDIA kernel driver and its CUDA libraries, but usually not the driver's Vulkan
-# part. Its libraries must be the exact version of the loaded driver. Steps, each
-# tried only if the one before did not give a usable GPU:
-#   1. the Vulkan loader (libvulkan1) and vulkaninfo
-#   2. an ICD file pointing at an NVIDIA GLX/Vulkan library already on the machine
-#      (Colab mounts the driver's libraries in /usr/lib64-nvidia)
+# NVIDIA kernel driver and its CUDA libraries, but no Vulkan driver file (ICD), and
+# the driver's GLX/Vulkan library needs X11/XCB, libdrm, libgbm and libglvnd, which a
+# lean image may lack: the Vulkan loader then skips the driver without saying why.
+# Its libraries must be the exact version of the loaded driver. Steps, each tried only
+# if the one before did not give a usable GPU:
+#   1. the Vulkan loader, vulkaninfo, and the libraries the driver's Vulkan part needs;
+#      the driver's own folder (/usr/lib64-nvidia on Colab) in the linker's search list
+#   2. an ICD file pointing at an NVIDIA GLX (then EGL) library already on the machine
 #   3. Ubuntu's libnvidia-gl-<major>, only if its version is exactly the driver's
-#   4. the libraries extracted from NVIDIA's own installer of that exact version
-# The result is checked with SPARTA itself (sparta.gpu_available()). Exit 0 when
-# the GPU is usable, 1 when not (SPARTA then runs on the CPU), 2 without an NVIDIA GPU.
+#   4. the GLX/EGL/Vulkan libraries extracted from NVIDIA's installer of that exact version
+# Each check is SPARTA itself (sparta.gpu_available()); after a failed one, why():
+# libraries the ICD's library cannot find, the Vulkan loader's own messages, the
+# device nodes. Exit 0 when the GPU is usable, 1 when not (SPARTA then runs on the
+# CPU), 2 without an NVIDIA GPU.
 set -u
 export DEBIAN_FRONTEND=noninteractive
 ICD_DIR=/usr/share/vulkan/icd.d
 LIBDIR=/usr/lib/x86_64-linux-gnu
+DRIVER_DIRS="/usr/lib64-nvidia /usr/local/nvidia/lib64 /usr/lib/nvidia"
+DEPS="libvulkan1 vulkan-tools libglvnd0 libx11-6 libx11-xcb1 libxcb1 libxcb-dri3-0 libxcb-present0 libxext6 libdrm2 libgbm1"
 
 say() { echo "[vulkan] $*"; }
 
@@ -34,6 +40,36 @@ sys.exit(0 if ok else 1)
 EOF
 }
 
+icd_lib() {        # the library the current ICD file points at, resolved to a path
+    local lib
+    lib=$(sed -n 's/.*"library_path" *: *"\([^"]*\)".*/\1/p' "$ICD_DIR/nvidia_icd.json" 2>/dev/null)
+    case "$lib" in
+        /*) echo "$lib" ;;
+        "") ;;
+        *) ldconfig -p | awk -v l="$lib" '$1 == l {print $NF; exit}' ;;
+    esac
+}
+
+why() {            # after a failed check: what keeps the loader from using the driver
+    local lib miss
+    lib=$(icd_lib)
+    if [ -n "$lib" ] && [ -e "$lib" ]; then
+        miss=$(ldd "$lib" 2>&1 | awk '/not found/ {print $1}' | tr '\n' ' ')
+        say "  why: $lib needs: ${miss:-nothing missing}"
+    else
+        say "  why: the ICD's library ($(sed -n 's/.*"library_path" *: *"\([^"]*\)".*/\1/p' \
+            "$ICD_DIR/nvidia_icd.json" 2>/dev/null)) is not found by the linker"
+    fi
+    if command -v vulkaninfo > /dev/null; then
+        VK_LOADER_DEBUG=error,warn,driver vulkaninfo --summary 2>&1 \
+            | grep -iE "error|fail|cannot|unable|deviceName|driverName|GPU id" | grep -v "^ *$" \
+            | awk '!seen[$0]++' | head -12 | sed 's/^/[vulkan]   loader: /'
+    fi
+    local devs="" f
+    for f in /dev/nvidia* /dev/dri; do [ -e "$f" ] && devs="$devs $f"; done
+    say "  why: devices:${devs:- none}; NVIDIA_DRIVER_CAPABILITIES=${NVIDIA_DRIVER_CAPABILITIES:-unset}"
+}
+
 write_icd() {      # $1: library (name or path) that holds the NVIDIA Vulkan ICD
     mkdir -p "$ICD_DIR"
     cat > "$ICD_DIR/nvidia_icd.json" <<EOF
@@ -46,6 +82,12 @@ write_icd() {      # $1: library (name or path) that holds the NVIDIA Vulkan ICD
 }
 EOF
     say "ICD -> $1"
+}
+
+try_icd() {        # $1: library; write the ICD, check, explain a failure
+    write_icd "$1"
+    if sparta_ok; then exit 0; fi
+    why
 }
 
 # Colab keeps nvidia-smi and the driver's libraries off the default PATH on some images
@@ -64,18 +106,30 @@ GPU=$(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader | head -1)
 MAJ=${DRV%%.*}
 say "GPU $GPU, driver $DRV"
 
-# 1. loader
+# 1. loader, the libraries the driver's Vulkan part needs, the driver's folder for the linker
 apt-get -qq update > /dev/null 2>&1
-apt-get -qq install -y libvulkan1 vulkan-tools > /dev/null 2>&1 || say "apt could not install libvulkan1"
+# shellcheck disable=SC2086
+if ! apt-get -qq install -y --no-install-recommends $DEPS > /dev/null 2>&1; then
+    say "apt could not install all of: $DEPS"
+fi
+for d in $DRIVER_DIRS; do
+    if [ -d "$d" ] && ! grep -qxF "$d" /etc/ld.so.conf.d/*.conf 2>/dev/null; then
+        echo "$d" > "/etc/ld.so.conf.d/zz-kitherm-$(basename "$d").conf"
+        say "linker: added $d"
+    fi
+done
+ldconfig
 if sparta_ok; then exit 0; fi
 
-# 2. a library already on the machine
-for d in /usr/lib64-nvidia "$LIBDIR" /usr/lib/nvidia /usr/local/nvidia/lib64; do
-    for f in "$d"/libGLX_nvidia.so.0 "$d"/libGLX_nvidia.so."$DRV"; do
-        if [ -e "$f" ]; then
-            write_icd "$f"
-            if sparta_ok; then exit 0; fi
-        fi
+# 2. a library already on the machine: GLX first (NVIDIA's usual ICD), then EGL
+for lib in libGLX_nvidia libEGL_nvidia; do
+    for d in $DRIVER_DIRS "$LIBDIR"; do
+        for f in "$d/$lib.so.0" "$d/$lib.so.$DRV"; do
+            if [ -e "$f" ]; then
+                try_icd "$f"
+                continue 3
+            fi
+        done
     done
 done
 
@@ -83,14 +137,14 @@ done
 CAND=$(apt-cache policy "libnvidia-gl-$MAJ" 2>/dev/null | awk '/Candidate:/ {print $2}')
 if [ -n "$CAND" ] && [ "${CAND%%-*}" = "$DRV" ]; then
     say "installing libnvidia-gl-$MAJ $CAND"
-    apt-get -qq install -y --no-install-recommends "libnvidia-gl-$MAJ=$CAND" > /dev/null 2>&1 \
-        && { [ -e "$ICD_DIR/nvidia_icd.json" ] || write_icd libGLX_nvidia.so.0; } \
-        && sparta_ok && exit 0
+    if apt-get -qq install -y --no-install-recommends "libnvidia-gl-$MAJ=$CAND" > /dev/null 2>&1; then
+        try_icd libGLX_nvidia.so.0
+    fi
 else
     say "libnvidia-gl-$MAJ: candidate '${CAND:-none}' is not driver $DRV; skipped"
 fi
 
-# 4. NVIDIA's installer of the same version: extract, copy the GLX/Vulkan libraries only
+# 4. NVIDIA's installer of the same version: extract, copy the GLX/EGL/Vulkan libraries only
 TMP=$(mktemp -d)
 RUN="NVIDIA-Linux-x86_64-$DRV.run"
 for url in "https://us.download.nvidia.com/tesla/$DRV/$RUN" \
@@ -102,22 +156,22 @@ done
 if [ -s "$TMP/$RUN" ]; then
     sh "$TMP/$RUN" --extract-only --target "$TMP/nv" > /dev/null 2>&1
     n=0
-    for pat in libGLX_nvidia libnvidia-glcore libnvidia-glvkspirv libnvidia-gpucomp libnvidia-tls \
-               libnvidia-rtcore libnvidia-allocator; do
+    for pat in libGLX_nvidia libEGL_nvidia libnvidia-glcore libnvidia-eglcore libnvidia-glsi libnvidia-glvkspirv \
+               libnvidia-gpucomp libnvidia-tls libnvidia-rtcore libnvidia-allocator; do
         f="$TMP/nv/$pat.so.$DRV"
         [ -e "$f" ] || continue
         [ -e "$LIBDIR/$pat.so.$DRV" ] || cp "$f" "$LIBDIR/"
         n=$((n + 1))
     done
     ln -sf "libGLX_nvidia.so.$DRV" "$LIBDIR/libGLX_nvidia.so.0"
+    [ -e "$LIBDIR/libEGL_nvidia.so.$DRV" ] && ln -sf "libEGL_nvidia.so.$DRV" "$LIBDIR/libEGL_nvidia.so.0"
     ldconfig
     say "copied $n libraries of driver $DRV"
-    write_icd libGLX_nvidia.so.0
     rm -rf "$TMP"
-    if sparta_ok; then exit 0; fi
+    try_icd "$LIBDIR/libGLX_nvidia.so.0"
+    [ -e "$LIBDIR/libEGL_nvidia.so.0" ] && try_icd "$LIBDIR/libEGL_nvidia.so.0"
 else
     say "could not download NVIDIA's installer for driver $DRV"
 fi
-command -v vulkaninfo > /dev/null && vulkaninfo --summary 2>&1 | tail -15
 say "no usable Vulkan GPU: SPARTA will run on the CPU (double precision; same results, slower)"
 exit 1
