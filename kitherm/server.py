@@ -743,10 +743,12 @@ class Handler(BaseHTTPRequestHandler):
             cloud.job_stages(proj)                # refuses what cannot run there (airflow), before starting
             eng = body.get("engine") or "own"
             bk = body.get("backend") or "auto"
-            if eng not in ("own", "elmer") or bk not in ("auto", "gpu", "cpu"):
-                raise ValueError(f"engine {eng!r} / backend {bk!r}")
+            gpu = body.get("gpu") or "T4"
+            if eng not in ("own", "elmer") or bk not in ("auto", "gpu", "cpu") or gpu not in cloud.GPU_TYPES:
+                raise ValueError(f"engine {eng!r} / backend {bk!r} / GPU {gpu!r}")
             JOB.start(["cloud-pack"], proj["_path"], body.get("case") or proj.get("case"),
-                      extra={"cloud-pack": ["--engine", eng, "--backend", bk]})
+                      extra={"cloud-pack": ["--engine", eng, "--backend", bk, "--gpu", gpu]
+                             + ([] if body.get("high_ram", True) else ["--standard-ram"])})
             return dict(started=["cloud-pack"])
         stages = {"parts": ["parts"], "blender": ["blender-export"],
                   "mesh": ["build"] + (["airflow-mesh"] if air_.get("needed") else []), "solve": ["solve", "report"],
@@ -1073,24 +1075,24 @@ class Handler(BaseHTTPRequestHandler):
         proj = body.get("project") if body and body.get("project") else P.load(q["project"])
         return dict(params=analysis.sweep_params(proj))
 
-    def api_cloud_job(self, q, body):
-        """The export (the notebook with the job inside, or for a large job a zip
-        with the notebook and the job zip), for the browser to download."""
+    def api_cloud_file(self, q, body):
+        """One file of the export (the notebook, the board, the project or the zip of the three)."""
         from . import cloud
         proj = P.load(q["project"])
-        f = cloud.export_path(proj, q.get("case"))
-        if not f.is_file():
-            raise FileNotFoundError("nothing exported yet: Export notebook first")
-        return ("application/zip" if f.suffix == ".zip" else "application/x-ipynb+json", f.read_bytes())
+        f = cloud.export_files(proj, q.get("case")).get(q.get("name", ""))
+        if f is None:
+            raise FileNotFoundError("no such file in the export: Export first")
+        ctype = {".zip": "application/zip", ".ipynb": "application/x-ipynb+json",
+                 ".json": "application/json"}.get(f.suffix, "application/octet-stream")
+        return (ctype, f.read_bytes())
 
     def api_cloud_info(self, q, body):
         """The export of this project and case, for the Export to Colab page."""
         from . import cloud
         proj = P.load(q["project"])
-        f = cloud.export_path(proj, q.get("case"))
-        ok = f.is_file()
-        return dict(path=str(f), name=f.name, exists=ok, size=f.stat().st_size if ok else None,
-                    kind=f.suffix.lstrip("."))
+        files = cloud.export_files(proj, q.get("case"))
+        return dict(dir=str(cloud.export_dir(proj, q.get("case"))),
+                    files=[dict(name=n, size=f.stat().st_size, kind=f.suffix.lstrip(".")) for n, f in files.items()])
 
     def _cloud_import(self, q):
         """POST /api/cloud_import?project=...&name=...: the results zip as the raw body."""

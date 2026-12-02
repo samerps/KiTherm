@@ -2092,13 +2092,15 @@ async function colabInfo(download) {
   let r;
   try { r = await api("cloud_info", undefined, { project: S.path, case: S.proj.case || "" }); }
   catch (e) { $("#cxFile").textContent = e.message; return; }
-  $("#cxFile").innerHTML = r.exists
-    ? `<code>${esc(r.path)}</code>, ${(r.size / 1e6).toFixed(1)} MB` + (r.kind === "zip" ? " (the job was too large to embed: unzip it; the notebook asks for the job zip)" : "")
-    : "one notebook file with everything inside; nothing to merge or mesh here";
-  if (download && r.exists) {
+  const link = (f) => `<a href="/api/cloud_file?${new URLSearchParams({ project: S.path, case: S.proj.case || "", name: f.name })}" download="${esc(f.name)}">${esc(f.name)}</a> (${f.size > 1e6 ? (f.size / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(f.size / 1e3)) + " kB"})`;
+  const zip = r.files.find((f) => f.kind === "zip");
+  const rest = r.files.filter((f) => f.kind !== "zip");
+  $("#cxFile").innerHTML = r.files.length ? `in <code>${esc(r.dir)}</code>` : "nothing to merge or mesh here: the export only writes files";
+  $("#cxFiles").innerHTML = r.files.length ? rest.map(link).join(" · ") + (zip ? `<br>all three: ${link(zip)}` : "") : "";
+  if (download && zip) {
     const a = document.createElement("a");
-    a.href = "/api/cloud_job?" + new URLSearchParams({ project: S.path, case: S.proj.case || "" });
-    a.download = r.name;
+    a.href = "/api/cloud_file?" + new URLSearchParams({ project: S.path, case: S.proj.case || "", name: zip.name });
+    a.download = zip.name;
     document.body.appendChild(a); a.click(); a.remove();
   }
 }
@@ -2106,7 +2108,8 @@ async function colabExport() {
   clearTimeout(S.saveTimer);
   try {
     await api("run", { project: S.proj, project_path: S.path, stage: "cloud-pack", case: S.proj.case,
-      engine: $("#cxEngine").value, backend: $("#cxBackend").value });
+      engine: $("#cxEngine").value, backend: $("#cxBackend").value, gpu: $("#cxGpu").value,
+      high_ram: $("#cxHighRam").checked });
   } catch (e) { $("#cxFile").textContent = e.message; return; }
   $("#logC").textContent = "";
   $("#cxFile").textContent = "exporting…";

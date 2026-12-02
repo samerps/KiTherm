@@ -1713,10 +1713,10 @@ def build(proj: dict, out_dir: Path | None = None, log=print, mesh_override: dic
                                             geo.get("include_zones", True), log, nets=keep_nets)
             except Exception as e:     # noqa: BLE001
                 if os.environ.get("KT_REQUIRE_KICAD_COPPER") == "1":
-                    # a cloud job (cloud.py) ships KiCad's copper export: the built-in
-                    # reader would give another model than the computer that packed it
-                    raise RuntimeError(f"the KiCad copper export shipped with this job cannot be used ({e}); "
-                                       "export the job again") from e
+                    # a cloud job (cloud.py): the project takes its copper from KiCad, and the
+                    # built-in reader would give another model than on the computer it came from
+                    raise RuntimeError(f"KiCad's copper export cannot be used here ({e}): this job needs kicad-cli "
+                                       "(the notebook installs KiCad; see its install cell)") from e
                 log(f"note: copper from KiCad not available ({e}); using the built-in copper reader")
 
         # ---- vias and plated holes ------------------------------------------------

@@ -1,38 +1,35 @@
-"""Mesh and solve a project on Google Colab: export, run, collect, import.
+"""Export to Colab: merge, mesh and solve a project on Google Colab, import the results.
 
-Everything heavy runs on the Colab machine: the board merge (the OpenCASCADE
-fragment), the volume mesh and the study chosen in the Solve step (SPARTA on
-the GPU when it can use one). The export gathers what that needs into one
-notebook, <project>_<case>_colab.ipynb, with the job zip embedded in a
-hidden cell: open it in Colab (File > Upload notebook) and Run all. A job
-over EMBED_MAX goes into <project>_<case>_colab.zip instead (the notebook and
-the job zip, uploaded one after the other). The results zip comes back into
-thermal_sim/ with *Import results* (or cloud-unpack).
+The export writes, in thermal_sim/cloud/<project>_<case>/:
+  - <board>_embedded.kicad_pcb: the board with the STEP part models of the
+    heat sources embedded (models3d.embed_models), since Colab has no 3D
+    libraries;
+  - <project>.thermal.json: the project, pointing at that board;
+  - kitherm_colab.ipynb: the notebook, with a Job settings cell (case, stages,
+    solver, the KiCad and KiTherm versions to install) and the runtime it asks
+    Colab for (GPU type, High RAM) in its metadata;
+  - <project>_<case>_colab.zip: the three files together.
+Nothing is merged, meshed or exported here. In Colab the notebook installs
+KiCad (kicad-cli, for the copper), KiTherm with Gmsh and SPARTA, the NVIDIA
+Vulkan part SPARTA needs for the GPU, asks for the board and project files,
+and runs the job (cloud-run): merge, mesh and the study chosen in the Solve
+step. The results zip comes back into thermal_sim/ with *Import results*
+(or cloud-unpack).
 
     python -m kitherm cloud-pack project.thermal.json [--case NAME] [--engine own|elmer] [--backend auto|gpu|cpu]
-        -> thermal_sim/cloud/<project>_<case>_colab.ipynb (and the job zip it holds, <project>_<case>_job.zip)
     python -m kitherm cloud-run JOB_DIR              # on the cloud machine: the job's stages
     python -m kitherm cloud-collect JOB_DIR results.zip
     python -m kitherm cloud-unpack project.thermal.json results.zip
 
-Job zip: job.json, kitherm/ (this package), project/<name>.thermal.json,
-project/<board>, project/models/ (the STEP file each part model used here),
-project/thermal_sim/: copper_kicad.step/.json (KiCad's copper, exported
-here by kicad-cli when the project takes its copper from KiCad: the only
-step that runs on this computer, seconds), the merged geometry when it is
-already up to date here (geometry.brep/.json, so Colab skips the merge),
-via_cells/, mask_openings.json. On the cloud machine KT_KICAD_CLI_KEY is this
-computer's kicad-cli version (part of the geometry key and of the copper
-export's key), KT_MODEL_FILES maps each part to its shipped STEP file, and
-KT_REQUIRE_KICAD_COPPER=1 stops a build that cannot use the shipped copper
-instead of switching to the built-in reader (another model).
-Results zip: result.json (machine, GPU, stages, times) and every file the
-job wrote under thermal_sim/: the mesh (model.msh, model.json, mesh.npz or
-elmer_mesh/), the case folder with its analysis/ and report/, run.log.
+On Colab, KT_REQUIRE_KICAD_COPPER=1 (for a project that takes its copper from
+KiCad) stops a build that cannot run kicad-cli, instead of switching to the
+built-in reader (another model). Results zip: result.json (machine, GPU,
+stages, times, kicad-cli version) and every file the job wrote under
+thermal_sim/: the mesh (model.msh, model.json, mesh.npz or elmer_mesh/), the
+merged geometry, the case folder with its analysis/ and report/, run.log.
 """
 from __future__ import annotations
 
-import base64
 import json
 import os
 import platform
@@ -50,13 +47,10 @@ RESULT_FORMAT = "kitherm-cloud-result/1"
 PINS = {"gmsh": "gmsh==4.15.2", "sparta": "sparta-solver==0.3.9"}
 PKG = Path(__file__).resolve().parent
 COLAB_DIR = PKG / "colab"
-NOTEBOOK = COLAB_DIR / "kitherm_colab.ipynb"           # the template; the export embeds the job in a copy
-EMBED_MAX = 20e6                                        # bytes of job zip embedded in the notebook
+NOTEBOOK = COLAB_DIR / "kitherm_colab.ipynb"           # the template; the export adds the Job settings
+GPU_TYPES = ("T4", "L4", "A100", "G4", "H100", "cpu")  # Colab's runtime choices (metadata colab.gpuType)
 CASE_STAGES = ("solve", "report", "adapt", "readapt", "coupling", "sweep", "report-pdf", "network")
 GEOMETRY_FILES = ("geometry.brep", "geometry.json")
-COPPER_FILES = ("copper_kicad.step", "copper_kicad.json")
-SMALL_CACHES = ("mask_openings.json",)
-SKIP_PKG = ("web", "docs", "blender", "__pycache__")       # not needed to mesh and solve
 
 
 # --- what to run ------------------------------------------------------------------
@@ -84,166 +78,115 @@ def job_stages(proj: dict) -> list[str]:
 
 # --- export -------------------------------------------------------------------------
 
-def geometry_current(proj: dict) -> bool:
-    """Is thermal_sim/geometry.brep the merged geometry of the project as it stands?"""
-    from .model import geometry_key
-    out = P.output_dir(proj)
-    try:
-        meta = json.loads((out / "geometry.json").read_text())
-    except (OSError, ValueError):
-        return False
-    return (out / "geometry.brep").exists() and meta.get("key") == geometry_key(proj, P.board_path(proj))
-
-
-def _pkg_files():
-    for f in sorted(PKG.rglob("*")):
-        rel = f.relative_to(PKG)
-        if f.is_file() and not (set(rel.parts[:-1]) & set(SKIP_PKG)) and (
-                f.suffix in (".py", ".sh") or f.name in ("build.json", "requirements.txt")):
-            yield f, rel
-
-
-def _stem(proj: dict, case: str | None) -> str:
+def export_dir(proj: dict, case: str | None = None) -> Path:
     case = P.safe(case or proj.get("case") or "baseline")
-    return f"{Path(proj['_path']).name.removesuffix('.thermal.json')}_{case}"
+    return P.output_dir(proj) / "cloud" / f"{Path(proj['_path']).name.removesuffix('.thermal.json')}_{case}"
 
 
-def job_path(proj: dict, case: str | None = None) -> Path:
-    """The job zip of this project and case (also embedded in the notebook)."""
-    return P.output_dir(proj) / "cloud" / f"{_stem(proj, case)}_job.zip"
+def export_files(proj: dict, case: str | None = None) -> dict:
+    """{name: path} of the export of this project and case that exist."""
+    d = export_dir(proj, case)
+    return {f.name: f for f in sorted(d.iterdir()) if f.is_file()} if d.is_dir() else {}
 
 
-def export_path(proj: dict, case: str | None = None) -> Path:
-    """What the export hands over: the notebook (job embedded), or for a job
-    over EMBED_MAX a zip with the notebook and the job zip."""
-    base = P.output_dir(proj) / "cloud" / f"{_stem(proj, case)}_colab"
-    nb, bundle = base.with_suffix(".ipynb"), base.with_suffix(".zip")
-    there = [f for f in (nb, bundle) if f.exists()]
-    return max(there, key=lambda f: f.stat().st_mtime) if there else nb
-
-
-def _kicad_copper(proj: dict, board, od: Path, log) -> bool:
-    """KiCad's copper export for this project, made here (kicad-cli, seconds) so
-    Colab builds the same model without KiCad. False when the project uses the
-    built-in reader, or kicad-cli is not here (then neither side has it)."""
-    from . import kicad_step
-    geo = proj.get("geometry") or {}
-    if geo.get("copper_source", "kicad") != "kicad":
-        return False
-    if not kicad_step.find_cli()["cmd"]:
-        log("copper: no kicad-cli here, so the built-in copper reader is used, here and on Colab")
-        return False
+def _git(*args) -> str | None:
     try:
-        kicad_step.export(P.board_path(proj), od, geo.get("include_tracks", True), geo.get("include_zones", True),
-                          log, nets=P.selected_nets(proj, board))
-        return True
-    except RuntimeError as e:
-        log(f"note: copper from KiCad not available ({e}); the built-in reader is used, as it would be here")
-        return False
+        r = subprocess.run(["git", "-C", str(PKG.parent), *args], capture_output=True, text=True, timeout=20)
+        return r.stdout.strip() if r.returncode == 0 else None
+    except (OSError, subprocess.SubprocessError):
+        return None
 
 
-def _step_models(proj: dict, board, log) -> dict:
-    """{ref: Path} of the STEP file each part model uses on this computer."""
-    from . import parts3d
-    board_file = P.board_path(proj)
-    found = {}
-    for src in proj.get("sources", []):
-        bm = P.step_model(src)
-        if not bm:
-            continue
-        fp = board.footprint(src["ref"])
-        if fp is None:
-            continue
-        m = parts3d.find_model(board, board_file.parent, fp, bm.get("file") or None)
-        if m["file"] is None:
-            raise ValueError(f"{src['ref']}: its 3D model cannot be found here ({m['note']}): pick the STEP file "
-                             "in the Part models step, or switch the part back to a box")
-        found[src["ref"]] = Path(m["file"])
-    if found:
-        log(f"3D models: {', '.join(f'{r} ({f.name})' for r, f in found.items())}")
-    return found
+def kitherm_ref(log=print) -> str:
+    """The KiTherm commit Colab installs: this checkout's HEAD when it is on
+    GitHub, else main (with a note)."""
+    sha = _git("rev-parse", "HEAD")
+    if not sha:
+        log("KiTherm on Colab: installed from GitHub (main), as this copy is not a git checkout")
+        return "main"
+    if _git("status", "--porcelain", "--", "kitherm"):
+        log("note: this KiTherm has changes that are not committed; Colab runs the last commit")
+    if not _git("branch", "-r", "--contains", sha):
+        log(f"note: commit {sha[:7]} is not on GitHub yet; Colab installs main instead (push it to run this version)")
+        return "main"
+    return sha
 
 
-def _notebook(job_zip: Path, job: dict) -> dict:
-    """The Colab notebook with the job embedded in a hidden cell (Colab form view)."""
+def _board_kicad_major(board_file: Path) -> int:
+    """KiCad major version that saved the board (generator_version), for the kicad-cli Colab installs."""
+    import re
+    head = board_file.read_text(encoding="utf-8", errors="replace")[:600]
+    m = re.search(r'\(generator_version "(\d+)', head)
+    return int(m[1]) if m else 10
+
+
+def _notebook(settings: dict, gpu: str, high_ram: bool) -> dict:
+    """The template with the Job settings cell, and the runtime asked of Colab
+    (metadata colab.gpuType, colab.machine_shape "hm" = High RAM)."""
     nb = json.loads(NOTEBOOK.read_text())
-    b64 = base64.b64encode(job_zip.read_bytes()).decode()
-    lines = [b64[i:i + 100] for i in range(0, len(b64), 100)]
-    src = ["#@title Job data: added by KiTherm's export (hidden; Run all runs it first)\n",
-           f"# {job['project']} · case {job['case']} · stages {', '.join(job['stages'])} · packed {job['created']}\n",
-           "JOB_ZIP_B64 = (\n"] + [f"    '{ln}'\n" for ln in lines] + [")\n"]
-    cell = dict(cell_type="code", metadata=dict(cellView="form"), execution_count=None, outputs=[], source=src)
-    nb["cells"].insert(1, cell)
-    nb.setdefault("metadata", {})["kitherm_job"] = {k: job[k] for k in ("project", "case", "stages", "created")}
+    src = ["# Job settings, written by KiTherm's export (Export to Colab). The board and project files are uploaded\n",
+           "# in cell 2; Run all runs everything.\n",
+           "import json\n",
+           'JOB = json.loads(r"""\n'] + [ln + "\n" for ln in json.dumps(settings, indent=1).splitlines()] + ['""")\n']
+    nb["cells"].insert(1, dict(cell_type="code", metadata={}, execution_count=None, outputs=[], source=src))
+    md = nb.setdefault("metadata", {})
+    colab = md.setdefault("colab", {})
+    colab["provenance"] = []
+    colab.pop("gpuType", None)
+    colab.pop("machine_shape", None)
+    md.pop("accelerator", None)
+    if gpu and gpu != "cpu":
+        md["accelerator"] = "GPU"
+        colab["gpuType"] = gpu
+    if high_ram:
+        colab["machine_shape"] = "hm"
     return nb
 
 
-def pack(proj: dict, case: str | None = None, engine: str = "own", backend: str = "auto",
-         log=print) -> Path:
-    """Write the job zip and the notebook (job embedded). Nothing is merged or
-    meshed here; only KiCad's copper export runs (when the project uses it).
-    Returns the file to open in Colab (export_path)."""
-    from . import kicad_step
+def pack(proj: dict, case: str | None = None, engine: str = "own", backend: str = "auto", gpu: str = "T4",
+         high_ram: bool = True, log=print) -> Path:
+    """Write the export folder (embedded board, project, notebook, zip of the three).
+    Nothing is merged, meshed or exported here. Returns the folder."""
+    from . import models3d
     from .version import text
     case = P.safe(case or proj.get("case") or "baseline")
     stages = job_stages(proj)
     errs = P.validate(proj)
     if errs:
         raise ValueError("Fix these first:\n" + "\n".join(errs))
-    if engine not in ("own", "elmer") or backend not in ("auto", "gpu", "cpu"):
-        raise ValueError(f"engine {engine!r} / backend {backend!r}")
-    od = P.output_dir(proj)
-    od.mkdir(parents=True, exist_ok=True)
+    if engine not in ("own", "elmer") or backend not in ("auto", "gpu", "cpu") or gpu not in GPU_TYPES:
+        raise ValueError(f"engine {engine!r} / backend {backend!r} / GPU {gpu!r}")
+    out = export_dir(proj, case)
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
     ppath = Path(proj["_path"])
     board_file = P.board_path(proj)
-    board = P.load_board(proj, board_file)
-    models = _step_models(proj, board, log)
-    copper = _kicad_copper(proj, board, od, log)
-    geometry = geometry_current(proj)
-    if geometry:
-        log("the merged geometry is up to date here: it goes with the job, so Colab skips the merge")
-    # the project as saved, with the board next to it and the default output folder
+    board_out = out / f"{board_file.stem}_embedded.kicad_pcb"
+    models3d.embed_models(proj, board_out, log=log)
+    # the project as saved, pointing at the embedded board, default output folder
     data = json.loads(ppath.read_text()) if ppath.exists() else {k: v for k, v in proj.items() if not k.startswith("_")}
-    data["board"] = board_file.name
+    data["board"] = board_out.name
     data["output_dir"] = "thermal_sim"
-    shipped = {ref: f"models/{P.safe(ref)}_{f.name}" for ref, f in models.items()}
-    job = dict(format=JOB_FORMAT, project=ppath.name, board=board_file.name, case=case, stages=stages,
-               engine=engine, backend=backend, kicad_cli_key=kicad_step.version_key(), kicad_copper=copper,
-               models=shipped, geometry=geometry, pip=PINS, kitherm=text(),
-               created=time.strftime("%Y-%m-%d %H:%M:%S"))
-    jz = job_path(proj, case)
-    jz.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(jz, "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr("job.json", json.dumps(job, indent=1))
-        for f, rel in _pkg_files():
-            z.write(f, f"kitherm/{rel.as_posix()}")
-        z.writestr(f"project/{ppath.name}", json.dumps(data, indent=1))
-        z.write(board_file, f"project/{board_file.name}")
-        for ref, f in models.items():
-            z.write(f, f"project/{shipped[ref]}")
-        names = SMALL_CACHES + (COPPER_FILES if copper else ()) + (GEOMETRY_FILES if geometry else ())
-        for name in names:
-            if (od / name).exists():
-                z.write(od / name, f"project/thermal_sim/{name}")
-        for f in sorted((od / "via_cells").glob("*.json")) if (od / "via_cells").exists() else []:
-            z.write(f, f"project/thermal_sim/via_cells/{f.name}")
-    base = jz.with_name(jz.name.removesuffix("_job.zip") + "_colab")
-    for f in (base.with_suffix(".ipynb"), base.with_suffix(".zip")):
-        f.unlink(missing_ok=True)
-    if jz.stat().st_size <= EMBED_MAX:
-        out = base.with_suffix(".ipynb")
-        out.write_text(json.dumps(_notebook(jz, job), indent=1))
-        log(f"export: {out} ({out.stat().st_size / 1e6:.1f} MB): open it in Google Colab (File > Upload notebook), "
-            "choose a GPU runtime and Run all")
-    else:
-        out = base.with_suffix(".zip")
-        with zipfile.ZipFile(out, "w", zipfile.ZIP_STORED) as z:
-            z.write(NOTEBOOK, f"{base.name}.ipynb")
-            z.write(jz, jz.name)
-        log(f"export: {out} ({out.stat().st_size / 1e6:.1f} MB; the job is too large to embed): unzip it, open "
-            f"{base.name}.ipynb in Google Colab, choose a GPU runtime, Run all, and upload {jz.name} when it asks")
+    (out / ppath.name).write_text(json.dumps(data, indent=1))
+    kicad_copper = (proj.get("geometry") or {}).get("copper_source", "kicad") == "kicad"
+    settings = dict(format=JOB_FORMAT, project=ppath.name, board=board_out.name, case=case, stages=stages,
+                    engine=engine, backend=backend, kicad=_board_kicad_major(board_file), kicad_copper=kicad_copper,
+                    kitherm_ref=kitherm_ref(log), kitherm=text(), colab=dict(gpu=gpu, high_ram=high_ram),
+                    created=time.strftime("%Y-%m-%d %H:%M:%S"))
+    nb = out / NOTEBOOK.name
+    nb.write_text(json.dumps(_notebook(settings, gpu, high_ram), indent=1))
+    bundle = out / f"{out.name}_colab.zip"
+    with zipfile.ZipFile(bundle, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in (nb, board_out, out / ppath.name):
+            z.write(f, f.name)
+    log(f"export: {out}")
+    log(f"  {nb.name}, {board_out.name} ({board_out.stat().st_size / 1e6:.1f} MB), {ppath.name}; all three in "
+        f"{bundle.name}")
+    log(f"In Colab: File > Upload notebook ({nb.name}); it asks for {gpu if gpu != 'cpu' else 'a CPU'} runtime"
+        f"{' with High RAM' if high_ram else ''}; Run all, and upload the board and project files when cell 2 asks")
+    copper = f"KiCad {settings['kicad']} for the copper" if kicad_copper else "the built-in copper reader"
     log(f"stages on Colab: {', '.join(stages)}; case {case}; solver {'SPARTA' if engine == 'own' else 'Elmer'} "
-        f"({backend}); job {jz.stat().st_size / 1e6:.1f} MB")
+        f"({backend}); {copper}")
     return out
 
 
@@ -257,10 +200,7 @@ def _job(job_dir: Path) -> dict:
 
 
 def job_env(job_dir: Path, job: dict) -> dict:
-    env = dict(os.environ)
-    env.update(PYTHONPATH=str(Path(job_dir).resolve()) + os.pathsep + env.get("PYTHONPATH", ""),
-               PYTHONUNBUFFERED="1", KT_KICAD_CLI_KEY=job["kicad_cli_key"], KT_SOLVER=job["engine"],
-               KT_MODEL_FILES=json.dumps(job.get("models") or {}))
+    env = dict(os.environ, PYTHONUNBUFFERED="1", KT_SOLVER=job["engine"])
     if job.get("kicad_copper"):
         env["KT_REQUIRE_KICAD_COPPER"] = "1"
     if job["engine"] == "own":
@@ -312,7 +252,9 @@ def run(job_dir: Path, log=print) -> int:
 
 def machine() -> dict:
     """Cores, memory, GPU and whether SPARTA can use it."""
-    m = dict(host=platform.node(), python=platform.python_version(), cores=os.cpu_count())
+    from . import kicad_step
+    m = dict(host=platform.node(), python=platform.python_version(), cores=os.cpu_count(),
+             kicad_cli=kicad_step.version_key())
     try:
         mem = {ln.split(":")[0]: int(ln.split()[1]) for ln in open("/proc/meminfo")}
         m["ram_GB"] = round(mem["MemTotal"] / 1024 ** 2, 1)
@@ -335,18 +277,12 @@ def machine() -> dict:
 
 
 def collect(job_dir: Path, out: Path, with_mesh: bool = True) -> Path:
-    """Zip what the job wrote under thermal_sim/ (not the shipped geometry and caches)."""
+    """Zip what the job wrote under thermal_sim/ (files newer than the run's start)."""
     job_dir = Path(job_dir).resolve()
     job = _job(job_dir)
     od = job_dir / "project" / "thermal_sim"
     run = json.loads((od / "run.json").read_text()) if (od / "run.json").exists() else {}
-    # what the run wrote: newer than its start (unzipping does not keep file times,
-    # so the shipped files are told apart by name as well)
-    t_run = float(run.get("started") or (job_dir / "job.json").stat().st_mtime) - 1.0
-    # what came with the job is not sent back; a geometry merged there is (it
-    # saves the merge if this project is ever meshed on the computer that packed it)
-    shipped = set(SMALL_CACHES + (COPPER_FILES if job.get("kicad_copper") else ())
-                  + (GEOMETRY_FILES if job.get("geometry") else ()))
+    t_run = float(run.get("started") or (job_dir / "job.json").stat().st_mtime) - 0.01
     mesh_names = ("model.msh", "mesh.npz", "elmer_mesh")
     case_dir = od / job["case"]
     if not (case_dir / "case.json").exists():
@@ -357,7 +293,7 @@ def collect(job_dir: Path, out: Path, with_mesh: bool = True) -> Path:
             if not f.is_file():
                 continue
             rel = f.relative_to(od)
-            if rel.as_posix() in shipped or f.stat().st_mtime < t_run:
+            if f.stat().st_mtime < t_run:
                 continue
             if not with_mesh and rel.parts[0] in mesh_names:
                 continue
@@ -386,11 +322,70 @@ def _set_json_field(path: Path, key: str, value: str):
         path.write_text(json.dumps(d, indent=1))
 
 
+def _cloud_keys(proj: dict, board: Path, kicad_cli: str | None) -> tuple[str, str]:
+    """(mesh hash, geometry key) the cloud machine computed: the project on the
+    embedded board, with its kicad-cli version."""
+    from . import kicad_step, model
+    real = kicad_step.version_key
+    kicad_step.version_key = lambda: kicad_cli or "none"
+    try:
+        pe = dict(proj, board=str(board))
+        return model.geometry_hash(pe, board), model.geometry_key(pe, board)
+    finally:
+        kicad_step.version_key = real
+
+
+def _adopt_mesh(proj: dict, od: Path, case: str, job: dict, kicad_cli: str | None, log) -> bool:
+    """The imported mesh carries the cloud machine's hash (the embedded board's
+    bytes and its kicad-cli version). When that is the hash this project gives
+    on the exported board, it is this project's mesh: its hashes (model.json,
+    the case's copy, the adaptive state, the geometry cache key) become this
+    computer's, so the Mesh and Solve steps show it as current. Returns fresh."""
+    from .adapt import STATE
+    from .model import geometry_hash, geometry_key
+    local_h, local_k = geometry_hash(proj, P.board_path(proj)), geometry_key(proj, P.board_path(proj))
+    try:
+        got = json.loads((od / "model.json").read_text()).get("hash")
+    except (OSError, ValueError):
+        return False
+    if got == local_h:
+        return True
+    board = export_dir(proj, case) / str(job.get("board") or "")
+    if not board.is_file():
+        log(f"  note: the export folder ({board.parent.name}) is gone, so the imported mesh cannot be matched to "
+            "this project")
+        return False
+    cloud_h, cloud_k = _cloud_keys(proj, board, kicad_cli)
+    if got != cloud_h:
+        return False
+    from . import kicad_step
+    here = kicad_step.version_key()
+    for f in (od / "model.json", od / case / "model.json", od / STATE):
+        try:
+            d = json.loads(f.read_text())
+        except (OSError, ValueError):
+            continue
+        if d.get("hash") == cloud_h:
+            d["hash"] = local_h
+            if f.name == "model.json":
+                d["cloud"] = dict(kicad_cli_there=kicad_cli, kicad_cli_here=here, board=board.name)
+            f.write_text(json.dumps(d, indent=1))
+    try:
+        g = json.loads((od / "geometry.json").read_text())
+        if g.get("key") == cloud_k:
+            g["key"] = local_k
+            (od / "geometry.json").write_text(json.dumps(g, indent=1))
+    except (OSError, ValueError):
+        pass
+    if (kicad_cli or "none") != here:
+        log(f"  the copper came from kicad-cli {kicad_cli} on Colab (here: {here})")
+    return True
+
+
 def unpack(proj: dict, results: Path, log=print) -> dict:
     """Results zip -> thermal_sim/. The case folder replaces an earlier one of the
     same name (kept as <case>.old); the shared mesh files replace the local ones
     (kept in mesh.old/). Returns {case, fresh, files}."""
-    from .model import geometry_hash
     od = P.output_dir(proj)
     results = Path(results)
     with zipfile.ZipFile(results) as z:
@@ -437,24 +432,19 @@ def unpack(proj: dict, results: Path, log=print) -> dict:
     vtus = sorted((od / case).glob("mesh/case*.vtu"))
     if vtus:
         _set_json_field(od / case / "results.json", "vtu", str(vtus[-1]))
-    fresh = False
-    try:
-        m = json.loads((od / "model.json").read_text())
-        fresh = m.get("hash") == geometry_hash(proj, P.board_path(proj))
-    except (OSError, ValueError):
-        pass
     mach = meta.get("machine") or {}
+    fresh = _adopt_mesh(proj, od, case, job, mach.get("kicad_cli"), log)
     log(f"imported case {case} ({len(names)} files) from {mach.get('host')} "
         f"(GPU: {mach.get('gpu') or 'none'}; SPARTA on the GPU: {'yes' if mach.get('sparta_gpu') else 'no'})")
     for m_ in moved:
         log(f"  kept the earlier {m_}")
     log("  the mesh matches this project" if fresh else
-        "  note: the project changed after packing, so the imported mesh shows as out of date")
+        "  note: the project changed after the export, so the imported mesh shows as out of date")
     return dict(case=case, fresh=fresh, files=len(names), machine=mach, run=meta.get("run"))
 
 
 def main(cmd: str, path: str, extra: str | None, case: str | None, engine: str | None, backend: str | None,
-         no_mesh: bool = False):
+         no_mesh: bool = False, gpu: str | None = None, low_ram: bool = False):
     if cmd == "cloud-run":
         sys.exit(run(Path(path)))
     if cmd == "cloud-collect":
@@ -465,7 +455,7 @@ def main(cmd: str, path: str, extra: str | None, case: str | None, engine: str |
     proj = P.load(path)
     if cmd == "cloud-pack":
         try:
-            pack(proj, case, engine or "own", backend or "auto")
+            pack(proj, case, engine or "own", backend or "auto", gpu or "T4", not low_ram)
         except ValueError as e:
             sys.exit(str(e))
     elif cmd == "cloud-unpack":

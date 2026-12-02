@@ -50,4 +50,4 @@ version = {attr = "kitherm.version.__version__"}
 
 [tool.setuptools.package-data]
 kitherm = ["web/*.html", "web/*.js", "web/*.css", "web/vendor/*", "requirements.txt", "README.md",
-           "build.json", "docs/*.md"]
+           "build.json", "docs/*.md", "colab/*.sh", "colab/*.ipynb"]

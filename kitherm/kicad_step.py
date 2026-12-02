@@ -84,13 +84,7 @@ def find_cli() -> dict:
 
 
 def version_key() -> str:
-    """For the mesh fingerprints: the kicad-cli version in use, or 'none'.
-    KT_KICAD_CLI_KEY replaces it: a cloud job (cloud.py) sets the value of the
-    computer that packed it, whose copper export (copper_kicad.step) comes
-    with the job and is used on a machine without kicad-cli."""
-    forced = os.environ.get("KT_KICAD_CLI_KEY")
-    if forced:
-        return forced
+    """For the mesh fingerprints: the kicad-cli version in use, or 'none'."""
     c = find_cli()
     return c["version"] if c["cmd"] else "none"
 
@@ -102,9 +96,7 @@ def export(board_file: Path, out: Path, include_tracks: bool = True, include_zon
     if `nets` is a set. Raises RuntimeError when kicad-cli is unavailable or
     the export fails."""
     cli = find_cli()
-    forced = os.environ.get("KT_KICAD_CLI_KEY")      # a cloud job: the export came with it
-    version = forced or cli["version"]
-    if not cli["cmd"] and not forced:
+    if not cli["cmd"]:
         raise RuntimeError(cli["note"])
     flags = ["--no-board-body", "--no-components", "--include-pads", "--include-inner-copper", "--fuse-shapes",
              "--fill-all-vias", "--no-extra-pad-thickness"]
@@ -123,17 +115,14 @@ def export(board_file: Path, out: Path, include_tracks: bool = True, include_zon
             raise RuntimeError("no copper nets selected")
         flags += ["--net-filter", ",".join(sorted(nets))]
     board_file = Path(board_file).resolve()
-    key = hashlib.sha1(board_file.read_bytes() + json.dumps([flags, version]).encode()).hexdigest()[:16]
+    key = hashlib.sha1(board_file.read_bytes() + json.dumps([flags, cli["version"]]).encode()).hexdigest()[:16]
     step, meta = out / "copper_kicad.step", out / "copper_kicad.json"
     try:
         if json.loads(meta.read_text()).get("key") == key and step.exists():
-            log(f"copper: KiCad export reused (kicad-cli {version})")
+            log(f"copper: KiCad export reused (kicad-cli {cli['version']})")
             return step
     except (OSError, ValueError):
         pass
-    if not cli["cmd"]:
-        raise RuntimeError(f"no KiCad copper export for these settings came with the job, and there is no "
-                           f"kicad-cli here ({cli['note']})")
     step.unlink(missing_ok=True)
     meta.unlink(missing_ok=True)
     import time

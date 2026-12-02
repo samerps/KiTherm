@@ -516,7 +516,7 @@
     <!-- 12 EXPORT TO COLAB (merge, mesh and solve on Google Colab) -->
     <section class="step" data-step="12">
       <h2>Export to Google Colab</h2>
-      <p class="hint">Runs this project on a Google Colab machine: the board merge, the mesh and the solve, with SPARTA on its GPU when it can use one. Nothing is merged or meshed on this computer. Only KiCad's copper export runs here (a few seconds), so that Colab builds the same model without KiCad.</p>
+      <p class="hint">Runs this project on a Google Colab machine: the board merge, the mesh and the solve, with SPARTA on its GPU when it can use one. Nothing is merged, meshed or exported on this computer. The export writes a copy of the board with the 3D part models embedded (Colab has no 3D libraries), the project file and the notebook. Colab installs KiCad (for the copper), KiTherm, Gmsh and SPARTA itself.</p>
       <div class="two">
         <div class="box">
           <h3>What Colab runs</h3>
@@ -524,14 +524,15 @@
             <tr><td>Study</td><td id="cxStudy"></td><td class="hint">as set in the Solve step (<a href="#" data-go="6">Solve ›</a>): general solve (with the adaptive mesh if it is on), coupling matrix, thermal network or parameter sweep</td></tr>
             <tr><td>Case name</td><td><input id="cxCase" spellcheck="false"></td><td class="hint">the results come back as <code>thermal_sim/&lt;case&gt;/</code>; an earlier case of the same name is kept as <code>&lt;case&gt;.old</code></td></tr>
             <tr><td>Solver</td><td><select id="cxEngine"><option value="own">SPARTA (built in)</option><option value="elmer">Elmer (installed there, slower)</option></select></td><td class="hint">SPARTA needs nothing else; Elmer takes a few more minutes to install on Colab and uses the CPU only</td></tr>
-            <tr id="cxBackendRow"><td>SPARTA on</td><td><select id="cxBackend"><option value="auto">GPU when usable, else CPU</option><option value="cpu">CPU (double precision)</option></select></td><td class="hint">choose a GPU runtime in Colab; the notebook sets up the NVIDIA driver's Vulkan part that SPARTA needs, and falls back to the CPU, with the same results, if it cannot</td></tr>
+            <tr id="cxBackendRow"><td>SPARTA on</td><td><select id="cxBackend"><option value="auto">GPU when usable, else CPU</option><option value="cpu">CPU (double precision)</option></select></td><td class="hint">the notebook sets up the NVIDIA driver's Vulkan part that SPARTA needs, and falls back to the CPU, with the same results, if it cannot</td></tr>
+            <tr><td>Colab runtime</td><td><select id="cxGpu"><option value="T4">T4 GPU</option><option value="L4">L4 GPU</option><option value="A100">A100 GPU</option><option value="G4">G4 GPU</option><option value="H100">H100 GPU</option><option value="cpu">CPU only</option></select> <label class="chk"><input type="checkbox" id="cxHighRam" checked> High RAM</label></td><td class="hint">written into the notebook, so Colab connects with it when the notebook is opened (no switch that restarts the session). Which GPUs are offered depends on your Colab plan; the notebook's first cell says whether it got what it asked for, before anything is installed</td></tr>
           </table>
           <ol class="colabsteps">
-            <li><button id="cxExport" class="primary">Export notebook</button> <span class="hint" id="cxFile"></span></li>
-            <li>In Google Colab: <i>File › Upload notebook</i> and pick that file; <i>Runtime › Change runtime type</i> → a GPU; <i>Runtime › Run all</i>. At the end it downloads <code>kitherm_results.zip</code>.</li>
+            <li><button id="cxExport" class="primary">Export</button> <span class="hint" id="cxFile"></span><div id="cxFiles" class="hint"></div></li>
+            <li>In Google Colab: <i>File › Upload notebook</i> and pick <code>kitherm_colab.ipynb</code>; <i>Runtime › Run all</i>; upload the board and project files when cell 2 asks. At the end it downloads <code>kitherm_results.zip</code>.</li>
             <li><button id="cxImport">Import results…</button><input type="file" id="cxFileIn" accept=".zip,application/zip" class="hidden"> <span class="hint" id="cxImpInfo"></span></li>
           </ol>
-          <p class="hint">What goes to Colab, inside the notebook: the board file, this project, the 3D models of the part models, KiCad's copper export and this version of KiTherm.</p>
+          <p class="hint">What goes to Colab: the board, with the 3D models of the part models embedded, and this project. KiTherm itself is installed there from GitHub, at this version's commit when it is on GitHub.</p>
           <div id="problems12" class="problems"></div>
         </div>
         <div class="box">
