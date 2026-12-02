@@ -57,6 +57,9 @@ def find_model(board: kicad.Board, board_dir: Path, fp: kicad.Footprint, overrid
 
     Order: a STEP file the user picked (override), the footprint's model path,
     its .step sibling when the footprint points at a .wrl, an embedded model.
+    A picked file that is not on this computer is taken from the board when the
+    board embeds a model of that file name (models3d.embed_models, written for
+    Export to Colab: the project keeps the path it had where it was set up).
     """
     vars_ = vars_ if vars_ is not None else models3d.path_vars(board_dir)
     ident = dict(offset=(0.0, 0.0, 0.0), scale=(1.0, 1.0, 1.0), rotate=(0.0, 0.0, 0.0))
@@ -66,9 +69,11 @@ def find_model(board: kicad.Board, board_dir: Path, fp: kicad.Footprint, overrid
         p = Path(override).expanduser()
         if not p.is_absolute():
             p = board_dir / p
-        if not p.is_file():
+        if p.is_file():
+            return dict(file=p, key=_file_key(p), path=override, model=tr, note="")
+        if p.name not in (getattr(board, "embedded", None) or {}):
             return dict(file=None, key=None, path=override, model=tr, note=f"file not found: {p}")
-        return dict(file=p, key=_file_key(p), path=override, model=tr, note="")
+        entries = [dict(tr, path=f"kicad-embed://{p.name}")]     # the same transform, the embedded copy
     if not entries:
         return dict(file=None, key=None, path="", model=tr,
                     note="the footprint has no 3D model; pick a STEP file")

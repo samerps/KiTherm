@@ -211,6 +211,9 @@ textarea.wide { width: 100%; font: var(--fs-xs)/1.4 ui-monospace, SFMono-Regular
 .modal { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); display: grid; place-items: center; z-index: 50; }
 .modalbox { background: var(--panel); border: 1px solid var(--line); border-radius: 0.75rem; padding: 1rem 1.25rem; width: min(45rem, 94vw); max-height: 86vh; overflow: auto; }
 .modalbox h3 { margin-top: 0; }
+.colabsteps { padding-left: 1.4rem; }
+.colabsteps li { margin: 0.55rem 0; }
+.colabsteps code { word-break: break-all; }
 /* step 1's file dialog */
 .fbox { width: min(72rem, 94vw); height: min(82vh, 52rem); max-height: none; display: flex; flex-direction: column; gap: 0.75rem; overflow: hidden; padding: 1.25rem 1.5rem; }
 .fhead { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }

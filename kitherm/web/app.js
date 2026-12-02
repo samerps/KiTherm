@@ -139,7 +139,7 @@ function setStep(n) {
   $$(".step").forEach((s) => s.classList.toggle("on", +s.dataset.step === n));
   $$("#steps button").forEach((b) => b.classList.toggle("on", +b.dataset.step === n));
   renderRelated(n);
-  ({ 1: renderStep1, 2: renderStep2, 3: renderStep3, 10: renderStep10, 4: renderStep4, 5: renderStep5, 6: renderStep6, 7: renderStep7, 9: () => renderStep9(), 11: renderSettings })[n]();
+  ({ 1: renderStep1, 2: renderStep2, 3: renderStep3, 10: renderStep10, 4: renderStep4, 5: renderStep5, 6: renderStep6, 7: renderStep7, 9: () => renderStep9(), 11: renderSettings, 12: renderStep12 })[n]();
   window.scrollTo(0, 0);
 }
 // Case Studies & Educational (docs/decks.json): the decks of a step, at the bottom of the step
@@ -2012,7 +2012,7 @@ async function startJob(stage) {
   setRunning(true);
 }
 function setRunning(on) {
-  ["#meshBtn", "#solveBtn", "#allBtn", "#readModels"].forEach((s) => { if ($(s)) $(s).disabled = on; });
+  ["#meshBtn", "#solveBtn", "#allBtn", "#readModels", "#cxExport", "#cxImport"].forEach((s) => { if ($(s)) $(s).disabled = on; });
   ["#stopMeshBtn", "#stopBtn"].forEach((s) => { if ($(s)) $(s).disabled = !on; });
 }
 async function pollJob() {
@@ -2030,13 +2030,18 @@ async function pollJob() {
     el.textContent = live; el.style.color = r.running && mm.over ? "var(--err)" : "";
   }
   if (r.lines.length) {
-    for (const id of ["#log5", "#log6", "#log1", "#logB", "#logA", "#logV"]) { const el = $(id); if (!el) continue; el.textContent += r.lines.join("\n") + "\n"; el.scrollTop = el.scrollHeight; }
+    for (const id of ["#log5", "#log6", "#log1", "#logB", "#logA", "#logV", "#logC"]) { const el = $(id); if (!el) continue; el.textContent += r.lines.join("\n") + "\n"; el.scrollTop = el.scrollHeight; }
   }
   if (!r.running) {
     clearInterval(S.polling); S.polling = null; setRunning(false);
     if (typeof anaJobDone === "function") anaJobDone(r);
     await save();
     if (S.step === 5) loadMeshPreview();
+    if (S.colabPacking) {                // the job zip: show where it is and download it
+      S.colabPacking = false;
+      if (r.returncode === 0) colabInfo(true);
+      else $("#cxFile").textContent = "the export failed: see the log";
+    }
     const lb = $("#logB").textContent;
     if (lb.includes("=== blender-export ===")) {
       const m = lb.match(/written (\/.*\/view\.npz)/);
@@ -2066,6 +2071,67 @@ async function pollJob() {
       }
     }
   }
+}
+
+// ---- Export to Colab (step 12): one notebook with the job inside (cloud.py); the merge,
+// mesh and solve run on Colab; Import results puts the case into thermal_sim/
+const STUDY_TEXT = { general: "General solve", coupling: "Coupling matrix", network: "Thermal network",
+  sweep: "Parameter sweep" };
+function renderStep12() {
+  const sv = S.proj.solver || {}, st = (sv.study || {}).type || "general";
+  $("#cxStudy").textContent = STUDY_TEXT[st] + (st === "general" && (sv.adapt || {}).enabled ? ", adaptive mesh" : "");
+  $("#cxCase").value = S.proj.case || "baseline";
+  if (!S.cxEngineSet) $("#cxEngine").value = sv.engine === "elmer" ? "elmer" : "own";
+  $("#cxBackendRow").classList.toggle("hidden", $("#cxEngine").value !== "own");
+  const probs = (S.errors || []);
+  $("#problems12").innerHTML = probs.length ? "<b>Fix these first:</b><br>" + probs.map(esc).join("<br>") : "";
+  $("#cxExport").disabled = !!probs.length || !!S.polling;
+  colabInfo(false);
+}
+async function colabInfo(download) {
+  let r;
+  try { r = await api("cloud_info", undefined, { project: S.path, case: S.proj.case || "" }); }
+  catch (e) { $("#cxFile").textContent = e.message; return; }
+  const link = (f) => `<a href="/api/cloud_file?${new URLSearchParams({ project: S.path, case: S.proj.case || "", name: f.name })}" download="${esc(f.name)}">${esc(f.name)}</a> (${f.size > 1e6 ? (f.size / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(f.size / 1e3)) + " kB"})`;
+  const zip = r.files.find((f) => f.kind === "zip");
+  const rest = r.files.filter((f) => f.kind !== "zip");
+  $("#cxFile").innerHTML = r.files.length ? `in <code>${esc(r.dir)}</code>` : "nothing to merge or mesh here: the export only writes files";
+  $("#cxFiles").innerHTML = r.files.length ? rest.map(link).join(" · ") + (zip ? `<br>all three: ${link(zip)}` : "") : "";
+  if (download && zip) {
+    const a = document.createElement("a");
+    a.href = "/api/cloud_file?" + new URLSearchParams({ project: S.path, case: S.proj.case || "", name: zip.name });
+    a.download = zip.name;
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+}
+async function colabExport() {
+  clearTimeout(S.saveTimer);
+  try {
+    await api("run", { project: S.proj, project_path: S.path, stage: "cloud-pack", case: S.proj.case,
+      engine: $("#cxEngine").value, backend: $("#cxBackend").value, gpu: $("#cxGpu").value,
+      high_ram: $("#cxHighRam").checked });
+  } catch (e) { $("#cxFile").textContent = e.message; return; }
+  $("#logC").textContent = "";
+  $("#cxFile").textContent = "exporting…";
+  S.colabPacking = true;
+  S.jobSince = 0;
+  if (!S.polling) S.polling = setInterval(pollJob, 700);
+  setRunning(true);
+}
+async function colabImport(file) {
+  $("#cxImpInfo").textContent = `uploading ${file.name} (${(file.size / 1e6).toFixed(0)} MB)…`;
+  let j;
+  try {
+    const r = await fetch("/api/cloud_import?" + new URLSearchParams({ project: S.path, name: file.name }),
+      { method: "POST", headers: { "Content-Type": "application/zip" }, body: file });
+    j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.statusText);
+  } catch (e) { $("#cxImpInfo").textContent = e.message; return; }
+  $("#logC").textContent = (j.log || []).join("\n");
+  $("#cxImpInfo").textContent = `case ${j.case} imported`;
+  await save();                         // the mesh state (imported mesh: up to date)
+  S.wantCase = j.case;
+  setStep(7);
 }
 
 // the air mesh in the mesh preview: the shell once, the cut per section position
@@ -2797,6 +2863,14 @@ function wire() {
   $("#cleanAll").onclick = () => { if (confirm("Delete the whole thermal_sim folder of this project (mesh, all cases and results)?")) doClean(true); };
   $$(".blendBtn").forEach((b) => (b.onclick = exportBlender));
   $("#blendClose").onclick = () => $("#blendModal").classList.add("hidden");
+  $("#cxExport").onclick = colabExport;
+  $("#cxEngine").onchange = () => { S.cxEngineSet = true; $("#cxBackendRow").classList.toggle("hidden", $("#cxEngine").value !== "own"); };
+  $("#cxCase").onchange = (e) => {
+    S.proj.case = e.target.value.trim().replace(/[^A-Za-z0-9_]/g, "_") || "baseline";
+    e.target.value = S.proj.case; if ($("#caseName")) $("#caseName").value = S.proj.case; changed(); colabInfo(false);
+  };
+  $("#cxImport").onclick = () => $("#cxFileIn").click();
+  $("#cxFileIn").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) colabImport(f); };
   $("#rgAuto").onchange = (e) => {
     const [dl, dh] = S.dataRange || [0, 1];
     setRange(e.target.checked ? { auto: true } : { auto: false, lo: parseFloat($("#rgMin").value) || dl, hi: parseFloat($("#rgMax").value) || dh });

@@ -1491,6 +1491,54 @@ image is quicker when Docker Hub is reachable.
   analysis_ui groups the panel into Study results (view only: `studyRow` / `wireStudyRow`, which
   sets `study.type` and goes to step 6) and Post-processing.
 
+## Export to Colab (`cloud.py`, `colab/`, sidebar page id 12)
+
+- **Colab gets the board and the project only**, and installs everything:
+  KiCad from `ppa:kicad/kicad-<major>.0-releases` (`--no-install-recommends`:
+  36 s and 53 MB here, KiCad 10.0.8 on Ubuntu 24.04; the major version is
+  the board's `generator_version`, since a KiCad 10 board needs kicad-cli 10),
+  `kitherm[all] @ git+https://github.com/samerps/KiTherm@<ref>` (Gmsh,
+  SPARTA, zstandard, NumPy, SciPy), and the Vulkan script. `<ref>` is this
+  checkout's HEAD when `git branch -r --contains` finds it, else main. Note
+  that `build.json`'s commit is the *previous* one (stamped before the commit).
+- **Embedded board** (`models3d.embed_models`): text edits only.
+  `_blocks()` walks the s-expression, skipping quoted strings and
+  `|data|`. For each heat source with a STEP part model: the file
+  `find_model` resolves here is embedded under its own name (one name per
+  distinct model; an identical model already in the board is reused), the
+  footprint's first `(model "…")` path becomes `kicad-embed://<name>` (or a
+  model entry is added), and the files go into the root `(embedded_files …)`
+  block (created if missing). kicad-cli 10 reads such a board
+  (`pcb export step` includes the model).
+- **The project is not changed** (its `body_model.file` stays a local path,
+  part of the fingerprint): `find_model` falls back to an embedded model of
+  the same file name when that path is missing.
+- **Fingerprint after import:** Colab's mesh hash is from the embedded board
+  and Colab's kicad-cli. `cloud._adopt_mesh` recomputes it from the export
+  folder's board (`_cloud_keys`: `kicad_step.version_key` patched to Colab's
+  version, recorded by `collect` in `result.json` machine.kicad_cli). If it
+  matches, it rewrites `model.json`, the case's `model.json`,
+  `adapt_state.json` and `geometry.json`'s key to the local values
+  (`model.json["cloud"]` records both kicad-cli versions).
+- **Runtime:** notebook metadata `accelerator: GPU`, `colab.gpuType` (T4, L4,
+  A100, G4, H100) and `colab.machine_shape: "hm"` (High RAM). Colab connects
+  with them when it opens the notebook. Cell 1 checks the GPU name and RAM
+  (< 40 GB = not High RAM) before installing anything. The "G4" value is
+  taken from Colab's dialog label and is untested.
+- **GPU check (`gpu_probe.py`, inlined into cell 1, also `cloud.machine()`):**
+  a bare `nvidia-smi` call cannot tell "no GPU" from "not on PATH" or
+  "failed". The probe searches PATH and `/opt/bin`, `/usr/local/nvidia/bin`,
+  `/usr/lib64-nvidia`, and checks `/dev/nvidia*`, `COLAB_GPU` and
+  `torch.cuda`. Cell 1 adds the directory it found to PATH for later cells.
+  First real run (user, 2026-12-02): the dialog showed T4 + High RAM, cell 1
+  saw 51 GB / 8 cores and no GPU (the High-RAM CPU shape). The fix offered:
+  Runtime > Disconnect and delete runtime, then Connect.
+- `KT_REQUIRE_KICAD_COPPER=1` on Colab for KiCad-copper projects: no silent
+  built-in fallback. `collect` sends files newer than the run's start
+  (10 ms slack), including a geometry merged there.
+- **Not yet run on a real Colab machine:** the Vulkan setup and the PPA on
+  Colab's own Ubuntu release.
+
 ## Forced air: the board <-> air loop (`airflow.py`, case_studies/airflow_verification)
 
 Phases 1–4 of `kitherm/docs/AIRFLOW_PLAN.md`: core, verification, the air box, the loop on a real board and the UI.

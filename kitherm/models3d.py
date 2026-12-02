@@ -224,6 +224,122 @@ def embedded_files_block(files: dict, indent: str = "\t") -> str:
     return "".join(out)
 
 
+def _blocks(text: str, start: int, end: int):
+    """(name, start, end) of the s-expression blocks directly inside text[start:end]
+    (quoted strings and |embedded data| skipped)."""
+    i, depth, open_at = start, 0, None
+    while i < end:
+        c = text[i]
+        if c == '"':
+            i += 1
+            while i < end and text[i] != '"':
+                i += 2 if text[i] == "\\" else 1
+        elif c == "|":
+            i = text.index("|", i + 1)
+        elif c == "(":
+            depth += 1
+            if depth == 1:
+                open_at = i
+        elif c == ")":
+            if depth == 1:
+                j = open_at + 1
+                while j < end and text[j] not in " \t\n()":
+                    j += 1
+                yield text[open_at + 1:j], open_at, i + 1
+            depth -= 1
+        i += 1
+
+
+_MODEL_ENTRY = ('{i}(model "kicad-embed://{name}"\n{i}\t(offset\n{i}\t\t(xyz 0 0 0)\n{i}\t)\n'
+                '{i}\t(scale\n{i}\t\t(xyz 1 1 1)\n{i}\t)\n{i}\t(rotate\n{i}\t\t(xyz 0 0 0)\n{i}\t)\n{i})\n')
+
+
+def embed_models(proj: dict, out_file: Path, log=print) -> tuple[Path, list]:
+    """Write a copy of the board with the STEP part models of the heat sources
+    embedded (KiCad's `(embedded_files ...)`, the footprints pointing at
+    "kicad-embed://<name>"), so the board carries what the simulation needs
+    from the 3D libraries (Export to Colab). Every other byte of the board is
+    kept; the original is not changed. Returns (out_file, [(ref, name, how)])."""
+    from . import parts3d
+    board_file = P.board_path(proj)
+    text = board_file.read_text(encoding="utf-8")
+    board = P.load_board(proj, board_file)
+    new: dict[str, bytes] = {}               # name -> STEP bytes to add
+    repath: dict[str, str] = {}              # ref -> embedded name
+    done = []
+    for src in proj.get("sources", []):
+        bm = P.step_model(src)
+        fp = board.footprint(src["ref"]) if bm else None
+        if fp is None:
+            continue
+        m = parts3d.find_model(board, board_file.parent, fp, bm.get("file") or None)
+        if m["file"] is None:
+            raise ValueError(f"{src['ref']}: its 3D model cannot be found here ({m['note']}): pick the STEP file in "
+                             "the Part models step, or switch the part back to a box")
+        if str(m.get("key") or "").startswith("embed:"):
+            done.append((src["ref"], m["key"].split(":")[1], "already in the board"))
+            continue
+        raw = Path(m["file"]).read_bytes()
+        base = Path(bm.get("file") or m["file"]).name
+        stem = Path(base).stem
+        name = base if base.lower().endswith((".step", ".stp")) else stem + ".step"
+        k = 2
+        while True:                          # one name per distinct model
+            if name in new:
+                if new[name] == raw:
+                    break
+            elif name in board.embedded:
+                if _zstd_decompress(base64.b64decode(board.embedded[name])) == raw:
+                    break                    # this very model is already embedded
+            else:
+                new[name] = raw
+                break
+            name, k = f"{stem}_{k}.step", k + 1
+        repath[src["ref"]] = name
+        done.append((src["ref"], name, f"{len(raw) / 1e3:.0f} kB"))
+    # the footprints: their first (model ...) path, or a new model entry
+    root = next(_blocks(text, 0, len(text)))
+    edits = []                                  # (start, end, replacement), applied from the end
+    for kind, a, b in _blocks(text, root[1] + 1, root[2] - 1):
+        if kind != "footprint" or not repath:
+            continue
+        block = text[a:b]
+        ref = next((r for r in repath if f'(property "Reference" "{r}"' in block), None)
+        if ref is None:
+            continue
+        name = repath.pop(ref)
+        mi = next(((ka, kb) for kk, ka, kb in _blocks(text, a + 1, b - 1) if kk == "model"), None)
+        if mi:
+            q0 = text.index('"', mi[0])
+            q1 = text.index('"', q0 + 1)
+            edits.append((q0, q1 + 1, f'"kicad-embed://{name}"'))
+        else:                                # no model yet: one before the footprint's closing line
+            line0 = text.rfind("\n", 0, b - 1) + 1
+            indent = text[line0:b - 1]
+            edits.append((line0, line0, _MODEL_ENTRY.format(i=indent + "\t", name=name)))
+    if repath:
+        raise ValueError(f"no footprint for {', '.join(repath)} in {board_file.name}")
+    if new:
+        ef = next(((a, b) for kind, a, b in _blocks(text, root[1] + 1, root[2] - 1) if kind == "embedded_files"), None)
+        block = embedded_files_block(new)
+        if ef:                                  # add the files to the board's block
+            inner = block[block.index("\n") + 1:block.rstrip().rindex("\n") + 1]
+            close = text.rfind("\n", 0, ef[1] - 1) + 1
+            edits.append((close, close, inner))
+        else:
+            close = text.rfind("\n", 0, root[2] - 1) + 1
+            edits.append((close, close, block))
+    for a, b, rep in sorted(edits, reverse=True):
+        text = text[:a] + rep + text[b:]
+    out_file = Path(out_file)
+    out_file.parent.mkdir(parents=True, exist_ok=True)
+    out_file.write_text(text, encoding="utf-8")
+    for ref, name, how in done:
+        log(f"3D model of {ref}: {name} ({how})")
+    log(f"board with the 3D models embedded: {out_file} ({out_file.stat().st_size / 1e6:.1f} MB)")
+    return out_file, done
+
+
 # ---------------------------------------------------------------- transform
 def _rot(v, axis, deg):
     a = math.radians(deg)

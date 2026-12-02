@@ -19,6 +19,7 @@ import traceback
 import urllib.parse
 import urllib.request
 import webbrowser
+import zipfile
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -283,7 +284,9 @@ class Job:
     def running(self):
         return self.active
 
-    def start(self, stages, project_path, case):
+    def start(self, stages, project_path, case, extra=None):
+        """extra: {stage: [more command-line arguments]} (cloud-pack's engine and backend)."""
+        self.extra = dict(extra or {})
         with self.lock:
             if self.running():
                 raise RuntimeError("a job is already running")
@@ -316,10 +319,11 @@ class Job:
                 (["--again"] if self.stage == "readapt" else ["--all"] if self.stage == "vias-all"
                  else ["--loop"] if self.stage == "airflow-loop"
                  else ["--frozen"] if self.stage == "airflow-frozen"
-                 else ["--mesh-only"] if self.stage == "airflow-mesh" else [])
+                 else ["--mesh-only"] if self.stage == "airflow-mesh" else []) + \
+                list(getattr(self, "extra", {}).get(self.stage, []))
             if case and self.stage in ("solve", "report", "blender-export", "adapt", "readapt",
                                        "coupling", "sweep", "report-pdf", "network", "airflow", "airflow-loop",
-                                       "airflow-frozen"):
+                                       "airflow-frozen", "cloud-pack"):
                 cmd += ["--case", case]
             self._emit(f"=== {self.stage} ===")
             try:
@@ -447,6 +451,9 @@ JOB = Job()
 CASES = {}            # (out_dir, case, mtime) -> results.Case
 
 
+IMPORT_MAX = 8e9            # bytes: the largest results zip Import results takes
+
+
 def get_case(proj, case):
     from . import results
     out = P.output_dir(proj)
@@ -560,6 +567,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(404, {"error": "not found"})
         if self.headers.get("Origin") not in (None, f"http://{self.headers.get('Host')}"):
             return self._send(403, {"error": "cross-origin request refused"})
+        if u.path == "/api/cloud_import":         # a zip, not JSON
+            q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
+            try:
+                return self._send(200, self._cloud_import(q))
+            except (FileNotFoundError, ValueError, KeyError, RuntimeError, zipfile.BadZipFile) as e:
+                return self._send(400, {"error": str(e)})
         try:
             body = self._body()
         except ValueError:
@@ -725,13 +738,24 @@ class Handler(BaseHTTPRequestHandler):
         air_ = ms_.get("air") or {}
         board_mesh = [] if ms_.get("fresh") else ["build"]
         air_mesh = ["airflow-mesh"] if air_.get("needed") and not (ms_.get("fresh") and air_.get("exists")) else []
+        if stage == "cloud-pack":                 # merge here if needed, then the job zip for Google Colab
+            from . import cloud
+            cloud.job_stages(proj)                # refuses what cannot run there (airflow), before starting
+            eng = body.get("engine") or "own"
+            bk = body.get("backend") or "auto"
+            gpu = body.get("gpu") or "T4"
+            if eng not in ("own", "elmer") or bk not in ("auto", "gpu", "cpu") or gpu not in cloud.GPU_TYPES:
+                raise ValueError(f"engine {eng!r} / backend {bk!r} / GPU {gpu!r}")
+            JOB.start(["cloud-pack"], proj["_path"], body.get("case") or proj.get("case"),
+                      extra={"cloud-pack": ["--engine", eng, "--backend", bk, "--gpu", gpu]
+                             + ([] if body.get("high_ram", True) else ["--standard-ram"])})
+            return dict(started=["cloud-pack"])
         stages = {"parts": ["parts"], "blender": ["blender-export"],
                   "mesh": ["build"] + (["airflow-mesh"] if air_.get("needed") else []), "solve": ["solve", "report"],
                   "readapt": ["readapt", "report"],
                   "coupling": ["coupling"], "sweep": ["sweep"], "report-pdf": ["report-pdf"],
                   "vias": ["vias"], "vias-all": ["vias-all"],
                   "all": (["solve", "report"] if mesh_state(proj)["fresh"] else ["build", "solve", "report"])}[stage]
-        study = (((proj.get("solver") or {}).get("study") or {}).get("type")) or "general"
         af = proj.get("airflow") or {}
         method = af.get("method") or "simulation"
         if stage in ("all", "solve") and af.get("enabled") and method == "frozen":
@@ -744,10 +768,9 @@ class Handler(BaseHTTPRequestHandler):
             st_ = (board_mesh + air_mesh if stage == "all" else []) + ["airflow-loop", "report"]
             JOB.start(st_, proj["_path"], body.get("case") or proj.get("case"))
             return dict(started=st_)
-        if stage in ("all", "solve") and study == "general" and ((proj.get("solver") or {}).get("adapt") or {}).get("enabled"):
-            stages = ["adapt", "report"]          # meshes and solves itself, pass by pass
-        if stage in ("all", "solve") and study in ("coupling", "network", "sweep"):
-            stages = stages + [study]             # after the case itself (its reference and check)
+        if stage in ("all", "solve"):
+            from .cloud import study_stages       # adaptive mesh, or the study after the case
+            stages = study_stages(proj, stages)
         JOB.start(stages, proj["_path"], body.get("case") or proj.get("case"))
         return dict(started=stages)
 
@@ -1051,6 +1074,50 @@ class Handler(BaseHTTPRequestHandler):
         # the page sends its project (reading the file could catch it mid-save)
         proj = body.get("project") if body and body.get("project") else P.load(q["project"])
         return dict(params=analysis.sweep_params(proj))
+
+    def api_cloud_file(self, q, body):
+        """One file of the export (the notebook, the board, the project or the zip of the three)."""
+        from . import cloud
+        proj = P.load(q["project"])
+        f = cloud.export_files(proj, q.get("case")).get(q.get("name", ""))
+        if f is None:
+            raise FileNotFoundError("no such file in the export: Export first")
+        ctype = {".zip": "application/zip", ".ipynb": "application/x-ipynb+json",
+                 ".json": "application/json"}.get(f.suffix, "application/octet-stream")
+        return (ctype, f.read_bytes())
+
+    def api_cloud_info(self, q, body):
+        """The export of this project and case, for the Export to Colab page."""
+        from . import cloud
+        proj = P.load(q["project"])
+        files = cloud.export_files(proj, q.get("case"))
+        return dict(dir=str(cloud.export_dir(proj, q.get("case"))),
+                    files=[dict(name=n, size=f.stat().st_size, kind=f.suffix.lstrip(".")) for n, f in files.items()])
+
+    def _cloud_import(self, q):
+        """POST /api/cloud_import?project=...&name=...: the results zip as the raw body."""
+        from . import cloud
+        proj = P.load(q["project"])
+        n = int(self.headers.get("Content-Length") or 0)
+        if n <= 0 or n > IMPORT_MAX:
+            raise ValueError(f"no file, or larger than {IMPORT_MAX / 1e9:.0f} GB")
+        dest = P.output_dir(proj) / "cloud" / (P.safe(Path(q.get("name") or "results").stem) + ".zip")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with open(dest, "wb") as f:
+            left = n
+            while left:
+                chunk = self.rfile.read(min(left, 1 << 20))
+                if not chunk:
+                    break
+                f.write(chunk)
+                left -= len(chunk)
+        if not zipfile.is_zipfile(dest):
+            dest.unlink(missing_ok=True)
+            raise ValueError("that file is not a zip: choose the kitherm_results.zip the notebook downloaded")
+        lines = []
+        res = cloud.unpack(proj, dest, log=lines.append)
+        CASES.clear()
+        return dict(res, log=lines, zip=str(dest))
 
     def api_report_file(self, q, body):
         proj = P.load(q["project"])

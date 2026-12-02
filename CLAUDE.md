@@ -19,10 +19,10 @@ educational deck) gets an entry in `docs/decks.json` in the same change:
 (repo-relative), `summary`, `source` (the reference it checks against),
 `steps` (the internal step ids it concerns: 1 Board, 2 Heat sources,
 9 Part models, 3 Materials & geometry, 10 Vias, 4 Boundary conditions,
-5 Mesh, 6 Solve, 7 Results) and `date`. It then appears in the tool's Case
-Studies & Educational page and at the bottom of those steps, under
-"Case studies and further reading". Open the
-page and the steps to check it.
+5 Mesh, 6 Solve, 7 Results, 12 Export to Colab) and `date`. It then
+appears in the tool's Case Studies & Educational page and at the bottom of
+those steps, under "Case studies and further reading". Open the page and
+the steps to check it.
 
 ## Conventions
 
