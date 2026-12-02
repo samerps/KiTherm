@@ -1151,7 +1151,11 @@ merged, meshed or exported on this computer.
      copy's commit when it is on GitHub, else main);
    - the NVIDIA driver's Vulkan part SPARTA needs for the GPU
      (`colab/colab_vulkan.sh`; without it SPARTA runs on the CPU, with the
-     same results).
+     same results). Colab has the driver's libraries but no Vulkan driver
+     file, and only its compute capabilities: the script points Vulkan at
+     the driver's EGL library, which works there. On a T4 (SPARTA alone, a
+     343 k-unknown conduction matrix): factorization 6.3 s on the GPU against
+     13.5 s on the runtime's 2 CPU cores, refined to the CPU's accuracy.
 
    It then runs the job and downloads `kitherm_results.zip`.
 3. **Import results…** puts the mesh and the case into `thermal_sim/`. An

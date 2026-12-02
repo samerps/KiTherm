@@ -1536,8 +1536,18 @@ image is quicker when Docker Hub is reachable.
 - `KT_REQUIRE_KICAD_COPPER=1` on Colab for KiCad-copper projects: no silent
   built-in fallback. `collect` sends files newer than the run's start
   (10 ms slack), including a geometry merged there.
-- **Not yet run on a real Colab machine:** the Vulkan setup and the PPA on
-  Colab's own Ubuntu release.
+- **SPARTA on Colab's GPU works through the EGL library** (first real run,
+  T4, driver 580.82.07, 12.7 GB / 2 cores, 2026-12-02). Colab has the
+  driver's GLX/EGL/Vulkan libraries in `/usr/lib64-nvidia` but no Vulkan ICD,
+  and runs with `NVIDIA_DRIVER_CAPABILITIES=compute,utility`. An ICD pointing
+  at `libGLX_nvidia.so.0` loads (no missing libraries) but the loader "Could
+  not get 'vkCreateInstance'". An ICD pointing at `libEGL_nvidia.so.0` gives
+  "Vulkan on Tesla T4". `colab_vulkan.sh` tries EGL first. SPARTA-only
+  test (343 k unknowns, 1000:1 conductivities): CPU factor 13.5 s (2 cores);
+  T4 factor 6.3 s, float32 refined to residual 1.9e-11, 2.8 GB GPU memory,
+  solve 1.0 s (refinement), max difference to the CPU 2.2e-11.
+- **Not yet run on a real Colab machine:** the export notebook as a whole
+  (the KiCad PPA on Colab's own Ubuntu release).
 
 ## Forced air: the board <-> air loop (`airflow.py`, case_studies/airflow_verification)
 

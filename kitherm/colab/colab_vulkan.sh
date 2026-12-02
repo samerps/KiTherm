@@ -11,7 +11,10 @@
 # if the one before did not give a usable GPU:
 #   1. the Vulkan loader, vulkaninfo, and the libraries the driver's Vulkan part needs;
 #      the driver's own folder (/usr/lib64-nvidia on Colab) in the linker's search list
-#   2. an ICD file pointing at an NVIDIA GLX (then EGL) library already on the machine
+#   2. an ICD file pointing at an NVIDIA EGL (then GLX) library already on the machine;
+#      EGL first: Colab runs the driver with NVIDIA_DRIVER_CAPABILITIES=compute,utility,
+#      where the GLX library cannot create a Vulkan instance (checked on a T4, driver
+#      580.82.07: GLX "Could not get vkCreateInstance", EGL "Vulkan on Tesla T4")
 #   3. Ubuntu's libnvidia-gl-<major>, only if its version is exactly the driver's
 #   4. the GLX/EGL/Vulkan libraries extracted from NVIDIA's installer of that exact version
 # Each check is SPARTA itself (sparta.gpu_available()); after a failed one, why():
@@ -121,8 +124,8 @@ done
 ldconfig
 if sparta_ok; then exit 0; fi
 
-# 2. a library already on the machine: GLX first (NVIDIA's usual ICD), then EGL
-for lib in libGLX_nvidia libEGL_nvidia; do
+# 2. a library already on the machine: EGL first (works headless), then GLX (NVIDIA's usual ICD)
+for lib in libEGL_nvidia libGLX_nvidia; do
     for d in $DRIVER_DIRS "$LIBDIR"; do
         for f in "$d/$lib.so.0" "$d/$lib.so.$DRV"; do
             if [ -e "$f" ]; then
@@ -168,8 +171,8 @@ if [ -s "$TMP/$RUN" ]; then
     ldconfig
     say "copied $n libraries of driver $DRV"
     rm -rf "$TMP"
-    try_icd "$LIBDIR/libGLX_nvidia.so.0"
     [ -e "$LIBDIR/libEGL_nvidia.so.0" ] && try_icd "$LIBDIR/libEGL_nvidia.so.0"
+    try_icd "$LIBDIR/libGLX_nvidia.so.0"
 else
     say "could not download NVIDIA's installer for driver $DRV"
 fi
