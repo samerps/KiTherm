@@ -1,0 +1,200 @@
+{
+ "wall_s": 109.78,
+ "cpu_s": 133.19,
+ "peak_rss_mb": 1775.8,
+ "error": null,
+ "events": [
+  {
+   "name": "importShapes",
+   "t0": 0.444,
+   "t1": 1.364,
+   "cpu": 0.915,
+   "ok": true,
+   "file": "geometry.brep"
+  },
+  {
+   "name": "load_geometry",
+   "t0": 0.435,
+   "t1": 4.363,
+   "cpu": 3.909,
+   "ok": true
+  },
+  {
+   "name": "pad_edge_fields",
+   "t0": 5.702,
+   "t1": 5.856,
+   "cpu": 0.154,
+   "ok": true
+  },
+  {
+   "name": "generate",
+   "t0": 5.858,
+   "t1": 10.514,
+   "cpu": 16.155,
+   "ok": true,
+   "dim": 1
+  },
+  {
+   "name": "generate",
+   "t0": 10.514,
+   "t1": 15.258,
+   "cpu": 16.823,
+   "ok": true,
+   "dim": 2
+  },
+  {
+   "name": "generate",
+   "t0": 15.347,
+   "t1": 92.29,
+   "cpu": 77.172,
+   "ok": true,
+   "dim": 3
+  },
+  {
+   "name": "optimize",
+   "t0": 94.033,
+   "t1": 100.863,
+   "cpu": 6.798,
+   "ok": true,
+   "method": ""
+  },
+  {
+   "name": "qualities",
+   "t0": 100.864,
+   "t1": 102.129,
+   "cpu": 0.831,
+   "ok": true,
+   "calls": 1348
+  },
+  {
+   "name": "write",
+   "t0": 103.146,
+   "t1": 108.16,
+   "cpu": 4.851,
+   "ok": true,
+   "file": "model.msh"
+  }
+ ],
+ "logs": [
+  [
+   0.128,
+   "[     0 s] board: buck_dcdc.kicad_pcb: 50.00 x 46.00 mm, 1.554 mm thick, 4 copper layers, 65 footprints, 278 vias, 29 zone polygons, 180 track segments"
+  ],
+  [
+   0.128,
+   "[     0 s] stack-up (bottom -> top): B.Cu 71 um, dielectric 3 152 um, In2.Cu 71 um, dielectric 2 965 um, In1.Cu 71 um, dielectric 1 152 um, F.Cu 71 um"
+  ],
+  [
+   4.363,
+   "[     4 s] geometry from cache (1348 volumes): board construction and fragment skipped"
+  ],
+  [
+   5.7,
+   "[     6 s] surfaces: bottom_bare (391.81 mm2), bottom_cu (1969.30 mm2), edges (271.15 mm2), src_L4_sides (50.82 mm2), src_L4_top (39.22 mm2), src_Q1_sides (37.09 mm2), src_Q1_top (33.87 mm2), src_Q2_sides (37.08 mm2), src_Q2_top (33.87 mm2), src_U1_sides (29.00 mm2), src_U1_top (16.56 mm2), top_bare (517.48 mm2), top_cu (1801.07 mm2)"
+  ],
+  [
+   5.858,
+   "[     6 s] element sizes: in heat sources as near them, near them 0.1, copper 0.5, max 2.265; pad edges Q2 0.025, Q1 0.025, L4 0.025, U1 0.025 mm"
+  ],
+  [
+   5.858,
+   "[     6 s] geometry ready in 6 s; meshing surfaces ..."
+  ],
+  [
+   15.347,
+   "[    15 s] surface mesh: 616206 triangles in 9 s; meshing volume ..."
+  ],
+  [
+   100.863,
+   "[   101 s] volume mesh done in 95 s"
+  ],
+  [
+   102.129,
+   "[   102 s] mesh quality check: no degenerate tetrahedra"
+  ],
+  [
+   109.782,
+   "[   110 s] mesh: 374387 nodes, 1964571 tetrahedra in 109.8 s, peak memory 1.7 GB -> <scratch>/runs/buckvar/model.msh"
+  ]
+ ],
+ "options": {
+  "General.Terminal": 1,
+  "General.Verbosity": 4,
+  "Geometry.ToleranceBoolean": 0.0,
+  "Mesh.MeshSizeMax": 2.265,
+  "Mesh.MeshSizeExtendFromBoundary": 0,
+  "Mesh.MeshSizeFromPoints": 0,
+  "Mesh.MeshSizeFromCurvature": 0,
+  "Mesh.Algorithm": 6,
+  "General.NumThreads": 4,
+  "Mesh.Algorithm3D": 1,
+  "Mesh.MshFileVersion": 2.2,
+  "Mesh.Binary": 0,
+  "Mesh.SaveAll": 0
+ },
+ "gmsh_version": "4.15.2",
+ "elements": 1964571,
+ "nodes": 374387,
+ "mesh": {
+  "fine": 0.1,
+  "copper": 0.5,
+  "max": 2.265
+ },
+ "volumes_count": 18,
+ "tets_by_kind": {
+  "cu": 666509,
+  "att": 93726,
+  "src": 443595,
+  "dielectric": 685949,
+  "via": 74792
+ },
+ "label": "buck_lc1e-3",
+ "project": "<scratch>/proj/buckvar.thermal.json",
+ "fresh": false,
+ "returncode": 0,
+ "hook": "proto_options:install",
+ "hook_args": "set=Mesh.LcIntegrationPrecision:1e-3",
+ "no_cache": false,
+ "wall_parent_s": 111.02,
+ "gmsh_timers": [
+  {
+   "what": "meshing 1D",
+   "wall": 4.37126,
+   "cpu": 15.7894
+  },
+  {
+   "what": "meshing 2D",
+   "wall": 4.42689,
+   "cpu": 15.9965
+  },
+  {
+   "what": "tetrahedrizing 288537 nodes",
+   "wall": 4.94199,
+   "cpu": 4.61723
+  },
+  {
+   "what": "reconstructing mesh",
+   "wall": 15.8358,
+   "cpu": 14.3087
+  },
+  {
+   "what": "meshing 3D",
+   "wall": 68.1272,
+   "cpu": 66.2537
+  },
+  {
+   "what": "optimizing mesh",
+   "wall": 8.01841,
+   "cpu": 7.99035
+  },
+  {
+   "what": "optimizing mesh",
+   "wall": 6.49783,
+   "cpu": 6.46304
+  }
+ ],
+ "env": {},
+ "threads": 4,
+ "cpu_count": 4,
+ "tail": null
+}

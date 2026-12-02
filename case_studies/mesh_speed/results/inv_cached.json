@@ -1,0 +1,207 @@
+{
+ "wall_s": 82.25,
+ "cpu_s": 144.07,
+ "peak_rss_mb": 1183.2,
+ "error": null,
+ "events": [
+  {
+   "name": "importShapes",
+   "t0": 0.331,
+   "t1": 0.824,
+   "cpu": 0.487,
+   "ok": true,
+   "file": "geometry.brep"
+  },
+  {
+   "name": "load_geometry",
+   "t0": 0.329,
+   "t1": 2.788,
+   "cpu": 2.433,
+   "ok": true
+  },
+  {
+   "name": "pad_edge_fields",
+   "t0": 4.126,
+   "t1": 4.312,
+   "cpu": 0.186,
+   "ok": true
+  },
+  {
+   "name": "generate",
+   "t0": 4.313,
+   "t1": 22.949,
+   "cpu": 69.893,
+   "ok": true,
+   "dim": 1
+  },
+  {
+   "name": "generate",
+   "t0": 22.949,
+   "t1": 27.232,
+   "cpu": 15.08,
+   "ok": true,
+   "dim": 2
+  },
+  {
+   "name": "generate",
+   "t0": 27.307,
+   "t1": 68.18,
+   "cpu": 40.823,
+   "ok": true,
+   "dim": 3
+  },
+  {
+   "name": "optimize",
+   "t0": 68.998,
+   "t1": 78.924,
+   "cpu": 9.836,
+   "ok": true,
+   "method": ""
+  },
+  {
+   "name": "qualities",
+   "t0": 78.924,
+   "t1": 79.425,
+   "cpu": 0.344,
+   "ok": true,
+   "calls": 446
+  },
+  {
+   "name": "write",
+   "t0": 79.823,
+   "t1": 81.621,
+   "cpu": 1.733,
+   "ok": true,
+   "file": "model.msh"
+  }
+ ],
+ "logs": [
+  [
+   0.165,
+   "[     0 s] board: MHz_Inverter_Design_2.kicad_pcb: 70.25 x 40.00 mm, 0.880 mm thick, 4 copper layers, 73 footprints, 73 vias, 31 zone polygons, 165 track segments"
+  ],
+  [
+   0.165,
+   "[     0 s] stack-up (bottom -> top): B.Cu 35 um, dielectric 3 100 um, In2.Cu 35 um, dielectric 2 540 um, In1.Cu 35 um, dielectric 1 100 um, F.Cu 35 um"
+  ],
+  [
+   2.789,
+   "[     3 s] geometry from cache (446 volumes): board construction and fragment skipped"
+  ],
+  [
+   4.121,
+   "[     4 s] surfaces: bottom_bare (491.30 mm2), bottom_cu (2353.04 mm2), edges (175.81 mm2), src_L1_sides (491.86 mm2), src_L1_top (144.00 mm2), src_L2_sides (491.86 mm2), src_L2_top (144.00 mm2), src_L3_sides (491.88 mm2), src_L3_top (144.00 mm2), src_L4_sides (491.86 mm2), src_L4_top (144.00 mm2), src_Q2_sides (26.77 mm2), src_Q2_top (15.52 mm2), src_U1_sides (32.46 mm2), src_U1_top (22.26 mm2), top_bare (505.74 mm2), top_cu (2210.45 mm2)"
+  ],
+  [
+   4.313,
+   "[     4 s] element sizes per part (mm): Q2 near 0.36 inside 0.25, L4 near 1.2 inside 1.5, L3 near 1.2 inside 1.5, L2 near 1.2 inside 1.5, L1 near 1.2 inside 1.5, U1 near 0.35 inside 0.25; copper 0.5..0.53 (graded 3-15 mm from the heat sources), max 2.7; pad edges Q2 0.09, L4 0.3, L3 0.3, L2 0.3, L1 0.3, U1 0.0875 mm"
+  ],
+  [
+   4.313,
+   "[     4 s] geometry ready in 4 s; meshing surfaces ..."
+  ],
+  [
+   27.307,
+   "[    27 s] surface mesh: 360951 triangles in 23 s; meshing volume ..."
+  ],
+  [
+   78.924,
+   "[    79 s] volume mesh done in 75 s"
+  ],
+  [
+   79.425,
+   "[    79 s] mesh quality check: no degenerate tetrahedra"
+  ],
+  [
+   82.244,
+   "[    82 s] mesh: 173440 nodes, 862610 tetrahedra in 82.2 s, peak memory 1.2 GB -> <scratch>/runs/inv/model.msh"
+  ]
+ ],
+ "options": {
+  "General.Terminal": 1,
+  "General.Verbosity": 4,
+  "Geometry.ToleranceBoolean": 0.0,
+  "Mesh.MeshSizeMax": 2.7,
+  "Mesh.MeshSizeExtendFromBoundary": 0,
+  "Mesh.MeshSizeFromPoints": 0,
+  "Mesh.MeshSizeFromCurvature": 0,
+  "Mesh.Algorithm": 6,
+  "General.NumThreads": 4,
+  "Mesh.Algorithm3D": 1,
+  "Mesh.MshFileVersion": 2.2,
+  "Mesh.Binary": 0,
+  "Mesh.SaveAll": 0
+ },
+ "gmsh_version": "4.15.2",
+ "elements": 862610,
+ "nodes": 173440,
+ "mesh": {
+  "fine": 0.35,
+  "copper": 0.5,
+  "max": 2.7,
+  "per_part": true,
+  "source": 0.25,
+  "copper_far": 0.53,
+  "grade_mm": [
+   3,
+   15
+  ]
+ },
+ "volumes_count": 21,
+ "tets_by_kind": {
+  "cu": 417260,
+  "att": 12809,
+  "src": 22011,
+  "dielectric": 390390,
+  "via": 20140
+ },
+ "label": "inv_cached",
+ "project": "<scratch>/proj/inverter.thermal.json",
+ "fresh": false,
+ "returncode": 0,
+ "hook": null,
+ "hook_args": "",
+ "no_cache": false,
+ "wall_parent_s": 82.85,
+ "gmsh_timers": [
+  {
+   "what": "meshing 1D",
+   "wall": 18.3516,
+   "cpu": 69.5233
+  },
+  {
+   "what": "meshing 2D",
+   "wall": 4.04195,
+   "cpu": 14.4659
+  },
+  {
+   "what": "tetrahedrizing 169601 nodes",
+   "wall": 2.91961,
+   "cpu": 2.7327
+  },
+  {
+   "what": "reconstructing mesh",
+   "wall": 10.4409,
+   "cpu": 9.81385
+  },
+  {
+   "what": "meshing 3D",
+   "wall": 30.6571,
+   "cpu": 29.8045
+  },
+  {
+   "what": "optimizing mesh",
+   "wall": 9.68689,
+   "cpu": 9.59784
+  },
+  {
+   "what": "optimizing mesh",
+   "wall": 9.77153,
+   "cpu": 9.66537
+  }
+ ],
+ "env": {},
+ "threads": 4,
+ "cpu_count": 4,
+ "tail": null
+}

@@ -1,0 +1,65 @@
+nvcc: Build cuda_13.5.r13.5/compiler.39125733_0
+host: g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+arch: sm_89
+FAIL  gDel3D GpuDelaunay.cu: <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/GPU/CudaWrapper.h(180): error: class "cudaDeviceProp" has no member "clockRate" <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/GPU/GPUDecl.h(280): error: namespace "thrust" has no member "device_malloc" <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/GPU/GPUDecl.h(280): error: type name is not allowed <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/CPU/CPUDecl.h(193): error: qualified name is not allowed 
+FAIL  gDel3D KerDivision.cu: <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/GPU/../GPU/CudaWrapper.h(180): error: class "cudaDeviceProp" has no member "clockRate" <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/GPU/GPUDecl.h(280): error: namespace "thrust" has no member "device_malloc" <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/GPU/GPUDecl.h(280): error: type name is not allowed 3 errors detected in the compilation of "<scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/GPU/KerDivision.cu". 
+FAIL  gDel3D KerPredicates.cu: <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/GPU/../GPU/CudaWrapper.h(180): error: class "cudaDeviceProp" has no member "clockRate" <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/GPU/GPUDecl.h(280): error: namespace "thrust" has no member "device_malloc" <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/GPU/GPUDecl.h(280): error: type name is not allowed <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/GPU/KerPredicates.cu(147): error: identifier "int_as_float" is undefined 
+FAIL  gDel3D ThrustWrapper.cu: <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/GPU/../GPU/CudaWrapper.h(180): error: class "cudaDeviceProp" has no member "clockRate" <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/GPU/GPUDecl.h(280): error: namespace "thrust" has no member "device_malloc" <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/GPU/GPUDecl.h(280): error: type name is not allowed <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/GPU/ThrustWrapper.h(52): error: qualified name is not allowed 
+FAIL  gDel3D predicates.cpp: <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/CPU/../GPU/CudaWrapper.h:180:92: error: 'struct cudaDeviceProp' has no member named 'clockRate' 
+FAIL  gDel3D PredWrapper.cpp: <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/CPU/../GPU/CudaWrapper.h:180:92: error: 'struct cudaDeviceProp' has no member named 'clockRate' 
+FAIL  gDel3D Splaying.cpp: <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/CPU/../GPU/CudaWrapper.h:180:92: error: 'struct cudaDeviceProp' has no member named 'clockRate' <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/CPU/CPUDecl.h:193:17: error: 'tuple' in namespace 'thrust' does not name a template type <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/CPU/CPUDecl.h:194:31: error: 'IntHIterTuple2' was not declared in this scope <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/CPU/CPUDecl.h:194:46: error: template argument 1 is invalid 
+FAIL  gDel3D Star.cpp: <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/CPU/../GPU/CudaWrapper.h:180:92: error: 'struct cudaDeviceProp' has no member named 'clockRate' <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/CPU/CPUDecl.h:193:17: error: 'tuple' in namespace 'thrust' does not name a template type <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/CPU/CPUDecl.h:194:31: error: 'IntHIterTuple2' was not declared in this scope <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/CPU/CPUDecl.h:194:46: error: template argument 1 is invalid 
+FAIL  gDel3D DelaunayChecker.cpp: <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/GPU/CudaWrapper.h:180:92: error: 'struct cudaDeviceProp' has no member named 'clockRate' <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/CPU/CPUDecl.h:193:17: error: 'tuple' in namespace 'thrust' does not name a template type <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/CPU/CPUDecl.h:194:31: error: 'IntHIterTuple2' was not declared in this scope <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/CPU/CPUDecl.h:194:46: error: template argument 1 is invalid 
+FAIL  gDel3D Demo.cpp: <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/GPU/CudaWrapper.h:180:92: error: 'struct cudaDeviceProp' has no member named 'clockRate' <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/GPU/GPUDecl.h:280:28: error: 'device_malloc' is not a member of 'thrust' <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/GPU/GPUDecl.h:280:45: error: expected primary-expression before '>' token <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/CPU/CPUDecl.h:193:17: error: 'tuple' in namespace 'thrust' does not name a template type 
+FAIL  gDel3D InputCreator.cpp: <scratch>/ext/gdel3d/GDelFlipping/src/gDel3D/GPU/CudaWrapper.h:180:92: error: 'struct cudaDeviceProp' has no member named 'clockRate' 
+OK    gDel3D RandGen.cpp
+== gDel3D: 1 compiled, 11 failed
+OK    gQM3D CudaRefine.cu
+OK    gQM3D CudaMesh.cu
+FAIL  gQM3D CudaInsertPoint.cu: <scratch>/ext/gqm3d/GPU_Refine_3D/CudaInsertPoint.cu(128): error: namespace "thrust" has no member "pair" <scratch>/ext/gqm3d/GPU_Refine_3D/CudaInsertPoint.cu(128): error: type name is not allowed <scratch>/ext/gqm3d/GPU_Refine_3D/CudaInsertPoint.cu(128): error: type name is not allowed <scratch>/ext/gqm3d/GPU_Refine_3D/CudaInsertPoint.cu(128): error: identifier "priority_pair" is undefined 
+OK    gQM3D CudaSplitBadtet.cu
+OK    gQM3D CudaSplitEncseg.cu
+OK    gQM3D CudaSplitEncsubface.cu
+OK    gQM3D CudaSplitBadElement.cu
+OK    gQM3D CudaCompactMesh.cu
+OK    gQM3D CudaThrust.cu
+FAIL  gQM3D MeshRefine.cpp: <scratch>/ext/gqm3d/GPU_Refine_3D/MeshStructure.h:291:20: error: declaration of 'tristatus* internalmesh::tristatus' changes meaning of 'tristatus' [-Wchanges-meaning] <scratch>/ext/gqm3d/GPU_Refine_3D/MeshStructure.h:297:20: error: declaration of 'tetstatus* internalmesh::tetstatus' changes meaning of 'tetstatus' [-Wchanges-meaning] <scratch>/ext/gqm3d/GPU_Refine_3D/MeshRefine.cpp:918:28: error: aggregate 'std::ostringstream strs' has incomplete type and cannot be defined <scratch>/ext/gqm3d/GPU_Refine_3D/MeshRefine.cpp:987:28: error: aggregate 'std::ostringstream strs' has incomplete type and cannot be defined 
+FAIL  gQM3D Mesh.cpp: <scratch>/ext/gqm3d/GPU_Refine_3D/MeshStructure.h:291:20: error: declaration of 'tristatus* internalmesh::tristatus' changes meaning of 'tristatus' [-Wchanges-meaning] <scratch>/ext/gqm3d/GPU_Refine_3D/MeshStructure.h:297:20: error: declaration of 'tetstatus* internalmesh::tetstatus' changes meaning of 'tetstatus' [-Wchanges-meaning] <scratch>/ext/gqm3d/GPU_Refine_3D/Mesh.cpp:551:16: error: 'sqrt' was not declared in this scope <scratch>/ext/gqm3d/GPU_Refine_3D/Mesh.cpp:619:33: error: 'sqrt' was not declared in this scope 
+FAIL  gQM3D MeshReconstruct.cpp: <scratch>/ext/gqm3d/GPU_Refine_3D/MeshStructure.h:291:20: error: declaration of 'tristatus* internalmesh::tristatus' changes meaning of 'tristatus' [-Wchanges-meaning] <scratch>/ext/gqm3d/GPU_Refine_3D/MeshStructure.h:297:20: error: declaration of 'tetstatus* internalmesh::tetstatus' changes meaning of 'tetstatus' [-Wchanges-meaning] <scratch>/ext/gqm3d/GPU_Refine_3D/MeshReconstruct.cpp:20:34: error: 'find' is not a member of 'std' <scratch>/ext/gqm3d/GPU_Refine_3D/MeshReconstruct.cpp:37:34: error: 'find' is not a member of 'std' 
+FAIL  gQM3D MeshChecker.cpp: <scratch>/ext/gqm3d/GPU_Refine_3D/MeshStructure.h:291:20: error: declaration of 'tristatus* internalmesh::tristatus' changes meaning of 'tristatus' [-Wchanges-meaning] <scratch>/ext/gqm3d/GPU_Refine_3D/MeshStructure.h:297:20: error: declaration of 'tetstatus* internalmesh::tetstatus' changes meaning of 'tetstatus' [-Wchanges-meaning] 
+OK    gQM3D InputPredicates.cpp
+OK    gQM3D predicates.cpp
+OK    gQM3D tetgen.cpp
+== gQM3D: 11 compiled, 5 failed
+
+== pass 2: minimal fixes (scratch copies of the sources) ==
+OK    gDel3D-fixed GpuDelaunay.cu
+OK    gDel3D-fixed KerDivision.cu
+FAIL  gDel3D-fixed KerPredicates.cu: /tmp/tmp.8daT4zgtyG/gdel3d/GDelFlipping/src/gDel3D/GPU/KerPredicates.cu(147): error: identifier "int_as_float" is undefined 1 error detected in the compilation of "/tmp/tmp.8daT4zgtyG/gdel3d/GDelFlipping/src/gDel3D/GPU/KerPredicates.cu". 
+OK    gDel3D-fixed ThrustWrapper.cu
+OK    gDel3D-fixed predicates.cpp
+OK    gDel3D-fixed PredWrapper.cpp
+OK    gDel3D-fixed Splaying.cpp
+OK    gDel3D-fixed Star.cpp
+OK    gDel3D-fixed DelaunayChecker.cpp
+OK    gDel3D-fixed Demo.cpp
+OK    gDel3D-fixed InputCreator.cpp
+OK    gDel3D-fixed RandGen.cpp
+== gDel3D-fixed: 11 compiled, 1 failed
+OK    gQM3D-fixed CudaRefine.cu
+OK    gQM3D-fixed CudaMesh.cu
+FAIL  gQM3D-fixed CudaInsertPoint.cu: /tmp/tmp.8daT4zgtyG/gqm3d/GPU_Refine_3D/CudaInsertPoint.cu(1892): error: namespace "std" has no member "cerr" 1 error detected in the compilation of "/tmp/tmp.8daT4zgtyG/gqm3d/GPU_Refine_3D/CudaInsertPoint.cu". 
+OK    gQM3D-fixed CudaSplitBadtet.cu
+OK    gQM3D-fixed CudaSplitEncseg.cu
+OK    gQM3D-fixed CudaSplitEncsubface.cu
+OK    gQM3D-fixed CudaSplitBadElement.cu
+OK    gQM3D-fixed CudaCompactMesh.cu
+OK    gQM3D-fixed CudaThrust.cu
+FAIL  gQM3D-fixed MeshRefine.cpp: /tmp/tmp.8daT4zgtyG/gqm3d/GPU_Refine_3D/MeshStructure.h:291:20: error: declaration of 'tristatus* internalmesh::tristatus' changes meaning of 'tristatus' [-Wchanges-meaning] /tmp/tmp.8daT4zgtyG/gqm3d/GPU_Refine_3D/MeshStructure.h:297:20: error: declaration of 'tetstatus* internalmesh::tetstatus' changes meaning of 'tetstatus' [-Wchanges-meaning] /tmp/tmp.8daT4zgtyG/gqm3d/GPU_Refine_3D/MeshRefine.cpp:918:28: error: aggregate 'std::ostringstream strs' has incomplete type and cannot be defined /tmp/tmp.8daT4zgtyG/gqm3d/GPU_Refine_3D/MeshRefine.cpp:987:28: error: aggregate 'std::ostringstream strs' has incomplete type and cannot be defined 
+FAIL  gQM3D-fixed Mesh.cpp: /tmp/tmp.8daT4zgtyG/gqm3d/GPU_Refine_3D/MeshStructure.h:291:20: error: declaration of 'tristatus* internalmesh::tristatus' changes meaning of 'tristatus' [-Wchanges-meaning] /tmp/tmp.8daT4zgtyG/gqm3d/GPU_Refine_3D/MeshStructure.h:297:20: error: declaration of 'tetstatus* internalmesh::tetstatus' changes meaning of 'tetstatus' [-Wchanges-meaning] 
+FAIL  gQM3D-fixed MeshReconstruct.cpp: /tmp/tmp.8daT4zgtyG/gqm3d/GPU_Refine_3D/MeshStructure.h:291:20: error: declaration of 'tristatus* internalmesh::tristatus' changes meaning of 'tristatus' [-Wchanges-meaning] /tmp/tmp.8daT4zgtyG/gqm3d/GPU_Refine_3D/MeshStructure.h:297:20: error: declaration of 'tetstatus* internalmesh::tetstatus' changes meaning of 'tetstatus' [-Wchanges-meaning] /tmp/tmp.8daT4zgtyG/gqm3d/GPU_Refine_3D/MeshReconstruct.cpp:20:38: error: no matching function for call to 'find(std::vector<int>::iterator, std::vector<int>::iterator, int&)' /tmp/tmp.8daT4zgtyG/gqm3d/GPU_Refine_3D/MeshReconstruct.cpp:37:38: error: no matching function for call to 'find(std::vector<int>::iterator, std::vector<int>::iterator, int&)' 
+FAIL  gQM3D-fixed MeshChecker.cpp: /tmp/tmp.8daT4zgtyG/gqm3d/GPU_Refine_3D/MeshStructure.h:291:20: error: declaration of 'tristatus* internalmesh::tristatus' changes meaning of 'tristatus' [-Wchanges-meaning] /tmp/tmp.8daT4zgtyG/gqm3d/GPU_Refine_3D/MeshStructure.h:297:20: error: declaration of 'tetstatus* internalmesh::tetstatus' changes meaning of 'tetstatus' [-Wchanges-meaning] 
+OK    gQM3D-fixed InputPredicates.cpp
+OK    gQM3D-fixed predicates.cpp
+OK    gQM3D-fixed tetgen.cpp
+== gQM3D-fixed: 11 compiled, 5 failed

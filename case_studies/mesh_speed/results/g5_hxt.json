@@ -1,0 +1,187 @@
+{
+ "wall_s": 126.32,
+ "cpu_s": 382.62,
+ "peak_rss_mb": 1814.4,
+ "error": null,
+ "events": [
+  {
+   "name": "importShapes",
+   "t0": 0.373,
+   "t1": 1.076,
+   "cpu": 0.7,
+   "ok": true,
+   "file": "geometry.brep"
+  },
+  {
+   "name": "load_geometry",
+   "t0": 0.365,
+   "t1": 4.091,
+   "cpu": 3.693,
+   "ok": true
+  },
+  {
+   "name": "pad_edge_fields",
+   "t0": 5.403,
+   "t1": 5.498,
+   "cpu": 0.093,
+   "ok": true
+  },
+  {
+   "name": "generate",
+   "t0": 5.5,
+   "t1": 12.64,
+   "cpu": 25.253,
+   "ok": true,
+   "dim": 1
+  },
+  {
+   "name": "generate",
+   "t0": 12.64,
+   "t1": 14.291,
+   "cpu": 5.901,
+   "ok": true,
+   "dim": 2
+  },
+  {
+   "name": "generate",
+   "t0": 14.356,
+   "t1": 116.79,
+   "cpu": 336.595,
+   "ok": true,
+   "dim": 3
+  },
+  {
+   "name": "optimize",
+   "t0": 117.951,
+   "t1": 120.634,
+   "cpu": 2.806,
+   "ok": true,
+   "method": ""
+  },
+  {
+   "name": "qualities",
+   "t0": 120.635,
+   "t1": 121.193,
+   "cpu": 0.344,
+   "ok": true,
+   "calls": 1348
+  },
+  {
+   "name": "write",
+   "t0": 122.086,
+   "t1": 125.438,
+   "cpu": 3.165,
+   "ok": true,
+   "file": "model.msh"
+  }
+ ],
+ "logs": [
+  [
+   0.215,
+   "[     0 s] board: buck_dcdc.kicad_pcb: 50.00 x 46.00 mm, 1.554 mm thick, 4 copper layers, 65 footprints, 278 vias, 29 zone polygons, 180 track segments"
+  ],
+  [
+   0.215,
+   "[     0 s] stack-up (bottom -> top): B.Cu 71 um, dielectric 3 152 um, In2.Cu 71 um, dielectric 2 965 um, In1.Cu 71 um, dielectric 1 152 um, F.Cu 71 um"
+  ],
+  [
+   4.091,
+   "[     4 s] geometry from cache (1348 volumes): board construction and fragment skipped"
+  ],
+  [
+   5.402,
+   "[     5 s] surfaces: bottom_bare (391.81 mm2), bottom_cu (1969.30 mm2), edges (271.15 mm2), src_L4_sides (50.82 mm2), src_L4_top (39.22 mm2), src_Q1_sides (37.09 mm2), src_Q1_top (33.87 mm2), src_Q2_sides (37.08 mm2), src_Q2_top (33.87 mm2), src_U1_sides (29.00 mm2), src_U1_top (16.56 mm2), top_bare (517.48 mm2), top_cu (1801.07 mm2)"
+  ],
+  [
+   5.5,
+   "[     5 s] element sizes: in heat sources as near them, near them 0.1, copper 0.5, max 2.265; pad edges Q2 0.025, Q1 0.025, L4 0.025, U1 0.025 mm"
+  ],
+  [
+   5.5,
+   "[     5 s] geometry ready in 5 s; meshing surfaces ..."
+  ],
+  [
+   14.356,
+   "[    14 s] surface mesh: 616083 triangles in 9 s; meshing volume ..."
+  ],
+  [
+   120.634,
+   "[   121 s] volume mesh done in 115 s"
+  ],
+  [
+   121.193,
+   "[   121 s] mesh quality check: no degenerate tetrahedra"
+  ],
+  [
+   126.312,
+   "[   126 s] mesh: 350138 nodes, 1794586 tetrahedra in 126.3 s, peak memory 1.8 GB -> <scratch>/runs/buck5/model.msh"
+  ]
+ ],
+ "options": {
+  "General.Terminal": 1,
+  "General.Verbosity": 4,
+  "Geometry.ToleranceBoolean": 0.0,
+  "Mesh.MeshSizeMax": 2.265,
+  "Mesh.MeshSizeExtendFromBoundary": 0,
+  "Mesh.MeshSizeFromPoints": 0,
+  "Mesh.MeshSizeFromCurvature": 0,
+  "Mesh.Algorithm": 6,
+  "General.NumThreads": 4,
+  "Mesh.Algorithm3D": 1,
+  "Mesh.MshFileVersion": 2.2,
+  "Mesh.Binary": 0,
+  "Mesh.SaveAll": 0
+ },
+ "gmsh_version": "5.0.0",
+ "elements": 1794586,
+ "nodes": 350138,
+ "mesh": {
+  "fine": 0.1,
+  "copper": 0.5,
+  "max": 2.265
+ },
+ "volumes_count": 18,
+ "tets_by_kind": {
+  "cu": 647093,
+  "att": 90702,
+  "src": 376713,
+  "dielectric": 609982,
+  "via": 70096
+ },
+ "label": "g5_hxt",
+ "project": "<scratch>/proj/buck5.thermal.json",
+ "fresh": false,
+ "returncode": 0,
+ "hook": "proto_options:install",
+ "hook_args": "set=Mesh.Algorithm3D:10",
+ "no_cache": false,
+ "wall_parent_s": 127.59,
+ "gmsh_timers": [
+  {
+   "what": "meshing 1D",
+   "wall": 6.20611,
+   "cpu": 24.2636
+  },
+  {
+   "what": "meshing 2D",
+   "wall": 1.46192,
+   "cpu": 5.42919
+  },
+  {
+   "what": "meshing 3D",
+   "wall": 102.041,
+   "cpu": 334.567
+  },
+  {
+   "what": "optimizing mesh",
+   "wall": 2.47369,
+   "cpu": 2.56536
+  }
+ ],
+ "env": {
+  "KT_STUDY_GMSH": "<scratch>/gmshgit/gmsh-git-Linux64-sdk/lib"
+ },
+ "threads": 4,
+ "cpu_count": 4,
+ "tail": null
+}

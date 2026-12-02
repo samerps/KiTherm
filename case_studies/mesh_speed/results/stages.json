@@ -1,0 +1,4535 @@
+{
+ "buck_adapt_pass0": {
+  "total_s": 61.76,
+  "cpu_s": 93.18,
+  "elements": 893448,
+  "nodes": 171660,
+  "threads": 4,
+  "algo3d": 1,
+  "peak_rss_mb": 1108.0,
+  "tets_by_kind": {
+   "cu": 350353,
+   "att": 37777,
+   "src": 75925,
+   "dielectric": 374034,
+   "via": 55359
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.22,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.3,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 4.03,
+   "classify": 2.65,
+   "field_setup": 0.0,
+   "mesh_1d": 9.22,
+   "mesh_2d": 3.04,
+   "tetrahedrize": 2.38,
+   "recover": 7.86,
+   "refine_3d": 18.79,
+   "optimize_in_3d": 5.78,
+   "optimize": 3.96,
+   "repair": 0.55,
+   "volumes": 0.45,
+   "write": 1.79,
+   "finalize": 0.73
+  },
+  "groups": {
+   "geometry": 0.52,
+   "fragment": 0.0,
+   "post-fragment": 6.68,
+   "size field set-up": 0.0,
+   "1D + 2D mesh": 12.26,
+   "3D Delaunay core": 2.38,
+   "3D recovery + refine": 26.65,
+   "optimise": 9.74,
+   "repair": 0.55,
+   "volumes + write": 2.97
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.52,
+    "share": 0.008,
+    "total_without": 61.2,
+    "max_speedup": 1.01
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 61.8,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 6.68,
+    "share": 0.108,
+    "total_without": 55.1,
+    "max_speedup": 1.12
+   },
+   "size field set-up": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 61.8,
+    "max_speedup": 1.0
+   },
+   "1D + 2D mesh": {
+    "seconds": 12.26,
+    "share": 0.199,
+    "total_without": 49.5,
+    "max_speedup": 1.25
+   },
+   "3D Delaunay core": {
+    "seconds": 2.38,
+    "share": 0.039,
+    "total_without": 59.4,
+    "max_speedup": 1.04
+   },
+   "3D recovery + refine": {
+    "seconds": 26.65,
+    "share": 0.432,
+    "total_without": 35.1,
+    "max_speedup": 1.76
+   },
+   "optimise": {
+    "seconds": 9.74,
+    "share": 0.158,
+    "total_without": 52.0,
+    "max_speedup": 1.19
+   },
+   "repair": {
+    "seconds": 0.55,
+    "share": 0.009,
+    "total_without": 61.2,
+    "max_speedup": 1.01
+   },
+   "volumes + write": {
+    "seconds": 2.97,
+    "share": 0.048,
+    "total_without": 58.8,
+    "max_speedup": 1.05
+   }
+  },
+  "gmsh_version": "4.15.2",
+  "env": {}
+ },
+ "buck_adapt_pass1": {
+  "total_s": 140.02,
+  "cpu_s": 234.13,
+  "elements": 1466722,
+  "nodes": 289265,
+  "threads": 4,
+  "algo3d": 1,
+  "peak_rss_mb": 2261.8,
+  "tets_by_kind": {
+   "cu": 582594,
+   "att": 73645,
+   "src": 107437,
+   "dielectric": 613938,
+   "via": 89108
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.23,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.17,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 4.66,
+   "classify": 4.59,
+   "field_setup": 0.0,
+   "mesh_1d": 37.6,
+   "mesh_2d": 5.55,
+   "tetrahedrize": 5.32,
+   "recover": 17.01,
+   "refine_3d": 37.46,
+   "optimize_in_3d": 12.39,
+   "optimize": 7.34,
+   "repair": 1.38,
+   "volumes": 0.82,
+   "write": 3.88,
+   "finalize": 1.63
+  },
+  "groups": {
+   "geometry": 0.4,
+   "fragment": 0.0,
+   "post-fragment": 9.25,
+   "size field set-up": 0.0,
+   "1D + 2D mesh": 43.15,
+   "3D Delaunay core": 5.32,
+   "3D recovery + refine": 54.47,
+   "optimise": 19.73,
+   "repair": 1.38,
+   "volumes + write": 6.33
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.4,
+    "share": 0.003,
+    "total_without": 139.6,
+    "max_speedup": 1.0
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 140.0,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 9.25,
+    "share": 0.066,
+    "total_without": 130.8,
+    "max_speedup": 1.07
+   },
+   "size field set-up": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 140.0,
+    "max_speedup": 1.0
+   },
+   "1D + 2D mesh": {
+    "seconds": 43.15,
+    "share": 0.308,
+    "total_without": 96.9,
+    "max_speedup": 1.45
+   },
+   "3D Delaunay core": {
+    "seconds": 5.32,
+    "share": 0.038,
+    "total_without": 134.7,
+    "max_speedup": 1.04
+   },
+   "3D recovery + refine": {
+    "seconds": 54.47,
+    "share": 0.389,
+    "total_without": 85.6,
+    "max_speedup": 1.64
+   },
+   "optimise": {
+    "seconds": 19.73,
+    "share": 0.141,
+    "total_without": 120.3,
+    "max_speedup": 1.16
+   },
+   "repair": {
+    "seconds": 1.38,
+    "share": 0.01,
+    "total_without": 138.7,
+    "max_speedup": 1.01
+   },
+   "volumes + write": {
+    "seconds": 6.33,
+    "share": 0.045,
+    "total_without": 133.7,
+    "max_speedup": 1.05
+   }
+  },
+  "gmsh_version": "4.15.2",
+  "env": {}
+ },
+ "buck_adapt_pass1_alone": {
+  "total_s": 118.82,
+  "cpu_s": 195.61,
+  "elements": 1466700,
+  "nodes": 289267,
+  "threads": 4,
+  "algo3d": 1,
+  "peak_rss_mb": 2248.2,
+  "tets_by_kind": {
+   "cu": 582626,
+   "att": 73622,
+   "src": 107356,
+   "dielectric": 613767,
+   "via": 89329
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.19,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.16,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 3.86,
+   "classify": 3.42,
+   "field_setup": 0.3,
+   "mesh_1d": 31.67,
+   "mesh_2d": 4.56,
+   "tetrahedrize": 4.0,
+   "recover": 13.66,
+   "refine_3d": 35.42,
+   "optimize_in_3d": 8.53,
+   "optimize": 6.14,
+   "repair": 1.2,
+   "volumes": 1.06,
+   "write": 3.37,
+   "finalize": 1.28
+  },
+  "groups": {
+   "geometry": 0.35,
+   "fragment": 0.0,
+   "post-fragment": 7.28,
+   "size field set-up": 0.3,
+   "1D + 2D mesh": 36.23,
+   "3D Delaunay core": 4.0,
+   "3D recovery + refine": 49.08,
+   "optimise": 14.67,
+   "repair": 1.2,
+   "volumes + write": 5.71
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.35,
+    "share": 0.003,
+    "total_without": 118.5,
+    "max_speedup": 1.0
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 118.8,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 7.28,
+    "share": 0.061,
+    "total_without": 111.5,
+    "max_speedup": 1.07
+   },
+   "size field set-up": {
+    "seconds": 0.3,
+    "share": 0.003,
+    "total_without": 118.5,
+    "max_speedup": 1.0
+   },
+   "1D + 2D mesh": {
+    "seconds": 36.23,
+    "share": 0.305,
+    "total_without": 82.6,
+    "max_speedup": 1.44
+   },
+   "3D Delaunay core": {
+    "seconds": 4.0,
+    "share": 0.034,
+    "total_without": 114.8,
+    "max_speedup": 1.03
+   },
+   "3D recovery + refine": {
+    "seconds": 49.08,
+    "share": 0.413,
+    "total_without": 69.7,
+    "max_speedup": 1.7
+   },
+   "optimise": {
+    "seconds": 14.67,
+    "share": 0.123,
+    "total_without": 104.2,
+    "max_speedup": 1.14
+   },
+   "repair": {
+    "seconds": 1.2,
+    "share": 0.01,
+    "total_without": 117.6,
+    "max_speedup": 1.01
+   },
+   "volumes + write": {
+    "seconds": 5.71,
+    "share": 0.048,
+    "total_without": 113.1,
+    "max_speedup": 1.05
+   }
+  },
+  "gmsh_version": "4.15.2",
+  "env": {}
+ },
+ "buck_adapt_pass2": {
+  "total_s": 279.71,
+  "cpu_s": 446.69,
+  "elements": 1985334,
+  "nodes": 391945,
+  "threads": 4,
+  "algo3d": 1,
+  "peak_rss_mb": 3076.2,
+  "tets_by_kind": {
+   "cu": 731539,
+   "att": 85149,
+   "src": 171477,
+   "dielectric": 889972,
+   "via": 107197
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.32,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.18,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 4.77,
+   "classify": 5.36,
+   "field_setup": 0.0,
+   "mesh_1d": 138.88,
+   "mesh_2d": 26.03,
+   "tetrahedrize": 6.39,
+   "recover": 21.42,
+   "refine_3d": 48.97,
+   "optimize_in_3d": 10.81,
+   "optimize": 7.86,
+   "repair": 1.28,
+   "volumes": 1.07,
+   "write": 4.27,
+   "finalize": 2.09
+  },
+  "groups": {
+   "geometry": 0.5,
+   "fragment": 0.0,
+   "post-fragment": 10.13,
+   "size field set-up": 0.0,
+   "1D + 2D mesh": 164.91,
+   "3D Delaunay core": 6.39,
+   "3D recovery + refine": 70.39,
+   "optimise": 18.67,
+   "repair": 1.28,
+   "volumes + write": 7.43
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.5,
+    "share": 0.002,
+    "total_without": 279.2,
+    "max_speedup": 1.0
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 279.7,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 10.13,
+    "share": 0.036,
+    "total_without": 269.6,
+    "max_speedup": 1.04
+   },
+   "size field set-up": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 279.7,
+    "max_speedup": 1.0
+   },
+   "1D + 2D mesh": {
+    "seconds": 164.91,
+    "share": 0.59,
+    "total_without": 114.8,
+    "max_speedup": 2.44
+   },
+   "3D Delaunay core": {
+    "seconds": 6.39,
+    "share": 0.023,
+    "total_without": 273.3,
+    "max_speedup": 1.02
+   },
+   "3D recovery + refine": {
+    "seconds": 70.39,
+    "share": 0.252,
+    "total_without": 209.3,
+    "max_speedup": 1.34
+   },
+   "optimise": {
+    "seconds": 18.67,
+    "share": 0.067,
+    "total_without": 261.0,
+    "max_speedup": 1.07
+   },
+   "repair": {
+    "seconds": 1.28,
+    "share": 0.005,
+    "total_without": 278.4,
+    "max_speedup": 1.0
+   },
+   "volumes + write": {
+    "seconds": 7.43,
+    "share": 0.027,
+    "total_without": 272.3,
+    "max_speedup": 1.03
+   }
+  },
+  "gmsh_version": "4.15.2",
+  "env": {}
+ },
+ "buck_adapt_pass3": {
+  "total_s": 206.34,
+  "cpu_s": 317.99,
+  "elements": 2372511,
+  "nodes": 463175,
+  "threads": 4,
+  "algo3d": 1,
+  "peak_rss_mb": 3711.5,
+  "tets_by_kind": {
+   "cu": 814186,
+   "att": 89442,
+   "src": 217868,
+   "dielectric": 1133438,
+   "via": 117577
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.3,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.19,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 3.27,
+   "classify": 4.87,
+   "field_setup": 0.0,
+   "mesh_1d": 67.48,
+   "mesh_2d": 7.02,
+   "tetrahedrize": 7.44,
+   "recover": 25.5,
+   "refine_3d": 58.83,
+   "optimize_in_3d": 11.85,
+   "optimize": 8.67,
+   "repair": 1.7,
+   "volumes": 1.22,
+   "write": 5.68,
+   "finalize": 2.33
+  },
+  "groups": {
+   "geometry": 0.49,
+   "fragment": 0.0,
+   "post-fragment": 8.14,
+   "size field set-up": 0.0,
+   "1D + 2D mesh": 74.5,
+   "3D Delaunay core": 7.44,
+   "3D recovery + refine": 84.33,
+   "optimise": 20.52,
+   "repair": 1.7,
+   "volumes + write": 9.23
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.49,
+    "share": 0.002,
+    "total_without": 205.9,
+    "max_speedup": 1.0
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 206.3,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 8.14,
+    "share": 0.039,
+    "total_without": 198.2,
+    "max_speedup": 1.04
+   },
+   "size field set-up": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 206.3,
+    "max_speedup": 1.0
+   },
+   "1D + 2D mesh": {
+    "seconds": 74.5,
+    "share": 0.361,
+    "total_without": 131.8,
+    "max_speedup": 1.57
+   },
+   "3D Delaunay core": {
+    "seconds": 7.44,
+    "share": 0.036,
+    "total_without": 198.9,
+    "max_speedup": 1.04
+   },
+   "3D recovery + refine": {
+    "seconds": 84.33,
+    "share": 0.409,
+    "total_without": 122.0,
+    "max_speedup": 1.69
+   },
+   "optimise": {
+    "seconds": 20.52,
+    "share": 0.099,
+    "total_without": 185.8,
+    "max_speedup": 1.11
+   },
+   "repair": {
+    "seconds": 1.7,
+    "share": 0.008,
+    "total_without": 204.7,
+    "max_speedup": 1.01
+   },
+   "volumes + write": {
+    "seconds": 9.23,
+    "share": 0.045,
+    "total_without": 197.1,
+    "max_speedup": 1.05
+   }
+  },
+  "gmsh_version": "4.15.2",
+  "env": {}
+ },
+ "buck_cached": {
+  "total_s": 106.17,
+  "cpu_s": 141.93,
+  "elements": 1964414,
+  "nodes": 374264,
+  "threads": 4,
+  "algo3d": 1,
+  "peak_rss_mb": 1786.5,
+  "tets_by_kind": {
+   "cu": 666169,
+   "att": 93565,
+   "src": 444124,
+   "dielectric": 685930,
+   "via": 74626
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.11,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.13,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 2.95,
+   "classify": 3.11,
+   "field_setup": 0.0,
+   "mesh_1d": 8.46,
+   "mesh_2d": 4.53,
+   "tetrahedrize": 4.64,
+   "recover": 14.25,
+   "refine_3d": 43.85,
+   "optimize_in_3d": 9.4,
+   "optimize": 7.43,
+   "repair": 1.13,
+   "volumes": 0.92,
+   "write": 3.76,
+   "finalize": 1.51
+  },
+  "groups": {
+   "geometry": 0.24,
+   "fragment": 0.0,
+   "post-fragment": 6.06,
+   "size field set-up": 0.0,
+   "1D + 2D mesh": 12.99,
+   "3D Delaunay core": 4.64,
+   "3D recovery + refine": 58.1,
+   "optimise": 16.83,
+   "repair": 1.13,
+   "volumes + write": 6.19
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.24,
+    "share": 0.002,
+    "total_without": 105.9,
+    "max_speedup": 1.0
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 106.2,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 6.06,
+    "share": 0.057,
+    "total_without": 100.1,
+    "max_speedup": 1.06
+   },
+   "size field set-up": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 106.2,
+    "max_speedup": 1.0
+   },
+   "1D + 2D mesh": {
+    "seconds": 12.99,
+    "share": 0.122,
+    "total_without": 93.2,
+    "max_speedup": 1.14
+   },
+   "3D Delaunay core": {
+    "seconds": 4.64,
+    "share": 0.044,
+    "total_without": 101.5,
+    "max_speedup": 1.05
+   },
+   "3D recovery + refine": {
+    "seconds": 58.1,
+    "share": 0.547,
+    "total_without": 48.1,
+    "max_speedup": 2.21
+   },
+   "optimise": {
+    "seconds": 16.83,
+    "share": 0.159,
+    "total_without": 89.4,
+    "max_speedup": 1.19
+   },
+   "repair": {
+    "seconds": 1.13,
+    "share": 0.011,
+    "total_without": 105.1,
+    "max_speedup": 1.01
+   },
+   "volumes + write": {
+    "seconds": 6.19,
+    "share": 0.058,
+    "total_without": 100.0,
+    "max_speedup": 1.06
+   }
+  },
+  "gmsh_version": "4.15.2",
+  "env": {}
+ },
+ "buck_cached2": {
+  "total_s": 116.13,
+  "cpu_s": 155.26,
+  "elements": 1964454,
+  "nodes": 374325,
+  "threads": 4,
+  "algo3d": 1,
+  "peak_rss_mb": 1779.1,
+  "tets_by_kind": {
+   "cu": 666085,
+   "att": 93606,
+   "src": 443844,
+   "dielectric": 686115,
+   "via": 74804
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.13,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.18,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 3.6,
+   "classify": 4.13,
+   "field_setup": 0.39,
+   "mesh_1d": 9.55,
+   "mesh_2d": 4.83,
+   "tetrahedrize": 5.07,
+   "recover": 16.52,
+   "refine_3d": 46.5,
+   "optimize_in_3d": 9.42,
+   "optimize": 7.14,
+   "repair": 1.49,
+   "volumes": 1.0,
+   "write": 4.51,
+   "finalize": 1.66
+  },
+  "groups": {
+   "geometry": 0.31,
+   "fragment": 0.0,
+   "post-fragment": 7.73,
+   "size field set-up": 0.39,
+   "1D + 2D mesh": 14.38,
+   "3D Delaunay core": 5.07,
+   "3D recovery + refine": 63.02,
+   "optimise": 16.56,
+   "repair": 1.49,
+   "volumes + write": 7.17
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.31,
+    "share": 0.003,
+    "total_without": 115.8,
+    "max_speedup": 1.0
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 116.1,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 7.73,
+    "share": 0.067,
+    "total_without": 108.4,
+    "max_speedup": 1.07
+   },
+   "size field set-up": {
+    "seconds": 0.39,
+    "share": 0.003,
+    "total_without": 115.7,
+    "max_speedup": 1.0
+   },
+   "1D + 2D mesh": {
+    "seconds": 14.38,
+    "share": 0.124,
+    "total_without": 101.7,
+    "max_speedup": 1.14
+   },
+   "3D Delaunay core": {
+    "seconds": 5.07,
+    "share": 0.044,
+    "total_without": 111.1,
+    "max_speedup": 1.05
+   },
+   "3D recovery + refine": {
+    "seconds": 63.02,
+    "share": 0.543,
+    "total_without": 53.1,
+    "max_speedup": 2.19
+   },
+   "optimise": {
+    "seconds": 16.56,
+    "share": 0.143,
+    "total_without": 99.6,
+    "max_speedup": 1.17
+   },
+   "repair": {
+    "seconds": 1.49,
+    "share": 0.013,
+    "total_without": 114.6,
+    "max_speedup": 1.01
+   },
+   "volumes + write": {
+    "seconds": 7.17,
+    "share": 0.062,
+    "total_without": 109.0,
+    "max_speedup": 1.07
+   }
+  },
+  "gmsh_version": "4.15.2",
+  "env": {}
+ },
+ "buck_fresh": {
+  "total_s": 279.37,
+  "cpu_s": 302.37,
+  "elements": 1964693,
+  "nodes": 374358,
+  "threads": 4,
+  "algo3d": 1,
+  "peak_rss_mb": 1811.0,
+  "tets_by_kind": {
+   "cu": 666555,
+   "att": 93641,
+   "src": 444181,
+   "dielectric": 685759,
+   "via": 74557
+  },
+  "fresh": true,
+  "stages": {
+   "parse": 0.23,
+   "copper": 21.46,
+   "parts": 0,
+   "construct": 2.78,
+   "fragment": 132.35,
+   "ownership": 2.69,
+   "drop_floating": 0,
+   "check_box": 0.24,
+   "save_geometry": 1.97,
+   "load_geometry": 4.92,
+   "classify": 3.64,
+   "field_setup": 0.0,
+   "mesh_1d": 9.39,
+   "mesh_2d": 4.68,
+   "tetrahedrize": 5.45,
+   "recover": 16.49,
+   "refine_3d": 46.64,
+   "optimize_in_3d": 11.17,
+   "optimize": 7.14,
+   "repair": 1.18,
+   "volumes": 1.26,
+   "write": 4.08,
+   "finalize": 1.61
+  },
+  "groups": {
+   "geometry": 24.47,
+   "fragment": 132.35,
+   "post-fragment": 13.46,
+   "size field set-up": 0.0,
+   "1D + 2D mesh": 14.07,
+   "3D Delaunay core": 5.45,
+   "3D recovery + refine": 63.13,
+   "optimise": 18.31,
+   "repair": 1.18,
+   "volumes + write": 6.95
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 24.47,
+    "share": 0.088,
+    "total_without": 254.9,
+    "max_speedup": 1.1
+   },
+   "fragment": {
+    "seconds": 132.35,
+    "share": 0.474,
+    "total_without": 147.0,
+    "max_speedup": 1.9
+   },
+   "post-fragment": {
+    "seconds": 13.46,
+    "share": 0.048,
+    "total_without": 265.9,
+    "max_speedup": 1.05
+   },
+   "size field set-up": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 279.4,
+    "max_speedup": 1.0
+   },
+   "1D + 2D mesh": {
+    "seconds": 14.07,
+    "share": 0.05,
+    "total_without": 265.3,
+    "max_speedup": 1.05
+   },
+   "3D Delaunay core": {
+    "seconds": 5.45,
+    "share": 0.02,
+    "total_without": 273.9,
+    "max_speedup": 1.02
+   },
+   "3D recovery + refine": {
+    "seconds": 63.13,
+    "share": 0.226,
+    "total_without": 216.2,
+    "max_speedup": 1.29
+   },
+   "optimise": {
+    "seconds": 18.31,
+    "share": 0.066,
+    "total_without": 261.1,
+    "max_speedup": 1.07
+   },
+   "repair": {
+    "seconds": 1.18,
+    "share": 0.004,
+    "total_without": 278.2,
+    "max_speedup": 1.0
+   },
+   "volumes + write": {
+    "seconds": 6.95,
+    "share": 0.025,
+    "total_without": 272.4,
+    "max_speedup": 1.03
+   }
+  },
+  "gmsh_version": "4.15.2",
+  "env": {}
+ },
+ "buck_lc1e-3": {
+  "total_s": 109.78,
+  "cpu_s": 133.19,
+  "elements": 1964571,
+  "nodes": 374387,
+  "threads": 4,
+  "algo3d": 1,
+  "peak_rss_mb": 1775.8,
+  "tets_by_kind": {
+   "cu": 666509,
+   "att": 93726,
+   "src": 443595,
+   "dielectric": 685949,
+   "via": 74792
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.13,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.31,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 3.93,
+   "classify": 3.33,
+   "field_setup": 0.28,
+   "mesh_1d": 4.37,
+   "mesh_2d": 4.74,
+   "tetrahedrize": 4.94,
+   "recover": 15.84,
+   "refine_3d": 47.35,
+   "optimize_in_3d": 8.82,
+   "optimize": 6.83,
+   "repair": 1.27,
+   "volumes": 1.02,
+   "write": 5.01,
+   "finalize": 1.62
+  },
+  "groups": {
+   "geometry": 0.44,
+   "fragment": 0.0,
+   "post-fragment": 7.26,
+   "size field set-up": 0.28,
+   "1D + 2D mesh": 9.11,
+   "3D Delaunay core": 4.94,
+   "3D recovery + refine": 63.19,
+   "optimise": 15.65,
+   "repair": 1.27,
+   "volumes + write": 7.65
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.44,
+    "share": 0.004,
+    "total_without": 109.4,
+    "max_speedup": 1.0
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 109.8,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 7.26,
+    "share": 0.066,
+    "total_without": 102.5,
+    "max_speedup": 1.07
+   },
+   "size field set-up": {
+    "seconds": 0.28,
+    "share": 0.003,
+    "total_without": 109.5,
+    "max_speedup": 1.0
+   },
+   "1D + 2D mesh": {
+    "seconds": 9.11,
+    "share": 0.083,
+    "total_without": 100.7,
+    "max_speedup": 1.09
+   },
+   "3D Delaunay core": {
+    "seconds": 4.94,
+    "share": 0.045,
+    "total_without": 104.9,
+    "max_speedup": 1.05
+   },
+   "3D recovery + refine": {
+    "seconds": 63.19,
+    "share": 0.576,
+    "total_without": 46.6,
+    "max_speedup": 2.36
+   },
+   "optimise": {
+    "seconds": 15.65,
+    "share": 0.143,
+    "total_without": 94.1,
+    "max_speedup": 1.17
+   },
+   "repair": {
+    "seconds": 1.27,
+    "share": 0.012,
+    "total_without": 108.5,
+    "max_speedup": 1.01
+   },
+   "volumes + write": {
+    "seconds": 7.65,
+    "share": 0.07,
+    "total_without": 102.1,
+    "max_speedup": 1.07
+   }
+  },
+  "gmsh_version": "4.15.2",
+  "env": {}
+ },
+ "buck_opt1": {
+  "total_s": 105.3,
+  "cpu_s": 140.04,
+  "elements": 1964333,
+  "nodes": 374276,
+  "threads": 4,
+  "algo3d": 1,
+  "peak_rss_mb": 1786.8,
+  "tets_by_kind": {
+   "cu": 666178,
+   "att": 93606,
+   "src": 443844,
+   "dielectric": 685960,
+   "via": 74745
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.12,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.19,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 3.6,
+   "classify": 3.18,
+   "field_setup": 0.3,
+   "mesh_1d": 8.06,
+   "mesh_2d": 4.97,
+   "tetrahedrize": 5.88,
+   "recover": 17.16,
+   "refine_3d": 44.52,
+   "optimize_in_3d": 0.79,
+   "optimize": 8.49,
+   "repair": 1.14,
+   "volumes": 0.95,
+   "write": 4.36,
+   "finalize": 1.57
+  },
+  "groups": {
+   "geometry": 0.31,
+   "fragment": 0.0,
+   "post-fragment": 6.78,
+   "size field set-up": 0.3,
+   "1D + 2D mesh": 13.03,
+   "3D Delaunay core": 5.88,
+   "3D recovery + refine": 61.68,
+   "optimise": 9.28,
+   "repair": 1.14,
+   "volumes + write": 6.88
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.31,
+    "share": 0.003,
+    "total_without": 105.0,
+    "max_speedup": 1.0
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 105.3,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 6.78,
+    "share": 0.064,
+    "total_without": 98.5,
+    "max_speedup": 1.07
+   },
+   "size field set-up": {
+    "seconds": 0.3,
+    "share": 0.003,
+    "total_without": 105.0,
+    "max_speedup": 1.0
+   },
+   "1D + 2D mesh": {
+    "seconds": 13.03,
+    "share": 0.124,
+    "total_without": 92.2,
+    "max_speedup": 1.14
+   },
+   "3D Delaunay core": {
+    "seconds": 5.88,
+    "share": 0.056,
+    "total_without": 99.4,
+    "max_speedup": 1.06
+   },
+   "3D recovery + refine": {
+    "seconds": 61.68,
+    "share": 0.586,
+    "total_without": 43.6,
+    "max_speedup": 2.41
+   },
+   "optimise": {
+    "seconds": 9.28,
+    "share": 0.088,
+    "total_without": 96.0,
+    "max_speedup": 1.1
+   },
+   "repair": {
+    "seconds": 1.14,
+    "share": 0.011,
+    "total_without": 104.1,
+    "max_speedup": 1.01
+   },
+   "volumes + write": {
+    "seconds": 6.88,
+    "share": 0.065,
+    "total_without": 98.4,
+    "max_speedup": 1.07
+   }
+  },
+  "gmsh_version": "4.15.2",
+  "env": {}
+ },
+ "buck_pass2_lc1e-3": {
+  "total_s": 151.87,
+  "cpu_s": 181.61,
+  "elements": 1984304,
+  "nodes": 391750,
+  "threads": 4,
+  "algo3d": 1,
+  "peak_rss_mb": 3084.7,
+  "tets_by_kind": {
+   "cu": 730797,
+   "att": 85203,
+   "src": 171580,
+   "dielectric": 889448,
+   "via": 107276
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.28,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.16,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 3.81,
+   "classify": 4.89,
+   "field_setup": 0.33,
+   "mesh_1d": 24.34,
+   "mesh_2d": 6.47,
+   "tetrahedrize": 6.53,
+   "recover": 22.14,
+   "refine_3d": 52.31,
+   "optimize_in_3d": 11.97,
+   "optimize": 8.74,
+   "repair": 1.57,
+   "volumes": 1.26,
+   "write": 4.63,
+   "finalize": 2.46
+  },
+  "groups": {
+   "geometry": 0.44,
+   "fragment": 0.0,
+   "post-fragment": 8.7,
+   "size field set-up": 0.33,
+   "1D + 2D mesh": 30.81,
+   "3D Delaunay core": 6.53,
+   "3D recovery + refine": 74.45,
+   "optimise": 20.71,
+   "repair": 1.57,
+   "volumes + write": 8.35
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.44,
+    "share": 0.003,
+    "total_without": 151.5,
+    "max_speedup": 1.0
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 151.9,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 8.7,
+    "share": 0.057,
+    "total_without": 143.2,
+    "max_speedup": 1.06
+   },
+   "size field set-up": {
+    "seconds": 0.33,
+    "share": 0.002,
+    "total_without": 151.6,
+    "max_speedup": 1.0
+   },
+   "1D + 2D mesh": {
+    "seconds": 30.81,
+    "share": 0.203,
+    "total_without": 121.1,
+    "max_speedup": 1.25
+   },
+   "3D Delaunay core": {
+    "seconds": 6.53,
+    "share": 0.043,
+    "total_without": 145.4,
+    "max_speedup": 1.04
+   },
+   "3D recovery + refine": {
+    "seconds": 74.45,
+    "share": 0.49,
+    "total_without": 77.4,
+    "max_speedup": 1.96
+   },
+   "optimise": {
+    "seconds": 20.71,
+    "share": 0.136,
+    "total_without": 131.2,
+    "max_speedup": 1.16
+   },
+   "repair": {
+    "seconds": 1.57,
+    "share": 0.01,
+    "total_without": 150.3,
+    "max_speedup": 1.01
+   },
+   "volumes + write": {
+    "seconds": 8.35,
+    "share": 0.055,
+    "total_without": 143.5,
+    "max_speedup": 1.06
+   }
+  },
+  "gmsh_version": "4.15.2",
+  "env": {}
+ },
+ "buck_pass2_lc1e-5": {
+  "total_s": 160.95,
+  "cpu_s": 198.99,
+  "elements": 1985290,
+  "nodes": 391957,
+  "threads": 4,
+  "algo3d": 1,
+  "peak_rss_mb": 3060.1,
+  "tets_by_kind": {
+   "cu": 731485,
+   "att": 85318,
+   "src": 171145,
+   "dielectric": 890021,
+   "via": 107321
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.21,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.27,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 3.67,
+   "classify": 5.36,
+   "field_setup": 0.33,
+   "mesh_1d": 27.48,
+   "mesh_2d": 8.51,
+   "tetrahedrize": 6.53,
+   "recover": 23.18,
+   "refine_3d": 54.47,
+   "optimize_in_3d": 11.93,
+   "optimize": 8.53,
+   "repair": 1.27,
+   "volumes": 1.44,
+   "write": 5.39,
+   "finalize": 2.39
+  },
+  "groups": {
+   "geometry": 0.48,
+   "fragment": 0.0,
+   "post-fragment": 9.03,
+   "size field set-up": 0.33,
+   "1D + 2D mesh": 35.99,
+   "3D Delaunay core": 6.53,
+   "3D recovery + refine": 77.65,
+   "optimise": 20.46,
+   "repair": 1.27,
+   "volumes + write": 9.22
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.48,
+    "share": 0.003,
+    "total_without": 160.5,
+    "max_speedup": 1.0
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 161.0,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 9.03,
+    "share": 0.056,
+    "total_without": 151.9,
+    "max_speedup": 1.06
+   },
+   "size field set-up": {
+    "seconds": 0.33,
+    "share": 0.002,
+    "total_without": 160.6,
+    "max_speedup": 1.0
+   },
+   "1D + 2D mesh": {
+    "seconds": 35.99,
+    "share": 0.224,
+    "total_without": 125.0,
+    "max_speedup": 1.29
+   },
+   "3D Delaunay core": {
+    "seconds": 6.53,
+    "share": 0.041,
+    "total_without": 154.4,
+    "max_speedup": 1.04
+   },
+   "3D recovery + refine": {
+    "seconds": 77.65,
+    "share": 0.482,
+    "total_without": 83.3,
+    "max_speedup": 1.93
+   },
+   "optimise": {
+    "seconds": 20.46,
+    "share": 0.127,
+    "total_without": 140.5,
+    "max_speedup": 1.15
+   },
+   "repair": {
+    "seconds": 1.27,
+    "share": 0.008,
+    "total_without": 159.7,
+    "max_speedup": 1.01
+   },
+   "volumes + write": {
+    "seconds": 9.22,
+    "share": 0.057,
+    "total_without": 151.7,
+    "max_speedup": 1.06
+   }
+  },
+  "gmsh_version": "4.15.2",
+  "env": {}
+ },
+ "buck_pass2_octall": {
+  "total_s": 610.72,
+  "cpu_s": 623.15,
+  "elements": 1934017,
+  "nodes": 373632,
+  "threads": 4,
+  "algo3d": 1,
+  "peak_rss_mb": 3098.6,
+  "tets_by_kind": {
+   "cu": 629727,
+   "att": 65530,
+   "src": 199151,
+   "dielectric": 916099,
+   "via": 123510
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.35,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.26,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 3.29,
+   "classify": 4.88,
+   "field_setup": 499.7,
+   "mesh_1d": 1.75,
+   "mesh_2d": 4.72,
+   "tetrahedrize": 5.46,
+   "recover": 19.62,
+   "refine_3d": 45.17,
+   "optimize_in_3d": 10.04,
+   "optimize": 6.89,
+   "repair": 1.29,
+   "volumes": 0.96,
+   "write": 4.28,
+   "finalize": 2.07
+  },
+  "groups": {
+   "geometry": 0.61,
+   "fragment": 0.0,
+   "post-fragment": 8.17,
+   "size field set-up": 499.7,
+   "1D + 2D mesh": 6.47,
+   "3D Delaunay core": 5.46,
+   "3D recovery + refine": 64.79,
+   "optimise": 16.93,
+   "repair": 1.29,
+   "volumes + write": 7.31
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.61,
+    "share": 0.001,
+    "total_without": 610.1,
+    "max_speedup": 1.0
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 610.7,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 8.17,
+    "share": 0.013,
+    "total_without": 602.6,
+    "max_speedup": 1.01
+   },
+   "size field set-up": {
+    "seconds": 499.7,
+    "share": 0.818,
+    "total_without": 111.0,
+    "max_speedup": 5.5
+   },
+   "1D + 2D mesh": {
+    "seconds": 6.47,
+    "share": 0.011,
+    "total_without": 604.3,
+    "max_speedup": 1.01
+   },
+   "3D Delaunay core": {
+    "seconds": 5.46,
+    "share": 0.009,
+    "total_without": 605.3,
+    "max_speedup": 1.01
+   },
+   "3D recovery + refine": {
+    "seconds": 64.79,
+    "share": 0.106,
+    "total_without": 545.9,
+    "max_speedup": 1.12
+   },
+   "optimise": {
+    "seconds": 16.93,
+    "share": 0.028,
+    "total_without": 593.8,
+    "max_speedup": 1.03
+   },
+   "repair": {
+    "seconds": 1.29,
+    "share": 0.002,
+    "total_without": 609.4,
+    "max_speedup": 1.0
+   },
+   "volumes + write": {
+    "seconds": 7.31,
+    "share": 0.012,
+    "total_without": 603.4,
+    "max_speedup": 1.01
+   }
+  },
+  "gmsh_version": "4.15.2",
+  "env": {}
+ },
+ "buck_pass2_octpv": {
+  "total_s": 569.13,
+  "cpu_s": 592.97,
+  "elements": 1904280,
+  "nodes": 373626,
+  "threads": 4,
+  "algo3d": 1,
+  "peak_rss_mb": 3167.4,
+  "tets_by_kind": {
+   "cu": 694828,
+   "att": 74443,
+   "src": 164946,
+   "dielectric": 860668,
+   "via": 109395
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.19,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.14,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 3.23,
+   "classify": 4.53,
+   "field_setup": 459.48,
+   "mesh_1d": 5.69,
+   "mesh_2d": 4.53,
+   "tetrahedrize": 6.23,
+   "recover": 20.29,
+   "refine_3d": 41.19,
+   "optimize_in_3d": 8.88,
+   "optimize": 6.73,
+   "repair": 1.08,
+   "volumes": 0.87,
+   "write": 3.79,
+   "finalize": 2.27
+  },
+  "groups": {
+   "geometry": 0.33,
+   "fragment": 0.0,
+   "post-fragment": 7.76,
+   "size field set-up": 459.48,
+   "1D + 2D mesh": 10.22,
+   "3D Delaunay core": 6.23,
+   "3D recovery + refine": 61.48,
+   "optimise": 15.61,
+   "repair": 1.08,
+   "volumes + write": 6.93
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.33,
+    "share": 0.001,
+    "total_without": 568.8,
+    "max_speedup": 1.0
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 569.1,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 7.76,
+    "share": 0.014,
+    "total_without": 561.4,
+    "max_speedup": 1.01
+   },
+   "size field set-up": {
+    "seconds": 459.48,
+    "share": 0.807,
+    "total_without": 109.6,
+    "max_speedup": 5.19
+   },
+   "1D + 2D mesh": {
+    "seconds": 10.22,
+    "share": 0.018,
+    "total_without": 558.9,
+    "max_speedup": 1.02
+   },
+   "3D Delaunay core": {
+    "seconds": 6.23,
+    "share": 0.011,
+    "total_without": 562.9,
+    "max_speedup": 1.01
+   },
+   "3D recovery + refine": {
+    "seconds": 61.48,
+    "share": 0.108,
+    "total_without": 507.6,
+    "max_speedup": 1.12
+   },
+   "optimise": {
+    "seconds": 15.61,
+    "share": 0.027,
+    "total_without": 553.5,
+    "max_speedup": 1.03
+   },
+   "repair": {
+    "seconds": 1.08,
+    "share": 0.002,
+    "total_without": 568.0,
+    "max_speedup": 1.0
+   },
+   "volumes + write": {
+    "seconds": 6.93,
+    "share": 0.012,
+    "total_without": 562.2,
+    "max_speedup": 1.01
+   }
+  },
+  "gmsh_version": "4.15.2",
+  "env": {}
+ },
+ "buck_pass2_plain": {
+  "total_s": 163.22,
+  "cpu_s": 254.69,
+  "elements": 1985484,
+  "nodes": 391981,
+  "threads": 4,
+  "algo3d": 1,
+  "peak_rss_mb": 3076.3,
+  "tets_by_kind": {
+   "cu": 731631,
+   "att": 85243,
+   "src": 171477,
+   "dielectric": 889834,
+   "via": 107299
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.3,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.15,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 3.57,
+   "classify": 4.47,
+   "field_setup": 0.32,
+   "mesh_1d": 45.79,
+   "mesh_2d": 6.28,
+   "tetrahedrize": 5.77,
+   "recover": 21.47,
+   "refine_3d": 48.55,
+   "optimize_in_3d": 9.51,
+   "optimize": 8.53,
+   "repair": 1.19,
+   "volumes": 1.18,
+   "write": 4.25,
+   "finalize": 1.9
+  },
+  "groups": {
+   "geometry": 0.45,
+   "fragment": 0.0,
+   "post-fragment": 8.04,
+   "size field set-up": 0.32,
+   "1D + 2D mesh": 52.07,
+   "3D Delaunay core": 5.77,
+   "3D recovery + refine": 70.02,
+   "optimise": 18.04,
+   "repair": 1.19,
+   "volumes + write": 7.33
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.45,
+    "share": 0.003,
+    "total_without": 162.8,
+    "max_speedup": 1.0
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 163.2,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 8.04,
+    "share": 0.049,
+    "total_without": 155.2,
+    "max_speedup": 1.05
+   },
+   "size field set-up": {
+    "seconds": 0.32,
+    "share": 0.002,
+    "total_without": 162.9,
+    "max_speedup": 1.0
+   },
+   "1D + 2D mesh": {
+    "seconds": 52.07,
+    "share": 0.319,
+    "total_without": 111.2,
+    "max_speedup": 1.47
+   },
+   "3D Delaunay core": {
+    "seconds": 5.77,
+    "share": 0.035,
+    "total_without": 157.5,
+    "max_speedup": 1.04
+   },
+   "3D recovery + refine": {
+    "seconds": 70.02,
+    "share": 0.429,
+    "total_without": 93.2,
+    "max_speedup": 1.75
+   },
+   "optimise": {
+    "seconds": 18.04,
+    "share": 0.111,
+    "total_without": 145.2,
+    "max_speedup": 1.12
+   },
+   "repair": {
+    "seconds": 1.19,
+    "share": 0.007,
+    "total_without": 162.0,
+    "max_speedup": 1.01
+   },
+   "volumes + write": {
+    "seconds": 7.33,
+    "share": 0.045,
+    "total_without": 155.9,
+    "max_speedup": 1.05
+   }
+  },
+  "gmsh_version": "4.15.2",
+  "env": {}
+ },
+ "buck_src03": {
+  "total_s": 94.82,
+  "cpu_s": 133.82,
+  "elements": 1495773,
+  "nodes": 285167,
+  "threads": 4,
+  "algo3d": 1,
+  "peak_rss_mb": 1599.0,
+  "tets_by_kind": {
+   "cu": 657988,
+   "att": 51416,
+   "src": 26010,
+   "dielectric": 685587,
+   "via": 74772
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.13,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.17,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 3.5,
+   "classify": 2.84,
+   "field_setup": 0.29,
+   "mesh_1d": 10.11,
+   "mesh_2d": 4.23,
+   "tetrahedrize": 4.88,
+   "recover": 13.57,
+   "refine_3d": 34.43,
+   "optimize_in_3d": 8.09,
+   "optimize": 6.21,
+   "repair": 1.0,
+   "volumes": 0.76,
+   "write": 3.39,
+   "finalize": 1.22
+  },
+  "groups": {
+   "geometry": 0.3,
+   "fragment": 0.0,
+   "post-fragment": 6.34,
+   "size field set-up": 0.29,
+   "1D + 2D mesh": 14.34,
+   "3D Delaunay core": 4.88,
+   "3D recovery + refine": 48.0,
+   "optimise": 14.3,
+   "repair": 1.0,
+   "volumes + write": 5.37
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.3,
+    "share": 0.003,
+    "total_without": 94.5,
+    "max_speedup": 1.0
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 94.8,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 6.34,
+    "share": 0.067,
+    "total_without": 88.5,
+    "max_speedup": 1.07
+   },
+   "size field set-up": {
+    "seconds": 0.29,
+    "share": 0.003,
+    "total_without": 94.5,
+    "max_speedup": 1.0
+   },
+   "1D + 2D mesh": {
+    "seconds": 14.34,
+    "share": 0.151,
+    "total_without": 80.5,
+    "max_speedup": 1.18
+   },
+   "3D Delaunay core": {
+    "seconds": 4.88,
+    "share": 0.051,
+    "total_without": 89.9,
+    "max_speedup": 1.05
+   },
+   "3D recovery + refine": {
+    "seconds": 48.0,
+    "share": 0.506,
+    "total_without": 46.8,
+    "max_speedup": 2.03
+   },
+   "optimise": {
+    "seconds": 14.3,
+    "share": 0.151,
+    "total_without": 80.5,
+    "max_speedup": 1.18
+   },
+   "repair": {
+    "seconds": 1.0,
+    "share": 0.011,
+    "total_without": 93.8,
+    "max_speedup": 1.01
+   },
+   "volumes + write": {
+    "seconds": 5.37,
+    "share": 0.057,
+    "total_without": 89.4,
+    "max_speedup": 1.06
+   }
+  },
+  "gmsh_version": "4.15.2",
+  "env": {}
+ },
+ "frag_g5": {
+  "error": "SystemExit: 0"
+ },
+ "frag_nosimp": {
+  "error": "SystemExit: 0"
+ },
+ "frag_occpar": {
+  "error": "SystemExit: 0"
+ },
+ "g5_cached": {
+  "total_s": 48.65,
+  "cpu_s": 70.71,
+  "elements": 1963879,
+  "nodes": 374249,
+  "threads": 4,
+  "algo3d": 1,
+  "peak_rss_mb": 1812.5,
+  "tets_by_kind": {
+   "cu": 665985,
+   "att": 93608,
+   "src": 443784,
+   "dielectric": 685805,
+   "via": 74697
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.12,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.17,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 3.77,
+   "classify": 2.62,
+   "field_setup": 0.9,
+   "mesh_1d": 5.92,
+   "mesh_2d": 1.68,
+   "tetrahedrize": 4.25,
+   "recover": 11.61,
+   "refine_3d": 5.61,
+   "optimize_in_3d": 3.58,
+   "optimize": 2.55,
+   "repair": 0.83,
+   "volumes": 0.76,
+   "write": 3.14,
+   "finalize": 1.12
+  },
+  "groups": {
+   "geometry": 0.29,
+   "fragment": 0.0,
+   "post-fragment": 6.39,
+   "size field set-up": 0.9,
+   "1D + 2D mesh": 7.6,
+   "3D Delaunay core": 4.25,
+   "3D recovery + refine": 17.22,
+   "optimise": 6.13,
+   "repair": 0.83,
+   "volumes + write": 5.02
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.29,
+    "share": 0.006,
+    "total_without": 48.3,
+    "max_speedup": 1.01
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 48.6,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 6.39,
+    "share": 0.131,
+    "total_without": 42.2,
+    "max_speedup": 1.15
+   },
+   "size field set-up": {
+    "seconds": 0.9,
+    "share": 0.019,
+    "total_without": 47.7,
+    "max_speedup": 1.02
+   },
+   "1D + 2D mesh": {
+    "seconds": 7.6,
+    "share": 0.156,
+    "total_without": 41.0,
+    "max_speedup": 1.19
+   },
+   "3D Delaunay core": {
+    "seconds": 4.25,
+    "share": 0.087,
+    "total_without": 44.4,
+    "max_speedup": 1.1
+   },
+   "3D recovery + refine": {
+    "seconds": 17.22,
+    "share": 0.354,
+    "total_without": 31.4,
+    "max_speedup": 1.55
+   },
+   "optimise": {
+    "seconds": 6.13,
+    "share": 0.126,
+    "total_without": 42.5,
+    "max_speedup": 1.14
+   },
+   "repair": {
+    "seconds": 0.83,
+    "share": 0.017,
+    "total_without": 47.8,
+    "max_speedup": 1.02
+   },
+   "volumes + write": {
+    "seconds": 5.02,
+    "share": 0.103,
+    "total_without": 43.6,
+    "max_speedup": 1.12
+   }
+  },
+  "gmsh_version": "5.0.0",
+  "env": {
+   "KT_STUDY_GMSH": "<scratch>/gmshgit/gmsh-git-Linux64-sdk/lib"
+  }
+ },
+ "g5_cached_r1": {
+  "total_s": 55.67,
+  "cpu_s": 80.32,
+  "elements": 1963879,
+  "nodes": 374249,
+  "threads": 4,
+  "algo3d": 1,
+  "peak_rss_mb": 1812.7,
+  "tets_by_kind": {
+   "cu": 665985,
+   "att": 93608,
+   "src": 443784,
+   "dielectric": 685805,
+   "via": 74697
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.11,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.13,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 3.91,
+   "classify": 2.85,
+   "field_setup": 0.87,
+   "mesh_1d": 6.69,
+   "mesh_2d": 1.79,
+   "tetrahedrize": 5.13,
+   "recover": 14.2,
+   "refine_3d": 6.19,
+   "optimize_in_3d": 4.15,
+   "optimize": 2.87,
+   "repair": 0.86,
+   "volumes": 1.01,
+   "write": 3.86,
+   "finalize": 1.04
+  },
+  "groups": {
+   "geometry": 0.24,
+   "fragment": 0.0,
+   "post-fragment": 6.76,
+   "size field set-up": 0.87,
+   "1D + 2D mesh": 8.48,
+   "3D Delaunay core": 5.13,
+   "3D recovery + refine": 20.39,
+   "optimise": 7.02,
+   "repair": 0.86,
+   "volumes + write": 5.91
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.24,
+    "share": 0.004,
+    "total_without": 55.4,
+    "max_speedup": 1.0
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 55.7,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 6.76,
+    "share": 0.121,
+    "total_without": 48.9,
+    "max_speedup": 1.14
+   },
+   "size field set-up": {
+    "seconds": 0.87,
+    "share": 0.016,
+    "total_without": 54.8,
+    "max_speedup": 1.02
+   },
+   "1D + 2D mesh": {
+    "seconds": 8.48,
+    "share": 0.152,
+    "total_without": 47.2,
+    "max_speedup": 1.18
+   },
+   "3D Delaunay core": {
+    "seconds": 5.13,
+    "share": 0.092,
+    "total_without": 50.5,
+    "max_speedup": 1.1
+   },
+   "3D recovery + refine": {
+    "seconds": 20.39,
+    "share": 0.366,
+    "total_without": 35.3,
+    "max_speedup": 1.58
+   },
+   "optimise": {
+    "seconds": 7.02,
+    "share": 0.126,
+    "total_without": 48.6,
+    "max_speedup": 1.14
+   },
+   "repair": {
+    "seconds": 0.86,
+    "share": 0.015,
+    "total_without": 54.8,
+    "max_speedup": 1.02
+   },
+   "volumes + write": {
+    "seconds": 5.91,
+    "share": 0.106,
+    "total_without": 49.8,
+    "max_speedup": 1.12
+   }
+  },
+  "gmsh_version": "5.0.0",
+  "env": {
+   "KT_STUDY_GMSH": "<scratch>/gmshgit/gmsh-git-Linux64-sdk/lib"
+  }
+ },
+ "g5_cached_r2": {
+  "total_s": 58.72,
+  "cpu_s": 83.36,
+  "elements": 1963879,
+  "nodes": 374249,
+  "threads": 4,
+  "algo3d": 1,
+  "peak_rss_mb": 1813.0,
+  "tets_by_kind": {
+   "cu": 665985,
+   "att": 93608,
+   "src": 443784,
+   "dielectric": 685805,
+   "via": 74697
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.15,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.17,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 4.04,
+   "classify": 3.3,
+   "field_setup": 1.04,
+   "mesh_1d": 6.76,
+   "mesh_2d": 1.96,
+   "tetrahedrize": 5.33,
+   "recover": 13.68,
+   "refine_3d": 7.57,
+   "optimize_in_3d": 4.15,
+   "optimize": 3.28,
+   "repair": 1.02,
+   "volumes": 1.1,
+   "write": 3.99,
+   "finalize": 1.16
+  },
+  "groups": {
+   "geometry": 0.32,
+   "fragment": 0.0,
+   "post-fragment": 7.34,
+   "size field set-up": 1.04,
+   "1D + 2D mesh": 8.72,
+   "3D Delaunay core": 5.33,
+   "3D recovery + refine": 21.25,
+   "optimise": 7.43,
+   "repair": 1.02,
+   "volumes + write": 6.25
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.32,
+    "share": 0.005,
+    "total_without": 58.4,
+    "max_speedup": 1.01
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 58.7,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 7.34,
+    "share": 0.125,
+    "total_without": 51.4,
+    "max_speedup": 1.14
+   },
+   "size field set-up": {
+    "seconds": 1.04,
+    "share": 0.018,
+    "total_without": 57.7,
+    "max_speedup": 1.02
+   },
+   "1D + 2D mesh": {
+    "seconds": 8.72,
+    "share": 0.149,
+    "total_without": 50.0,
+    "max_speedup": 1.17
+   },
+   "3D Delaunay core": {
+    "seconds": 5.33,
+    "share": 0.091,
+    "total_without": 53.4,
+    "max_speedup": 1.1
+   },
+   "3D recovery + refine": {
+    "seconds": 21.25,
+    "share": 0.362,
+    "total_without": 37.5,
+    "max_speedup": 1.57
+   },
+   "optimise": {
+    "seconds": 7.43,
+    "share": 0.127,
+    "total_without": 51.3,
+    "max_speedup": 1.14
+   },
+   "repair": {
+    "seconds": 1.02,
+    "share": 0.017,
+    "total_without": 57.7,
+    "max_speedup": 1.02
+   },
+   "volumes + write": {
+    "seconds": 6.25,
+    "share": 0.106,
+    "total_without": 52.5,
+    "max_speedup": 1.12
+   }
+  },
+  "gmsh_version": "5.0.0",
+  "env": {
+   "KT_STUDY_GMSH": "<scratch>/gmshgit/gmsh-git-Linux64-sdk/lib"
+  }
+ },
+ "g5_fresh": {
+  "total_s": 169.52,
+  "cpu_s": 189.24,
+  "elements": 1964116,
+  "nodes": 374324,
+  "threads": 4,
+  "algo3d": 1,
+  "peak_rss_mb": 1884.8,
+  "tets_by_kind": {
+   "cu": 666799,
+   "att": 93788,
+   "src": 444093,
+   "dielectric": 684882,
+   "via": 74554
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.23,
+   "copper": 6.31,
+   "parts": 0,
+   "construct": 2.64,
+   "fragment": 108.85,
+   "ownership": 1.53,
+   "drop_floating": 0,
+   "check_box": 0.23,
+   "save_geometry": 1.98,
+   "load_geometry": 0,
+   "classify": 3.3,
+   "field_setup": 0.91,
+   "mesh_1d": 5.69,
+   "mesh_2d": 1.64,
+   "tetrahedrize": 4.8,
+   "recover": 11.9,
+   "refine_3d": 6.28,
+   "optimize_in_3d": 3.46,
+   "optimize": 3.05,
+   "repair": 1.01,
+   "volumes": 1.05,
+   "write": 3.4,
+   "finalize": 1.24
+  },
+  "groups": {
+   "geometry": 9.18,
+   "fragment": 108.85,
+   "post-fragment": 7.04,
+   "size field set-up": 0.91,
+   "1D + 2D mesh": 7.33,
+   "3D Delaunay core": 4.8,
+   "3D recovery + refine": 18.18,
+   "optimise": 6.51,
+   "repair": 1.01,
+   "volumes + write": 5.69
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 9.18,
+    "share": 0.054,
+    "total_without": 160.3,
+    "max_speedup": 1.06
+   },
+   "fragment": {
+    "seconds": 108.85,
+    "share": 0.642,
+    "total_without": 60.7,
+    "max_speedup": 2.79
+   },
+   "post-fragment": {
+    "seconds": 7.04,
+    "share": 0.042,
+    "total_without": 162.5,
+    "max_speedup": 1.04
+   },
+   "size field set-up": {
+    "seconds": 0.91,
+    "share": 0.005,
+    "total_without": 168.6,
+    "max_speedup": 1.01
+   },
+   "1D + 2D mesh": {
+    "seconds": 7.33,
+    "share": 0.043,
+    "total_without": 162.2,
+    "max_speedup": 1.05
+   },
+   "3D Delaunay core": {
+    "seconds": 4.8,
+    "share": 0.028,
+    "total_without": 164.7,
+    "max_speedup": 1.03
+   },
+   "3D recovery + refine": {
+    "seconds": 18.18,
+    "share": 0.107,
+    "total_without": 151.3,
+    "max_speedup": 1.12
+   },
+   "optimise": {
+    "seconds": 6.51,
+    "share": 0.038,
+    "total_without": 163.0,
+    "max_speedup": 1.04
+   },
+   "repair": {
+    "seconds": 1.01,
+    "share": 0.006,
+    "total_without": 168.5,
+    "max_speedup": 1.01
+   },
+   "volumes + write": {
+    "seconds": 5.69,
+    "share": 0.034,
+    "total_without": 163.8,
+    "max_speedup": 1.03
+   }
+  },
+  "gmsh_version": "5.0.0",
+  "env": {
+   "KT_STUDY_GMSH": "<scratch>/gmshgit/gmsh-git-Linux64-sdk/lib"
+  }
+ },
+ "g5_hxt": {
+  "total_s": 126.32,
+  "cpu_s": 382.62,
+  "elements": 1794586,
+  "nodes": 350138,
+  "threads": 4,
+  "algo3d": 1,
+  "peak_rss_mb": 1814.4,
+  "tets_by_kind": {
+   "cu": 647093,
+   "att": 90702,
+   "src": 376713,
+   "dielectric": 609982,
+   "via": 70096
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.21,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.15,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 3.73,
+   "classify": 2.63,
+   "field_setup": 0.93,
+   "mesh_1d": 6.21,
+   "mesh_2d": 1.65,
+   "tetrahedrize": 0,
+   "recover": 0,
+   "refine_3d": 102.04,
+   "optimize_in_3d": 0.39,
+   "optimize": 2.68,
+   "repair": 0.56,
+   "volumes": 0.89,
+   "write": 3.35,
+   "finalize": 0.88
+  },
+  "groups": {
+   "geometry": 0.36,
+   "fragment": 0.0,
+   "post-fragment": 6.36,
+   "size field set-up": 0.93,
+   "1D + 2D mesh": 7.86,
+   "3D Delaunay core": 0,
+   "3D recovery + refine": 102.04,
+   "optimise": 3.07,
+   "repair": 0.56,
+   "volumes + write": 5.12
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.36,
+    "share": 0.003,
+    "total_without": 125.9,
+    "max_speedup": 1.0
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 126.3,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 6.36,
+    "share": 0.05,
+    "total_without": 119.9,
+    "max_speedup": 1.05
+   },
+   "size field set-up": {
+    "seconds": 0.93,
+    "share": 0.007,
+    "total_without": 125.4,
+    "max_speedup": 1.01
+   },
+   "1D + 2D mesh": {
+    "seconds": 7.86,
+    "share": 0.062,
+    "total_without": 118.4,
+    "max_speedup": 1.07
+   },
+   "3D Delaunay core": {
+    "seconds": 0,
+    "share": 0.0,
+    "total_without": 126.3,
+    "max_speedup": 1.0
+   },
+   "3D recovery + refine": {
+    "seconds": 102.04,
+    "share": 0.808,
+    "total_without": 24.3,
+    "max_speedup": 5.21
+   },
+   "optimise": {
+    "seconds": 3.07,
+    "share": 0.024,
+    "total_without": 123.2,
+    "max_speedup": 1.02
+   },
+   "repair": {
+    "seconds": 0.56,
+    "share": 0.004,
+    "total_without": 125.7,
+    "max_speedup": 1.0
+   },
+   "volumes + write": {
+    "seconds": 5.12,
+    "share": 0.041,
+    "total_without": 121.2,
+    "max_speedup": 1.04
+   }
+  },
+  "gmsh_version": "5.0.0",
+  "env": {
+   "KT_STUDY_GMSH": "<scratch>/gmshgit/gmsh-git-Linux64-sdk/lib"
+  }
+ },
+ "g5_pass2": {
+  "total_s": 91.23,
+  "cpu_s": 185.95,
+  "elements": 1985311,
+  "nodes": 391964,
+  "threads": 4,
+  "algo3d": 1,
+  "peak_rss_mb": 3046.4,
+  "tets_by_kind": {
+   "cu": 731573,
+   "att": 85235,
+   "src": 171470,
+   "dielectric": 889750,
+   "via": 107283
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.3,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.19,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 3.76,
+   "classify": 5.22,
+   "field_setup": 1.01,
+   "mesh_1d": 32.26,
+   "mesh_2d": 3.08,
+   "tetrahedrize": 5.95,
+   "recover": 17.02,
+   "refine_3d": 7.03,
+   "optimize_in_3d": 4.4,
+   "optimize": 3.68,
+   "repair": 0.93,
+   "volumes": 0.9,
+   "write": 4.19,
+   "finalize": 1.31
+  },
+  "groups": {
+   "geometry": 0.49,
+   "fragment": 0.0,
+   "post-fragment": 8.98,
+   "size field set-up": 1.01,
+   "1D + 2D mesh": 35.34,
+   "3D Delaunay core": 5.95,
+   "3D recovery + refine": 24.05,
+   "optimise": 8.08,
+   "repair": 0.93,
+   "volumes + write": 6.4
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.49,
+    "share": 0.005,
+    "total_without": 90.7,
+    "max_speedup": 1.01
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 91.2,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 8.98,
+    "share": 0.098,
+    "total_without": 82.2,
+    "max_speedup": 1.11
+   },
+   "size field set-up": {
+    "seconds": 1.01,
+    "share": 0.011,
+    "total_without": 90.2,
+    "max_speedup": 1.01
+   },
+   "1D + 2D mesh": {
+    "seconds": 35.34,
+    "share": 0.387,
+    "total_without": 55.9,
+    "max_speedup": 1.63
+   },
+   "3D Delaunay core": {
+    "seconds": 5.95,
+    "share": 0.065,
+    "total_without": 85.3,
+    "max_speedup": 1.07
+   },
+   "3D recovery + refine": {
+    "seconds": 24.05,
+    "share": 0.264,
+    "total_without": 67.2,
+    "max_speedup": 1.36
+   },
+   "optimise": {
+    "seconds": 8.08,
+    "share": 0.089,
+    "total_without": 83.2,
+    "max_speedup": 1.1
+   },
+   "repair": {
+    "seconds": 0.93,
+    "share": 0.01,
+    "total_without": 90.3,
+    "max_speedup": 1.01
+   },
+   "volumes + write": {
+    "seconds": 6.4,
+    "share": 0.07,
+    "total_without": 84.8,
+    "max_speedup": 1.08
+   }
+  },
+  "gmsh_version": "5.0.0",
+  "env": {
+   "KT_STUDY_GMSH": "<scratch>/gmshgit/gmsh-git-Linux64-sdk/lib"
+  }
+ },
+ "g5_pdel": {
+  "total_s": 53.43,
+  "cpu_s": 80.75,
+  "elements": 1797600,
+  "nodes": 348216,
+  "threads": 4,
+  "algo3d": 1,
+  "peak_rss_mb": 2045.2,
+  "tets_by_kind": {
+   "cu": 642901,
+   "att": 91092,
+   "src": 378909,
+   "dielectric": 612743,
+   "via": 71955
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.13,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.17,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 3.41,
+   "classify": 2.47,
+   "field_setup": 0.83,
+   "mesh_1d": 5.63,
+   "mesh_2d": 1.72,
+   "tetrahedrize": 4.97,
+   "recover": 13.05,
+   "refine_3d": 12.99,
+   "optimize_in_3d": 0.42,
+   "optimize": 2.54,
+   "repair": 0.51,
+   "volumes": 0.7,
+   "write": 3.17,
+   "finalize": 0.76
+  },
+  "groups": {
+   "geometry": 0.3,
+   "fragment": 0.0,
+   "post-fragment": 5.88,
+   "size field set-up": 0.83,
+   "1D + 2D mesh": 7.35,
+   "3D Delaunay core": 4.97,
+   "3D recovery + refine": 26.04,
+   "optimise": 2.96,
+   "repair": 0.51,
+   "volumes + write": 4.63
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.3,
+    "share": 0.006,
+    "total_without": 53.2,
+    "max_speedup": 1.01
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 53.5,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 5.88,
+    "share": 0.11,
+    "total_without": 47.6,
+    "max_speedup": 1.12
+   },
+   "size field set-up": {
+    "seconds": 0.83,
+    "share": 0.016,
+    "total_without": 52.6,
+    "max_speedup": 1.02
+   },
+   "1D + 2D mesh": {
+    "seconds": 7.35,
+    "share": 0.137,
+    "total_without": 46.1,
+    "max_speedup": 1.16
+   },
+   "3D Delaunay core": {
+    "seconds": 4.97,
+    "share": 0.093,
+    "total_without": 48.5,
+    "max_speedup": 1.1
+   },
+   "3D recovery + refine": {
+    "seconds": 26.04,
+    "share": 0.487,
+    "total_without": 27.4,
+    "max_speedup": 1.95
+   },
+   "optimise": {
+    "seconds": 2.96,
+    "share": 0.055,
+    "total_without": 50.5,
+    "max_speedup": 1.06
+   },
+   "repair": {
+    "seconds": 0.51,
+    "share": 0.01,
+    "total_without": 53.0,
+    "max_speedup": 1.01
+   },
+   "volumes + write": {
+    "seconds": 4.63,
+    "share": 0.087,
+    "total_without": 48.8,
+    "max_speedup": 1.09
+   }
+  },
+  "gmsh_version": "5.0.0",
+  "env": {
+   "KT_STUDY_GMSH": "<scratch>/gmshgit/gmsh-git-Linux64-sdk/lib"
+  }
+ },
+ "inv_cached": {
+  "total_s": 82.25,
+  "cpu_s": 144.07,
+  "elements": 862610,
+  "nodes": 173440,
+  "threads": 4,
+  "algo3d": 1,
+  "peak_rss_mb": 1183.2,
+  "tets_by_kind": {
+   "cu": 417260,
+   "att": 12809,
+   "src": 22011,
+   "dielectric": 390390,
+   "via": 20140
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.17,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.16,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 2.46,
+   "classify": 2.42,
+   "field_setup": 0.28,
+   "mesh_1d": 18.35,
+   "mesh_2d": 4.28,
+   "tetrahedrize": 2.92,
+   "recover": 10.44,
+   "refine_3d": 17.3,
+   "optimize_in_3d": 10.22,
+   "optimize": 9.93,
+   "repair": 0.5,
+   "volumes": 0.4,
+   "write": 1.8,
+   "finalize": 0.63
+  },
+  "groups": {
+   "geometry": 0.33,
+   "fragment": 0.0,
+   "post-fragment": 4.88,
+   "size field set-up": 0.28,
+   "1D + 2D mesh": 22.63,
+   "3D Delaunay core": 2.92,
+   "3D recovery + refine": 27.74,
+   "optimise": 20.15,
+   "repair": 0.5,
+   "volumes + write": 2.83
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.33,
+    "share": 0.004,
+    "total_without": 81.9,
+    "max_speedup": 1.0
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 82.3,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 4.88,
+    "share": 0.059,
+    "total_without": 77.4,
+    "max_speedup": 1.06
+   },
+   "size field set-up": {
+    "seconds": 0.28,
+    "share": 0.003,
+    "total_without": 82.0,
+    "max_speedup": 1.0
+   },
+   "1D + 2D mesh": {
+    "seconds": 22.63,
+    "share": 0.275,
+    "total_without": 59.6,
+    "max_speedup": 1.38
+   },
+   "3D Delaunay core": {
+    "seconds": 2.92,
+    "share": 0.035,
+    "total_without": 79.3,
+    "max_speedup": 1.04
+   },
+   "3D recovery + refine": {
+    "seconds": 27.74,
+    "share": 0.337,
+    "total_without": 54.5,
+    "max_speedup": 1.51
+   },
+   "optimise": {
+    "seconds": 20.15,
+    "share": 0.245,
+    "total_without": 62.1,
+    "max_speedup": 1.32
+   },
+   "repair": {
+    "seconds": 0.5,
+    "share": 0.006,
+    "total_without": 81.8,
+    "max_speedup": 1.01
+   },
+   "volumes + write": {
+    "seconds": 2.83,
+    "share": 0.034,
+    "total_without": 79.4,
+    "max_speedup": 1.04
+   }
+  },
+  "gmsh_version": "4.15.2",
+  "env": {}
+ },
+ "inv_fresh": {
+  "total_s": 272.09,
+  "cpu_s": 288.98,
+  "elements": 862617,
+  "nodes": 173438,
+  "threads": 4,
+  "algo3d": 1,
+  "peak_rss_mb": 1222.6,
+  "tets_by_kind": {
+   "cu": 417289,
+   "att": 12809,
+   "src": 22011,
+   "dielectric": 390371,
+   "via": 20137
+  },
+  "fresh": true,
+  "stages": {
+   "parse": 0.11,
+   "copper": 52.76,
+   "parts": 0,
+   "construct": 3.87,
+   "fragment": 133.36,
+   "ownership": 3.31,
+   "drop_floating": 0,
+   "check_box": 0.19,
+   "save_geometry": 1.36,
+   "load_geometry": 2.41,
+   "classify": 2.37,
+   "field_setup": 0.21,
+   "mesh_1d": 16.01,
+   "mesh_2d": 3.63,
+   "tetrahedrize": 2.65,
+   "recover": 9.81,
+   "refine_3d": 17.24,
+   "optimize_in_3d": 9.89,
+   "optimize": 9.25,
+   "repair": 0.53,
+   "volumes": 0.56,
+   "write": 1.92,
+   "finalize": 0.66
+  },
+  "groups": {
+   "geometry": 56.74,
+   "fragment": 133.36,
+   "post-fragment": 9.64,
+   "size field set-up": 0.21,
+   "1D + 2D mesh": 19.64,
+   "3D Delaunay core": 2.65,
+   "3D recovery + refine": 27.05,
+   "optimise": 19.14,
+   "repair": 0.53,
+   "volumes + write": 3.14
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 56.74,
+    "share": 0.209,
+    "total_without": 215.4,
+    "max_speedup": 1.26
+   },
+   "fragment": {
+    "seconds": 133.36,
+    "share": 0.49,
+    "total_without": 138.7,
+    "max_speedup": 1.96
+   },
+   "post-fragment": {
+    "seconds": 9.64,
+    "share": 0.035,
+    "total_without": 262.5,
+    "max_speedup": 1.04
+   },
+   "size field set-up": {
+    "seconds": 0.21,
+    "share": 0.001,
+    "total_without": 271.9,
+    "max_speedup": 1.0
+   },
+   "1D + 2D mesh": {
+    "seconds": 19.64,
+    "share": 0.072,
+    "total_without": 252.5,
+    "max_speedup": 1.08
+   },
+   "3D Delaunay core": {
+    "seconds": 2.65,
+    "share": 0.01,
+    "total_without": 269.5,
+    "max_speedup": 1.01
+   },
+   "3D recovery + refine": {
+    "seconds": 27.05,
+    "share": 0.099,
+    "total_without": 245.1,
+    "max_speedup": 1.11
+   },
+   "optimise": {
+    "seconds": 19.14,
+    "share": 0.07,
+    "total_without": 253.0,
+    "max_speedup": 1.08
+   },
+   "repair": {
+    "seconds": 0.53,
+    "share": 0.002,
+    "total_without": 271.6,
+    "max_speedup": 1.0
+   },
+   "volumes + write": {
+    "seconds": 3.14,
+    "share": 0.012,
+    "total_without": 269.0,
+    "max_speedup": 1.01
+   }
+  },
+  "gmsh_version": "4.15.2",
+  "env": {}
+ },
+ "inv_g5_cached": {
+  "total_s": 53.11,
+  "cpu_s": 96.99,
+  "elements": 862763,
+  "nodes": 173445,
+  "threads": 4,
+  "algo3d": 1,
+  "peak_rss_mb": 1181.5,
+  "tets_by_kind": {
+   "cu": 417361,
+   "att": 12808,
+   "src": 22011,
+   "dielectric": 390429,
+   "via": 20154
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.16,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.2,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 3.13,
+   "classify": 2.65,
+   "field_setup": 1.22,
+   "mesh_1d": 13.45,
+   "mesh_2d": 1.95,
+   "tetrahedrize": 2.92,
+   "recover": 8.33,
+   "refine_3d": 2.54,
+   "optimize_in_3d": 6.58,
+   "optimize": 6.34,
+   "repair": 0.42,
+   "volumes": 0.54,
+   "write": 1.95,
+   "finalize": 0.74
+  },
+  "groups": {
+   "geometry": 0.36,
+   "fragment": 0.0,
+   "post-fragment": 5.78,
+   "size field set-up": 1.22,
+   "1D + 2D mesh": 15.4,
+   "3D Delaunay core": 2.92,
+   "3D recovery + refine": 10.87,
+   "optimise": 12.92,
+   "repair": 0.42,
+   "volumes + write": 3.23
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.36,
+    "share": 0.007,
+    "total_without": 52.8,
+    "max_speedup": 1.01
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 53.1,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 5.78,
+    "share": 0.109,
+    "total_without": 47.3,
+    "max_speedup": 1.12
+   },
+   "size field set-up": {
+    "seconds": 1.22,
+    "share": 0.023,
+    "total_without": 51.9,
+    "max_speedup": 1.02
+   },
+   "1D + 2D mesh": {
+    "seconds": 15.4,
+    "share": 0.29,
+    "total_without": 37.7,
+    "max_speedup": 1.41
+   },
+   "3D Delaunay core": {
+    "seconds": 2.92,
+    "share": 0.055,
+    "total_without": 50.2,
+    "max_speedup": 1.06
+   },
+   "3D recovery + refine": {
+    "seconds": 10.87,
+    "share": 0.205,
+    "total_without": 42.2,
+    "max_speedup": 1.26
+   },
+   "optimise": {
+    "seconds": 12.92,
+    "share": 0.243,
+    "total_without": 40.2,
+    "max_speedup": 1.32
+   },
+   "repair": {
+    "seconds": 0.42,
+    "share": 0.008,
+    "total_without": 52.7,
+    "max_speedup": 1.01
+   },
+   "volumes + write": {
+    "seconds": 3.23,
+    "share": 0.061,
+    "total_without": 49.9,
+    "max_speedup": 1.06
+   }
+  },
+  "gmsh_version": "5.0.0",
+  "env": {
+   "KT_STUDY_GMSH": "<scratch>/gmshgit/gmsh-git-Linux64-sdk/lib"
+  }
+ },
+ "smoke": {
+  "total_s": 8.36,
+  "cpu_s": 10.66,
+  "elements": 151294,
+  "nodes": 29497,
+  "threads": 4,
+  "algo3d": 1,
+  "peak_rss_mb": 173.6,
+  "tets_by_kind": {
+   "dielectric": 68899,
+   "cu": 14727,
+   "att": 13840,
+   "src": 53828
+  },
+  "fresh": true,
+  "stages": {
+   "parse": 0.0,
+   "copper": 0,
+   "parts": 0.25,
+   "construct": 1.52,
+   "fragment": 0.14,
+   "ownership": 0.04,
+   "drop_floating": 0.0,
+   "check_box": 0.0,
+   "save_geometry": 0.03,
+   "load_geometry": 0.05,
+   "classify": 0.29,
+   "field_setup": 0.0,
+   "mesh_1d": 0.59,
+   "mesh_2d": 0.27,
+   "tetrahedrize": 0.38,
+   "recover": 1.08,
+   "refine_3d": 2.0,
+   "optimize_in_3d": 0.55,
+   "optimize": 0.4,
+   "repair": 0.08,
+   "volumes": 0.1,
+   "write": 0.46,
+   "finalize": 0.11
+  },
+  "groups": {
+   "geometry": 1.77,
+   "fragment": 0.14,
+   "post-fragment": 0.41,
+   "size field set-up": 0.0,
+   "1D + 2D mesh": 0.86,
+   "3D Delaunay core": 0.38,
+   "3D recovery + refine": 3.08,
+   "optimise": 0.95,
+   "repair": 0.08,
+   "volumes + write": 0.67
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 1.77,
+    "share": 0.212,
+    "total_without": 6.6,
+    "max_speedup": 1.27
+   },
+   "fragment": {
+    "seconds": 0.14,
+    "share": 0.017,
+    "total_without": 8.2,
+    "max_speedup": 1.02
+   },
+   "post-fragment": {
+    "seconds": 0.41,
+    "share": 0.049,
+    "total_without": 7.9,
+    "max_speedup": 1.05
+   },
+   "size field set-up": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 8.3,
+    "max_speedup": 1.0
+   },
+   "1D + 2D mesh": {
+    "seconds": 0.86,
+    "share": 0.103,
+    "total_without": 7.5,
+    "max_speedup": 1.11
+   },
+   "3D Delaunay core": {
+    "seconds": 0.38,
+    "share": 0.046,
+    "total_without": 8.0,
+    "max_speedup": 1.05
+   },
+   "3D recovery + refine": {
+    "seconds": 3.08,
+    "share": 0.369,
+    "total_without": 5.3,
+    "max_speedup": 1.59
+   },
+   "optimise": {
+    "seconds": 0.95,
+    "share": 0.114,
+    "total_without": 7.4,
+    "max_speedup": 1.13
+   },
+   "repair": {
+    "seconds": 0.08,
+    "share": 0.01,
+    "total_without": 8.3,
+    "max_speedup": 1.01
+   },
+   "volumes + write": {
+    "seconds": 0.67,
+    "share": 0.08,
+    "total_without": 7.7,
+    "max_speedup": 1.09
+   }
+  },
+  "gmsh_version": "4.15.2",
+  "env": {}
+ },
+ "smoke_25d": {
+  "total_s": 282.42,
+  "cpu_s": 433.43,
+  "elements": 928357,
+  "nodes": 167273,
+  "threads": 4,
+  "algo3d": 1,
+  "peak_rss_mb": 1190.3,
+  "tets_by_kind": {
+   "cu": 318369,
+   "dielectric": 353600,
+   "via": 99009,
+   "att": 60149,
+   "src": 97230
+  },
+  "fresh": true,
+  "stages": {
+   "parse": 0.01,
+   "copper": 0,
+   "parts": 0,
+   "construct": 1.11,
+   "fragment": 84.77,
+   "ownership": 1.06,
+   "drop_floating": 0,
+   "check_box": 0.29,
+   "save_geometry": 3.6,
+   "load_geometry": 0,
+   "classify": 4.32,
+   "field_setup": 0.0,
+   "mesh_1d": 59.84,
+   "mesh_2d": 57.66,
+   "tetrahedrize": 3.41,
+   "recover": 10.53,
+   "refine_3d": 23.58,
+   "optimize_in_3d": 24.7,
+   "optimize": 3.35,
+   "repair": 0.91,
+   "volumes": 0.72,
+   "write": 1.79,
+   "finalize": 0.78
+  },
+  "groups": {
+   "geometry": 1.12,
+   "fragment": 84.77,
+   "post-fragment": 9.27,
+   "size field set-up": 0.0,
+   "1D + 2D mesh": 117.5,
+   "3D Delaunay core": 3.41,
+   "3D recovery + refine": 34.11,
+   "optimise": 28.05,
+   "repair": 0.91,
+   "volumes + write": 3.29
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 1.12,
+    "share": 0.004,
+    "total_without": 281.3,
+    "max_speedup": 1.0
+   },
+   "fragment": {
+    "seconds": 84.77,
+    "share": 0.3,
+    "total_without": 197.7,
+    "max_speedup": 1.43
+   },
+   "post-fragment": {
+    "seconds": 9.27,
+    "share": 0.033,
+    "total_without": 273.2,
+    "max_speedup": 1.03
+   },
+   "size field set-up": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 282.4,
+    "max_speedup": 1.0
+   },
+   "1D + 2D mesh": {
+    "seconds": 117.5,
+    "share": 0.416,
+    "total_without": 164.9,
+    "max_speedup": 1.71
+   },
+   "3D Delaunay core": {
+    "seconds": 3.41,
+    "share": 0.012,
+    "total_without": 279.0,
+    "max_speedup": 1.01
+   },
+   "3D recovery + refine": {
+    "seconds": 34.11,
+    "share": 0.121,
+    "total_without": 248.3,
+    "max_speedup": 1.14
+   },
+   "optimise": {
+    "seconds": 28.05,
+    "share": 0.099,
+    "total_without": 254.4,
+    "max_speedup": 1.11
+   },
+   "repair": {
+    "seconds": 0.91,
+    "share": 0.003,
+    "total_without": 281.5,
+    "max_speedup": 1.0
+   },
+   "volumes + write": {
+    "seconds": 3.29,
+    "share": 0.012,
+    "total_without": 279.1,
+    "max_speedup": 1.01
+   }
+  },
+  "gmsh_version": "4.15.2",
+  "env": {}
+ },
+ "stab_g415_hxt_0": {
+  "total_s": 149.17,
+  "cpu_s": 459.29,
+  "elements": 1795205,
+  "nodes": 350214,
+  "threads": 4,
+  "algo3d": 10,
+  "peak_rss_mb": 1821.8,
+  "tets_by_kind": {
+   "cu": 647204,
+   "att": 90683,
+   "src": 377616,
+   "dielectric": 609635,
+   "via": 70067
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.19,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.2,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 3.62,
+   "classify": 2.68,
+   "field_setup": 0.27,
+   "mesh_1d": 9.0,
+   "mesh_2d": 4.28,
+   "tetrahedrize": 0,
+   "recover": 0,
+   "refine_3d": 117.24,
+   "optimize_in_3d": 0.62,
+   "optimize": 4.83,
+   "repair": 0.85,
+   "volumes": 0.92,
+   "write": 3.36,
+   "finalize": 1.11
+  },
+  "groups": {
+   "geometry": 0.39,
+   "fragment": 0.0,
+   "post-fragment": 6.3,
+   "size field set-up": 0.27,
+   "1D + 2D mesh": 13.28,
+   "3D Delaunay core": 0,
+   "3D recovery + refine": 117.24,
+   "optimise": 5.45,
+   "repair": 0.85,
+   "volumes + write": 5.39
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.39,
+    "share": 0.003,
+    "total_without": 148.8,
+    "max_speedup": 1.0
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 149.2,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 6.3,
+    "share": 0.042,
+    "total_without": 142.9,
+    "max_speedup": 1.04
+   },
+   "size field set-up": {
+    "seconds": 0.27,
+    "share": 0.002,
+    "total_without": 148.9,
+    "max_speedup": 1.0
+   },
+   "1D + 2D mesh": {
+    "seconds": 13.28,
+    "share": 0.089,
+    "total_without": 135.9,
+    "max_speedup": 1.1
+   },
+   "3D Delaunay core": {
+    "seconds": 0,
+    "share": 0.0,
+    "total_without": 149.2,
+    "max_speedup": 1.0
+   },
+   "3D recovery + refine": {
+    "seconds": 117.24,
+    "share": 0.786,
+    "total_without": 31.9,
+    "max_speedup": 4.67
+   },
+   "optimise": {
+    "seconds": 5.45,
+    "share": 0.037,
+    "total_without": 143.7,
+    "max_speedup": 1.04
+   },
+   "repair": {
+    "seconds": 0.85,
+    "share": 0.006,
+    "total_without": 148.3,
+    "max_speedup": 1.01
+   },
+   "volumes + write": {
+    "seconds": 5.39,
+    "share": 0.036,
+    "total_without": 143.8,
+    "max_speedup": 1.04
+   }
+  },
+  "gmsh_version": "4.15.2",
+  "env": {
+   "KT_ALGO3D": "hxt"
+  }
+ },
+ "stab_g415_hxt_1": {
+  "total_s": 149.89,
+  "cpu_s": 452.62,
+  "elements": 1795608,
+  "nodes": 350298,
+  "threads": 4,
+  "algo3d": 10,
+  "peak_rss_mb": 1884.3,
+  "tets_by_kind": {
+   "cu": 647298,
+   "att": 90684,
+   "src": 377695,
+   "dielectric": 609966,
+   "via": 69965
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.14,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.23,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 3.44,
+   "classify": 2.66,
+   "field_setup": 0.26,
+   "mesh_1d": 8.56,
+   "mesh_2d": 4.15,
+   "tetrahedrize": 0,
+   "recover": 0,
+   "refine_3d": 118.94,
+   "optimize_in_3d": 0.66,
+   "optimize": 4.91,
+   "repair": 0.91,
+   "volumes": 0.78,
+   "write": 3.36,
+   "finalize": 0.88
+  },
+  "groups": {
+   "geometry": 0.37,
+   "fragment": 0.0,
+   "post-fragment": 6.1,
+   "size field set-up": 0.26,
+   "1D + 2D mesh": 12.71,
+   "3D Delaunay core": 0,
+   "3D recovery + refine": 118.94,
+   "optimise": 5.57,
+   "repair": 0.91,
+   "volumes + write": 5.02
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.37,
+    "share": 0.002,
+    "total_without": 149.5,
+    "max_speedup": 1.0
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 149.9,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 6.1,
+    "share": 0.041,
+    "total_without": 143.8,
+    "max_speedup": 1.04
+   },
+   "size field set-up": {
+    "seconds": 0.26,
+    "share": 0.002,
+    "total_without": 149.6,
+    "max_speedup": 1.0
+   },
+   "1D + 2D mesh": {
+    "seconds": 12.71,
+    "share": 0.085,
+    "total_without": 137.2,
+    "max_speedup": 1.09
+   },
+   "3D Delaunay core": {
+    "seconds": 0,
+    "share": 0.0,
+    "total_without": 149.9,
+    "max_speedup": 1.0
+   },
+   "3D recovery + refine": {
+    "seconds": 118.94,
+    "share": 0.794,
+    "total_without": 30.9,
+    "max_speedup": 4.84
+   },
+   "optimise": {
+    "seconds": 5.57,
+    "share": 0.037,
+    "total_without": 144.3,
+    "max_speedup": 1.04
+   },
+   "repair": {
+    "seconds": 0.91,
+    "share": 0.006,
+    "total_without": 149.0,
+    "max_speedup": 1.01
+   },
+   "volumes + write": {
+    "seconds": 5.02,
+    "share": 0.033,
+    "total_without": 144.9,
+    "max_speedup": 1.03
+   }
+  },
+  "gmsh_version": "4.15.2",
+  "env": {
+   "KT_ALGO3D": "hxt"
+  }
+ },
+ "stab_g415_hxt_2": {
+  "total_s": 160.61,
+  "cpu_s": 479.89,
+  "elements": 1795136,
+  "nodes": 350224,
+  "threads": 4,
+  "algo3d": 10,
+  "peak_rss_mb": 1880.1,
+  "tets_by_kind": {
+   "cu": 646937,
+   "att": 90667,
+   "src": 377726,
+   "dielectric": 609877,
+   "via": 69929
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.12,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.24,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 3.3,
+   "classify": 2.61,
+   "field_setup": 0.32,
+   "mesh_1d": 9.23,
+   "mesh_2d": 4.67,
+   "tetrahedrize": 0,
+   "recover": 0,
+   "refine_3d": 127.73,
+   "optimize_in_3d": 0.59,
+   "optimize": 5.22,
+   "repair": 0.96,
+   "volumes": 1.31,
+   "write": 3.29,
+   "finalize": 1.03
+  },
+  "groups": {
+   "geometry": 0.36,
+   "fragment": 0.0,
+   "post-fragment": 5.91,
+   "size field set-up": 0.32,
+   "1D + 2D mesh": 13.9,
+   "3D Delaunay core": 0,
+   "3D recovery + refine": 127.73,
+   "optimise": 5.81,
+   "repair": 0.96,
+   "volumes + write": 5.63
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.36,
+    "share": 0.002,
+    "total_without": 160.3,
+    "max_speedup": 1.0
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 160.6,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 5.91,
+    "share": 0.037,
+    "total_without": 154.7,
+    "max_speedup": 1.04
+   },
+   "size field set-up": {
+    "seconds": 0.32,
+    "share": 0.002,
+    "total_without": 160.3,
+    "max_speedup": 1.0
+   },
+   "1D + 2D mesh": {
+    "seconds": 13.9,
+    "share": 0.087,
+    "total_without": 146.7,
+    "max_speedup": 1.09
+   },
+   "3D Delaunay core": {
+    "seconds": 0,
+    "share": 0.0,
+    "total_without": 160.6,
+    "max_speedup": 1.0
+   },
+   "3D recovery + refine": {
+    "seconds": 127.73,
+    "share": 0.795,
+    "total_without": 32.9,
+    "max_speedup": 4.88
+   },
+   "optimise": {
+    "seconds": 5.81,
+    "share": 0.036,
+    "total_without": 154.8,
+    "max_speedup": 1.04
+   },
+   "repair": {
+    "seconds": 0.96,
+    "share": 0.006,
+    "total_without": 159.7,
+    "max_speedup": 1.01
+   },
+   "volumes + write": {
+    "seconds": 5.63,
+    "share": 0.035,
+    "total_without": 155.0,
+    "max_speedup": 1.04
+   }
+  },
+  "gmsh_version": "4.15.2",
+  "env": {
+   "KT_ALGO3D": "hxt"
+  }
+ },
+ "stab_g415_hxt_3": {
+  "total_s": 153.54,
+  "cpu_s": 471.32,
+  "elements": 1795130,
+  "nodes": 350227,
+  "threads": 4,
+  "algo3d": 10,
+  "peak_rss_mb": 1880.8,
+  "tets_by_kind": {
+   "cu": 647289,
+   "att": 90695,
+   "src": 377045,
+   "dielectric": 610102,
+   "via": 69999
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.12,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.26,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 3.5,
+   "classify": 2.88,
+   "field_setup": 0.33,
+   "mesh_1d": 9.53,
+   "mesh_2d": 4.68,
+   "tetrahedrize": 0,
+   "recover": 0,
+   "refine_3d": 120.77,
+   "optimize_in_3d": 0.59,
+   "optimize": 4.92,
+   "repair": 0.82,
+   "volumes": 0.87,
+   "write": 3.11,
+   "finalize": 1.14
+  },
+  "groups": {
+   "geometry": 0.38,
+   "fragment": 0.0,
+   "post-fragment": 6.38,
+   "size field set-up": 0.33,
+   "1D + 2D mesh": 14.21,
+   "3D Delaunay core": 0,
+   "3D recovery + refine": 120.77,
+   "optimise": 5.51,
+   "repair": 0.82,
+   "volumes + write": 5.12
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.38,
+    "share": 0.002,
+    "total_without": 153.1,
+    "max_speedup": 1.0
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 153.5,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 6.38,
+    "share": 0.042,
+    "total_without": 147.1,
+    "max_speedup": 1.04
+   },
+   "size field set-up": {
+    "seconds": 0.33,
+    "share": 0.002,
+    "total_without": 153.2,
+    "max_speedup": 1.0
+   },
+   "1D + 2D mesh": {
+    "seconds": 14.21,
+    "share": 0.093,
+    "total_without": 139.3,
+    "max_speedup": 1.1
+   },
+   "3D Delaunay core": {
+    "seconds": 0,
+    "share": 0.0,
+    "total_without": 153.5,
+    "max_speedup": 1.0
+   },
+   "3D recovery + refine": {
+    "seconds": 120.77,
+    "share": 0.787,
+    "total_without": 32.7,
+    "max_speedup": 4.69
+   },
+   "optimise": {
+    "seconds": 5.51,
+    "share": 0.036,
+    "total_without": 148.0,
+    "max_speedup": 1.04
+   },
+   "repair": {
+    "seconds": 0.82,
+    "share": 0.005,
+    "total_without": 152.7,
+    "max_speedup": 1.01
+   },
+   "volumes + write": {
+    "seconds": 5.12,
+    "share": 0.033,
+    "total_without": 148.4,
+    "max_speedup": 1.03
+   }
+  },
+  "gmsh_version": "4.15.2",
+  "env": {
+   "KT_ALGO3D": "hxt"
+  }
+ },
+ "stab_g415_hxt_4": {
+  "total_s": 166.77,
+  "cpu_s": 508.87,
+  "elements": 1794238,
+  "nodes": 350082,
+  "threads": 4,
+  "algo3d": 10,
+  "peak_rss_mb": 1822.7,
+  "tets_by_kind": {
+   "cu": 646898,
+   "att": 90695,
+   "src": 377307,
+   "dielectric": 609296,
+   "via": 70042
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.21,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.21,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 3.81,
+   "classify": 2.88,
+   "field_setup": 0.29,
+   "mesh_1d": 8.94,
+   "mesh_2d": 4.49,
+   "tetrahedrize": 0,
+   "recover": 0,
+   "refine_3d": 133.08,
+   "optimize_in_3d": 0.65,
+   "optimize": 5.71,
+   "repair": 0.84,
+   "volumes": 0.87,
+   "write": 3.85,
+   "finalize": 0.93
+  },
+  "groups": {
+   "geometry": 0.42,
+   "fragment": 0.0,
+   "post-fragment": 6.69,
+   "size field set-up": 0.29,
+   "1D + 2D mesh": 13.43,
+   "3D Delaunay core": 0,
+   "3D recovery + refine": 133.08,
+   "optimise": 6.36,
+   "repair": 0.84,
+   "volumes + write": 5.65
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.42,
+    "share": 0.003,
+    "total_without": 166.3,
+    "max_speedup": 1.0
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 166.8,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 6.69,
+    "share": 0.04,
+    "total_without": 160.1,
+    "max_speedup": 1.04
+   },
+   "size field set-up": {
+    "seconds": 0.29,
+    "share": 0.002,
+    "total_without": 166.5,
+    "max_speedup": 1.0
+   },
+   "1D + 2D mesh": {
+    "seconds": 13.43,
+    "share": 0.081,
+    "total_without": 153.3,
+    "max_speedup": 1.09
+   },
+   "3D Delaunay core": {
+    "seconds": 0,
+    "share": 0.0,
+    "total_without": 166.8,
+    "max_speedup": 1.0
+   },
+   "3D recovery + refine": {
+    "seconds": 133.08,
+    "share": 0.798,
+    "total_without": 33.7,
+    "max_speedup": 4.95
+   },
+   "optimise": {
+    "seconds": 6.36,
+    "share": 0.038,
+    "total_without": 160.4,
+    "max_speedup": 1.04
+   },
+   "repair": {
+    "seconds": 0.84,
+    "share": 0.005,
+    "total_without": 165.9,
+    "max_speedup": 1.01
+   },
+   "volumes + write": {
+    "seconds": 5.65,
+    "share": 0.034,
+    "total_without": 161.1,
+    "max_speedup": 1.04
+   }
+  },
+  "gmsh_version": "4.15.2",
+  "env": {
+   "KT_ALGO3D": "hxt"
+  }
+ },
+ "stab_g50_hxt_0": {
+  "total_s": 144.55,
+  "cpu_s": 434.46,
+  "elements": 1795077,
+  "nodes": 350165,
+  "threads": 4,
+  "algo3d": 10,
+  "peak_rss_mb": 1814.4,
+  "tets_by_kind": {
+   "cu": 647087,
+   "att": 90702,
+   "src": 377582,
+   "dielectric": 609632,
+   "via": 70074
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.2,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.23,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 4.24,
+   "classify": 3.39,
+   "field_setup": 1.12,
+   "mesh_1d": 7.43,
+   "mesh_2d": 2.03,
+   "tetrahedrize": 0,
+   "recover": 0,
+   "refine_3d": 116.82,
+   "optimize_in_3d": 0.4,
+   "optimize": 2.83,
+   "repair": 0.59,
+   "volumes": 0.91,
+   "write": 3.47,
+   "finalize": 0.89
+  },
+  "groups": {
+   "geometry": 0.43,
+   "fragment": 0.0,
+   "post-fragment": 7.63,
+   "size field set-up": 1.12,
+   "1D + 2D mesh": 9.46,
+   "3D Delaunay core": 0,
+   "3D recovery + refine": 116.82,
+   "optimise": 3.23,
+   "repair": 0.59,
+   "volumes + write": 5.27
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.43,
+    "share": 0.003,
+    "total_without": 144.1,
+    "max_speedup": 1.0
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 144.5,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 7.63,
+    "share": 0.053,
+    "total_without": 136.9,
+    "max_speedup": 1.06
+   },
+   "size field set-up": {
+    "seconds": 1.12,
+    "share": 0.008,
+    "total_without": 143.4,
+    "max_speedup": 1.01
+   },
+   "1D + 2D mesh": {
+    "seconds": 9.46,
+    "share": 0.065,
+    "total_without": 135.1,
+    "max_speedup": 1.07
+   },
+   "3D Delaunay core": {
+    "seconds": 0,
+    "share": 0.0,
+    "total_without": 144.5,
+    "max_speedup": 1.0
+   },
+   "3D recovery + refine": {
+    "seconds": 116.82,
+    "share": 0.808,
+    "total_without": 27.7,
+    "max_speedup": 5.21
+   },
+   "optimise": {
+    "seconds": 3.23,
+    "share": 0.022,
+    "total_without": 141.3,
+    "max_speedup": 1.02
+   },
+   "repair": {
+    "seconds": 0.59,
+    "share": 0.004,
+    "total_without": 144.0,
+    "max_speedup": 1.0
+   },
+   "volumes + write": {
+    "seconds": 5.27,
+    "share": 0.036,
+    "total_without": 139.3,
+    "max_speedup": 1.04
+   }
+  },
+  "gmsh_version": "5.0.0",
+  "env": {
+   "KT_ALGO3D": "hxt",
+   "KT_STUDY_GMSH": "<scratch>/gmshgit/gmsh-git-Linux64-sdk/lib"
+  }
+ },
+ "stab_g50_hxt_1": {
+  "total_s": 138.18,
+  "cpu_s": 406.73,
+  "elements": 1794414,
+  "nodes": 350077,
+  "threads": 4,
+  "algo3d": 10,
+  "peak_rss_mb": 1752.1,
+  "tets_by_kind": {
+   "cu": 647017,
+   "att": 90702,
+   "src": 377084,
+   "dielectric": 609548,
+   "via": 70063
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.18,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.21,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 3.42,
+   "classify": 2.66,
+   "field_setup": 0.78,
+   "mesh_1d": 6.26,
+   "mesh_2d": 1.77,
+   "tetrahedrize": 0,
+   "recover": 0,
+   "refine_3d": 112.99,
+   "optimize_in_3d": 0.43,
+   "optimize": 3.21,
+   "repair": 0.77,
+   "volumes": 1.07,
+   "write": 3.34,
+   "finalize": 1.1
+  },
+  "groups": {
+   "geometry": 0.39,
+   "fragment": 0.0,
+   "post-fragment": 6.08,
+   "size field set-up": 0.78,
+   "1D + 2D mesh": 8.03,
+   "3D Delaunay core": 0,
+   "3D recovery + refine": 112.99,
+   "optimise": 3.64,
+   "repair": 0.77,
+   "volumes + write": 5.51
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.39,
+    "share": 0.003,
+    "total_without": 137.8,
+    "max_speedup": 1.0
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 138.2,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 6.08,
+    "share": 0.044,
+    "total_without": 132.1,
+    "max_speedup": 1.05
+   },
+   "size field set-up": {
+    "seconds": 0.78,
+    "share": 0.006,
+    "total_without": 137.4,
+    "max_speedup": 1.01
+   },
+   "1D + 2D mesh": {
+    "seconds": 8.03,
+    "share": 0.058,
+    "total_without": 130.2,
+    "max_speedup": 1.06
+   },
+   "3D Delaunay core": {
+    "seconds": 0,
+    "share": 0.0,
+    "total_without": 138.2,
+    "max_speedup": 1.0
+   },
+   "3D recovery + refine": {
+    "seconds": 112.99,
+    "share": 0.818,
+    "total_without": 25.2,
+    "max_speedup": 5.48
+   },
+   "optimise": {
+    "seconds": 3.64,
+    "share": 0.026,
+    "total_without": 134.6,
+    "max_speedup": 1.03
+   },
+   "repair": {
+    "seconds": 0.77,
+    "share": 0.006,
+    "total_without": 137.4,
+    "max_speedup": 1.01
+   },
+   "volumes + write": {
+    "seconds": 5.51,
+    "share": 0.04,
+    "total_without": 132.7,
+    "max_speedup": 1.04
+   }
+  },
+  "gmsh_version": "5.0.0",
+  "env": {
+   "KT_ALGO3D": "hxt",
+   "KT_STUDY_GMSH": "<scratch>/gmshgit/gmsh-git-Linux64-sdk/lib"
+  }
+ },
+ "stab_g50_hxt_2": {
+  "total_s": 146.67,
+  "cpu_s": 445.21,
+  "elements": 1795684,
+  "nodes": 350256,
+  "threads": 4,
+  "algo3d": 10,
+  "peak_rss_mb": 1751.5,
+  "tets_by_kind": {
+   "cu": 647126,
+   "att": 90702,
+   "src": 377690,
+   "dielectric": 610159,
+   "via": 70007
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.23,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.28,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 3.91,
+   "classify": 2.62,
+   "field_setup": 0.87,
+   "mesh_1d": 7.29,
+   "mesh_2d": 1.89,
+   "tetrahedrize": 0,
+   "recover": 0,
+   "refine_3d": 119.25,
+   "optimize_in_3d": 0.53,
+   "optimize": 2.98,
+   "repair": 0.69,
+   "volumes": 1.05,
+   "write": 4.09,
+   "finalize": 0.99
+  },
+  "groups": {
+   "geometry": 0.51,
+   "fragment": 0.0,
+   "post-fragment": 6.53,
+   "size field set-up": 0.87,
+   "1D + 2D mesh": 9.18,
+   "3D Delaunay core": 0,
+   "3D recovery + refine": 119.25,
+   "optimise": 3.51,
+   "repair": 0.69,
+   "volumes + write": 6.13
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.51,
+    "share": 0.003,
+    "total_without": 146.2,
+    "max_speedup": 1.0
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 146.7,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 6.53,
+    "share": 0.045,
+    "total_without": 140.1,
+    "max_speedup": 1.05
+   },
+   "size field set-up": {
+    "seconds": 0.87,
+    "share": 0.006,
+    "total_without": 145.8,
+    "max_speedup": 1.01
+   },
+   "1D + 2D mesh": {
+    "seconds": 9.18,
+    "share": 0.063,
+    "total_without": 137.5,
+    "max_speedup": 1.07
+   },
+   "3D Delaunay core": {
+    "seconds": 0,
+    "share": 0.0,
+    "total_without": 146.7,
+    "max_speedup": 1.0
+   },
+   "3D recovery + refine": {
+    "seconds": 119.25,
+    "share": 0.813,
+    "total_without": 27.4,
+    "max_speedup": 5.35
+   },
+   "optimise": {
+    "seconds": 3.51,
+    "share": 0.024,
+    "total_without": 143.2,
+    "max_speedup": 1.02
+   },
+   "repair": {
+    "seconds": 0.69,
+    "share": 0.005,
+    "total_without": 146.0,
+    "max_speedup": 1.0
+   },
+   "volumes + write": {
+    "seconds": 6.13,
+    "share": 0.042,
+    "total_without": 140.5,
+    "max_speedup": 1.04
+   }
+  },
+  "gmsh_version": "5.0.0",
+  "env": {
+   "KT_ALGO3D": "hxt",
+   "KT_STUDY_GMSH": "<scratch>/gmshgit/gmsh-git-Linux64-sdk/lib"
+  }
+ },
+ "stab_g50_hxt_3": {
+  "total_s": 148.91,
+  "cpu_s": 442.71,
+  "elements": 1794977,
+  "nodes": 350164,
+  "threads": 4,
+  "algo3d": 10,
+  "peak_rss_mb": 1751.2,
+  "tets_by_kind": {
+   "cu": 647163,
+   "att": 90702,
+   "src": 377499,
+   "dielectric": 609650,
+   "via": 69963
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.12,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.26,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 3.83,
+   "classify": 2.82,
+   "field_setup": 0.95,
+   "mesh_1d": 6.88,
+   "mesh_2d": 1.9,
+   "tetrahedrize": 0,
+   "recover": 0,
+   "refine_3d": 122.86,
+   "optimize_in_3d": 0.48,
+   "optimize": 2.83,
+   "repair": 0.55,
+   "volumes": 0.83,
+   "write": 3.46,
+   "finalize": 1.14
+  },
+  "groups": {
+   "geometry": 0.38,
+   "fragment": 0.0,
+   "post-fragment": 6.65,
+   "size field set-up": 0.95,
+   "1D + 2D mesh": 8.78,
+   "3D Delaunay core": 0,
+   "3D recovery + refine": 122.86,
+   "optimise": 3.31,
+   "repair": 0.55,
+   "volumes + write": 5.43
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.38,
+    "share": 0.003,
+    "total_without": 148.5,
+    "max_speedup": 1.0
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 148.9,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 6.65,
+    "share": 0.045,
+    "total_without": 142.3,
+    "max_speedup": 1.05
+   },
+   "size field set-up": {
+    "seconds": 0.95,
+    "share": 0.006,
+    "total_without": 148.0,
+    "max_speedup": 1.01
+   },
+   "1D + 2D mesh": {
+    "seconds": 8.78,
+    "share": 0.059,
+    "total_without": 140.1,
+    "max_speedup": 1.06
+   },
+   "3D Delaunay core": {
+    "seconds": 0,
+    "share": 0.0,
+    "total_without": 148.9,
+    "max_speedup": 1.0
+   },
+   "3D recovery + refine": {
+    "seconds": 122.86,
+    "share": 0.825,
+    "total_without": 26.0,
+    "max_speedup": 5.72
+   },
+   "optimise": {
+    "seconds": 3.31,
+    "share": 0.022,
+    "total_without": 145.6,
+    "max_speedup": 1.02
+   },
+   "repair": {
+    "seconds": 0.55,
+    "share": 0.004,
+    "total_without": 148.4,
+    "max_speedup": 1.0
+   },
+   "volumes + write": {
+    "seconds": 5.43,
+    "share": 0.036,
+    "total_without": 143.5,
+    "max_speedup": 1.04
+   }
+  },
+  "gmsh_version": "5.0.0",
+  "env": {
+   "KT_ALGO3D": "hxt",
+   "KT_STUDY_GMSH": "<scratch>/gmshgit/gmsh-git-Linux64-sdk/lib"
+  }
+ },
+ "stab_g50_hxt_4": {
+  "total_s": 136.41,
+  "cpu_s": 416.74,
+  "elements": 1794473,
+  "nodes": 350145,
+  "threads": 4,
+  "algo3d": 10,
+  "peak_rss_mb": 1814.2,
+  "tets_by_kind": {
+   "cu": 647095,
+   "att": 90702,
+   "src": 376992,
+   "dielectric": 609725,
+   "via": 69959
+  },
+  "fresh": false,
+  "stages": {
+   "parse": 0.12,
+   "copper": 0.0,
+   "parts": 0.0,
+   "construct": 0.23,
+   "fragment": 0.0,
+   "ownership": 0.0,
+   "drop_floating": 0,
+   "check_box": 0,
+   "save_geometry": 0,
+   "load_geometry": 3.52,
+   "classify": 2.59,
+   "field_setup": 0.97,
+   "mesh_1d": 6.95,
+   "mesh_2d": 1.84,
+   "tetrahedrize": 0,
+   "recover": 0,
+   "refine_3d": 111.45,
+   "optimize_in_3d": 0.51,
+   "optimize": 2.41,
+   "repair": 0.55,
+   "volumes": 0.77,
+   "write": 3.59,
+   "finalize": 0.93
+  },
+  "groups": {
+   "geometry": 0.35,
+   "fragment": 0.0,
+   "post-fragment": 6.11,
+   "size field set-up": 0.97,
+   "1D + 2D mesh": 8.79,
+   "3D Delaunay core": 0,
+   "3D recovery + refine": 111.45,
+   "optimise": 2.92,
+   "repair": 0.55,
+   "volumes + write": 5.29
+  },
+  "amdahl": {
+   "geometry": {
+    "seconds": 0.35,
+    "share": 0.003,
+    "total_without": 136.1,
+    "max_speedup": 1.0
+   },
+   "fragment": {
+    "seconds": 0.0,
+    "share": 0.0,
+    "total_without": 136.4,
+    "max_speedup": 1.0
+   },
+   "post-fragment": {
+    "seconds": 6.11,
+    "share": 0.045,
+    "total_without": 130.3,
+    "max_speedup": 1.05
+   },
+   "size field set-up": {
+    "seconds": 0.97,
+    "share": 0.007,
+    "total_without": 135.5,
+    "max_speedup": 1.01
+   },
+   "1D + 2D mesh": {
+    "seconds": 8.79,
+    "share": 0.064,
+    "total_without": 127.6,
+    "max_speedup": 1.07
+   },
+   "3D Delaunay core": {
+    "seconds": 0,
+    "share": 0.0,
+    "total_without": 136.4,
+    "max_speedup": 1.0
+   },
+   "3D recovery + refine": {
+    "seconds": 111.45,
+    "share": 0.817,
+    "total_without": 25.0,
+    "max_speedup": 5.46
+   },
+   "optimise": {
+    "seconds": 2.92,
+    "share": 0.021,
+    "total_without": 133.5,
+    "max_speedup": 1.02
+   },
+   "repair": {
+    "seconds": 0.55,
+    "share": 0.004,
+    "total_without": 135.9,
+    "max_speedup": 1.0
+   },
+   "volumes + write": {
+    "seconds": 5.29,
+    "share": 0.039,
+    "total_without": 131.1,
+    "max_speedup": 1.04
+   }
+  },
+  "gmsh_version": "5.0.0",
+  "env": {
+   "KT_ALGO3D": "hxt",
+   "KT_STUDY_GMSH": "<scratch>/gmshgit/gmsh-git-Linux64-sdk/lib"
+  }
+ }
+}

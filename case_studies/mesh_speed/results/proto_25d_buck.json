@@ -1,0 +1,157 @@
+{
+ "wall_s": 649.6,
+ "cpu_s": 644.02,
+ "peak_rss_mb": 614.0,
+ "error": "Exception: Could not fix wire in surface 9860",
+ "events": [
+  {
+   "name": "kicad_export",
+   "t0": 0.303,
+   "t1": 0.306,
+   "cpu": 0.004,
+   "ok": true
+  },
+  {
+   "name": "importShapes",
+   "t0": 0.691,
+   "t1": 5.168,
+   "cpu": 4.472,
+   "ok": true,
+   "file": "copper_kicad.step"
+  },
+  {
+   "name": "write",
+   "t0": 6.746,
+   "t1": 6.778,
+   "cpu": 0.031,
+   "ok": true,
+   "file": "copper.brep"
+  },
+  {
+   "name": "importShapes",
+   "t0": 6.789,
+   "t1": 6.823,
+   "cpu": 0.034,
+   "ok": true,
+   "file": "copper.brep"
+  },
+  {
+   "name": "kicad_copper",
+   "t0": 0.691,
+   "t1": 6.988,
+   "cpu": 6.271,
+   "ok": true
+  },
+  {
+   "name": "fragment",
+   "t0": 9.102,
+   "t1": 649.595,
+   "cpu": 634.947,
+   "ok": false,
+   "n_obj": 403
+  }
+ ],
+ "logs": [
+  [
+   0.156,
+   "[     0 s] board: buck_dcdc.kicad_pcb: 50.00 x 46.00 mm, 1.554 mm thick, 4 copper layers, 65 footprints, 278 vias, 29 zone polygons, 180 track segments"
+  ],
+  [
+   0.156,
+   "[     0 s] stack-up (bottom -> top): B.Cu 71 um, dielectric 3 152 um, In2.Cu 71 um, dielectric 2 965 um, In1.Cu 71 um, dielectric 1 152 um, F.Cu 71 um"
+  ],
+  [
+   0.302,
+   "[     0 s] dielectric slabs: 3"
+  ],
+  [
+   0.306,
+   "[     0 s] copper: KiCad export reused (kicad-cli 10.0.8)"
+  ],
+  [
+   0.69,
+   "[     1 s] vias/plated holes: 289 in 3 drill size / span group(s)"
+  ],
+  [
+   6.856,
+   "[     7 s] copper B.Cu: 13 shape(s) from KiCad, 0 drill holes filled, 53 isolated via lands left out"
+  ],
+  [
+   6.879,
+   "[     7 s] copper In2.Cu: 11 shape(s) from KiCad, 242 drill holes filled, 47 isolated via lands left out"
+  ],
+  [
+   6.913,
+   "[     7 s] copper In1.Cu: 8 shape(s) from KiCad, 125 drill holes filled, 164 isolated via lands left out"
+  ],
+  [
+   6.988,
+   "[     7 s] copper F.Cu: 42 shape(s) from KiCad, 289 drill holes filled"
+  ],
+  [
+   7.75,
+   "[     8 s] Q2: attach on 8 pad shapes, 23.1 mm\u00b2"
+  ],
+  [
+   8.077,
+   "[     8 s] Q1: attach on 8 pad shapes, 23.09 mm\u00b2"
+  ],
+  [
+   8.388,
+   "[     8 s] L4: attach on 2 pad shapes, 20.31 mm\u00b2"
+  ],
+  [
+   8.778,
+   "[     9 s] U1: attach on 25 pad shapes, 7.634 mm\u00b2"
+  ],
+  [
+   9.102,
+   "[     9 s] heat sources: 4"
+  ],
+  [
+   9.102,
+   "[     9 s] fragmenting 403 solids ..."
+  ]
+ ],
+ "options": {
+  "General.Terminal": 1,
+  "General.Verbosity": 4,
+  "Geometry.ToleranceBoolean": 0.0,
+  "Geometry.OCCExportOnlyVisible": 0.0
+ },
+ "gmsh_version": "4.15.2",
+ "elements": null,
+ "nodes": null,
+ "mesh": null,
+ "volumes_count": 0,
+ "tets_by_kind": null,
+ "label": "proto_25d_buck",
+ "project": "<scratch>/proj/buck25d.thermal.json",
+ "fresh": false,
+ "returncode": 3,
+ "hook": "proto_25d:install",
+ "hook_args": "label=25d_buck",
+ "no_cache": true,
+ "wall_parent_s": 649.86,
+ "gmsh_timers": [],
+ "env": {},
+ "threads": null,
+ "cpu_count": 4,
+ "tail": [
+  "[     8 s] L4: attach on 2 pad shapes, 20.31 mm\u00b2",
+  "Info    : Cannot bind existing OpenCASCADE surface 21 to second tag 22",
+  "Info    : Could not preserve tag of 2D object 22 (->21)",
+  "Info    : Cannot bind existing OpenCASCADE surface 21 to second tag 23",
+  "Info    : Could not preserve tag of 2D object 23 (->21)",
+  "Info    : Cannot bind existing OpenCASCADE surface 21 to second tag 24",
+  "Info    : Could not preserve tag of 2D object 24 (->21)",
+  "Info    : Cannot bind existing OpenCASCADE surface 21 to second tag 25",
+  "Info    : Could not preserve tag of 2D object 25 (->21)",
+  "[     9 s] U1: attach on 25 pad shapes, 7.634 mm\u00b2",
+  "[     9 s] heat sources: 4",
+  "[     9 s] fragmenting 403 solids ...",
+  "Warning : Fragments - BOPAlgo_AlertBadPositioning BOPAlgo_AlertBadPositioning BOPAlgo_AlertBadPositioning BOPAlgo_AlertBadPositioning BOPAlgo_AlertBadPositioning BOPAlgo_AlertBadPositioning BOPAlgo_AlertBadPositioning BOPAlgo_AlertBadPositioning BOPAlgo_AlertBadPositioning BOPAlgo_AlertBadPositioning BOPAlgo_AlertBadPositioning BOPAlgo_AlertBadPositioning BOPAlgo_AlertBadPositioning BOPAlgo_AlertBadPositioning BOPAlgo_AlertBadPositioning BOPAlgo_AlertBadPositioning BOPAlgo_AlertBadPositioning BOPAlgo_AlertBadPositioning BOPAlgo_AlertBadPositioning BOPAlgo_AlertBadPositioning BOPAlgo_AlertBadPositioning BOPAlgo_AlertBadPositioning BOPAlgo_AlertFaceBuilderUnusedEdges BOPAlgo_AlertFaceBuilderUnusedEdges ",
+  "Warning : Recomputing incorrect OpenCASCADE wire in surface 9860",
+  "Error   : Could not fix wire in surface 9860"
+ ]
+}

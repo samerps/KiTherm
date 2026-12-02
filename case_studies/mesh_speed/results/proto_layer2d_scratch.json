@@ -1,0 +1,29 @@
+{
+ "step": "copper_kicad.step",
+ "import_s": 5.88,
+ "levels": [
+  -0.0711,
+  1.4122
+ ],
+ "layers": [
+  {
+   "z": -0.0711,
+   "solids": 14,
+   "faces": 66,
+   "cells": 66,
+   "import_s": 7.02,
+   "select_s": 55.27,
+   "fragment_s": 0.04
+  },
+  {
+   "z": 1.4122,
+   "solids": 22,
+   "faces": 22,
+   "cells": 22,
+   "import_s": 7.08,
+   "select_s": 59.48,
+   "fragment_s": 0.04
+  }
+ ],
+ "fragment_total_s": 0.08
+}

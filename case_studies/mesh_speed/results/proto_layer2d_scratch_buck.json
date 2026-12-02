@@ -1,0 +1,197 @@
+{
+ "wall_s": 136.98,
+ "cpu_s": 136.05,
+ "peak_rss_mb": 201.5,
+ "error": "SystemExit: layer2d_scratch diagnostic done",
+ "events": [
+  {
+   "name": "kicad_export",
+   "t0": 0.392,
+   "t1": 0.394,
+   "cpu": 0.003,
+   "ok": true
+  },
+  {
+   "name": "importShapes",
+   "t0": 0.662,
+   "t1": 5.693,
+   "cpu": 4.987,
+   "ok": true,
+   "file": "copper_kicad.step"
+  },
+  {
+   "name": "write",
+   "t0": 7.46,
+   "t1": 7.491,
+   "cpu": 0.031,
+   "ok": true,
+   "file": "copper.brep"
+  },
+  {
+   "name": "importShapes",
+   "t0": 7.503,
+   "t1": 7.533,
+   "cpu": 0.03,
+   "ok": true,
+   "file": "copper.brep"
+  },
+  {
+   "name": "kicad_copper",
+   "t0": 0.662,
+   "t1": 7.693,
+   "cpu": 6.974,
+   "ok": true
+  },
+  {
+   "name": "write",
+   "t0": 100.272,
+   "t1": 100.319,
+   "cpu": 0.048,
+   "ok": true,
+   "file": "_layers_tmp.brep"
+  },
+  {
+   "name": "importShapes",
+   "t0": 100.321,
+   "t1": 100.369,
+   "cpu": 0.049,
+   "ok": true,
+   "file": "_layers_tmp.brep"
+  },
+  {
+   "name": "importShapes",
+   "t0": 109.654,
+   "t1": 109.699,
+   "cpu": 0.045,
+   "ok": true,
+   "file": "_layers_tmp.brep"
+  },
+  {
+   "name": "importShapes",
+   "t0": 119.049,
+   "t1": 119.093,
+   "cpu": 0.044,
+   "ok": true,
+   "file": "_layers_tmp.brep"
+  },
+  {
+   "name": "importShapes",
+   "t0": 128.13,
+   "t1": 128.173,
+   "cpu": 0.043,
+   "ok": true,
+   "file": "_layers_tmp.brep"
+  },
+  {
+   "name": "fragment",
+   "t0": 10.318,
+   "t1": 136.981,
+   "cpu": 125.745,
+   "ok": false,
+   "n_obj": 403
+  }
+ ],
+ "logs": [
+  [
+   0.202,
+   "[     0 s] board: buck_dcdc.kicad_pcb: 50.00 x 46.00 mm, 1.554 mm thick, 4 copper layers, 65 footprints, 278 vias, 29 zone polygons, 180 track segments"
+  ],
+  [
+   0.202,
+   "[     0 s] stack-up (bottom -> top): B.Cu 71 um, dielectric 3 152 um, In2.Cu 71 um, dielectric 2 965 um, In1.Cu 71 um, dielectric 1 152 um, F.Cu 71 um"
+  ],
+  [
+   0.392,
+   "[     0 s] dielectric slabs: 3"
+  ],
+  [
+   0.394,
+   "[     0 s] copper: KiCad export reused (kicad-cli 10.0.8)"
+  ],
+  [
+   0.662,
+   "[     1 s] vias/plated holes: 289 in 3 drill size / span group(s)"
+  ],
+  [
+   7.564,
+   "[     8 s] copper B.Cu: 13 shape(s) from KiCad, 0 drill holes filled, 53 isolated via lands left out"
+  ],
+  [
+   7.586,
+   "[     8 s] copper In2.Cu: 11 shape(s) from KiCad, 242 drill holes filled, 47 isolated via lands left out"
+  ],
+  [
+   7.621,
+   "[     8 s] copper In1.Cu: 8 shape(s) from KiCad, 125 drill holes filled, 164 isolated via lands left out"
+  ],
+  [
+   7.692,
+   "[     8 s] copper F.Cu: 42 shape(s) from KiCad, 289 drill holes filled"
+  ],
+  [
+   8.411,
+   "[     8 s] Q2: attach on 8 pad shapes, 23.1 mm\u00b2"
+  ],
+  [
+   8.891,
+   "[     9 s] Q1: attach on 8 pad shapes, 23.09 mm\u00b2"
+  ],
+  [
+   9.358,
+   "[     9 s] L4: attach on 2 pad shapes, 20.31 mm\u00b2"
+  ],
+  [
+   9.899,
+   "[    10 s] U1: attach on 25 pad shapes, 7.634 mm\u00b2"
+  ],
+  [
+   10.318,
+   "[    10 s] heat sources: 4"
+  ],
+  [
+   10.318,
+   "[    10 s] fragmenting 403 solids ..."
+  ]
+ ],
+ "options": {
+  "General.Terminal": 1,
+  "General.Verbosity": 4,
+  "Geometry.ToleranceBoolean": 0.0,
+  "Geometry.OCCExportOnlyVisible": 0.0
+ },
+ "gmsh_version": "4.15.2",
+ "elements": null,
+ "nodes": null,
+ "mesh": null,
+ "volumes_count": 0,
+ "tets_by_kind": null,
+ "label": "proto_layer2d_scratch_buck",
+ "project": "<scratch>/proj/buck25d.thermal.json",
+ "fresh": false,
+ "returncode": 3,
+ "hook": "proto_25d:install",
+ "hook_args": "label=layer2d_scratch_buck mode=layer2d_scratch",
+ "no_cache": true,
+ "wall_parent_s": 137.15,
+ "gmsh_timers": [],
+ "env": {},
+ "threads": null,
+ "cpu_count": 4,
+ "tail": [
+  "[     9 s] Q1: attach on 8 pad shapes, 23.09 mm\u00b2",
+  "[     9 s] L4: attach on 2 pad shapes, 20.31 mm\u00b2",
+  "Info    : Cannot bind existing OpenCASCADE surface 21 to second tag 22",
+  "Info    : Could not preserve tag of 2D object 22 (->21)",
+  "Info    : Cannot bind existing OpenCASCADE surface 21 to second tag 23",
+  "Info    : Could not preserve tag of 2D object 23 (->21)",
+  "Info    : Cannot bind existing OpenCASCADE surface 21 to second tag 24",
+  "Info    : Could not preserve tag of 2D object 24 (->21)",
+  "Info    : Cannot bind existing OpenCASCADE surface 21 to second tag 25",
+  "Info    : Could not preserve tag of 2D object 25 (->21)",
+  "[    10 s] U1: attach on 25 pad shapes, 7.634 mm\u00b2",
+  "[    10 s] heat sources: 4",
+  "[    10 s] fragmenting 403 solids ...",
+  "Info    : Writing '/home/user/kitherm/case_studies/mesh_speed/_layers_tmp.brep'...",
+  "Info    : Done writing '/home/user/kitherm/case_studies/mesh_speed/_layers_tmp.brep'"
+ ]
+}

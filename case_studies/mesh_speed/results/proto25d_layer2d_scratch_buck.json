@@ -1,0 +1,60 @@
+{
+ "label": "layer2d_scratch_buck",
+ "layers": 0,
+ "mode": "layer2d_scratch",
+ "construct_s": 10.32,
+ "solids_in": 403,
+ "copy_faces_s": 89.9,
+ "faces_in": 403,
+ "layer2d_scratch": [
+  {
+   "z": [
+    -0.0,
+    0.07112
+   ],
+   "faces": 303,
+   "unmatched": 0,
+   "cells": 380,
+   "import_s": 0.16,
+   "select_s": 6.68,
+   "fragment_s": 2.48
+  },
+  {
+   "z": [
+    0.22352,
+    0.29464
+   ],
+   "faces": 302,
+   "unmatched": 0,
+   "cells": 317,
+   "import_s": 0.15,
+   "select_s": 6.6,
+   "fragment_s": 2.63
+  },
+  {
+   "z": [
+    1.25984,
+    1.33096
+   ],
+   "faces": 299,
+   "unmatched": 0,
+   "cells": 329,
+   "import_s": 0.15,
+   "select_s": 5.55,
+   "fragment_s": 3.35
+  },
+  {
+   "z": [
+    1.48336,
+    1.55448
+   ],
+   "faces": 332,
+   "unmatched": 0,
+   "cells": 338,
+   "import_s": 0.14,
+   "select_s": 4.47,
+   "fragment_s": 4.2
+  }
+ ],
+ "layer2d_scratch_fragment_total_s": 12.66
+}

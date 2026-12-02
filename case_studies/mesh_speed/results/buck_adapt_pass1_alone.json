@@ -1,0 +1,200 @@
+{
+ "wall_s": 118.82,
+ "cpu_s": 195.61,
+ "peak_rss_mb": 2248.2,
+ "error": null,
+ "events": [
+  {
+   "name": "importShapes",
+   "t0": 0.354,
+   "t1": 1.031,
+   "cpu": 0.668,
+   "ok": true,
+   "file": "geometry.brep"
+  },
+  {
+   "name": "load_geometry",
+   "t0": 0.349,
+   "t1": 4.213,
+   "cpu": 3.835,
+   "ok": true
+  },
+  {
+   "name": "pad_edge_fields",
+   "t0": 5.444,
+   "t1": 5.572,
+   "cpu": 0.126,
+   "ok": true
+  },
+  {
+   "name": "generate",
+   "t0": 6.355,
+   "t1": 38.333,
+   "cpu": 96.887,
+   "ok": true,
+   "dim": 1
+  },
+  {
+   "name": "generate",
+   "t0": 38.333,
+   "t1": 42.893,
+   "cpu": 16.377,
+   "ok": true,
+   "dim": 2
+  },
+  {
+   "name": "generate",
+   "t0": 42.979,
+   "t1": 104.588,
+   "cpu": 61.705,
+   "ok": true,
+   "dim": 3
+  },
+  {
+   "name": "optimize",
+   "t0": 105.779,
+   "t1": 111.919,
+   "cpu": 6.116,
+   "ok": true,
+   "method": ""
+  },
+  {
+   "name": "qualities",
+   "t0": 111.92,
+   "t1": 113.115,
+   "cpu": 0.78,
+   "ok": true,
+   "calls": 1348
+  },
+  {
+   "name": "write",
+   "t0": 114.171,
+   "t1": 117.537,
+   "cpu": 3.318,
+   "ok": true,
+   "file": "model.msh"
+  }
+ ],
+ "logs": [
+  [
+   0.19,
+   "[     0 s] board: buck_dcdc.kicad_pcb: 50.00 x 46.00 mm, 1.554 mm thick, 4 copper layers, 65 footprints, 278 vias, 29 zone polygons, 180 track segments"
+  ],
+  [
+   0.19,
+   "[     0 s] stack-up (bottom -> top): B.Cu 71 um, dielectric 3 152 um, In2.Cu 71 um, dielectric 2 965 um, In1.Cu 71 um, dielectric 1 152 um, F.Cu 71 um"
+  ],
+  [
+   4.213,
+   "[     4 s] geometry from cache (1348 volumes): board construction and fragment skipped"
+  ],
+  [
+   5.442,
+   "[     5 s] surfaces: bottom_bare (391.81 mm2), bottom_cu (1969.30 mm2), edges (271.15 mm2), src_L4_sides (50.82 mm2), src_L4_top (39.22 mm2), src_Q1_sides (37.09 mm2), src_Q1_top (33.87 mm2), src_Q2_sides (37.08 mm2), src_Q2_top (33.87 mm2), src_U1_sides (29.00 mm2), src_U1_top (16.56 mm2), top_bare (517.48 mm2), top_cu (1801.07 mm2)"
+  ],
+  [
+   6.355,
+   "[     6 s] element sizes: from the error estimate on the previous mesh (893448 tets), 0.0721..0.8 mm (5-95 %), max 2.265"
+  ],
+  [
+   6.355,
+   "[     6 s] geometry ready in 6 s; meshing surfaces ..."
+  ],
+  [
+   42.978,
+   "[    43 s] surface mesh: 547877 triangles in 37 s; meshing volume ..."
+  ],
+  [
+   111.919,
+   "[   112 s] volume mesh done in 106 s"
+  ],
+  [
+   113.115,
+   "[   113 s] mesh quality check: no degenerate tetrahedra"
+  ],
+  [
+   118.819,
+   "[   119 s] mesh: 289267 nodes, 1466700 tetrahedra in 118.8 s, peak memory 2.2 GB -> <scratch>/runs/buckvar/model.msh"
+  ]
+ ],
+ "options": {
+  "General.Terminal": 1,
+  "General.Verbosity": 4,
+  "Geometry.ToleranceBoolean": 0.0,
+  "Mesh.MeshSizeMax": 2.265,
+  "Mesh.MeshSizeExtendFromBoundary": 0,
+  "Mesh.MeshSizeFromPoints": 0,
+  "Mesh.MeshSizeFromCurvature": 0,
+  "Mesh.Algorithm": 6,
+  "General.NumThreads": 4,
+  "Mesh.Algorithm3D": 1,
+  "Mesh.MshFileVersion": 2.2,
+  "Mesh.Binary": 0,
+  "Mesh.SaveAll": 0
+ },
+ "gmsh_version": "4.15.2",
+ "elements": 1466700,
+ "nodes": 289267,
+ "mesh": {
+  "fine": 0.1,
+  "copper": 0.5,
+  "max": 2.265
+ },
+ "volumes_count": 18,
+ "tets_by_kind": {
+  "cu": 582626,
+  "att": 73622,
+  "src": 107356,
+  "dielectric": 613767,
+  "via": 89329
+ },
+ "label": "buck_adapt_pass1_alone",
+ "project": "<scratch>/proj/buckvar.thermal.json",
+ "fresh": false,
+ "returncode": 0,
+ "hook": null,
+ "hook_args": "",
+ "no_cache": false,
+ "wall_parent_s": 119.74,
+ "gmsh_timers": [
+  {
+   "what": "meshing 1D",
+   "wall": 31.6733,
+   "cpu": 96.1989
+  },
+  {
+   "what": "meshing 2D",
+   "wall": 4.22514,
+   "cpu": 15.6015
+  },
+  {
+   "what": "tetrahedrizing 252645 nodes",
+   "wall": 3.99756,
+   "cpu": 3.73181
+  },
+  {
+   "what": "reconstructing mesh",
+   "wall": 13.659,
+   "cpu": 11.9583
+  },
+  {
+   "what": "meshing 3D",
+   "wall": 53.0744,
+   "cpu": 51.0164
+  },
+  {
+   "what": "optimizing mesh",
+   "wall": 7.91288,
+   "cpu": 7.85848
+  },
+  {
+   "what": "optimizing mesh",
+   "wall": 5.76268,
+   "cpu": 5.72716
+  }
+ ],
+ "env": {},
+ "threads": 4,
+ "cpu_count": 4,
+ "tail": null
+}
