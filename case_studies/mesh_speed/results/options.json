@@ -1,0 +1,12 @@
+[
+ {"label": "Gmsh 5.0-git: fresh build", "saving_s": 109, "measured": true, "note": "279 → 170 s, ΔTmax 0.019 K (nightly, unreleased)"},
+ {"label": "Gmsh 5.0-git: adaptive pass 2", "saving_s": 72, "measured": true, "note": "163 → 91 s, ΔTmax 0.0001 K"},
+ {"label": "Gmsh 5.0-git: cached rebuild", "saving_s": 55, "measured": true, "note": "106–116 → 49–56 s, ΔTmax ≤ 0.019 K"},
+ {"label": "2.5D per-layer build (estimate)", "saving_s": 65, "measured": false, "note": "fresh build only: 132 s fragment → ~40–90 s (2D part measured 12.7 s)"},
+ {"label": "gQM3D GPU refinement (bound, 4.15)", "saving_s": 58, "measured": false, "note": "upper bound = recovery + refinement; lacks sizes, regions, markers"},
+ {"label": "Curve size precision 1e-5: adaptive pass", "saving_s": 18, "measured": true, "note": "1D 46 → 28 s, ΔTmax 0.0012 K (one option line)"},
+ {"label": "Optimiser once: any build", "saving_s": 7, "measured": true, "note": "optimise 16.8 → 9.3 s, ΔTmax 0.0075 K (one option line)"},
+ {"label": "Curve size precision 1e-3: uniform rebuild", "saving_s": 5, "measured": true, "note": "1D 9 → 4.4 s"},
+ {"label": "gDel3D GPU Delaunay (bound)", "saving_s": 4.6, "measured": false, "note": "upper bound = Gmsh's Delaunay step; before transfer costs"},
+ {"label": "OCCParallel / OCCBooleanSimplify=0", "saving_s": 0, "measured": true, "note": "fragment 118 / 133 s vs 132 s: within noise"}
+]

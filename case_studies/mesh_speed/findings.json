@@ -1,0 +1,95 @@
+{
+ "date": "2026-12-01",
+ "title_slide": {
+  "title": "Can KiTherm's meshing be made much faster?",
+  "lead": "A profile of every build stage, Amdahl bounds, GPU meshers (CUDA, Metal) and CPU alternatives, each prototype checked against the production mesh (Tmax per part within 0.02 K).",
+  "meta": "buck_dcdc and mhz_inverter · 4 vCPU cloud container, no GPU · Gmsh 4.15.2 (and the 5.0 nightly) · SPARTA solves · report only: kitherm/model.py unchanged"
+ },
+ "slides": [
+  {
+   "kicker": "Setup",
+   "title": "What was measured",
+   "html": "\n<div class=\"kpis\"><div><span>buck fresh build</span><b>279 s</b><i>1.96 M tets</i></div>\n<div><span>buck cached rebuild</span><b>106 s</b><i>any size change</i></div>\n<div><span>adaptive run (4 passes)</span><b>19 min</b><i>0.89 → 2.37 M tets</i></div>\n<div><span>solve (SPARTA)</span><b>92 s</b><i>3 natural-convection solves</i></div></div>\n<ul><li><b>Profiler</b> (<code>profile_build.py</code>): <code>model.build</code> in a child process; Gmsh calls and model helpers wrapped with wall/CPU timers; Gmsh's own \"Done meshing 1D/2D/3D\" timers. No change to <code>model.py</code>.</li>\n<li><b>Prototypes</b> plug into the same build by interception (hooks), then the production solver solves them.</li>\n<li><b>Noise:</b> repeat builds ±10 % in time; two identical uniform rebuilds differ by up to <b>0.011 K</b> (Gmsh 4.15's threaded 1D/2D is not reproducible).</li>\n<li>Copper from <code>kicad-cli</code> 10.0.8 (the examples ask for it): 403 solids into the fragment.</li></ul>"
+  },
+  {
+   "kicker": "Task 1 · profile",
+   "title": "Where a build spends its time",
+   "html": "<div class=\"cols\" style=\"grid-template-columns:1.6fr 1fr\"><div>{img}</div><div>\n<ul><li class=\"small\"><b>First build:</b> the OCC fragment is half (132 s of 279; inverter 133 of 272).</li>\n<li class=\"small\"><b>Rebuild:</b> Gmsh's 3D step after the Delaunay: recovery + refinement 58 s (55 %), then the optimiser 17 s (it runs twice). Single-threaded.</li>\n<li class=\"small\"><b>Adaptive pass:</b> 1D curve meshing grows from 9 s to 37–67 s: every point Gmsh places on a curve is a PostView lookup in the previous mesh.</li>\n<li class=\"small\">Bodies: copper 34 % of the tets, dielectric 35 %, box sources 23 %.</li></ul></div></div>",
+   "images": {
+    "img": {
+     "file": "fig_stages.png",
+     "style": "max-height:540px"
+    }
+   }
+  },
+  {
+   "kicker": "Task 1 · profile",
+   "title": "Inside Gmsh's 3D step: what a GPU Delaunay would replace",
+   "html": "{img}\n<ul><li>The Delaunay tetrahedralisation of the 288 k surface nodes, the job of <b>gDel3D</b>, is <b>4.6 s</b> of a 106 s rebuild.</li>\n<li>Boundary recovery + refinement (58 s), the job of <b>gQM3D</b>, is the largest block, but Gmsh 5 cuts it to 17 s.</li></ul>",
+   "images": {
+    "img": {
+     "file": "fig_3d_split.png",
+     "style": "max-height:300px"
+    }
+   }
+  },
+  {
+   "kicker": "Task 2 · Amdahl",
+   "title": "The best any faster stage can do (build + solve)",
+   "html": "{img}\n<p class=\"small\">GPU Delaunay: ×1.01–1.02 at best. Removing the fragment: ×1.55, first builds only. On rebuilds and adaptive runs the <b>solve</b> is the largest single term (×1.6–1.9), and SPARTA already runs it on the GPU.</p>",
+   "images": {
+    "img": {
+     "file": "fig_amdahl.png",
+     "style": "max-height:430px"
+    }
+   }
+  },
+  {
+   "kicker": "Task 3 · GPU",
+   "title": "GPU meshers: gDel3D, gQM3D, Metal",
+   "html": "<table class=\"t\">\n<tr><th></th><th>gDel3D (CUDA)</th><th>gQM3D (CUDA)</th></tr>\n<tr><td>Does</td><td>Delaunay of a point set; no constraints</td><td>constrained Delaunay refinement; TetGen 1.5 CDT on the CPU</td></tr>\n<tr><td>Replaces</td><td>4.6 s Delaunay step (×1.02 bound)</td><td>58 s recovery + refinement on 4.15; 17 s on Gmsh 5</td></tr>\n<tr><td>Missing for KiTherm</td><td>everything after the Delaunay; a Gmsh API to inject it</td><td>size field, region tags (no <code>A</code>), facet markers through splits, sliver removal</td></tr>\n<tr><td>CUDA 13.5 build</td><td>1 of 12 files compile as published; 12/12 after 3 mechanical fixes (clockRate removed in CUDA 13, Thrust headers, __int_as_float). Compile only.</td><td>11 of 16 as published; 16/16 with headers, -fpermissive (GCC 13) and -DNDEBUG (an assert on an undeclared variable). Compile only.</td></tr>\n<tr><td>Code, licence</td><td>8.6 k lines CUDA; BSD-3-Clause</td><td>21 k lines CUDA, ~1,000 Thrust calls; BSD-3 + bundled <b>TetGen: AGPL-3.0</b> (separate program, like SPARTA)</td></tr></table>\n<p class=\"small\" style=\"margin-top:12px\"><b>Metal:</b> no fp64. A float filter on the GPU with exact double predicates on the CPU (unified memory: no copies, but coplanar layered geometry sends many cases to the CPU), or float expansion arithmetic on float-rounded inputs. 8.6–21 k lines and all Thrust use to rewrite. <b>Verdict: not worth it.</b> No NVIDIA GPU here: build and benchmark steps are in <code>gpu/README.md</code>.</p>"
+  },
+  {
+   "kicker": "Task 4a/b · 2.5D",
+   "title": "Building the stack-up layer by layer instead of one fragment",
+   "html": "<ul>\n<li><b>Global overlay</b> (every footprint in one 2D fragment, cells extruded interval by interval): works on a small board (928 k tets meshed and solved by the production code), <b>fails on buck</b> after 640 s (\"Could not fix wire\"): four copper layers' pours in one plane intersect each other, which the 3D fragment never has to do.</li>\n<li><b>Per-layer arrangements</b> (each layer's copper + via octagons + outline): <b>12.7 s for all four layers</b> in fresh Gmsh models; 74 s inside the build's model (OCC booleans cost what the model holds).</li>\n<li>Not built: joining the layers conformally (extrude + OCC glue mode, or sew volumes from shared faces). <b>Estimate 40–90 s instead of 132 s</b>, first builds only; STEP parts would need a hybrid.</li>\n<li><b>(b) Prism layers</b> need the extruded build; mesh_io already splits prisms into 3 tets, so a gain needs larger in-plane copper sizes. Not measured.</li></ul>"
+  },
+  {
+   "kicker": "Task 4c/d",
+   "title": "Fragment variants and a faster sizing field",
+   "html": "<div class=\"cols\"><div><table class=\"t\">\n<tr><th>Fragment (403 solids)</th><th class=\"n\">s</th></tr>\n<tr><td>Gmsh 4.15.2</td><td class=\"n\">132</td></tr><tr><td>OCCParallel = 1, 4 threads</td><td class=\"n\">118</td></tr>\n<tr><td>OCCBooleanSimplify = 0</td><td class=\"n\">133</td></tr><tr><td>Gmsh 5.0-git (OCC 8.0.1)</td><td class=\"n\"><b>111</b></td></tr></table>\n<p class=\"small\">OCC's parallel mode keeps ~1.1 cores busy. Tiling was already slower (SKILL.md).</p></div><div>\n<table class=\"t\"><tr><th>Adaptive pass 2</th><th class=\"n\">1D s</th><th class=\"n\">build s</th><th class=\"n\">ΔTmax K</th></tr>\n<tr><td>PostView, precision 1e-9</td><td class=\"n\">45.8</td><td class=\"n\">163</td><td class=\"n\">ref.</td></tr>\n<tr><td><b>precision 1e-5</b></td><td class=\"n\">27.5</td><td class=\"n\">161</td><td class=\"n ok\">0.0012</td></tr>\n<tr><td><b>precision 1e-3</b></td><td class=\"n\">24.3</td><td class=\"n\">152</td><td class=\"n ok\">0.0017</td></tr>\n<tr><td>Octree(PostView)</td><td class=\"n\">+460 build</td><td class=\"n\">569</td><td class=\"n bad\">0.041</td></tr>\n<tr><td>Octree(all fields)</td><td class=\"n\">+500 build</td><td class=\"n\">611</td><td class=\"n bad\">0.039</td></tr></table>\n<p class=\"small\">One option line, <code>Mesh.LcIntegrationPrecision</code>: −20 s per pass, −5 s per rebuild.</p></div></div>"
+  },
+  {
+   "kicker": "Task 4e · Gmsh",
+   "title": "Gmsh 5.0 (nightly): the same code, half the meshing time",
+   "html": "<div class=\"cols\" style=\"grid-template-columns:1.5fr 1fr\"><div>{img}</div><div>\n<ul><li class=\"small\"><b>Not released:</b> KiTherm pins 4.15.2 and accepts 4.11 ≤ v &lt; 5; 4.15.2 is the newest release. Measured with the 2026-12-01 nightly, loaded by the study only.</li>\n<li class=\"small\">Tmax within 0.019 K (rebuilds), 0.0001 K (adaptive pass); identical tet count on repeat (reproducible 1D/2D).</li>\n<li class=\"small\">Gain from the default algorithms: refinement 44 → 5.6 s, optimise 16 → 5 s, fragment −16 %. Its parallel Delaunay (algo 11): no faster, ΔTmax 0.074 K ✗.</li>\n<li class=\"small\">HXT: 10/10 clean (4.15.2 and 5.0), but slower than Delaunay in both.</li></ul></div></div>",
+   "images": {
+    "img": {
+     "file": "fig_gmsh5.png",
+     "style": "max-height:430px"
+    }
+   }
+  },
+  {
+   "kicker": "Comparison",
+   "title": "What each option saves",
+   "html": "{img}",
+   "images": {
+    "img": {
+     "file": "fig_options.png",
+     "style": "max-height:560px"
+    }
+   }
+  },
+  {
+   "kicker": "Task 5",
+   "title": "Recommendation",
+   "html": "<table class=\"t\">\n<tr><th>#</th><th>Option</th><th>Speed-up</th><th>Effort / risk</th><th>Breaks</th></tr>\n<tr><td>1</td><td><code>Mesh.LcIntegrationPrecision = 1e-5</code></td><td>−20 s per adaptive pass, −5 s per rebuild</td><td>1 line / low</td><td>nothing (meshes within noise)</td></tr>\n<tr><td>2</td><td><code>Mesh.Optimize = 0</code>, keep <code>optimize(\"\")</code></td><td>−7 s per build (−10 s inverter)</td><td>1 line / low</td><td>nothing</td></tr>\n<tr><td>3</td><td><b>Gmsh 5.0 when released</b></td><td>rebuild ×2.2, fresh ×1.6, adaptive ×1.8</td><td>loader range + regressions / medium</td><td>to re-test: STEP parts, booleans</td></tr>\n<tr><td>4</td><td>2.5D per-layer builder</td><td>fresh −40 to −90 s</td><td>weeks / medium–high</td><td>geometry code, cache key; STEP hybrid</td></tr>\n<tr><td>5</td><td>prism layers in copper</td><td>unknown, needs 4</td><td>after 4</td><td>sizing</td></tr>\n<tr><td>—</td><td>GPU meshing (gDel3D, gQM3D, Metal)</td><td>≤ 2 % / ≤ ~15 % bound</td><td>months / high</td><td>not recommended</td></tr></table>\n<p class=\"small\" style=\"margin-top:14px\">Also found: the adaptive coarse start failed 1 in 3 (\"Could not recover boundary mesh\"); <code>adapt._build</code> retries only on crash exit codes. A retry on that error would make <code>kitherm adapt</code> robust.</p>"
+  },
+  {
+   "kicker": "Method",
+   "title": "How the numbers were made, and their limits",
+   "html": "<ul class=\"big\" style=\"margin-top:0\">\n<li class=\"small\">Every number is a production build + production solve; prototypes enter by interception; per-part Tmax compared with the matching reference (0.02 K).</li>\n<li class=\"small\">One heavy job at a time. One prototype run overlapped adaptive pass 2 by mistake: that pass was re-measured alone (163 s, not 282 s); see LOG.md.</li>\n<li class=\"small\">No NVIDIA GPU: GPU codes compiled (CUDA 13.5), not run. Gmsh 5 is a nightly; STEP part models were not tested on it.</li>\n<li class=\"small\">HXT \"not reproduced\" is 10 clean runs on today's geometry, not proof of a fix.</li>\n<li class=\"small\">Scripts, results JSON and the run queues: <code>case_studies/mesh_speed/</code>.</li></ul>"
+  }
+ ]
+}

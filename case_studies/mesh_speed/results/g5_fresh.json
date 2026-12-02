@@ -1,0 +1,308 @@
+{
+ "wall_s": 169.52,
+ "cpu_s": 189.24,
+ "peak_rss_mb": 1884.8,
+ "error": null,
+ "events": [
+  {
+   "name": "kicad_export",
+   "t0": 0.535,
+   "t1": 0.539,
+   "cpu": 0.004,
+   "ok": true
+  },
+  {
+   "name": "importShapes",
+   "t0": 0.894,
+   "t1": 5.52,
+   "cpu": 4.563,
+   "ok": true,
+   "file": "copper_kicad.step"
+  },
+  {
+   "name": "write",
+   "t0": 6.996,
+   "t1": 7.024,
+   "cpu": 0.029,
+   "ok": true,
+   "file": "copper.brep"
+  },
+  {
+   "name": "importShapes",
+   "t0": 7.035,
+   "t1": 7.064,
+   "cpu": 0.029,
+   "ok": true,
+   "file": "copper.brep"
+  },
+  {
+   "name": "kicad_copper",
+   "t0": 0.894,
+   "t1": 7.204,
+   "cpu": 6.24,
+   "ok": true
+  },
+  {
+   "name": "fragment",
+   "t0": 9.185,
+   "t1": 118.032,
+   "cpu": 107.902,
+   "ok": true,
+   "n_obj": 403
+  },
+  {
+   "name": "check_box_sources",
+   "t0": 119.566,
+   "t1": 119.798,
+   "cpu": 0.226,
+   "ok": true
+  },
+  {
+   "name": "write",
+   "t0": 121.203,
+   "t1": 121.77,
+   "cpu": 0.563,
+   "ok": true,
+   "file": "geometry.brep"
+  },
+  {
+   "name": "save_geometry",
+   "t0": 119.798,
+   "t1": 121.781,
+   "cpu": 1.972,
+   "ok": true
+  },
+  {
+   "name": "pad_edge_fields",
+   "t0": 123.386,
+   "t1": 123.542,
+   "cpu": 0.155,
+   "ok": true
+  },
+  {
+   "name": "generate",
+   "t0": 123.543,
+   "t1": 130.146,
+   "cpu": 23.288,
+   "ok": true,
+   "dim": 1
+  },
+  {
+   "name": "generate",
+   "t0": 130.146,
+   "t1": 131.79,
+   "cpu": 5.632,
+   "ok": true,
+   "dim": 2
+  },
+  {
+   "name": "generate",
+   "t0": 131.851,
+   "t1": 158.292,
+   "cpu": 26.796,
+   "ok": true,
+   "dim": 3
+  },
+  {
+   "name": "optimize",
+   "t0": 159.767,
+   "t1": 162.816,
+   "cpu": 3.219,
+   "ok": true,
+   "method": ""
+  },
+  {
+   "name": "qualities",
+   "t0": 162.817,
+   "t1": 163.828,
+   "cpu": 0.679,
+   "ok": true,
+   "calls": 1348
+  },
+  {
+   "name": "write",
+   "t0": 164.877,
+   "t1": 168.28,
+   "cpu": 3.383,
+   "ok": true,
+   "file": "model.msh"
+  }
+ ],
+ "logs": [
+  [
+   0.232,
+   "[     0 s] board: buck_dcdc.kicad_pcb: 50.00 x 46.00 mm, 1.554 mm thick, 4 copper layers, 65 footprints, 278 vias, 29 zone polygons, 180 track segments"
+  ],
+  [
+   0.232,
+   "[     0 s] stack-up (bottom -> top): B.Cu 71 um, dielectric 3 152 um, In2.Cu 71 um, dielectric 2 965 um, In1.Cu 71 um, dielectric 1 152 um, F.Cu 71 um"
+  ],
+  [
+   0.535,
+   "[     1 s] dielectric slabs: 3"
+  ],
+  [
+   0.538,
+   "[     1 s] copper: KiCad export reused (kicad-cli 10.0.8)"
+  ],
+  [
+   0.894,
+   "[     1 s] vias/plated holes: 289 in 3 drill size / span group(s)"
+  ],
+  [
+   7.089,
+   "[     7 s] copper B.Cu: 13 shape(s) from KiCad, 0 drill holes filled, 53 isolated via lands left out"
+  ],
+  [
+   7.107,
+   "[     7 s] copper In2.Cu: 11 shape(s) from KiCad, 242 drill holes filled, 47 isolated via lands left out"
+  ],
+  [
+   7.139,
+   "[     7 s] copper In1.Cu: 8 shape(s) from KiCad, 125 drill holes filled, 164 isolated via lands left out"
+  ],
+  [
+   7.204,
+   "[     7 s] copper F.Cu: 42 shape(s) from KiCad, 289 drill holes filled"
+  ],
+  [
+   7.912,
+   "[     8 s] Q2: attach on 8 pad shapes, 23.1 mm\u00b2"
+  ],
+  [
+   8.202,
+   "[     8 s] Q1: attach on 8 pad shapes, 23.09 mm\u00b2"
+  ],
+  [
+   8.55,
+   "[     9 s] L4: attach on 2 pad shapes, 20.31 mm\u00b2"
+  ],
+  [
+   8.876,
+   "[     9 s] U1: attach on 25 pad shapes, 7.634 mm\u00b2"
+  ],
+  [
+   9.185,
+   "[     9 s] heat sources: 4"
+  ],
+  [
+   9.185,
+   "[     9 s] fragmenting 403 solids ..."
+  ],
+  [
+   119.563,
+   "[   120 s] fragment done"
+  ],
+  [
+   123.385,
+   "[   123 s] surfaces: bottom_bare (391.81 mm2), bottom_cu (1969.30 mm2), edges (271.15 mm2), src_L4_sides (50.82 mm2), src_L4_top (39.22 mm2), src_Q1_sides (37.09 mm2), src_Q1_top (33.87 mm2), src_Q2_sides (37.08 mm2), src_Q2_top (33.87 mm2), src_U1_sides (29.00 mm2), src_U1_top (16.56 mm2), top_bare (517.48 mm2), top_cu (1801.07 mm2)"
+  ],
+  [
+   123.543,
+   "[   124 s] element sizes: in heat sources as near them, near them 0.1, copper 0.5, max 2.265; pad edges Q2 0.025, Q1 0.025, L4 0.025, U1 0.025 mm"
+  ],
+  [
+   123.543,
+   "[   124 s] geometry ready in 124 s; meshing surfaces ..."
+  ],
+  [
+   131.851,
+   "[   132 s] surface mesh: 616051 triangles in 8 s; meshing volume ..."
+  ],
+  [
+   162.816,
+   "[   163 s] volume mesh done in 39 s"
+  ],
+  [
+   163.828,
+   "[   164 s] mesh quality check: no degenerate tetrahedra"
+  ],
+  [
+   169.522,
+   "[   170 s] mesh: 374324 nodes, 1964116 tetrahedra in 169.5 s, peak memory 1.8 GB -> <scratch>/runs/buck5f/model.msh"
+  ]
+ ],
+ "options": {
+  "General.Terminal": 1,
+  "General.Verbosity": 4,
+  "Geometry.ToleranceBoolean": 0.0,
+  "Geometry.OCCExportOnlyVisible": 0.0,
+  "Mesh.MeshSizeMax": 2.265,
+  "Mesh.MeshSizeExtendFromBoundary": 0,
+  "Mesh.MeshSizeFromPoints": 0,
+  "Mesh.MeshSizeFromCurvature": 0,
+  "Mesh.Algorithm": 6,
+  "General.NumThreads": 4,
+  "Mesh.Algorithm3D": 1,
+  "Mesh.MshFileVersion": 2.2,
+  "Mesh.Binary": 0,
+  "Mesh.SaveAll": 0
+ },
+ "gmsh_version": "5.0.0",
+ "elements": 1964116,
+ "nodes": 374324,
+ "mesh": {
+  "fine": 0.1,
+  "copper": 0.5,
+  "max": 2.265
+ },
+ "volumes_count": 18,
+ "tets_by_kind": {
+  "cu": 666799,
+  "att": 93788,
+  "src": 444093,
+  "dielectric": 684882,
+  "via": 74554
+ },
+ "label": "g5_fresh",
+ "project": "<scratch>/proj/buck5f.thermal.json",
+ "fresh": false,
+ "returncode": 0,
+ "hook": null,
+ "hook_args": "",
+ "no_cache": true,
+ "wall_parent_s": 170.64,
+ "gmsh_timers": [
+  {
+   "what": "meshing 1D",
+   "wall": 5.69254,
+   "cpu": 22.341
+  },
+  {
+   "what": "meshing 2D",
+   "wall": 1.39713,
+   "cpu": 5.16494
+  },
+  {
+   "what": "tetrahedrizing 288459 nodes",
+   "wall": 4.80188,
+   "cpu": 4.54976
+  },
+  {
+   "what": "reconstructing mesh",
+   "wall": 11.9023,
+   "cpu": 10.4241
+  },
+  {
+   "what": "meshing 3D",
+   "wall": 22.9803,
+   "cpu": 21.2904
+  },
+  {
+   "what": "optimizing mesh",
+   "wall": 2.87974,
+   "cpu": 2.99876
+  },
+  {
+   "what": "optimizing mesh",
+   "wall": 2.6743,
+   "cpu": 2.80744
+  }
+ ],
+ "env": {
+  "KT_STUDY_GMSH": "<scratch>/gmshgit/gmsh-git-Linux64-sdk/lib"
+ },
+ "threads": 4,
+ "cpu_count": 4,
+ "tail": null
+}

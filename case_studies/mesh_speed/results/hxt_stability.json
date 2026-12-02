@@ -1,0 +1,110 @@
+{
+ "g415_hxt": {
+  "env": "KT_ALGO3D=hxt",
+  "runs": [
+   {
+    "run": 0,
+    "returncode": 0,
+    "wall_s": 149.17,
+    "elements": 1795205,
+    "gmsh": "4.15.2",
+    "fallback": false,
+    "error": null
+   },
+   {
+    "run": 1,
+    "returncode": 0,
+    "wall_s": 149.89,
+    "elements": 1795608,
+    "gmsh": "4.15.2",
+    "fallback": false,
+    "error": null
+   },
+   {
+    "run": 2,
+    "returncode": 0,
+    "wall_s": 160.61,
+    "elements": 1795136,
+    "gmsh": "4.15.2",
+    "fallback": false,
+    "error": null
+   },
+   {
+    "run": 3,
+    "returncode": 0,
+    "wall_s": 153.54,
+    "elements": 1795130,
+    "gmsh": "4.15.2",
+    "fallback": false,
+    "error": null
+   },
+   {
+    "run": 4,
+    "returncode": 0,
+    "wall_s": 166.77,
+    "elements": 1794238,
+    "gmsh": "4.15.2",
+    "fallback": false,
+    "error": null
+   }
+  ],
+  "clean": 5,
+  "crashed": 0,
+  "fell_back": 0,
+  "median_s": 153.54
+ },
+ "g50_hxt": {
+  "env": "KT_ALGO3D=hxt,KT_STUDY_GMSH=<scratch>/gmshgit/gmsh-git-Linux64-sdk/lib",
+  "runs": [
+   {
+    "run": 0,
+    "returncode": 0,
+    "wall_s": 144.55,
+    "elements": 1795077,
+    "gmsh": "5.0.0",
+    "fallback": false,
+    "error": null
+   },
+   {
+    "run": 1,
+    "returncode": 0,
+    "wall_s": 138.18,
+    "elements": 1794414,
+    "gmsh": "5.0.0",
+    "fallback": false,
+    "error": null
+   },
+   {
+    "run": 2,
+    "returncode": 0,
+    "wall_s": 146.67,
+    "elements": 1795684,
+    "gmsh": "5.0.0",
+    "fallback": false,
+    "error": null
+   },
+   {
+    "run": 3,
+    "returncode": 0,
+    "wall_s": 148.91,
+    "elements": 1794977,
+    "gmsh": "5.0.0",
+    "fallback": false,
+    "error": null
+   },
+   {
+    "run": 4,
+    "returncode": 0,
+    "wall_s": 136.41,
+    "elements": 1794473,
+    "gmsh": "5.0.0",
+    "fallback": false,
+    "error": null
+   }
+  ],
+  "clean": 5,
+  "crashed": 0,
+  "fell_back": 0,
+  "median_s": 144.55
+ }
+}

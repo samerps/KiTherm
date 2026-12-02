@@ -1,0 +1,26 @@
+{
+ "label": "smoke_25d",
+ "layers": 0,
+ "construct_s": 1.11,
+ "solids_in": 298,
+ "copy_faces_s": 26.41,
+ "faces_in": 298,
+ "fragment_2d_s": 3.02,
+ "cells": 309,
+ "intervals": 9,
+ "classify_s": 0.0,
+ "extrude_s": 52.49,
+ "volumes": 2395,
+ "faces": 21165,
+ "faces_multi": 0,
+ "coincident_exposed_pairs": 120,
+ "check_s": 0.38,
+ "total_25d_s": 81.92,
+ "volumes_by_group": {
+  "cu": 1220,
+  "diel": 287,
+  "via": 650,
+  "att": 121,
+  "src": 117
+ }
+}

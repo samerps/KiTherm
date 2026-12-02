@@ -1,0 +1,310 @@
+{
+ "wall_s": 8.36,
+ "cpu_s": 10.66,
+ "peak_rss_mb": 173.6,
+ "error": null,
+ "events": [
+  {
+   "name": "importShapes",
+   "t0": 0.038,
+   "t1": 0.125,
+   "cpu": 0.181,
+   "ok": true,
+   "file": "b824ff68b005360b.step"
+  },
+  {
+   "name": "fragment",
+   "t0": 0.233,
+   "t1": 0.384,
+   "cpu": 0.151,
+   "ok": true,
+   "n_obj": 1
+  },
+  {
+   "name": "generate",
+   "t0": 0.609,
+   "t1": 1.162,
+   "cpu": 0.543,
+   "ok": true,
+   "dim": 2
+  },
+  {
+   "name": "load_geometry",
+   "t0": 1.51,
+   "t1": 1.51,
+   "cpu": 0.0,
+   "ok": true
+  },
+  {
+   "name": "importShapes",
+   "t0": 1.518,
+   "t1": 1.623,
+   "cpu": 0.104,
+   "ok": true,
+   "file": "b824ff68b005360b.step"
+  },
+  {
+   "name": "step_source",
+   "t0": 1.518,
+   "t1": 1.764,
+   "cpu": 0.21,
+   "ok": true
+  },
+  {
+   "name": "fragment",
+   "t0": 1.772,
+   "t1": 1.91,
+   "cpu": 0.137,
+   "ok": true,
+   "n_obj": 12
+  },
+  {
+   "name": "drop_floating",
+   "t0": 1.953,
+   "t1": 1.957,
+   "cpu": 0.003,
+   "ok": true
+  },
+  {
+   "name": "check_box_sources",
+   "t0": 1.957,
+   "t1": 1.96,
+   "cpu": 0.004,
+   "ok": true
+  },
+  {
+   "name": "write",
+   "t0": 1.98,
+   "t1": 1.99,
+   "cpu": 0.01,
+   "ok": true,
+   "file": "geometry.brep"
+  },
+  {
+   "name": "save_geometry",
+   "t0": 1.96,
+   "t1": 1.991,
+   "cpu": 0.031,
+   "ok": true
+  },
+  {
+   "name": "importShapes",
+   "t0": 1.995,
+   "t1": 2.002,
+   "cpu": 0.008,
+   "ok": true,
+   "file": "geometry.brep"
+  },
+  {
+   "name": "load_geometry",
+   "t0": 1.994,
+   "t1": 2.041,
+   "cpu": 0.046,
+   "ok": true
+  },
+  {
+   "name": "pad_edge_fields",
+   "t0": 2.208,
+   "t1": 2.208,
+   "cpu": 0.001,
+   "ok": true
+  },
+  {
+   "name": "generate",
+   "t0": 2.209,
+   "t1": 3.076,
+   "cpu": 3.34,
+   "ok": true,
+   "dim": 2
+  },
+  {
+   "name": "generate",
+   "t0": 3.096,
+   "t1": 7.111,
+   "cpu": 4.021,
+   "ok": true,
+   "dim": 3
+  },
+  {
+   "name": "optimize",
+   "t0": 7.206,
+   "t1": 7.609,
+   "cpu": 0.4,
+   "ok": true,
+   "method": ""
+  },
+  {
+   "name": "qualities",
+   "t0": 7.618,
+   "t1": 7.69,
+   "cpu": 0.057,
+   "ok": true,
+   "calls": 16
+  },
+  {
+   "name": "write",
+   "t0": 7.787,
+   "t1": 8.246,
+   "cpu": 0.459,
+   "ok": true,
+   "file": "model.msh"
+  }
+ ],
+ "logs": [
+  [
+   0.003,
+   "[     0 s] board: lm1117_to252_L1.kicad_pcb: 28.28 x 13.20 mm, 1.600 mm thick, 2 copper layers, 1 footprints, 0 vias, 0 zone polygons, 0 track segments"
+  ],
+  [
+   0.003,
+   "[     0 s] stack-up (bottom -> top): B.Cu 70 um, dielectric 1 1460 um, F.Cu 70 um"
+  ],
+  [
+   1.512,
+   "[     2 s] dielectric slabs: 1"
+  ],
+  [
+   1.512,
+   "[     2 s] vias/plated holes: 0 in 0 drill size / span group(s)"
+  ],
+  [
+   1.518,
+   "[     2 s] copper F.Cu: 3 shapes (0 pads/tracks inside zones skipped)"
+  ],
+  [
+   1.736,
+   "[     2 s] U1: 3 pad(s) under flat-bottomed leads: solder up to the lead underside, no fillet"
+  ],
+  [
+   1.764,
+   "[     2 s] U1: 3D model b824ff68b005360b.step: 5 solid group(s) kept, 0 left out, element size 0.252..0.302 mm"
+  ],
+  [
+   1.772,
+   "[     2 s] heat sources: 1"
+  ],
+  [
+   1.772,
+   "[     2 s] fragmenting 12 solids ..."
+  ],
+  [
+   1.934,
+   "[     2 s] fragment done"
+  ],
+  [
+   1.938,
+   "[     2 s] note: U1: 9.66 mm3 of '932d09b3-9c39-11ed-93f0-dde97e994e83_part' overlaps 932d09b4-9c39-11ed-93f0-dde97e994e83_part, 932d09b5-9c39-11ed-93f0-dde97e994e83_part in the model; the overlap belongs to the latter"
+  ],
+  [
+   2.207,
+   "[     2 s] surfaces: bottom_bare (373.41 mm2), edges (121.14 mm2), src_U1_sides (115.47 mm2), src_U1_top (37.73 mm2), top_bare (333.67 mm2)"
+  ],
+  [
+   2.208,
+   "[     2 s] element sizes: in heat sources as near them, near them 0.15, copper 0.4, max 2; pad edges U1 0.0375 mm"
+  ],
+  [
+   2.208,
+   "[     2 s] geometry ready in 2 s; meshing surfaces ..."
+  ],
+  [
+   3.096,
+   "[     3 s] surface mesh: 35795 triangles in 1 s; meshing volume ..."
+  ],
+  [
+   7.609,
+   "[     8 s] volume mesh done in 5 s"
+  ],
+  [
+   7.69,
+   "[     8 s] mesh quality check: no degenerate tetrahedra"
+  ],
+  [
+   8.28,
+   "[     8 s] elements in 3D models: U1 53828"
+  ],
+  [
+   8.358,
+   "[     8 s] mesh: 29497 nodes, 151294 tetrahedra in 8.4 s, peak memory 174 MB -> <scratch>/runs/smoke/model.msh"
+  ]
+ ],
+ "options": {
+  "General.Terminal": 1,
+  "General.Verbosity": 4,
+  "Geometry.OCCBoundsUseStl": 1,
+  "Geometry.OCCImportLabels": 1,
+  "Mesh.MeshSizeMax": 2.0,
+  "Mesh.MeshSizeMin": 0.126,
+  "Mesh.MeshSizeFromCurvature": 8,
+  "Mesh.Algorithm": 6,
+  "Geometry.ToleranceBoolean": 0.0,
+  "Mesh.MeshSizeExtendFromBoundary": 0,
+  "Mesh.MeshSizeFromPoints": 0,
+  "General.NumThreads": 4,
+  "Mesh.Algorithm3D": 1,
+  "Mesh.MshFileVersion": 2.2,
+  "Mesh.Binary": 0,
+  "Mesh.SaveAll": 0
+ },
+ "elements": 151294,
+ "nodes": 29497,
+ "mesh": {
+  "fine": 0.15,
+  "copper": 0.4,
+  "max": 2.0
+ },
+ "volumes_count": 8,
+ "tets_by_kind": {
+  "dielectric": 68899,
+  "cu": 14727,
+  "att": 13840,
+  "src": 53828
+ },
+ "label": "smoke",
+ "project": "case_studies/lm1117_to252/lm1117_to252_L1.thermal.json",
+ "fresh": true,
+ "returncode": 0,
+ "wall_parent_s": 8.72,
+ "gmsh_timers": [
+  {
+   "what": "meshing 1D",
+   "wall": 0.578818,
+   "cpu": 2.22621
+  },
+  {
+   "what": "meshing 2D",
+   "wall": 0.265847,
+   "cpu": 0.998742
+  },
+  {
+   "what": "tetrahedrizing 17394 nodes",
+   "wall": 0.379597,
+   "cpu": 0.261838
+  },
+  {
+   "what": "reconstructing mesh",
+   "wall": 1.08072,
+   "cpu": 0.686949
+  },
+  {
+   "what": "meshing 3D",
+   "wall": 3.46204,
+   "cpu": 3.03874
+  },
+  {
+   "what": "optimizing mesh",
+   "wall": 0.507479,
+   "cpu": 0.507211
+  },
+  {
+   "what": "optimizing mesh",
+   "wall": 0.37896,
+   "cpu": 0.376048
+  }
+ ],
+ "env": {},
+ "threads": 4,
+ "cpu_count": 4,
+ "gmsh_version": "4.15.2",
+ "tail": null
+}

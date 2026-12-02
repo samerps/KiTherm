@@ -1,0 +1,297 @@
+{
+ "wall_s": 282.42,
+ "cpu_s": 433.43,
+ "peak_rss_mb": 1190.3,
+ "error": null,
+ "events": [
+  {
+   "name": "fragment",
+   "t0": 1.112,
+   "t1": 85.877,
+   "cpu": 84.356,
+   "ok": true,
+   "n_obj": 298
+  },
+  {
+   "name": "check_box_sources",
+   "t0": 86.933,
+   "t1": 87.227,
+   "cpu": 0.293,
+   "ok": true
+  },
+  {
+   "name": "write",
+   "t0": 90.152,
+   "t1": 90.811,
+   "cpu": 0.619,
+   "ok": true,
+   "file": "geometry.brep"
+  },
+  {
+   "name": "save_geometry",
+   "t0": 87.227,
+   "t1": 90.826,
+   "cpu": 3.558,
+   "ok": true
+  },
+  {
+   "name": "pad_edge_fields",
+   "t0": 93.973,
+   "t1": 94.195,
+   "cpu": 0.221,
+   "ok": true
+  },
+  {
+   "name": "generate",
+   "t0": 94.196,
+   "t1": 211.7,
+   "cpu": 231.381,
+   "ok": true,
+   "dim": 2
+  },
+  {
+   "name": "generate",
+   "t0": 211.764,
+   "t1": 273.986,
+   "cpu": 99.903,
+   "ok": true,
+   "dim": 3
+  },
+  {
+   "name": "optimize",
+   "t0": 274.867,
+   "t1": 278.213,
+   "cpu": 3.314,
+   "ok": true,
+   "method": ""
+  },
+  {
+   "name": "qualities",
+   "t0": 278.215,
+   "t1": 279.128,
+   "cpu": 0.446,
+   "ok": true,
+   "calls": 2395
+  },
+  {
+   "name": "write",
+   "t0": 279.849,
+   "t1": 281.643,
+   "cpu": 1.771,
+   "ok": true,
+   "file": "model.msh"
+  }
+ ],
+ "logs": [
+  [
+   0.006,
+   "[     0 s] board: hdi_microvia.kicad_pcb: 40.00 x 40.00 mm, 1.600 mm thick, 4 copper layers, 1 footprints, 281 vias, 4 zone polygons, 0 track segments"
+  ],
+  [
+   0.006,
+   "[     0 s] stack-up (bottom -> top): B.Cu 35 um, dielectric 3 500 um, In2.Cu 35 um, dielectric 2 885 um, In1.Cu 35 um, dielectric 1 75 um, F.Cu 35 um"
+  ],
+  [
+   0.011,
+   "[     0 s] dielectric slabs: 3"
+  ],
+  [
+   0.436,
+   "[     0 s] vias/plated holes: 281 in 2 drill size / span group(s)"
+  ],
+  [
+   0.446,
+   "[     0 s] copper B.Cu: 1 shapes (153 pads/tracks inside zones skipped)"
+  ],
+  [
+   0.455,
+   "[     0 s] copper In2.Cu: 1 shapes (153 pads/tracks inside zones skipped)"
+  ],
+  [
+   0.471,
+   "[     0 s] copper In1.Cu: 1 shapes (281 pads/tracks inside zones skipped)"
+  ],
+  [
+   0.584,
+   "[     1 s] copper F.Cu: 6 shapes (281 pads/tracks inside zones skipped)"
+  ],
+  [
+   0.974,
+   "[     1 s] U1: attach on 5 pad shapes, 38.2 mm\u00b2"
+  ],
+  [
+   1.112,
+   "[     1 s] heat sources: 1"
+  ],
+  [
+   1.112,
+   "[     1 s] fragmenting 298 solids ..."
+  ],
+  [
+   86.933,
+   "[    87 s] fragment done"
+  ],
+  [
+   93.71,
+   "[    94 s] warning: 120 pairs of coincident unmerged faces (non-conformal geometry), e.g. at x 123.000, y 104.725, z 0.285; x 123.500, y 105.225, z 0.285; x 123.000, y 105.725, z 0.285; x 122.500, y 105.225, z 0.285; x 121.000, y 104.725, z 0.285"
+  ],
+  [
+   93.97,
+   "[    94 s] surfaces: bottom_bare (1564.43 mm2), bottom_cu (98.71 mm2), edges (244.80 mm2), src_U1_sides (29.89 mm2), src_U1_top (34.20 mm2), top_bare (1614.03 mm2), top_cu (64.51 mm2)"
+  ],
+  [
+   94.196,
+   "[    94 s] element sizes: in heat sources as near them, near them 0.15, copper 0.4, max 2.5; pad edges U1 0.0375 mm"
+  ],
+  [
+   94.196,
+   "[    94 s] geometry ready in 94 s; meshing surfaces ..."
+  ],
+  [
+   211.764,
+   "[   212 s] surface mesh: 362316 triangles in 118 s; meshing volume ..."
+  ],
+  [
+   278.213,
+   "[   278 s] volume mesh done in 184 s"
+  ],
+  [
+   279.129,
+   "[   279 s] mesh quality check: no degenerate tetrahedra"
+  ],
+  [
+   282.415,
+   "[   282 s] mesh: 167273 nodes, 928357 tetrahedra in 282.4 s, peak memory 1.2 GB -> <scratch>/runs/smoke25/model.msh"
+  ]
+ ],
+ "options": {
+  "General.Terminal": 1,
+  "General.Verbosity": 4,
+  "Geometry.ToleranceBoolean": 0.0,
+  "Mesh.MeshSizeMax": 2.5,
+  "Mesh.MeshSizeExtendFromBoundary": 0,
+  "Mesh.MeshSizeFromPoints": 0,
+  "Mesh.MeshSizeFromCurvature": 0,
+  "Mesh.Algorithm": 6,
+  "General.NumThreads": 4,
+  "Mesh.Algorithm3D": 1,
+  "Mesh.MshFileVersion": 2.2,
+  "Mesh.Binary": 0,
+  "Mesh.SaveAll": 0
+ },
+ "gmsh_version": "4.15.2",
+ "elements": 928357,
+ "nodes": 167273,
+ "mesh": {
+  "fine": 0.15,
+  "copper": 0.4,
+  "max": 2.5
+ },
+ "volumes_count": 11,
+ "tets_by_kind": {
+  "cu": 318369,
+  "dielectric": 353600,
+  "via": 99009,
+  "att": 60149,
+  "src": 97230
+ },
+ "label": "smoke_25d",
+ "project": "case_studies/via_validation/fixtures/hdi_microvia.thermal.json",
+ "fresh": true,
+ "returncode": 0,
+ "hook": "proto_25d:install",
+ "hook_args": "min_solids=3 label=smoke_25d",
+ "no_cache": true,
+ "wall_parent_s": 283.14,
+ "gmsh_timers": [
+  {
+   "what": "meshing 1D",
+   "wall": 12.6228,
+   "cpu": 24.6104
+  },
+  {
+   "what": "meshing 2D",
+   "wall": 12.1627,
+   "cpu": 23.8574
+  },
+  {
+   "what": "tetrahedrizing 138836 nodes",
+   "wall": 3.14291,
+   "cpu": 2.87996
+  },
+  {
+   "what": "reconstructing mesh",
+   "wall": 9.85857,
+   "cpu": 8.09383
+  },
+  {
+   "what": "tetrahedrizing 628 nodes",
+   "wall": 0.00842841,
+   "cpu": 0.008428
+  },
+  {
+   "what": "reconstructing mesh",
+   "wall": 0.0272185,
+   "cpu": 0.026815
+  },
+  {
+   "what": "tetrahedrizing 628 nodes",
+   "wall": 0.0103543,
+   "cpu": 0.010354
+  },
+  {
+   "what": "reconstructing mesh",
+   "wall": 0.0284672,
+   "cpu": 0.028468
+  },
+  {
+   "what": "tetrahedrizing 628 nodes",
+   "wall": 0.00764747,
+   "cpu": 0.007641
+  },
+  {
+   "what": "reconstructing mesh",
+   "wall": 0.0194721,
+   "cpu": 0.019473
+  },
+  {
+   "what": "tetrahedrizing 628 nodes",
+   "wall": 0.00800048,
+   "cpu": 0.007972
+  },
+  {
+   "what": "reconstructing mesh",
+   "wall": 0.0212545,
+   "cpu": 0.021226
+  },
+  {
+   "what": "tetrahedrizing 13440 nodes",
+   "wall": 0.234258,
+   "cpu": 0.231914
+  },
+  {
+   "what": "reconstructing mesh",
+   "wall": 0.574632,
+   "cpu": 0.562888
+  },
+  {
+   "what": "meshing 3D",
+   "wall": 37.518,
+   "cpu": 35.4551
+  },
+  {
+   "what": "optimizing mesh",
+   "wall": 4.88906,
+   "cpu": 4.83876
+  },
+  {
+   "what": "optimizing mesh",
+   "wall": 3.05477,
+   "cpu": 3.01173
+  }
+ ],
+ "env": {},
+ "threads": 4,
+ "cpu_count": 4,
+ "tail": null
+}

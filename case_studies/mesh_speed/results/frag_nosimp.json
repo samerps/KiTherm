@@ -1,0 +1,169 @@
+{
+ "wall_s": 145.72,
+ "cpu_s": 144.63,
+ "peak_rss_mb": 1276.0,
+ "error": "SystemExit: 0",
+ "events": [
+  {
+   "name": "kicad_export",
+   "t0": 0.246,
+   "t1": 0.249,
+   "cpu": 0.003,
+   "ok": true
+  },
+  {
+   "name": "importShapes",
+   "t0": 0.527,
+   "t1": 5.106,
+   "cpu": 4.524,
+   "ok": true,
+   "file": "copper_kicad.step"
+  },
+  {
+   "name": "write",
+   "t0": 6.789,
+   "t1": 6.818,
+   "cpu": 0.029,
+   "ok": true,
+   "file": "copper.brep"
+  },
+  {
+   "name": "importShapes",
+   "t0": 6.829,
+   "t1": 6.857,
+   "cpu": 0.028,
+   "ok": true,
+   "file": "copper.brep"
+  },
+  {
+   "name": "kicad_copper",
+   "t0": 0.526,
+   "t1": 7.002,
+   "cpu": 6.402,
+   "ok": true
+  },
+  {
+   "name": "fragment",
+   "t0": 8.856,
+   "t1": 141.984,
+   "cpu": 132.04,
+   "ok": true,
+   "n_obj": 403
+  }
+ ],
+ "logs": [
+  [
+   0.113,
+   "[     0 s] board: buck_dcdc.kicad_pcb: 50.00 x 46.00 mm, 1.554 mm thick, 4 copper layers, 65 footprints, 278 vias, 29 zone polygons, 180 track segments"
+  ],
+  [
+   0.113,
+   "[     0 s] stack-up (bottom -> top): B.Cu 71 um, dielectric 3 152 um, In2.Cu 71 um, dielectric 2 965 um, In1.Cu 71 um, dielectric 1 152 um, F.Cu 71 um"
+  ],
+  [
+   0.246,
+   "[     0 s] dielectric slabs: 3"
+  ],
+  [
+   0.249,
+   "[     0 s] copper: KiCad export reused (kicad-cli 10.0.8)"
+  ],
+  [
+   0.526,
+   "[     1 s] vias/plated holes: 289 in 3 drill size / span group(s)"
+  ],
+  [
+   6.885,
+   "[     7 s] copper B.Cu: 13 shape(s) from KiCad, 0 drill holes filled, 53 isolated via lands left out"
+  ],
+  [
+   6.904,
+   "[     7 s] copper In2.Cu: 11 shape(s) from KiCad, 242 drill holes filled, 47 isolated via lands left out"
+  ],
+  [
+   6.935,
+   "[     7 s] copper In1.Cu: 8 shape(s) from KiCad, 125 drill holes filled, 164 isolated via lands left out"
+  ],
+  [
+   7.002,
+   "[     7 s] copper F.Cu: 42 shape(s) from KiCad, 289 drill holes filled"
+  ],
+  [
+   7.612,
+   "[     8 s] Q2: attach on 8 pad shapes, 23.1 mm\u00b2"
+  ],
+  [
+   7.908,
+   "[     8 s] Q1: attach on 8 pad shapes, 23.09 mm\u00b2"
+  ],
+  [
+   8.201,
+   "[     8 s] L4: attach on 2 pad shapes, 20.31 mm\u00b2"
+  ],
+  [
+   8.573,
+   "[     9 s] U1: attach on 25 pad shapes, 7.634 mm\u00b2"
+  ],
+  [
+   8.856,
+   "[     9 s] heat sources: 4"
+  ],
+  [
+   8.856,
+   "[     9 s] fragmenting 403 solids ..."
+  ],
+  [
+   144.779,
+   "[   145 s] fragment done"
+  ],
+  [
+   145.407,
+   "[   145 s] fragment stats: 136.5 s, 1348 volumes, 14950 faces"
+  ]
+ ],
+ "options": {
+  "General.Terminal": 1,
+  "General.Verbosity": 4,
+  "Geometry.ToleranceBoolean": 0.0,
+  "Geometry.OCCExportOnlyVisible": 0.0,
+  "Geometry.OCCBooleanSimplify": 0
+ },
+ "gmsh_version": "4.15.2",
+ "elements": null,
+ "nodes": null,
+ "mesh": null,
+ "volumes_count": 0,
+ "tets_by_kind": null,
+ "label": "frag_nosimp",
+ "project": "<scratch>/proj/buckfrag.thermal.json",
+ "fresh": false,
+ "returncode": 3,
+ "hook": null,
+ "hook_args": "",
+ "no_cache": true,
+ "wall_parent_s": 145.92,
+ "gmsh_timers": [],
+ "env": {
+  "KT_STOP_AFTER": "fragment_stats",
+  "KT_OCC_SIMPLIFY": "0"
+ },
+ "threads": null,
+ "cpu_count": 4,
+ "tail": [
+  "[     8 s] Q1: attach on 8 pad shapes, 23.09 mm\u00b2",
+  "[     8 s] L4: attach on 2 pad shapes, 20.31 mm\u00b2",
+  "Info    : Cannot bind existing OpenCASCADE surface 21 to second tag 22",
+  "Info    : Could not preserve tag of 2D object 22 (->21)",
+  "Info    : Cannot bind existing OpenCASCADE surface 21 to second tag 23",
+  "Info    : Could not preserve tag of 2D object 23 (->21)",
+  "Info    : Cannot bind existing OpenCASCADE surface 21 to second tag 24",
+  "Info    : Could not preserve tag of 2D object 24 (->21)",
+  "Info    : Cannot bind existing OpenCASCADE surface 21 to second tag 25",
+  "Info    : Could not preserve tag of 2D object 25 (->21)",
+  "[     9 s] U1: attach on 25 pad shapes, 7.634 mm\u00b2",
+  "[     9 s] heat sources: 4",
+  "[     9 s] fragmenting 403 solids ...",
+  "[   145 s] fragment done",
+  "[   145 s] fragment stats: 136.5 s, 1348 volumes, 14950 faces"
+ ]
+}
