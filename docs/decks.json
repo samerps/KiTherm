@@ -143,12 +143,12 @@
   },
   {
    "id": "colab-run",
-   "title": "Run on Google Colab: mesh and solve in the cloud",
+   "title": "Export to Colab: merge, mesh and solve on Google Colab",
    "kind": "educational",
    "file": "docs/colab/colab_slides.pdf",
-   "summary": "How Solve \u203a Run on Google Colab works: the board is merged here (the slow step that needs kicad-cli and the 3D models), a 4 MB job carries the merged geometry to a Colab notebook that builds the mesh and runs the chosen study with SPARTA on the GPU, and Import results brings the case back. On the 4-layer buck DC-DC board: merge 392 s here, mesh 132 s and solve 102 s on the cloud side, every source within 0.01 K of a local mesh and solve; the coupling matrix and the adaptive mesh run the same way.",
-   "source": "Self-consistency: the same geometry meshed and solved locally and through the job (4-core container, no GPU)",
-   "steps": [5, 6, 7],
+   "summary": "How the sidebar's Export to Colab works: one notebook with the whole job inside (the board, the project, the STEP file of each part model, KiCad's copper export and this KiTherm version); in Colab, Upload notebook and Run all merges the board, meshes and runs the study chosen in the Solve step with SPARTA on the GPU; Import results brings the case back. Nothing is merged or meshed on this computer. On the 4-layer buck DC-DC board: export 0.6 s, merge 370 s, mesh 132 s and solve 101 s on the cloud side, every source within 0.01 K of a local run; an LM1117 TO-252 STEP part model whose file was removed after the export: 141.37 vs 141.38 \u00b0C.",
+   "source": "Self-consistency: the same projects run locally and through the exported notebook's own cells (4-core container, no GPU)",
+   "steps": [12, 6, 7],
    "date": "2026-12-02"
   }
  ]

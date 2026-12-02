@@ -314,13 +314,12 @@ class Job:
         while self.queue:
             self.stage = self.queue.pop(0)
             cli = {"readapt": "adapt", "vias-all": "vias", "airflow-loop": "airflow",
-                   "airflow-frozen": "airflow", "airflow-mesh": "airflow", "geometry": "build"}.get(self.stage, self.stage)
+                   "airflow-frozen": "airflow", "airflow-mesh": "airflow"}.get(self.stage, self.stage)
             cmd = [sys.executable, "-m", "kitherm", cli, project_path] + \
                 (["--again"] if self.stage == "readapt" else ["--all"] if self.stage == "vias-all"
                  else ["--loop"] if self.stage == "airflow-loop"
                  else ["--frozen"] if self.stage == "airflow-frozen"
-                 else ["--mesh-only"] if self.stage == "airflow-mesh"
-                 else ["--geometry-only"] if self.stage == "geometry" else []) + \
+                 else ["--mesh-only"] if self.stage == "airflow-mesh" else []) + \
                 list(getattr(self, "extra", {}).get(self.stage, []))
             if case and self.stage in ("solve", "report", "blender-export", "adapt", "readapt",
                                        "coupling", "sweep", "report-pdf", "network", "airflow", "airflow-loop",
@@ -749,7 +748,7 @@ class Handler(BaseHTTPRequestHandler):
             JOB.start(["cloud-pack"], proj["_path"], body.get("case") or proj.get("case"),
                       extra={"cloud-pack": ["--engine", eng, "--backend", bk]})
             return dict(started=["cloud-pack"])
-        stages = {"parts": ["parts"], "blender": ["blender-export"], "geometry": ["geometry"],
+        stages = {"parts": ["parts"], "blender": ["blender-export"],
                   "mesh": ["build"] + (["airflow-mesh"] if air_.get("needed") else []), "solve": ["solve", "report"],
                   "readapt": ["readapt", "report"],
                   "coupling": ["coupling"], "sweep": ["sweep"], "report-pdf": ["report-pdf"],
@@ -1075,22 +1074,23 @@ class Handler(BaseHTTPRequestHandler):
         return dict(params=analysis.sweep_params(proj))
 
     def api_cloud_job(self, q, body):
-        """The job zip written by cloud-pack, for the browser to download."""
+        """The export (the notebook with the job inside, or for a large job a zip
+        with the notebook and the job zip), for the browser to download."""
         from . import cloud
         proj = P.load(q["project"])
-        f = cloud.job_path(proj, q.get("case"))
+        f = cloud.export_path(proj, q.get("case"))
         if not f.is_file():
-            raise FileNotFoundError("no job zip yet: Prepare job first")
-        return ("application/zip", f.read_bytes())
+            raise FileNotFoundError("nothing exported yet: Export notebook first")
+        return ("application/zip" if f.suffix == ".zip" else "application/x-ipynb+json", f.read_bytes())
 
     def api_cloud_info(self, q, body):
-        """Where the job zip and notebook are, and the Colab link (the Run on Google Colab dialog)."""
+        """The export of this project and case, for the Export to Colab page."""
         from . import cloud
         proj = P.load(q["project"])
-        f = cloud.job_path(proj, q.get("case"))
-        return dict(job=str(f), exists=f.is_file(), size=f.stat().st_size if f.is_file() else None,
-                    notebook=str(f.parent / cloud.NOTEBOOK.name), colab_url=cloud.NOTEBOOK_URL,
-                    geometry_current=cloud.geometry_current(proj), name=f.name)
+        f = cloud.export_path(proj, q.get("case"))
+        ok = f.is_file()
+        return dict(path=str(f), name=f.name, exists=ok, size=f.stat().st_size if ok else None,
+                    kind=f.suffix.lstrip("."))
 
     def _cloud_import(self, q):
         """POST /api/cloud_import?project=...&name=...: the results zip as the raw body."""

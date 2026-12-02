@@ -1,11 +1,12 @@
-"""Run on Google Colab (kitherm/cloud.py): the board merged here, mesh + solve there.
+"""Export to Colab (kitherm/cloud.py): merge, mesh and solve on Google Colab.
 
     python -m pytest tests/test_cloud.py -v
 
-Covers the stages a job runs, the kicad-cli key override, the geometry-only
-build and the strict cache (KT_GEOMETRY_CACHE_ONLY), the job zip, collect on
-the cloud machine, unpack back home and the server's import route. The build
-tests need Gmsh (skipped without it).
+Covers the stages a job runs, the kicad-cli key override, KiCad's copper
+export reused on a machine without kicad-cli (and required there), the STEP
+models shipped with the job, the notebook with the job inside, collect on the
+cloud machine, unpack back home and the server's import route. The build test
+needs Gmsh (skipped without it).
 """
 import json
 import sys
@@ -71,63 +72,121 @@ def test_kicad_cli_key_override(tmp_path, monkeypatch):
     assert model.geometry_key(proj, P.board_path(proj)) != k1      # the version is part of the key
 
 
-# --- geometry here, strict cache there ----------------------------------------------------
+# --- what Colab needs from this computer --------------------------------------------------
+
+def test_kicad_copper_export_reused_without_kicad_cli(tmp_path, monkeypatch):
+    """The job ships copper_kicad.step: on Colab (no kicad-cli) the export is
+    reused when the job's kicad-cli version makes its key match."""
+    import hashlib
+    bf = write_board(tmp_path / "cl.kicad_pcb", {"F.Cu": 110, "B.Cu": 110})
+    monkeypatch.setattr(kicad_step, "find_cli", lambda: dict(cmd=None, version=None, note="no kicad-cli"))
+    with pytest.raises(RuntimeError, match="no kicad-cli"):
+        kicad_step.export(bf, tmp_path, log=lambda m: None)        # no job: as before
+    monkeypatch.setenv("KT_KICAD_CLI_KEY", "10.0.8")
+    flags = ["--no-board-body", "--no-components", "--include-pads", "--include-inner-copper", "--fuse-shapes",
+             "--fill-all-vias", "--no-extra-pad-thickness", "--include-tracks", "--include-zones"]
+    key = hashlib.sha1(bf.read_bytes() + json.dumps([flags, "10.0.8"]).encode()).hexdigest()[:16]
+    (tmp_path / "copper_kicad.step").write_text("STEP")
+    (tmp_path / "copper_kicad.json").write_text(json.dumps(dict(key=key)))
+    log = []
+    assert kicad_step.export(bf, tmp_path, log=log.append) == tmp_path / "copper_kicad.step"
+    assert "reused (kicad-cli 10.0.8)" in log[0]
+    monkeypatch.setenv("KT_KICAD_CLI_KEY", "9.0.1")                  # another version: not this export
+    with pytest.raises(RuntimeError, match="no KiCad copper export for these settings came with the job"):
+        kicad_step.export(bf, tmp_path, log=log.append)
+
 
 @pytest.mark.skipif(not _gmsh_ok(), reason="Gmsh not available")
-def test_geometry_only_and_strict_cache(tmp_path, monkeypatch):
+def test_shipped_kicad_copper_is_required_on_colab(tmp_path, monkeypatch):
+    """With KT_REQUIRE_KICAD_COPPER the build stops instead of using the built-in reader."""
     proj = make_project(tmp_path)
-    out = P.output_dir(proj)
-    lines = []
-    info = model.build(proj, log=lines.append, geometry_only=True)
-    assert (out / "geometry.brep").exists() and (out / "geometry.json").exists()
-    assert not (out / "model.msh").exists() and info["volumes"] > 0 and not info["cached"]
-    assert cloud.geometry_current(proj)
-    monkeypatch.setenv("KT_GEOMETRY_CACHE_ONLY", "1")
-    info = model.build(proj, log=lines.append, geometry_only=True)
-    assert info["cached"] and any("geometry from cache" in ln for ln in lines)
-    proj["geometry"]["include_tracks"] = not proj["geometry"].get("include_tracks", True)   # another geometry
-    assert not cloud.geometry_current(proj)
-    with pytest.raises(SystemExit, match="does not match the project"):
-        model.build(proj, log=lines.append, geometry_only=True)
+    proj["geometry"]["copper_source"] = "kicad"
+    monkeypatch.setattr(kicad_step, "find_cli", lambda: dict(cmd=None, version=None, note="no kicad-cli"))
+    monkeypatch.setenv("KT_KICAD_CLI_KEY", "10.0.8")
+    monkeypatch.setenv("KT_REQUIRE_KICAD_COPPER", "1")
+    with pytest.raises(RuntimeError, match="KiCad copper export shipped with this job cannot be used"):
+        model.build(proj, log=lambda m: None)
 
 
-@pytest.mark.skipif(not _gmsh_ok(), reason="Gmsh not available")
-def test_pack_contents(tmp_path, monkeypatch):
+def test_job_models_point_parts_at_shipped_files(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from kitherm import parts3d
+    (tmp_path / "models").mkdir()
+    f = tmp_path / "models" / "U1_part.step"
+    f.write_text("ISO-10303-21;")
+    fp = SimpleNamespace(ref="U1", models=[dict(path="${KICAD9_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/x.step",
+                                                offset=(0, 0, 0), scale=(1, 1, 1), rotate=(0, 0, 0))])
+    m = parts3d.find_model(None, tmp_path, fp, "/home/someone/models/x.step", vars_={})
+    assert m["file"] is None                                         # not on this machine
+    monkeypatch.setenv("KT_MODEL_FILES", json.dumps({"U1": "models/U1_part.step"}))
+    m = parts3d.find_model(None, tmp_path, fp, "/home/someone/models/x.step", vars_={})
+    assert m["file"] == f.resolve() or Path(m["file"]).resolve() == f.resolve()
+    fp.ref = "U2"                                                    # other parts: unchanged
+    assert parts3d.find_model(None, tmp_path, fp, "/home/someone/models/x.step", vars_={})["file"] is None
+
+
+def test_pack_writes_one_notebook_with_the_job_inside(tmp_path, monkeypatch):
+    import base64
     proj = make_project(tmp_path)
     monkeypatch.setattr(cloud.P, "validate", lambda p: [])          # no heat sources on the test board
     log = []
-    job = cloud.pack(proj, "base", log=log.append)
-    assert job == cloud.job_path(proj, "base") and job.name == "cl_base_job.zip"
-    assert any("merging the board" in ln for ln in log)             # no geometry yet: merged first
-    with zipfile.ZipFile(job) as z:
+    out = cloud.pack(proj, "base", log=log.append)
+    assert out == cloud.export_path(proj, "base") and out.name == "cl_base_colab.ipynb"
+    assert not (P.output_dir(proj) / "model.msh").exists() and not (P.output_dir(proj) / "geometry.brep").exists()
+    nb = json.loads(out.read_text())
+    cell = nb["cells"][1]
+    assert cell["metadata"]["cellView"] == "form" and "JOB_ZIP_B64" in "".join(cell["source"])
+    ns = {}
+    exec("".join(cell["source"]), ns)
+    job_zip = cloud.job_path(proj, "base")
+    assert base64.b64decode(ns["JOB_ZIP_B64"]) == job_zip.read_bytes()
+    with zipfile.ZipFile(job_zip) as z:
         names = set(z.namelist())
         meta = json.loads(z.read("job.json"))
         shipped = json.loads(z.read("project/cl.thermal.json"))
     assert meta["format"] == cloud.JOB_FORMAT and meta["case"] == "base"
     assert meta["stages"] == ["build", "solve", "report"] and meta["engine"] == "own"
-    assert meta["kicad_cli_key"] == kicad_step.version_key()
-    assert {"project/cl.kicad_pcb", "project/thermal_sim/geometry.brep", "project/thermal_sim/geometry.json",
-            "kitherm/cloud.py", "kitherm/model.py", "kitherm/colab/colab_vulkan.sh"} <= names
-    assert not any(n.startswith(("kitherm/web/", "kitherm/docs/")) for n in names)
+    assert meta["kicad_cli_key"] == kicad_step.version_key() and meta["models"] == {}
+    assert meta["kicad_copper"] is False and meta["geometry"] is False          # builtin copper, nothing merged
+    assert {"project/cl.kicad_pcb", "kitherm/cloud.py", "kitherm/model.py", "kitherm/colab/colab_vulkan.sh"} <= names
+    assert not any(n.startswith(("kitherm/web/", "kitherm/docs/", "project/thermal_sim/geometry")) for n in names)
     assert shipped["board"] == "cl.kicad_pcb" and shipped["output_dir"] == "thermal_sim"
-    log.clear()
-    cloud.pack(proj, "base", log=log.append)                       # second time: no merge
-    assert any("geometry cache is current" in ln for ln in log)
+    # a job too large to embed: a zip with the notebook and the job zip
+    monkeypatch.setattr(cloud, "EMBED_MAX", 0)
+    big = cloud.pack(proj, "base", log=log.append)
+    assert big.name == "cl_base_colab.zip" and not out.exists()
+    assert set(zipfile.ZipFile(big).namelist()) == {"cl_base_colab.ipynb", "cl_base_job.zip"}
+    assert cloud.export_path(proj, "base") == big
+
+
+def test_job_env(tmp_path):
+    job = dict(kicad_cli_key="10.0.8", engine="own", backend="gpu", models={"U1": "models/U1_a.step"},
+               kicad_copper=True)
+    env = cloud.job_env(tmp_path, job)
+    assert env["KT_KICAD_CLI_KEY"] == "10.0.8" and env["KT_SPARTA_BACKEND"] == "gpu" and env["KT_SOLVER"] == "own"
+    assert json.loads(env["KT_MODEL_FILES"]) == {"U1": "models/U1_a.step"} and env["KT_REQUIRE_KICAD_COPPER"] == "1"
+    env = cloud.job_env(tmp_path, dict(job, kicad_copper=False, engine="elmer"))
+    assert "KT_REQUIRE_KICAD_COPPER" not in env and env["KT_SOLVER"] == "elmer"
 
 
 # --- on the cloud machine, and back --------------------------------------------------------
 
-def fake_job_dir(tmp_path, case="base"):
-    jd = tmp_path / "job"
+def fake_job_dir(tmp_path, case="base", geometry=True):
+    """A job folder after a run; geometry: the merged geometry came with the job."""
+    jd = tmp_path / ("job" if geometry else "job_merged_there")
     od = jd / "project" / "thermal_sim"
     od.mkdir(parents=True)
     (jd / "job.json").write_text(json.dumps(dict(format=cloud.JOB_FORMAT, project="cl.thermal.json", case=case,
                                                  stages=["build", "solve", "report"], engine="own",
-                                                 backend="auto", kicad_cli_key="none")))
-    for f in ("geometry.brep", "geometry.json"):           # shipped: never sent back
-        (od / f).write_text("shipped")
+                                                 backend="auto", kicad_cli_key="none", geometry=geometry)))
+    if geometry:
+        for f in ("geometry.brep", "geometry.json"):       # shipped: never sent back
+            (od / f).write_text("shipped")
     started = time.time()
     time.sleep(1.2)
+    if not geometry:
+        for f in ("geometry.brep", "geometry.json"):       # merged there: sent back
+            (od / f).write_text("merged on Colab")
     (od / "model.msh").write_text("mesh")
     (od / "model.json").write_text(json.dumps(dict(board="/content/kitherm_job/project/cl.kicad_pcb",
                                                    hash="h", elements=10)))
@@ -148,6 +207,8 @@ def test_collect_sends_only_what_the_run_wrote(tmp_path):
     assert "thermal_sim/model.msh" in names and "thermal_sim/base/results.json" in names
     assert not any("geometry" in n for n in names)
     assert meta["format"] == cloud.RESULT_FORMAT and meta["case"] == "base"
+    merged = cloud.collect(fake_job_dir(tmp_path, geometry=False), tmp_path / "res_m.zip")
+    assert "thermal_sim/geometry.brep" in zipfile.ZipFile(merged).namelist()
     res2 = cloud.collect(jd, tmp_path / "res2.zip", with_mesh=False)
     assert "thermal_sim/model.msh" not in zipfile.ZipFile(res2).namelist()
 

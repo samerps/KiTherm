@@ -4,7 +4,6 @@
     python -m kitherm init  board.kicad_pcb          # write a default project file
     python -m kitherm check project.thermal.json     # validate the project
     python -m kitherm build project.thermal.json     # Gmsh model + mesh
-    python -m kitherm build project.thermal.json --geometry-only   # merged geometry only (thermal_sim/geometry.brep)
     python -m kitherm cloud-pack project.thermal.json [--case NAME] [--engine own|elmer] [--backend auto|gpu|cpu]
     python -m kitherm cloud-run JOB_DIR              # on Google Colab (the notebook runs it): mesh + solve
     python -m kitherm cloud-collect JOB_DIR [results.zip] [--no-mesh]
@@ -80,7 +79,7 @@ def cmd_parts(proj):
     models3d.read_parts(proj, log=_log)
 
 
-def cmd_build(proj, geometry_only=False):
+def cmd_build(proj):
     from .gmsh_loader import import_gmsh
     from .version import text
     _log(f"kitherm {text()}")
@@ -92,7 +91,7 @@ def cmd_build(proj, geometry_only=False):
     errs = P.validate(proj)
     if errs:
         sys.exit("project problems:\n  " + "\n  ".join(errs))
-    model.build(proj, log=_log, geometry_only=geometry_only)
+    model.build(proj, log=_log)
 
 
 def cmd_solve(proj, case):
@@ -407,8 +406,6 @@ def main(argv=None):
     ap.add_argument("--engine", choices=["own", "elmer"], help="cloud-pack: solver on the cloud machine (default own = SPARTA)")
     ap.add_argument("--backend", choices=["auto", "gpu", "cpu"], help="cloud-pack: SPARTA backend there (default auto)")
     ap.add_argument("--no-mesh", action="store_true", help="cloud-collect: leave the mesh out of the results zip")
-    ap.add_argument("--geometry-only", action="store_true",
-                    help="build: merge the board into the geometry cache and stop (no mesh); for cloud-pack")
     ap.add_argument("--loop", action="store_true", help="airflow: the board <-> air loop on the board's own mesh")
     ap.add_argument("--frozen", action="store_true",
                     help="airflow: one solve with the h a loop case found (project airflow.frozen_case)")
@@ -471,7 +468,7 @@ def main(argv=None):
             sys.exit(1 if errs else 0)
         {"parts": lambda: cmd_parts(proj), "clean": lambda: cmd_clean(proj, a.all),
          "blender-export": lambda: cmd_blender_export(proj, a.case),
-         "build": lambda: cmd_build(proj, a.geometry_only), "solve": lambda: cmd_solve(proj, a.case),
+         "build": lambda: cmd_build(proj), "solve": lambda: cmd_solve(proj, a.case),
          "report": lambda: cmd_report(proj, a.case), "run": lambda: cmd_run(proj, a.case),
          "adapt": lambda: cmd_adapt(proj, a.case, a.passes, a.again),
          "coupling": lambda: cmd_coupling(proj, a.case),

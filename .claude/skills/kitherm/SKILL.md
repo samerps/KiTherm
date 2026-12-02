@@ -1491,44 +1491,51 @@ image is quicker when Docker Hub is reachable.
   analysis_ui groups the panel into Study results (view only: `studyRow` / `wireStudyRow`, which
   sets `study.type` and goes to step 6) and Post-processing.
 
-## Run on Google Colab (`cloud.py`, `colab/`, Solve step)
+## Export to Colab (`cloud.py`, `colab/`, sidebar page id 12)
 
-- **Split:** the merge (fragment) stays local; the job ships
-  `thermal_sim/geometry.brep/.json` (+ `via_cells/`, `mask_openings.json`),
-  the project (board renamed to its file name, `output_dir` thermal_sim),
-  the board and the kitherm package itself (`*.py`, `*.sh`, build.json; no
-  web/docs/blender), so Colab runs the local version, uncommitted changes
-  included. `job.json` lists the stages (`cloud.job_stages` =
-  `study_stages(proj, [build, solve, report])`, the same rule
-  `server.api_run` uses).
-- **The geometry key includes `kicad_step.version_key()`**, which is "none"
-  without kicad-cli: Colab would reject the cache and rebuild the copper with
-  the built-in reader (another model). The job carries the local value in
-  `KT_KICAD_CLI_KEY`; every build there also runs with
-  `KT_GEOMETRY_CACHE_ONLY=1` (a miss raises SystemExit, no rebuild). STEP
-  files are not needed there: on a cache hit `parts3d.inspect` only warms its
-  cache and a missing file is skipped.
-- **`build(geometry_only=True)`** (`build --geometry-only`, server stage
-  `geometry`) returns after the cache read-back, before meshing.
-- **collect** sends what the run wrote: files newer than `run.json`'s
-  `started` (unzipping does not keep file times, so the shipped geometry is
-  also excluded by name). **unpack** keeps `<case>.old` and `mesh.old/`,
-  clears `preview/`, and rewrites `model.json["board"]` and
-  `results.json["vtu"]`. With the same key the imported mesh is fresh
-  (`mesh_state`), and an adapted mesh is recognised (`adapt_state.json`).
-- **Import route:** `POST /api/cloud_import?project=&name=` with the raw zip
-  as the body, handled in `do_POST` before the JSON parse (same-origin check
-  kept, `IMPORT_MAX` 8 GB). `GET /api/cloud_job` serves the zip;
-  `/api/cloud_info` feeds the dialog.
-- **Measured (4-layer buck DC-DC, 4-core container, no GPU):** merge 392 s
-  here; job 4.0 MB; cloud side mesh 132 s (2.0 M tets), solve 102 s, report
-  11 s, results 123 MB (95 MB for the adaptive run); every Tmax within 0.01 K
-  of a local mesh + solve on the same geometry (Gmsh's mesh differs by about
-  0.05 % in element count from run to run). Coupling job: matrix check
-  0.0000 K. Adaptive (1 pass): both passes from the cache.
+- **Everything heavy runs on Colab** (merge, mesh, study). The export
+  (`cloud.pack`) builds nothing: it ships the project (board renamed to its
+  file name, `output_dir` thermal_sim), the board, the STEP file each part
+  model resolves to here (`parts3d.find_model`, shipped as
+  `project/models/<ref>_<name>`), KiCad's copper export (the one local step,
+  `kicad_step.export`, only when `copper_source` is kicad and kicad-cli is
+  here), `geometry.brep/.json` only if already current (Colab then skips the
+  merge), small caches, and the kitherm package itself (`*.py`, `*.sh`,
+  build.json; no web/docs/blender), so Colab runs the local version.
+- **One file:** the job zip is embedded base64 in a hidden form cell
+  (`cellView: form`, inserted as cell 1) of a copy of
+  `colab/kitherm_colab.ipynb`: `<project>_<case>_colab.ipynb`. Over
+  `EMBED_MAX` (20 MB) a `_colab.zip` with the notebook + job zip instead.
+  `export_path()` returns whichever is newer.
+- **Same model without KiCad / the model libraries:**
+  - `KT_KICAD_CLI_KEY` = this computer's `kicad_step.version_key()` (in the
+    geometry key and the copper export's key); `export()` checks its cache
+    before requiring kicad-cli when it is set.
+  - `KT_REQUIRE_KICAD_COPPER=1` (set when the job ships the export): the
+    build raises instead of the built-in reader fallback.
+  - `KT_MODEL_FILES` = {ref: shipped path}; `find_model` uses it as the
+    override. The project's `body_model` fields stay as they were, so the
+    mesh fingerprint matches after import.
+  - Embedded models (`kicad-embed://`) need `zstandard` to extract; the
+    export ships the extracted file, so Colab does not need it.
+- **collect** sends what the run wrote (newer than `run.json`'s `started`;
+  unzipping does not keep file times), minus what came with the job, by name.
+  A geometry merged on Colab comes back (saves the merge if the project is
+  ever meshed locally). **unpack** keeps `<case>.old` and `mesh.old/`, clears
+  `preview/`, rewrites `model.json["board"]` and `results.json["vtu"]`.
+- **Routes:** `POST /api/run` stage `cloud-pack` (engine/backend via
+  `Job.start(extra=...)`); `GET /api/cloud_job` (the export file),
+  `/api/cloud_info`; `POST /api/cloud_import` (raw zip body, handled in
+  `do_POST` before the JSON parse; same-origin check; `IMPORT_MAX` 8 GB).
+- **Measured (4-core container, no GPU):** buck DC-DC: export 0.6 s, 1.7 MB
+  notebook; cloud side build 502 s (merge 370 s), solve 101 s, report 11 s;
+  Tmax within 0.01 K of a local run. LM1117 with its STEP model in an
+  external file removed after the export: 141.37 vs 141.38 °C. A coupling job
+  and an adaptive job (1 pass) ran the same way (before the merge moved to
+  Colab; the stages did not change).
 - **Not yet run on a real Colab GPU:** `colab_vulkan.sh` (loader → NVIDIA
   library on the machine → Ubuntu `libnvidia-gl-<major>` at the exact driver
-  version → NVIDIA's installer of that version) is unverified there.
+  version → NVIDIA's installer of that version).
 
 ## Forced air: the board <-> air loop (`airflow.py`, case_studies/airflow_verification)
 

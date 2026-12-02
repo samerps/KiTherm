@@ -36,6 +36,7 @@ import base64
 import hashlib
 import json
 import math
+import os
 import struct
 import sys
 from pathlib import Path
@@ -51,6 +52,19 @@ def model_entries(fp: kicad.Footprint):
     return [m for m in fp.models if m.get("path")]
 
 
+def job_models() -> dict:
+    """{ref: STEP file} of a cloud job (cloud.py): KT_MODEL_FILES, JSON, paths
+    relative to the board's folder. The job ships the file each part used on
+    the computer that packed it; the project itself is left as it was."""
+    raw = os.environ.get("KT_MODEL_FILES")
+    if not raw:
+        return {}
+    try:
+        return {str(k): str(v) for k, v in json.loads(raw).items()}
+    except (ValueError, AttributeError):
+        return {}
+
+
 def find_model(board: kicad.Board, board_dir: Path, fp: kicad.Footprint, override: str | None = None,
                vars_: dict | None = None):
     """-> dict(file=Path|None, key, path (as written), model (transform), note).
@@ -60,6 +74,9 @@ def find_model(board: kicad.Board, board_dir: Path, fp: kicad.Footprint, overrid
     """
     vars_ = vars_ if vars_ is not None else models3d.path_vars(board_dir)
     ident = dict(offset=(0.0, 0.0, 0.0), scale=(1.0, 1.0, 1.0), rotate=(0.0, 0.0, 0.0))
+    shipped = job_models().get(fp.ref)
+    if shipped:                 # a cloud job: the file that was found on the computer that packed it
+        override = shipped
     entries = model_entries(fp)
     tr = entries[0] if entries else dict(ident, path="")
     if override:
