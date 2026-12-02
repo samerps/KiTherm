@@ -409,7 +409,7 @@ def main():
     for name, coll, hs in (("cmp_still", air_s, 0.0), ("cmp_fan", air_f, 1.0)):
         if name in shots and (coll or name == "cmp_still"):   # still air may have no air section (h on the faces)
             sc = new_shot(name, 75, shared + ([coll] if coll else []), world)
-            camera_shot(sc, 75, (centre[0] + 9, centre[1], 4), (262, 274), (34, 30), 1.35, cdiag, fstop=4)
+            camera_shot(sc, 75, (centre[0] + 9, centre[1], 4), (262, 274), (20, 17), 1.35, cdiag, fstop=4)
             keyprop(sc, "air_on", [(1, 1)]); keyprop(sc, "heatset", [(1, hs)])
     # hero: the wide orbit for the end card
     if "hero" in shots:

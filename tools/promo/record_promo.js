@@ -4,7 +4,7 @@
 //
 //   node tools/promo/record_promo.js <server url> <project.thermal.json> <out dir>
 //        [--case still_air] [--part L4] [--size 1080] [--scenes stack,part,results]
-//        [--air-case air_1] [--theme light|dark] [--tilt 0] [--spin -40]
+//        [--air-case air_1] [--theme light|dark] [--tilt 0] [--spin -40] [--air-through L4]
 //
 // Shots: "stack" (the stack-up thickened and exploded), "part" (a part's 3D model
 // alone, exploded), "onboard" (the parts on the board), "results" (the solved
@@ -21,7 +21,8 @@ const CASE = opt("--case", "still_air"), PART = opt("--part", "L4"), N = +opt("-
 const SCENES = opt("--scenes", "stack,part,results").split(","), AIRCASE = opt("--air-case", "air_1");
 const want = (s) => SCENES.includes(s);
 const THEME = opt("--theme", "light"), TILT = +opt("--tilt", "0");   // tilt: px of vertical drag before the air takes
-const SPIN = +opt("--spin", "-40");                                    // px of horizontal drag before the air takes
+const SPIN = +opt("--spin", "-40");
+const THROUGH = opt("--air-through", "");                              // the air section through this part                                    // px of horizontal drag before the air takes
 const BG = THEME === "dark" ? "#0f172a" : "#fff";
 if (!url || !project || !out) { console.error("usage: record_promo.js <url> <project> <out> [...]"); process.exit(2); }
 fs.mkdirSync(out, { recursive: true });
@@ -141,6 +142,14 @@ fs.mkdirSync(out, { recursive: true });
     await page.locator("#caseSel").selectOption(AIRCASE); await pause(4000);
     await page.click('#viewSeg button[data-view="3d"]'); await pause(5000);
     await page.locator("#airPlane").selectOption("along").catch(() => {}); await pause(3000);
+    if (THROUGH) {                               // the section through a part (e.g. the inductor), not the middle
+      await page.evaluate((ref) => {
+        const s = document.querySelector("#airThrough"); if (!s) return;
+        const o = [...s.options].find((x) => x.value === ref || x.textContent.trim().startsWith(ref));
+        if (o) { s.value = o.value; s.dispatchEvent(new Event("change", { bubbles: true })); }
+      }, THROUGH);
+      await pause(4000);
+    }
     for (const [name, field] of [["wake_T", "T"], ["wake_speed", "speed"]]) {
       if (!want(name)) continue;
       await page.locator("#airField").selectOption(field).catch(() => {}); await pause(4000);
