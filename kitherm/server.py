@@ -464,7 +464,9 @@ def mesh_state(proj):
     from .model import geometry_hash
     info = P.output_dir(proj) / "model.json"
     if not info.exists() or not (P.output_dir(proj) / "model.msh").exists():
-        return dict(exists=False, fresh=False)
+        # no board mesh yet: still say whether the air box needs one, so the
+        # Mesh step's job builds the board and the air in one go
+        return dict(exists=False, fresh=False, air=air_state(proj, {}))
     m = json.loads(info.read_text())
     try:
         fresh = bool(m.get("elements")) and m.get("hash") == geometry_hash(proj, P.board_path(proj))
@@ -765,7 +767,16 @@ class Handler(BaseHTTPRequestHandler):
         st = airbox.settings(proj, m if m.get("outline") else None)
         errs = airbox.validate(st)
         if not m.get("outline"):
-            return dict(box=None, errors=errs, note="build the mesh (step 5) to see the air box")
+            # no mesh yet: no box to draw, but the parts in the air's way are
+            # known from the board, so the card can list them already
+            obs = []
+            if st.get("enabled") and st.get("method") in ("simulation", "frozen", None):
+                try:
+                    obs = airbox.obstacle_list(proj, st)
+                except Exception:      # noqa: BLE001 - no board file, etc.: no list
+                    obs = []
+            return dict(box=None, errors=errs, note="build the mesh (step 5) to see the air box", obstacles=obs,
+                        method=st.get("method"))
         boxes = airbox.part_boxes(m)
         box, bbx, L, W = airbox.domain(m, st, boxes)
         ax, sg = airbox.flow_axis(st)

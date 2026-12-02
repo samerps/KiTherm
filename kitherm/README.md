@@ -609,9 +609,13 @@ for the whole app, not one board:
    every face the air reaches; radiation stays, to the ambient. The card
    shows the box size and flow.
 
+   The card lists the parts in the air's way, with their heights, as soon as
+   the airflow simulation is chosen, before the board has a mesh.
+
    **Mesh step:** with the airflow simulation on, *Build mesh (board + air
-   box)* also builds the air mesh (the `airflow-mesh` stage; it is cached by
-   the board's outline, the parts' boxes and the airflow settings). The pill
+   box)* builds the board's mesh and then the air's in one job, the first
+   build included (the `airflow-mesh` stage; it is cached by the board's
+   outline, the parts' boxes and the airflow settings). The pill
    says when the air box still needs its mesh. The 3D view draws the box,
    the inlet face and the flow direction (*air box* checkbox). The *air mesh*
    checkbox shows the air's own mesh:

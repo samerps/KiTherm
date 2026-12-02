@@ -1622,6 +1622,25 @@ function airAdviceHTML(r, meth) {
     return downHTML + slowHTML + `<div class="hint okline">✓ The simulation follows the air around ${tall.map((t) => esc(t.ref)).join(", ")} and the parts in ${tall.length > 1 ? "their wakes" : "its wake"}, where one textbook h would read cool.</div>`;
   return downHTML + slowHTML;
 }
+// the parts in the air's way (Forced-air card): from the built model, or before
+// any mesh from the board alone (server airbox.obstacle_list)
+function renderObsList(r) {
+  const ol = $("#airObsList");
+  if (ol) {
+    const ob = S.proj.airflow.obstacles || {}, ex = new Set(ob.exclude || []), list = r.obstacles || [];
+    const all = [...list.map((o) => o.ref), ...[...ex]].filter((v, i, x) => x.indexOf(v) === i);
+    ol.innerHTML = ob.enabled === false ? "off: the air sees the heat sources only" : !all.length ? "none on this board" :
+      all.map((ref) => { const o = list.find((x) => x.ref === ref);
+        return `<label class="chk" title="${o ? esc(`${fmt(o.height_mm, 1)} mm tall (${o.source}), ${o.side}`) : "left out"}"><input type="checkbox" data-obs="${esc(ref)}" ${ex.has(ref) ? "" : "checked"}> ${esc(ref)}${o ? ` <span class="hint">${fmt(o.height_mm, 1)} mm${o.source === "3D model" ? "" : " (" + esc(o.source) + ")"}${o.side === "bottom" ? ", bottom" : ""}</span>` : ""}</label>`; }).join(" ") +
+      (list.some((o) => o.source !== "3D model") ? `<div class="hint">Heights not from a 3D model are guesses: read the sizes from the 3D models (Board step) for the real ones.</div>` : "");
+    $$("[data-obs]", ol).forEach((cb) => (cb.onchange = () => {
+      const o = (S.proj.airflow.obstacles = { enabled: true, min_height_mm: 2, exclude: [], ...(S.proj.airflow.obstacles || {}) });
+      const s_ = new Set(o.exclude || []);
+      if (cb.checked) s_.delete(cb.dataset.obs); else s_.add(cb.dataset.obs);
+      o.exclude = [...s_]; changed(); loadAirInfo();
+    }));
+  }
+}
 async function loadAirInfo() {
   const el = $("#airInfo");
   if (!el || !airOn()) return;
@@ -1631,7 +1650,7 @@ async function loadAirInfo() {
     if (req !== S.airReq) return;
     S.airInfo = r;
     const meth = airMethod();
-    if (!r.box) { el.textContent = r.errors.length ? r.errors.join(" ") : `The air box: ${r.note}.`; return; }
+    if (!r.box) { el.textContent = r.errors.length ? r.errors.join(" ") : `The air box: ${r.note}.`; renderObsList(r); return; }
     const b = r.box, d = (i) => fmt(b[i + 3] - b[i], 0);
     const U = r.speed_m_s;
     const sp = U ? `${fmt(U, 2)} m/s (${fmt(U / 0.00508, 0)} LFPM)` : "";
@@ -1643,21 +1662,7 @@ async function loadAirInfo() {
         (U ? ` · inlet ${sp}, ${fmt(r.volume_flow_m3_s / 0.0004719474, 1)} CFM through ${fmt(r.inlet_area_m2 * 1e4, 1)} cm²` : "") +
         ` · drawn in the Mesh step's 3D view`) +
       (r.errors.length ? ` · <span style="color:var(--err)">${esc(r.errors.join(" "))}</span>` : "");
-    const ol = $("#airObsList");
-    if (ol) {
-      const ob = S.proj.airflow.obstacles || {}, ex = new Set(ob.exclude || []), list = r.obstacles || [];
-      const all = [...list.map((o) => o.ref), ...[...ex]].filter((v, i, x) => x.indexOf(v) === i);
-      ol.innerHTML = ob.enabled === false ? "off: the air sees the heat sources only" : !all.length ? "none on this board" :
-        all.map((ref) => { const o = list.find((x) => x.ref === ref);
-          return `<label class="chk" title="${o ? esc(`${fmt(o.height_mm, 1)} mm tall (${o.source}), ${o.side}`) : "left out"}"><input type="checkbox" data-obs="${esc(ref)}" ${ex.has(ref) ? "" : "checked"}> ${esc(ref)}${o ? ` <span class="hint">${fmt(o.height_mm, 1)} mm${o.source === "3D model" ? "" : " (" + esc(o.source) + ")"}${o.side === "bottom" ? ", bottom" : ""}</span>` : ""}</label>`; }).join(" ") +
-        (list.some((o) => o.source !== "3D model") ? `<div class="hint">Heights not from a 3D model are guesses: read the sizes from the 3D models (Board step) for the real ones.</div>` : "");
-      $$("[data-obs]", ol).forEach((cb) => (cb.onchange = () => {
-        const o = (S.proj.airflow.obstacles = { enabled: true, min_height_mm: 2, exclude: [], ...(S.proj.airflow.obstacles || {}) });
-        const s_ = new Set(o.exclude || []);
-        if (cb.checked) s_.delete(cb.dataset.obs); else s_.add(cb.dataset.obs);
-        o.exclude = [...s_]; changed(); loadAirInfo();
-      }));
-    }
+    renderObsList(r);
     const adv = $("#airAdvice");
     if (adv) {
       adv.innerHTML = meth !== "quick" && !feat("airflow_simulation") ? "" : airAdviceHTML(r, meth);

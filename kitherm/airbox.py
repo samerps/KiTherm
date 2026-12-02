@@ -178,14 +178,9 @@ def obstacle_boxes(proj: dict, model: dict, st: dict) -> list[dict]:
     ob = st.get("obstacles") or {}
     if not ob.get("enabled", True):
         return []
-    from . import kicad, models3d, project as P
-    from .server import estimate_height
+    from . import kicad, project as P
     board = kicad.load_board(P.board_path(proj))
-    sized = (models3d.load_parts(proj) or {}).get("parts", {})
-    over = proj.get("parts_override") or {}
-    srcs = {s["ref"] for s in model.get("sources") or []} | {s["ref"] for s in proj.get("sources") or []}
-    excl = set(ob.get("exclude") or [])
-    hmin = float(ob.get("min_height_mm", 2.0))
+    srcs = {s["ref"] for s in model.get("sources") or []}
     t = float(model["thickness"])
     cx, cy = model["frame"]["cx"], model["frame"]["cy"]
     outer, _, region = board_shape(model)
@@ -194,6 +189,33 @@ def obstacle_boxes(proj: dict, model: dict, st: dict) -> list[dict]:
     if region:
         bb = [max(bb[0], region[0]), max(bb[1], region[1]), min(bb[2], region[2]), min(bb[3], region[3])]
     out = []
+    for f, h, src, lb in _obstacle_heights(proj, st, board, srcs):
+        pts = [(bx - cx, cy - by) for bx, by in f.box_board(lb)]           # board -> model mm
+        x0, x1 = min(q[0] for q in pts), max(q[0] for q in pts)
+        y0, y1 = min(q[1] for q in pts), max(q[1] for q in pts)
+        if x1 <= bb[0] or x0 >= bb[2] or y1 <= bb[1] or y0 >= bb[3]:
+            continue                                                       # off the board / outside the region
+        x0, x1, y0, y1 = max(x0, bb[0]), min(x1, bb[2]), max(y0, bb[1]), min(y1, bb[3])
+        z0, z1 = (t, t + h) if f.side == "top" else (-h, 0.0)
+        out.append(dict(ref=f.ref, box=(round(x0, 4), round(y0, 4), z0, round(x1, 4), round(y1, 4), round(z1, 4)),
+                        height_mm=round(h, 3), source=src, side=f.side, obstacle=True))
+    return out
+
+
+def _obstacle_heights(proj: dict, st: dict, board, srcs=()):
+    """The parts that stand in the air's way, before any placing:
+    (footprint, height mm, where the height came from, footprint-local box),
+    by obstacle_boxes' rules. Heat sources (the project's, and `srcs`),
+    excluded parts, parts with neither a 3D model nor a typed height, and
+    parts lower than obstacles.min_height_mm are left out."""
+    from . import models3d
+    from .server import estimate_height
+    ob = st.get("obstacles") or {}
+    sized = (models3d.load_parts(proj) or {}).get("parts", {})
+    over = proj.get("parts_override") or {}
+    srcs = set(srcs) | {s["ref"] for s in proj.get("sources") or []}
+    excl = set(ob.get("exclude") or [])
+    hmin = float(ob.get("min_height_mm", 2.0))
     for f in board.footprints:
         if f.ref in srcs or f.ref in excl:
             continue
@@ -214,15 +236,32 @@ def obstacle_boxes(proj: dict, model: dict, st: dict) -> list[dict]:
             h, src = edited, "edited"
         if not h or h < hmin:
             continue
-        pts = [(bx - cx, cy - by) for bx, by in f.box_board(lb)]           # board -> model mm
-        x0, x1 = min(q[0] for q in pts), max(q[0] for q in pts)
-        y0, y1 = min(q[1] for q in pts), max(q[1] for q in pts)
+        yield f, h, src, lb
+
+
+def obstacle_list(proj: dict, st: dict) -> list[dict]:
+    """The obstacles before the board is meshed (the Forced-air card's list):
+    ref, height, where it came from and side, by obstacle_boxes' rules,
+    kept to the board outline and the project's region (KiCad mm). No boxes:
+    those need the built model's frame."""
+    ob = st.get("obstacles") or {}
+    if not ob.get("enabled", True):
+        return []
+    from . import kicad, project as P
+    board = kicad.load_board(P.board_path(proj))
+    pts = [p for poly in board.outline for p in poly]
+    bb = [min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts)]
+    reg = (proj.get("geometry") or {}).get("region")
+    if reg:
+        bb = [max(bb[0], reg[0]), max(bb[1], reg[1]), min(bb[2], reg[2]), min(bb[3], reg[3])]
+    out = []
+    for f, h, src, lb in _obstacle_heights(proj, st, board):
+        q = f.box_board(lb)
+        x0, x1 = min(p[0] for p in q), max(p[0] for p in q)
+        y0, y1 = min(p[1] for p in q), max(p[1] for p in q)
         if x1 <= bb[0] or x0 >= bb[2] or y1 <= bb[1] or y0 >= bb[3]:
             continue                                                       # off the board / outside the region
-        x0, x1, y0, y1 = max(x0, bb[0]), min(x1, bb[2]), max(y0, bb[1]), min(y1, bb[3])
-        z0, z1 = (t, t + h) if f.side == "top" else (-h, 0.0)
-        out.append(dict(ref=f.ref, box=(round(x0, 4), round(y0, 4), z0, round(x1, 4), round(y1, 4), round(z1, 4)),
-                        height_mm=round(h, 3), source=src, side=f.side, obstacle=True))
+        out.append(dict(ref=f.ref, height_mm=round(h, 3), source=src, side=f.side, obstacle=True))
     return out
 
 
