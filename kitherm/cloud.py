@@ -260,12 +260,10 @@ def machine() -> dict:
         m["ram_GB"] = round(mem["MemTotal"] / 1024 ** 2, 1)
     except (OSError, KeyError, ValueError):
         pass
-    try:
-        r = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader"],
-                           capture_output=True, text=True, timeout=20)
-        m["gpu"] = r.stdout.strip() or None
-    except (OSError, subprocess.SubprocessError):
-        m["gpu"] = None
+    from .gpu_probe import probe, summary
+    g = probe()
+    m["gpu"] = summary(g) if g["gpu"] else None
+    m["gpu_probe"] = g
     try:
         from .sparta_loader import import_sparta
         sp = import_sparta()

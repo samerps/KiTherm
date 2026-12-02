@@ -48,8 +48,15 @@ EOF
     say "ICD -> $1"
 }
 
+# Colab keeps nvidia-smi and the driver's libraries off the default PATH on some images
+export PATH="$PATH:/opt/bin:/usr/local/nvidia/bin:/usr/lib64-nvidia/bin"
 if ! command -v nvidia-smi > /dev/null || ! nvidia-smi > /dev/null 2>&1; then
-    say "no NVIDIA GPU on this machine (Runtime > Change runtime type > a GPU); SPARTA will use the CPU"
+    if ls /dev/nvidia[0-9]* > /dev/null 2>&1; then
+        say "a GPU device is there, but nvidia-smi is missing or fails; SPARTA will use the CPU"
+        exit 1
+    fi
+    say "no NVIDIA GPU on this machine (no /dev/nvidia*): Runtime > Disconnect and delete runtime, then Connect,"
+    say "starts one with the notebook's GPU setting; SPARTA will use the CPU"
     exit 2
 fi
 DRV=$(nvidia-smi --query-gpu=driver_version --format=csv,noheader | head -1 | tr -d ' ')

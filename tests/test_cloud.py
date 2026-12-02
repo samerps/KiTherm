@@ -171,6 +171,34 @@ def test_export_folder(tmp_path):
     assert "gpuType" not in nb["metadata"]["colab"] and "accelerator" not in nb["metadata"]
 
 
+def test_gpu_probe(tmp_path, monkeypatch):
+    """The GPU check tells "no GPU" from "nvidia-smi not on PATH" and "nvidia-smi failed"."""
+    import os
+    from kitherm import gpu_probe
+    monkeypatch.setenv("PATH", "/usr/bin:/bin")
+    monkeypatch.setattr(gpu_probe.shutil, "which", lambda name: None)       # none on PATH, whatever the machine
+    bin_, dev = tmp_path / "opt_bin", tmp_path / "dev"
+    bin_.mkdir()
+    dev.mkdir()
+    devs = str(dev / "nvidia[0-9]*")
+    r = gpu_probe.probe(dirs=[str(bin_)], dev_glob=devs, with_torch=False)
+    assert not r["gpu"] and "no GPU device" in r["note"] and "no nvidia-smi" in r["note"]
+    smi = bin_ / "nvidia-smi"
+    smi.write_text("#!/bin/sh\necho 'Tesla T4, 15360 MiB, 550.54.15'\n")
+    smi.chmod(0o755)
+    r = gpu_probe.probe(dirs=[str(bin_)], dev_glob=devs, with_torch=False)
+    assert r["gpu"] and r["name"] == "Tesla T4" and r["driver"] == "550.54.15"
+    assert "not on this process's PATH" in r["note"]
+    assert gpu_probe.summary(r).startswith("GPU: Tesla T4, 15360 MiB")
+    smi.write_text("#!/bin/sh\necho 'NVIDIA-SMI has failed because it could not communicate with the driver'\nexit 9\n")
+    r = gpu_probe.probe(dirs=[str(bin_)], dev_glob=devs, with_torch=False)
+    assert not r["gpu"] and "could not communicate" in r["smi_error"] and "nvidia-smi failed" in r["note"]
+    (dev / "nvidia0").write_text("")                                     # a device node: the GPU is there
+    r = gpu_probe.probe(dirs=[str(bin_)], dev_glob=devs, with_torch=False)
+    assert r["gpu"] and "a GPU device is there" in r["note"]
+    os.remove(smi)
+
+
 def test_job_env(tmp_path):
     job = dict(engine="own", backend="gpu", kicad_copper=True)
     env = cloud.job_env(tmp_path, job)

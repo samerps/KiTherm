@@ -1137,7 +1137,13 @@ merged, meshed or exported on this computer.
 2. In Google Colab: *File › Upload notebook* and pick `kitherm_colab.ipynb`,
    then *Runtime › Run all*. The first cell says whether the runtime is the
    one asked for, before anything is installed, so switching then loses
-   nothing. Cell 2 asks for the board and the project files, or takes them
+   nothing. Its GPU check (`gpu_probe.py`) looks for `nvidia-smi` off the
+   PATH too (Colab keeps it in `/opt/bin` or `/usr/local/nvidia/bin`), and
+   at the `/dev/nvidia*` devices, `COLAB_GPU` and PyTorch's CUDA. When there
+   is no GPU although the notebook asks for one, Colab connected the session
+   without it (the runtime was started before the setting, or no GPU of that
+   type was free): *Runtime › Disconnect and delete runtime*, then
+   *Connect*, starts a runtime with the notebook's setting. Cell 2 asks for the board and the project files, or takes them
    from the Files pane. The notebook then installs:
    - KiCad (kicad-cli, from KiCad's PPA for the board's major version), for
      the copper;

@@ -1525,6 +1525,14 @@ image is quicker when Docker Hub is reachable.
   with them when it opens the notebook. Cell 1 checks the GPU name and RAM
   (< 40 GB = not High RAM) before installing anything. The "G4" value is
   taken from Colab's dialog label and is untested.
+- **GPU check (`gpu_probe.py`, inlined into cell 1, also `cloud.machine()`):**
+  a bare `nvidia-smi` call cannot tell "no GPU" from "not on PATH" or
+  "failed". The probe searches PATH and `/opt/bin`, `/usr/local/nvidia/bin`,
+  `/usr/lib64-nvidia`, and checks `/dev/nvidia*`, `COLAB_GPU` and
+  `torch.cuda`. Cell 1 adds the directory it found to PATH for later cells.
+  First real run (user, 2026-12-02): the dialog showed T4 + High RAM, cell 1
+  saw 51 GB / 8 cores and no GPU (the High-RAM CPU shape). The fix offered:
+  Runtime > Disconnect and delete runtime, then Connect.
 - `KT_REQUIRE_KICAD_COPPER=1` on Colab for KiCad-copper projects: no silent
   built-in fallback. `collect` sends files newer than the run's start
   (10 ms slack), including a geometry merged there.
