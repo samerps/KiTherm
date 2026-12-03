@@ -73,6 +73,9 @@ apt-get install -y libegl1 libegl-mesa0 libgl1-mesa-dri libglx-mesa0 libxkbcommo
 Scripts written for `blender -b -P script.py -- args` also run as
 `/opt/py311/bin/python script.py args` with the `bpy` module.
 
+**Render defaults.** Cycles render defaults (unless the user asks otherwise): **64 samples**, adaptive sampling with a **noise threshold of 0.1**, **denoising on the GPU** (OpenImageDenoise, `denoising_use_gpu`), and **Persistent Data** on (`render.use_persistent_data`). `tools/promo/blender_scene.py` and `render_all.py` set them. A full Blender
+5.0.1 build also downloads from download.blender.org now, and `tools/promo/render_colab.ipynb` renders on a Colab GPU.
+
 ## Issues encountered and how they were fixed
 
 Each entry gives the symptom, the cause and the fix.

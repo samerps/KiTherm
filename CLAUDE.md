@@ -35,6 +35,7 @@ page and the steps to check it.
 - Improvements to work under review go onto that PR's branch; ask before
   opening a new PR (stacked or not).
 - Stamp before committing: `python -m kitherm stamp`.
+- **Blender renders:** Cycles render defaults (unless the user asks otherwise): **64 samples**, adaptive sampling with a **noise threshold of 0.1**, **denoising on the GPU** (OpenImageDenoise, `denoising_use_gpu`), and **Persistent Data** on (`render.use_persistent_data`).
 - **The repository is public.** Commits, PRs, docs and decks name no private
   boards. The 4-layer buck DC-DC board is public (`examples/buck_dcdc`;
   `buck_*` in scripts and results). Design files of other private boards,

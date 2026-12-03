@@ -16,7 +16,8 @@ Options (after "--", e.g. blender -b -P render_all.py -- --samples 64):
   --only NAME[,NAME]    with no .blend given: only these shots
   --device GPU|CPU      GPU (default) picks OptiX, CUDA, HIP, Metal or oneAPI, whichever works;
                         falls back to the CPU when there is none
-  --samples N           Cycles samples (default: as saved, 128)
+  --samples N           Cycles samples (default 64)
+  --noise-threshold T   adaptive sampling noise threshold (default 0.1)
   --pct N               resolution percentage (default 100 = 2160x2160)
   --frames A-B          only these frames (e.g. 1-1 for a test still); no mp4
   --out DIR             render folder (default: renders/ next to the .blend files)
@@ -89,8 +90,12 @@ def render_open_file(a):
     sc = bpy.context.scene
     name = Path(bpy.data.filepath).stem
     sc.cycles.device = use_gpu(a.device)
-    if a.samples:
-        sc.cycles.samples = a.samples
+    # render defaults: 64 samples, adaptive noise threshold 0.1, denoising (on the GPU when there is one)
+    sc.cycles.samples = a.samples
+    sc.cycles.use_adaptive_sampling = True
+    sc.cycles.adaptive_threshold = a.noise_threshold
+    sc.cycles.use_denoising = True
+    sc.cycles.denoising_use_gpu = sc.cycles.device == "GPU"
     if a.pct:
         sc.render.resolution_percentage = a.pct
     root = Path(a.out) if a.out else Path(bpy.path.abspath("//renders"))
@@ -117,7 +122,8 @@ def main():
     ap = argparse.ArgumentParser(prog="render_all.py")
     ap.add_argument("--only")
     ap.add_argument("--device", default="GPU")
-    ap.add_argument("--samples", type=int)
+    ap.add_argument("--samples", type=int, default=64)
+    ap.add_argument("--noise-threshold", type=float, default=0.1)
     ap.add_argument("--pct", type=int)
     ap.add_argument("--frames")
     ap.add_argument("--no-mp4", action="store_true")

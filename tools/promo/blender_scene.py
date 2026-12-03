@@ -263,8 +263,13 @@ def new_shot(name, frames, shared, world):
     sc.render.fps = FPS
     sc.render.engine = "CYCLES"
     sc.cycles.device = "GPU"                       # falls back to the CPU when no GPU is set up
-    sc.cycles.samples = 128
+    # render defaults (KiTherm CLAUDE.md, "Blender renders"): 64 samples, adaptive noise threshold 0.1,
+    # denoising on the GPU, Persistent Data
+    sc.cycles.samples = 64
+    sc.cycles.use_adaptive_sampling = True
+    sc.cycles.adaptive_threshold = 0.1
     sc.cycles.use_denoising = True
+    sc.cycles.denoising_use_gpu = True
     sc.cycles.max_bounces = 8
     sc.cycles.transparent_max_bounces = 24
     sc.render.use_persistent_data = True          # keep the BVH and textures between frames (faster)

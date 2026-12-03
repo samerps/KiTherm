@@ -2,7 +2,7 @@
 
     /opt/py311/bin/python tools/promo/blender_render.py scene.npz out_dir
         [--frames 150] [--fps 30] [--az 20,70] [--elev 28] [--dist 1.6] [--target x,y,z]
-        [--samples 48] [--pct 100] [--air-glow 1.2] [--bg 0.012,0.016,0.03]
+        [--samples 64] [--noise-threshold 0.1] [--pct 100] [--air-glow 1.2] [--bg 0.012,0.016,0.03]
         [--lens 50] [--fstop 2.8] [--target2 x,y,z] [--reveal 0,60] [--no-air] [--size 1920x1080]
 
 --az, --elev and --dist each take one value or "start,end" (eased over the clip),
@@ -118,7 +118,8 @@ def main():
     ap.add_argument("--no-air", action="store_true")
     ap.add_argument("--size", default="1920x1080")
     ap.add_argument("--light", type=float, default=1.0, help="scale all lights (close shots: lower)")
-    ap.add_argument("--samples", type=int, default=48)
+    ap.add_argument("--samples", type=int, default=64)
+    ap.add_argument("--noise-threshold", type=float, default=0.1, help="adaptive sampling noise threshold")
     ap.add_argument("--pct", type=int, default=100, help="resolution percentage (tests: 40)")
     ap.add_argument("--air-glow", type=float, default=1.2)
     ap.add_argument("--bg", default="0.012,0.016,0.03")
@@ -184,7 +185,11 @@ def main():
     sc.render.engine = "CYCLES"
     sc.cycles.device = "CPU"
     sc.cycles.samples = a.samples
+    sc.cycles.use_adaptive_sampling = True
+    sc.cycles.adaptive_threshold = a.noise_threshold
     sc.cycles.use_denoising = True
+    sc.cycles.denoising_use_gpu = True             # used when Cycles renders on a GPU
+    sc.render.use_persistent_data = True           # keep the BVH between frames
     sc.cycles.max_bounces = 6
     sc.cycles.transparent_max_bounces = 16
     sc.render.resolution_x, sc.render.resolution_y = (int(x) for x in a.size.split("x"))
