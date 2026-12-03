@@ -77,6 +77,48 @@ def pcg(op, b, precond=None, x0=None, tol=1e-10, maxit=20000, check_every=1, log
     return x, {"iters": it, "rel_residual": rel, "time_s": time.perf_counter() - t0, "history": hist}
 
 
+class AMGCache:
+    """pyamg smoothed aggregation on the active cells only, reused while it
+    still preconditions well (the BC loops change only boundary diagonals)."""
+
+    def __init__(self):
+        self.ml = None
+        self.act = None
+
+    def solve(self, op, b, x0=None, tol=1e-10, maxit=400, rebuild_after=60):
+        import pyamg
+        import scipy.sparse.linalg as spla
+        t0 = time.perf_counter()
+        act = op.active.ravel()
+        A = op.to_csr()
+        idx = np.nonzero(act)[0]
+        A = A[idx][:, idx].tocsr()
+        bb = b.ravel()[idx]
+        t1 = time.perf_counter()
+        built = False
+        if self.ml is None or self.act is None or not np.array_equal(self.act, act):
+            self.ml = pyamg.smoothed_aggregation_solver(A, symmetry="symmetric", max_coarse=2000)
+            self.act = act.copy(); built = True
+        else:
+            self.ml.levels[0].A = A              # fine level: today's matrix; coarse levels: the cached hierarchy
+        t2 = time.perf_counter()
+        x0a = None if x0 is None else x0.ravel()[idx]
+        res = []
+        x = self.ml.solve(bb, x0=x0a, tol=tol, accel="cg", maxiter=maxit, residuals=res)
+        if len(res) - 1 >= rebuild_after and not built:      # stale hierarchy: rebuild once
+            self.ml = pyamg.smoothed_aggregation_solver(A, symmetry="symmetric", max_coarse=2000)
+            built = True
+            res = []
+            x = self.ml.solve(bb, x0=x, tol=tol, accel="cg", maxiter=maxit, residuals=res)
+        t3 = time.perf_counter()
+        out = np.zeros(b.size)
+        out[idx] = x
+        rel = float(np.linalg.norm(bb - A @ x) / (np.linalg.norm(bb) or 1))
+        return out.reshape(b.shape), {"iters": len(res) - 1, "rel_residual": rel, "csr_s": t1 - t0,
+                                      "setup_s": t2 - t1 if built else 0.0, "solve_s": t3 - t2, "rebuilt": built,
+                                      "unknowns": int(len(idx))}
+
+
 def amg_solve(op, b, tol=1e-10, maxit=500):
     import pyamg
     t0 = time.perf_counter()

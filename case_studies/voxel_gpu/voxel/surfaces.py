@@ -81,6 +81,20 @@ def classify(r):
             wall = b & ~out_nb
             put("top_bare", _sub(f, wall & (k + 0.5 > k_mid)))
             put("bottom_bare", _sub(f, wall & (k + 0.5 <= k_mid)))
+    # copper walls of the outer layers (inside cells, not on the grid's faces) -> *_bare
+    walls = r.frame.get("walls") or {}
+    for L, grp in ((r.levels[-1], "top_bare"), (r.levels[0], "bottom_bare")):
+        W = walls.get(L["name"])
+        if W is None:
+            continue
+        W = np.where(inside, W, 0.0)
+        jj, ii = np.nonzero(W > 0)
+        k = L["k0"]
+        cell = (k * ny + jj) * nx + ii
+        kcu = m.kz.ravel()[cell] / np.maximum(m.fill.ravel()[cell], 1e-9) if m.fill is not None else m.kz.ravel()[cell]
+        ok = kcu > 0
+        rh = np.where(ok, 0.25 * np.minimum(g.dx[ii], g.dy[jj]) / np.where(ok, kcu, 1.0), np.inf)
+        put(grp, Faces("wall", cell[ok], W[jj, ii][ok], rh[ok], g.xc[ii][ok], g.yc[jj][ok], g.zc[k] * np.ones(ok.sum())))
     return {k: _cat(v) for k, v in out.items() if _cat(v) is not None}
 
 

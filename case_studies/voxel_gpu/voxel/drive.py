@@ -23,9 +23,21 @@ from .solve import ZLine, amg_solve, direct_solve, pcg
 SIGMA = SU.SIGMA
 
 
+_AMG = None
+
+
 def _solve(op, b, x0, solver, tol):
+    global _AMG
+    if callable(solver):
+        return solver(op, b, x0, tol)
+    if solver == "gmg":
+        from .device import solve_refined
+        return solve_refined(op, b, "cpu", x0=x0, tol=tol, pre=2, post=2)
     if solver == "amg":
-        return amg_solve(op, b, tol=tol)
+        if _AMG is None:
+            from .solve import AMGCache
+            _AMG = AMGCache()
+        return _AMG.solve(op, b, x0=x0, tol=tol)
     if solver == "direct":
         return direct_solve(op, b)
     if solver == "sparta":
@@ -35,11 +47,15 @@ def _solve(op, b, x0, solver, tol):
     return x, info
 
 
-def face_temps(f, theta, G_over_A, rhalf):
-    """theta at the face: the cell's theta with the drop across the half cell."""
+def face_theta(f, theta, p):
+    """theta on the face: from (tc - tf) / rhalf = h (tf - theta_ref)."""
     tc = theta.ravel()[f.cell]
-    # flux per area out of the face = (tc - tf)/rhalf = h_tot tf  ->  tf = tc / (1 + rhalf h_tot)
-    return tc / (1.0 + rhalf * G_over_A)
+    h = np.broadcast_to(np.asarray(p["h"], float), tc.shape)
+    th = np.broadcast_to(np.asarray(p.get("theta", 0.0), float), tc.shape)
+    rh = f.rhalf
+    fin = np.isfinite(rh)
+    rhf = np.where(fin, rh, 0.0)
+    return np.where(fin, (tc + rhf * h * th) / (1.0 + rhf * h), th)      # no conduction to the face: it sits at theta_ref
 
 
 def solve_project(proj, h=0.2e-3, solver="amg", tol=1e-9, log=print, frozen_h=None, rad_tol=1e-4,
@@ -60,8 +76,10 @@ def solve_project(proj, h=0.2e-3, solver="amg", tol=1e-9, log=print, frozen_h=No
     n_solve = 0
     while True:
         prts = SU.parts(proj, groups, split, op_mask, info, nat_h)
-        # radiation Picard
-        hrad, last_tf = {}, {}
+        # radiation by Newton on the face temperature: about T0 the face flux
+        #   h (Tf - Ta) + eps sigma (Tf^4 - Ta^4)  ~=  hN (Tf - Tref),
+        #   hN = h + 4 eps sigma T0^3,  Tref = [h Ta + eps sigma (3 T0^4 + Ta^4)] / hN
+        tf0, last_tf = {}, {}
         for it_rad in range(max_rad):
             bcs = []
             for ip, p in enumerate(prts):
@@ -74,12 +92,19 @@ def solve_project(proj, h=0.2e-3, solver="amg", tol=1e-9, log=print, frozen_h=No
                         continue
                     hc = float(p.get("h") or 0.0)
                     eps = float(p.get("emissivity") or 0.0)
-                    hr = hrad.get((ip, gname), np.zeros(len(f.cell)))
                     th = float(p.get("T", ta)) - ta
                     if p["type"] == "fixed" and not p.get("via_interface"):
                         bcs.append((f, "fixed", {"theta": th, "name": gname}))
+                        continue
+                    key = (ip, gname)
+                    if eps > 0:
+                        T0 = tf0.get(key, np.full(len(f.cell), Ta + 20.0))
+                        hn = hc + 4 * eps * SIGMA * T0 ** 3
+                        tref = (hc * (th + Ta) + eps * SIGMA * (3 * T0 ** 4 + Ta ** 4)) / hn
+                        bcs.append((f, "conv", {"h": hn, "theta": tref - Ta, "name": gname, "eps": eps, "hc": hc,
+                                                "key": key}))
                     else:
-                        bcs.append((f, "conv", {"h": hc + hr, "theta": th, "name": gname, "eps": eps, "hc": hc, "ip": ip}))
+                        bcs.append((f, "conv", {"h": hc, "theta": th, "name": gname, "eps": 0.0, "hc": hc, "key": key}))
             ta0 = time.perf_counter()
             op, b, recs = assemble(r.model, bcs)
             ta1 = time.perf_counter()
@@ -87,17 +112,15 @@ def solve_project(proj, h=0.2e-3, solver="amg", tol=1e-9, log=print, frozen_h=No
             ta2 = time.perf_counter()
             timing["assemble"] += ta1 - ta0; timing["solve"] += ta2 - ta1
             solves.append({k: v for k, v in sinfo.items() if isinstance(v, (int, float))})
-            # new radiation h at the face temperatures
             worst = 0.0
             for f, kind, p, G in recs:
                 if kind != "conv" or p.get("eps", 0) <= 0:
                     continue
-                htot = np.asarray(p["h"], float) * np.ones(len(f.cell))
-                tf = face_temps(f, theta, htot, f.rhalf) + Ta
-                key = (p["ip"], p["name"])
-                hrad[key] = p["eps"] * SIGMA * (tf ** 2 + Ta ** 2) * (tf + Ta)
+                tf = face_theta(f, theta, p) + Ta
+                key = p["key"]
                 worst = max(worst, float(np.abs(tf - last_tf[key]).max()) if key in last_tf else 1e9)
                 last_tf[key] = tf
+                tf0[key] = tf
             if worst < rad_tol or not any(p.get("eps", 0) > 0 for _, k, p, _ in recs if k == "conv"):
                 break
         n_solve += 1
@@ -136,8 +159,7 @@ def group_surface_temps(recs, theta, ta):
     for f, kind, p, G in recs:
         if kind != "conv":
             continue
-        htot = np.asarray(p["h"], float) * np.ones(len(f.cell))
-        tf = face_temps(f, theta, htot, f.rhalf) + ta
+        tf = face_theta(f, theta, p) + ta
         a, s = acc.get(p["name"], (0.0, 0.0))
         acc[p["name"]] = (a + float(f.area.sum()), s + float((tf * f.area).sum()))
     return {k: s / a for k, (a, s) in acc.items() if a > 0}

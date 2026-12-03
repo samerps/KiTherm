@@ -118,17 +118,34 @@ def cell_lengths(row, a, b, faces, nrows):
     return L
 
 
-def coverage(polys, xf, yf, s=4):
+def wall_count(row, a, b, faces, nrows, tol=1e-9):
+    """Interval ends (copper walls) per (sample row, cell), leaving out ends on the domain edges."""
+    n = len(faces) - 1
+    E = np.zeros((nrows, n))
+    for e in (a, b):
+        keep = (e > faces[0] + tol) & (e < faces[-1] - tol)
+        i = np.clip(np.searchsorted(faces, e[keep], side="right") - 1, 0, n - 1)
+        np.add.at(E, (row[keep], i), 1.0)
+    return E
+
+
+def coverage(polys, xf, yf, s=4, walls=False):
     """Copper lengths along x per sub-row (Lx: [ny*s, nx]) and along y per
-    sub-column (Ly: [nx*s, ny]) for polygons in model metres."""
+    sub-column (Ly: [nx*s, ny]) for polygons in model metres. With walls,
+    also the vertical copper wall area per cell per unit height [ny, nx]."""
     ny, nx = len(yf) - 1, len(xf) - 1
     ys = (yf[:-1, None] + (np.arange(s)[None, :] + 0.5) / s * np.diff(yf)[:, None]).ravel()
     xs = (xf[:-1, None] + (np.arange(s)[None, :] + 0.5) / s * np.diff(xf)[:, None]).ravel()
     r, a, b = row_intervals(polys, ys)
     Lx = cell_lengths(r, a, b, xf, ny * s)
+    if walls:
+        Wx = wall_count(r, a, b, xf, ny * s).reshape(ny, s, nx).sum(axis=1) * (np.diff(yf) / s)[:, None]
     swapped = [[np.asarray(lp)[:, ::-1] for lp in loops] for loops in polys]
     r, a, b = row_intervals(swapped, xs)
     Ly = cell_lengths(r, a, b, yf, nx * s)
+    if walls:
+        Wy = wall_count(r, a, b, yf, nx * s).reshape(nx, s, ny).sum(axis=1).T * (np.diff(xf) / s)[None, :]
+        return Lx, Ly, Wx + Wy
     return Lx, Ly
 
 
@@ -316,14 +333,18 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
 
     # ---- copper layers
     cu_polys = copper_polygons(board, proj)
-    frac = {}
+    frac, walls = {}, {}
     for i, L in enumerate(lv):
         if L["type"] != "copper":
             continue
         outer = i == 0 or i == len(lv) - 1
         k_fill = 0.0 if outer else kd_map.get(lv[i - 1]["name"], 0.3)
         polys = [[_poly_m(lp, cx, cy) for lp in loops] for loops in cu_polys.get(L["name"], [])]
-        Lx, Ly = coverage(polys, xf, yf, s)
+        if outer:
+            Lx, Ly, Wl = coverage(polys, xf, yf, s, walls=True)
+            walls[L["name"]] = Wl * (L["z1"] - L["z0"]) * 1e-3       # wall area per cell, m2
+        else:
+            Lx, Ly = coverage(polys, xf, yf, s)
         kx_l, ky_l, kz_l, f = mix(Lx, Ly, xf, yf, k_cu, k_fill, s)
         frac[L["name"]] = f
         for k in range(L["k0"], L["k1"]):
@@ -386,6 +407,7 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
                 via_groups=len(groups), z_shift=z_shift,
                 frame=dict(cx_mm=cx, cy_mm=cy, W=W, H=H))
     info["inside_board"] = inside_board
+    info["walls"] = walls
     return Raster(m, lv, frac=frac, sources=sources, frame=info,
                   timings=dict(read_grid=t1 - t0, vias=t2 - t1, copper=t3 - t2, sources=t4 - t3, total=t4 - t0))
 

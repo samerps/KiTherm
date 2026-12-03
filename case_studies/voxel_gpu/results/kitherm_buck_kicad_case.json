@@ -1,0 +1,720 @@
+{
+ "case": "baseline",
+ "bodies": {
+  "cu_B_Cu": 1,
+  "cu_F_Cu": 2,
+  "att_Q2": 3,
+  "src_Q2": 4,
+  "att_Q1": 5,
+  "src_Q1": 6,
+  "att_L4": 7,
+  "src_L4": 8,
+  "att_U1": 9,
+  "src_U1": 10,
+  "diel_dielectric_3": 11,
+  "cu_In2_Cu": 12,
+  "via_1": 13,
+  "via_3": 14,
+  "via_2": 15,
+  "diel_dielectric_2": 16,
+  "cu_In1_Cu": 17,
+  "diel_dielectric_1": 18
+ },
+ "boundaries": {
+  "bottom_bare": 1,
+  "bottom_cu": 2,
+  "edges": 3,
+  "src_L4_sides": 4,
+  "src_L4_top": 5,
+  "src_Q1_sides": 6,
+  "src_Q1_top": 7,
+  "src_Q2_sides": 8,
+  "src_Q2_top": 9,
+  "src_U1_sides": 10,
+  "src_U1_top": 11,
+  "top_bare": 12,
+  "top_cu": 13,
+  "top_cu_open": 14,
+  "top_bare_open": 15,
+  "bottom_cu_open": 16,
+  "bottom_bare_open": 17
+ },
+ "conductivity": {
+  "cu_B_Cu": 398.0,
+  "cu_F_Cu": 398.0,
+  "att_Q2": 58.0,
+  "src_Q2": 20.0,
+  "att_Q1": 58.0,
+  "src_Q1": 20.0,
+  "att_L4": 58.0,
+  "src_L4": 20.0,
+  "att_U1": 58.0,
+  "src_U1": 20.0,
+  "diel_dielectric_3": 0.3,
+  "cu_In2_Cu": 398.0,
+  "via_1": 121.6111111111111,
+  "via_3": 12.34033203124996,
+  "via_2": 32.47569444444449,
+  "diel_dielectric_2": 0.3,
+  "cu_In1_Cu": 398.0,
+  "diel_dielectric_1": 0.3
+ },
+ "vias": [
+  {
+   "type": "0.3",
+   "drill": 0.3,
+   "kind": "through",
+   "count": 282,
+   "pitch": 1.015,
+   "k_area": 121.6111111111111,
+   "model": "area formula"
+  },
+  {
+   "type": "1.2",
+   "drill": 1.2,
+   "kind": "through",
+   "count": 4,
+   "pitch": 3.0,
+   "k_area": 32.47569444444449,
+   "model": "area formula"
+  },
+  {
+   "type": "3.2",
+   "drill": 3.2,
+   "kind": "through",
+   "count": 3,
+   "pitch": 4.8,
+   "k_area": 12.34033203124996,
+   "model": "area formula"
+  }
+ ],
+ "heat_sources": {
+  "src_Q2": {
+   "power": 2.0,
+   "q_W_m3": 61307051.0005694
+  },
+  "src_Q1": {
+   "power": 0.5,
+   "q_W_m3": 15326762.750142341
+  },
+  "src_L4": {
+   "power": 0.5,
+   "q_W_m3": 1111348.1987268392
+  },
+  "src_U1": {
+   "power": 0.5,
+   "q_W_m3": 35273368.60670193
+  }
+ },
+ "bcs": [
+  {
+   "name": "Natural convection + radiation",
+   "type": "convection",
+   "h_mode": "natural",
+   "h": 10.458250928272921,
+   "emissivity": 0.9,
+   "surfaces": [
+    "top_cu",
+    "top_bare",
+    "bottom_cu",
+    "bottom_bare",
+    "edges",
+    "sources_top",
+    "sources_sides"
+   ],
+   "groups": [
+    "top_bare_open"
+   ],
+   "part": "exposed",
+   "bc_type": "convection",
+   "nat_key": "0:top_bare_open",
+   "h_natural": 10.458250928272921,
+   "ids": [
+    15
+   ]
+  },
+  {
+   "name": "Natural convection + radiation",
+   "type": "convection",
+   "h_mode": "natural",
+   "h": 4.891099663860512,
+   "emissivity": 0.9,
+   "surfaces": [
+    "top_cu",
+    "top_bare",
+    "bottom_cu",
+    "bottom_bare",
+    "edges",
+    "sources_top",
+    "sources_sides"
+   ],
+   "groups": [
+    "bottom_bare_open"
+   ],
+   "part": "exposed",
+   "bc_type": "convection",
+   "nat_key": "0:bottom_bare_open",
+   "h_natural": 4.891099663860512,
+   "ids": [
+    17
+   ]
+  },
+  {
+   "name": "Natural convection + radiation",
+   "type": "convection",
+   "h_mode": "natural",
+   "h": 29.049673742446107,
+   "emissivity": 0.9,
+   "surfaces": [
+    "top_cu",
+    "top_bare",
+    "bottom_cu",
+    "bottom_bare",
+    "edges",
+    "sources_top",
+    "sources_sides"
+   ],
+   "groups": [
+    "edges"
+   ],
+   "part": "exposed",
+   "bc_type": "convection",
+   "nat_key": "0:edges",
+   "h_natural": 29.049673742446107,
+   "ids": [
+    3
+   ]
+  },
+  {
+   "name": "Natural convection + radiation",
+   "type": "convection",
+   "h_mode": "natural",
+   "h": 19.45600435474037,
+   "emissivity": 0.9,
+   "surfaces": [
+    "top_cu",
+    "top_bare",
+    "bottom_cu",
+    "bottom_bare",
+    "edges",
+    "sources_top",
+    "sources_sides"
+   ],
+   "groups": [
+    "src_Q2_top"
+   ],
+   "part": "exposed",
+   "bc_type": "convection",
+   "nat_key": "0:src_Q2_top",
+   "h_natural": 19.45600435474037,
+   "ids": [
+    9
+   ]
+  },
+  {
+   "name": "Natural convection + radiation",
+   "type": "convection",
+   "h_mode": "natural",
+   "h": 18.45428832855758,
+   "emissivity": 0.9,
+   "surfaces": [
+    "top_cu",
+    "top_bare",
+    "bottom_cu",
+    "bottom_bare",
+    "edges",
+    "sources_top",
+    "sources_sides"
+   ],
+   "groups": [
+    "src_Q1_top"
+   ],
+   "part": "exposed",
+   "bc_type": "convection",
+   "nat_key": "0:src_Q1_top",
+   "h_natural": 18.45428832855758,
+   "ids": [
+    7
+   ]
+  },
+  {
+   "name": "Natural convection + radiation",
+   "type": "convection",
+   "h_mode": "natural",
+   "h": 15.763232961759126,
+   "emissivity": 0.9,
+   "surfaces": [
+    "top_cu",
+    "top_bare",
+    "bottom_cu",
+    "bottom_bare",
+    "edges",
+    "sources_top",
+    "sources_sides"
+   ],
+   "groups": [
+    "src_L4_top"
+   ],
+   "part": "exposed",
+   "bc_type": "convection",
+   "nat_key": "0:src_L4_top",
+   "h_natural": 15.763232961759126,
+   "ids": [
+    5
+   ]
+  },
+  {
+   "name": "Natural convection + radiation",
+   "type": "convection",
+   "h_mode": "natural",
+   "h": 20.072877290187712,
+   "emissivity": 0.9,
+   "surfaces": [
+    "top_cu",
+    "top_bare",
+    "bottom_cu",
+    "bottom_bare",
+    "edges",
+    "sources_top",
+    "sources_sides"
+   ],
+   "groups": [
+    "src_U1_top"
+   ],
+   "part": "exposed",
+   "bc_type": "convection",
+   "nat_key": "0:src_U1_top",
+   "h_natural": 20.072877290187712,
+   "ids": [
+    11
+   ]
+  },
+  {
+   "name": "Natural convection + radiation",
+   "type": "convection",
+   "h_mode": "natural",
+   "h": 41.442020335342676,
+   "emissivity": 0.9,
+   "surfaces": [
+    "top_cu",
+    "top_bare",
+    "bottom_cu",
+    "bottom_bare",
+    "edges",
+    "sources_top",
+    "sources_sides"
+   ],
+   "groups": [
+    "src_Q2_sides"
+   ],
+   "part": "exposed",
+   "bc_type": "convection",
+   "nat_key": "0:src_Q2_sides",
+   "h_natural": 41.442020335342676,
+   "ids": [
+    8
+   ]
+  },
+  {
+   "name": "Natural convection + radiation",
+   "type": "convection",
+   "h_mode": "natural",
+   "h": 40.357778335619656,
+   "emissivity": 0.9,
+   "surfaces": [
+    "top_cu",
+    "top_bare",
+    "bottom_cu",
+    "bottom_bare",
+    "edges",
+    "sources_top",
+    "sources_sides"
+   ],
+   "groups": [
+    "src_Q1_sides"
+   ],
+   "part": "exposed",
+   "bc_type": "convection",
+   "nat_key": "0:src_Q1_sides",
+   "h_natural": 40.357778335619656,
+   "ids": [
+    6
+   ]
+  },
+  {
+   "name": "Natural convection + radiation",
+   "type": "convection",
+   "h_mode": "natural",
+   "h": 18.039999379967263,
+   "emissivity": 0.9,
+   "surfaces": [
+    "top_cu",
+    "top_bare",
+    "bottom_cu",
+    "bottom_bare",
+    "edges",
+    "sources_top",
+    "sources_sides"
+   ],
+   "groups": [
+    "src_L4_sides"
+   ],
+   "part": "exposed",
+   "bc_type": "convection",
+   "nat_key": "0:src_L4_sides",
+   "h_natural": 18.039999379967263,
+   "ids": [
+    4
+   ]
+  },
+  {
+   "name": "Natural convection + radiation",
+   "type": "convection",
+   "h_mode": "natural",
+   "h": 44.009265723102196,
+   "emissivity": 0.9,
+   "surfaces": [
+    "top_cu",
+    "top_bare",
+    "bottom_cu",
+    "bottom_bare",
+    "edges",
+    "sources_top",
+    "sources_sides"
+   ],
+   "groups": [
+    "src_U1_sides"
+   ],
+   "part": "exposed",
+   "bc_type": "convection",
+   "nat_key": "0:src_U1_sides",
+   "h_natural": 44.009265723102196,
+   "ids": [
+    10
+   ]
+  },
+  {
+   "name": "Natural convection + radiation",
+   "type": "convection",
+   "h_mode": "natural",
+   "h": 10.083240936484309,
+   "emissivity": 0.1,
+   "surfaces": [
+    "top_cu",
+    "top_bare",
+    "bottom_cu",
+    "bottom_bare",
+    "edges",
+    "sources_top",
+    "sources_sides"
+   ],
+   "groups": [
+    "top_cu_open"
+   ],
+   "part": "exposed copper",
+   "bc_type": "convection",
+   "nat_key": "0:top_cu_open",
+   "h_natural": 10.083240936484309,
+   "ids": [
+    14
+   ]
+  },
+  {
+   "name": "Natural convection + radiation",
+   "type": "convection",
+   "h_mode": "natural",
+   "h": 4.824095444871883,
+   "emissivity": 0.1,
+   "surfaces": [
+    "top_cu",
+    "top_bare",
+    "bottom_cu",
+    "bottom_bare",
+    "edges",
+    "sources_top",
+    "sources_sides"
+   ],
+   "groups": [
+    "bottom_cu_open"
+   ],
+   "part": "exposed copper",
+   "bc_type": "convection",
+   "nat_key": "0:bottom_cu_open",
+   "h_natural": 4.824095444871883,
+   "ids": [
+    16
+   ]
+  },
+  {
+   "name": "Natural convection + radiation",
+   "type": "convection",
+   "h_mode": "natural",
+   "h": 10.179634893453258,
+   "emissivity": 0.9,
+   "surfaces": [
+    "top_cu",
+    "top_bare",
+    "bottom_cu",
+    "bottom_bare",
+    "edges",
+    "sources_top",
+    "sources_sides"
+   ],
+   "groups": [
+    "top_cu"
+   ],
+   "part": "masked",
+   "R_mask": 4e-05,
+   "bc_type": "convection",
+   "nat_key": "0:top_cu",
+   "h_natural": 10.18378158058626,
+   "ids": [
+    13
+   ]
+  },
+  {
+   "name": "Natural convection + radiation",
+   "type": "convection",
+   "h_mode": "natural",
+   "h": 9.961799036624752,
+   "emissivity": 0.9,
+   "surfaces": [
+    "top_cu",
+    "top_bare",
+    "bottom_cu",
+    "bottom_bare",
+    "edges",
+    "sources_top",
+    "sources_sides"
+   ],
+   "groups": [
+    "top_bare"
+   ],
+   "part": "masked",
+   "R_mask": 4e-05,
+   "bc_type": "convection",
+   "nat_key": "0:top_bare",
+   "h_natural": 9.965770116590619,
+   "ids": [
+    12
+   ]
+  },
+  {
+   "name": "Natural convection + radiation",
+   "type": "convection",
+   "h_mode": "natural",
+   "h": 5.104261323979294,
+   "emissivity": 0.9,
+   "surfaces": [
+    "top_cu",
+    "top_bare",
+    "bottom_cu",
+    "bottom_bare",
+    "edges",
+    "sources_top",
+    "sources_sides"
+   ],
+   "groups": [
+    "bottom_cu"
+   ],
+   "part": "masked",
+   "R_mask": 4e-05,
+   "bc_type": "convection",
+   "nat_key": "0:bottom_cu",
+   "h_natural": 5.105303676143347,
+   "ids": [
+    2
+   ]
+  },
+  {
+   "name": "Natural convection + radiation",
+   "type": "convection",
+   "h_mode": "natural",
+   "h": 4.939486463915699,
+   "emissivity": 0.9,
+   "surfaces": [
+    "top_cu",
+    "top_bare",
+    "bottom_cu",
+    "bottom_bare",
+    "edges",
+    "sources_top",
+    "sources_sides"
+   ],
+   "groups": [
+    "bottom_bare"
+   ],
+   "part": "masked",
+   "R_mask": 4e-05,
+   "bc_type": "convection",
+   "nat_key": "0:bottom_bare",
+   "h_natural": 4.9404625978408,
+   "ids": [
+    1
+   ]
+  }
+ ],
+ "ambient_C": 25.0,
+ "radiation": true,
+ "rad_linearised": false,
+ "fixed_loads_saved": false,
+ "natural_h": {
+  "0:top_bare_open": 10.458250928272921,
+  "0:bottom_bare_open": 4.891099663860512,
+  "0:edges": 29.049673742446107,
+  "0:src_Q2_top": 19.45600435474037,
+  "0:src_Q1_top": 18.45428832855758,
+  "0:src_L4_top": 15.763232961759126,
+  "0:src_U1_top": 20.072877290187712,
+  "0:src_Q2_sides": 41.442020335342676,
+  "0:src_Q1_sides": 40.357778335619656,
+  "0:src_L4_sides": 18.039999379967263,
+  "0:src_U1_sides": 44.009265723102196,
+  "0:top_cu_open": 10.083240936484309,
+  "0:bottom_cu_open": 4.824095444871883,
+  "0:top_cu": 10.18378158058626,
+  "0:top_bare": 9.965770116590619,
+  "0:bottom_cu": 5.105303676143347,
+  "0:bottom_bare": 4.9404625978408
+ },
+ "forced_quick": null,
+ "project": {
+  "version": 1,
+  "board": "buck_dcdc.kicad_pcb",
+  "output_dir": "thermal_sim",
+  "case": "baseline",
+  "materials": {
+   "copper_k": 398,
+   "dielectric_k": {
+    "dielectric 1": 0.3,
+    "dielectric 2": 0.3,
+    "dielectric 3": 0.3
+   },
+   "via_plating": 0.025,
+   "via_fill_k": 0,
+   "finish": "hasl",
+   "mask_k": 0.25
+  },
+  "geometry": {
+   "copper_source": "kicad",
+   "nets": {
+    "mode": "all"
+   },
+   "include_tracks": true,
+   "include_zones": true,
+   "include_vias": true,
+   "custom_pads": true,
+   "region": null,
+   "solder_mask": "board"
+  },
+  "sources": [
+   {
+    "ref": "Q2",
+    "power": 2,
+    "preset": "smd_package",
+    "contact": "pads",
+    "body": {
+     "w": 6.15,
+     "h": 5.15,
+     "cx": 0,
+     "cy": 0,
+     "t": 1.03,
+     "k": 20
+    },
+    "attach": {
+     "t": 0.05,
+     "k": 58
+    }
+   },
+   {
+    "ref": "Q1",
+    "power": 0.5,
+    "preset": "smd_package",
+    "contact": "pads",
+    "body": {
+     "w": 6.15,
+     "h": 5.15,
+     "cx": 0,
+     "cy": 0,
+     "t": 1.03,
+     "k": 20
+    },
+    "attach": {
+     "t": 0.05,
+     "k": 58
+    }
+   },
+   {
+    "ref": "L4",
+    "power": 0.5,
+    "preset": "smd_package",
+    "contact": "pads",
+    "body": {
+     "w": 10.92,
+     "h": 10.3,
+     "cx": 0,
+     "cy": 0,
+     "t": 4,
+     "k": 20
+    },
+    "attach": {
+     "t": 0.05,
+     "k": 58
+    }
+   },
+   {
+    "ref": "U1",
+    "power": 0.5,
+    "preset": "smd_package",
+    "contact": "pads",
+    "body": {
+     "w": 3.5,
+     "h": 4.5,
+     "cx": 0,
+     "cy": 0,
+     "t": 0.9,
+     "k": 20
+    },
+    "attach": {
+     "t": 0.05,
+     "k": 58
+    }
+   }
+  ],
+  "boundaries": [
+   {
+    "name": "Natural convection + radiation",
+    "type": "convection",
+    "h_mode": "natural",
+    "h": 10,
+    "emissivity": 0.9,
+    "surfaces": [
+     "top_cu",
+     "top_bare",
+     "bottom_cu",
+     "bottom_bare",
+     "edges",
+     "sources_top",
+     "sources_sides"
+    ]
+   }
+  ],
+  "ambient_C": 25,
+  "solver": {
+   "linear_tolerance": "auto"
+  },
+  "mesh": {
+   "fine": 0.1,
+   "copper": 0.5,
+   "max": 2.265
+  }
+ },
+ "peak_mem": 4048846848,
+ "precond": "own",
+ "engine": "own",
+ "mesh_nodes": 515859,
+ "mesh_elements": 2688583,
+ "own_backend": "cpu",
+ "own_fallbacks": null,
+ "own_gpu": null
+}
