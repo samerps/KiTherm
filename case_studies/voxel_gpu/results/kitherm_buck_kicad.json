@@ -1,0 +1,83 @@
+{
+ "what": "KiTherm main (c555d0b) on examples/buck_dcdc, copper from kicad-cli 10.0.8, SPARTA CPU, 4-core container",
+ "nodes": 515859,
+ "tets": 2688583,
+ "stages": {
+  "copper_export_s": 12.0,
+  "fragment_start_s": 20.0,
+  "fragment_done_s": 143.0,
+  "geometry_s": 150.0,
+  "surface_mesh_s": 56.0,
+  "volume_done_at_s": 322.0,
+  "mesh_total_s": 330.8,
+  "solves": [
+   {
+    "assemble_s": 6.88,
+    "solve_s": 16.3,
+    "analyze_s": 5.75
+   },
+   {
+    "assemble_s": 6.68,
+    "solve_s": 17.3,
+    "analyze_s": 5.87
+   },
+   {
+    "assemble_s": 6.95,
+    "solve_s": 16.4,
+    "analyze_s": 5.98
+   }
+  ],
+  "wall_s": 470.6,
+  "peak_gb": 3.77
+ },
+ "sources": {
+  "Q2": {
+   "T_max_C": 88.6340849,
+   "T_mean_C": 86.29524517803112,
+   "rise_K": 63.634084900000005,
+   "rth_K_per_W": 31.817042450000002,
+   "power_W": 2.0
+  },
+  "Q1": {
+   "T_max_C": 81.51305400000001,
+   "T_mean_C": 73.76748426982772,
+   "rise_K": 56.51305400000001,
+   "rth_K_per_W": 113.02610800000002,
+   "power_W": 0.5
+  },
+  "L4": {
+   "T_max_C": 79.09428600000001,
+   "T_mean_C": 74.248165839425,
+   "rise_K": 54.09428600000001,
+   "rth_K_per_W": 108.18857200000002,
+   "power_W": 0.5
+  },
+  "U1": {
+   "T_max_C": 73.32738640000002,
+   "T_mean_C": 72.7657863855777,
+   "rise_K": 48.32738640000002,
+   "rth_K_per_W": 96.65477280000005,
+   "power_W": 0.5
+  }
+ },
+ "energy": null,
+ "natural_h": {
+  "0:top_bare_open": 10.458250928272921,
+  "0:bottom_bare_open": 4.891099663860512,
+  "0:edges": 29.049673742446107,
+  "0:src_Q2_top": 19.45600435474037,
+  "0:src_Q1_top": 18.45428832855758,
+  "0:src_L4_top": 15.763232961759126,
+  "0:src_U1_top": 20.072877290187712,
+  "0:src_Q2_sides": 41.442020335342676,
+  "0:src_Q1_sides": 40.357778335619656,
+  "0:src_L4_sides": 18.039999379967263,
+  "0:src_U1_sides": 44.009265723102196,
+  "0:top_cu_open": 10.083240936484309,
+  "0:bottom_cu_open": 4.824095444871883,
+  "0:top_cu": 10.18378158058626,
+  "0:top_bare": 9.965770116590619,
+  "0:bottom_cu": 5.105303676143347,
+  "0:bottom_bare": 4.9404625978408
+ }
+}
