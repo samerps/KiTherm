@@ -11,6 +11,7 @@ the README figures and the app itself. Nothing is solved here.
 | `blender_scene.py` | the real board (the KiCad GLB) with the temperatures painted on: one `.blend` per shot |
 | `render_all.py` | renders those `.blend` files (GPU if there is one) and joins each into an mp4 |
 | `render_colab.ipynb` | the same on a Google Colab GPU: installs Blender 5.0.1, takes the zip of `.blend` files, returns the mp4s |
+| `make_music.py` | the soundtrack, made from scratch: synthwave (used in the videos) or an 80s power ballad, written to each cut's cue points; `--samples` plays the ballad's guitars from the FreePats CC0 banks |
 | `blender_render.py` | older orbit renders of a scene `.npz` (no real board) |
 | `record_promo.js` | clean full-screen takes of the app's 3D viewers (Playwright), and `marks.json` |
 | `make_promo.py` | the compositor: shots, panels, kinetic type, flashes, cue sheets and a click track |
