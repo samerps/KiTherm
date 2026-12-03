@@ -1,0 +1,426 @@
+"""Rasterise a KiTherm project onto a rectilinear grid.
+
+Reuses KiTherm's own readers: project.load / load_board (stack-up overrides),
+kicad.unfracture / track_polygon / pad_polygons / circle_points,
+Footprint.box_board, model.stack_levels, model.via_k_eff and
+via_cell.board_levels_holes, so the geometry is what KiTherm's built-in
+copper reader sees.
+
+Frame: KiTherm's local frame in metres, x right, y UP (KiCad y is down),
+centred on the board's bounding box (as model.build's local()); z from the
+board's bottom.
+
+Copper per layer: an exact scanline (x-intervals on s sub-rows per cell row,
+then y-intervals on s sub-columns) gives each cell's copper lengths, from
+which
+    kx = mean over sub-rows of the series value along x,
+    ky = the same along y,
+    kz = area fraction * k_cu + (1 - fraction) * k_fill        (parallel).
+k_fill is the dielectric below for inner copper (KiTherm embeds inner
+copper in that slab), and 0 (air, not modelled) for outer copper.
+
+Vias: each (drill, z-span) group's drill disks give a fraction phi per cell
+column; in the dielectric cells of the span
+    kz = phi * via_k_eff + (1 - phi) * k_d,   kxy = Maxwell-Garnett (2D).
+Overlap priority as in model.build: dielectric < via < copper < attach < source.
+"""
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from . import grid as G
+from .fv import Model
+
+
+# ------------------------------------------------------------------ scanline
+def _edges(loops):
+    """All edges (x0, y0, x1, y1) of a list of closed loops, as one array."""
+    out = []
+    for lp in loops:
+        p = np.asarray(lp, dtype=float)
+        if len(p) < 3:
+            continue
+        q = np.roll(p, -1, axis=0)
+        out.append(np.column_stack([p, q]))
+    return np.concatenate(out) if out else np.zeros((0, 4))
+
+
+def row_intervals(polys, ys, max_work=2e7):
+    """Even-odd intervals of each polygon (a list of loops) on each sample row ys.
+    Returns arrays (row, a, b), the union over polygons, merged per row."""
+    R, A, B = [], [], []
+    for loops in polys:
+        E = _edges(loops)
+        if not len(E):
+            continue
+        y_lo, y_hi = min(E[:, 1].min(), E[:, 3].min()), max(E[:, 1].max(), E[:, 3].max())
+        r0, r1 = np.searchsorted(ys, y_lo), np.searchsorted(ys, y_hi, side="right")
+        if r1 <= r0:
+            continue
+        step = max(1, int(max_work // max(1, len(E))))
+        for s in range(r0, r1, step):
+            rr = np.arange(s, min(r1, s + step))
+            y = ys[rr][None, :]
+            y0, y1 = E[:, 1:2], E[:, 3:4]
+            hit = (y0 > y) != (y1 > y)
+            ei, ri = np.nonzero(hit)
+            if not len(ei):
+                continue
+            e = E[ei]
+            yy = ys[rr[ri]]
+            x = e[:, 0] + (yy - e[:, 1]) * (e[:, 2] - e[:, 0]) / (e[:, 3] - e[:, 1])
+            row = rr[ri]
+            o = np.lexsort((x, row))
+            x, row = x[o], row[o]
+            # pair consecutive crossings within a row (even-odd)
+            first = np.concatenate([[True], row[1:] != row[:-1]])
+            pos = np.arange(len(row)) - np.maximum.accumulate(np.where(first, np.arange(len(row)), 0))
+            st = (pos % 2 == 0)
+            st_idx = np.nonzero(st)[0]
+            st_idx = st_idx[st_idx + 1 < len(row)]
+            st_idx = st_idx[row[st_idx + 1] == row[st_idx]]
+            R.append(row[st_idx]); A.append(x[st_idx]); B.append(x[st_idx + 1])
+    if not R:
+        return np.zeros(0, int), np.zeros(0), np.zeros(0)
+    row, a, b = np.concatenate(R), np.concatenate(A), np.concatenate(B)
+    keep = b > a
+    row, a, b = row[keep], a[keep], b[keep]
+    o = np.lexsort((a, row))
+    row, a, b = row[o], a[o], b[o]
+    off = (np.abs(np.concatenate([a, b])).max() + 1.0) * 4.0
+    run = np.maximum.accumulate(b + row * off)
+    prev = np.concatenate([[-np.inf], run[:-1]]) - row * off
+    new = np.concatenate([[True], row[1:] != row[:-1]]) | (a > prev)
+    gid = np.cumsum(new) - 1
+    starts = np.nonzero(new)[0]
+    return row[starts], a[starts], np.maximum.reduceat(b, starts) if len(starts) else b
+
+
+def cell_lengths(row, a, b, faces, nrows):
+    """Covered length per (sample row, cell) from merged intervals."""
+    n = len(faces) - 1
+    L = np.zeros((nrows, n))
+    if not len(row):
+        return L
+    a = np.clip(a, faces[0], faces[-1]); b = np.clip(b, faces[0], faces[-1])
+    i0 = np.clip(np.searchsorted(faces, a, side="right") - 1, 0, n - 1)
+    i1 = np.clip(np.searchsorted(faces, b, side="left") - 1, 0, n - 1)
+    same = i0 == i1
+    np.add.at(L, (row[same], i0[same]), (b - a)[same])
+    d = ~same
+    np.add.at(L, (row[d], i0[d]), faces[i0[d] + 1] - a[d])
+    np.add.at(L, (row[d], i1[d]), b[d] - faces[i1[d]])
+    full = d & (i1 > i0 + 1)
+    D = np.zeros((nrows, n + 1))
+    np.add.at(D, (row[full], i0[full] + 1), 1.0)
+    np.add.at(D, (row[full], i1[full]), -1.0)
+    L += np.cumsum(D, axis=1)[:, :n] * np.diff(faces)[None, :]
+    return L
+
+
+def coverage(polys, xf, yf, s=4):
+    """Copper lengths along x per sub-row (Lx: [ny*s, nx]) and along y per
+    sub-column (Ly: [nx*s, ny]) for polygons in model metres."""
+    ny, nx = len(yf) - 1, len(xf) - 1
+    ys = (yf[:-1, None] + (np.arange(s)[None, :] + 0.5) / s * np.diff(yf)[:, None]).ravel()
+    xs = (xf[:-1, None] + (np.arange(s)[None, :] + 0.5) / s * np.diff(xf)[:, None]).ravel()
+    r, a, b = row_intervals(polys, ys)
+    Lx = cell_lengths(r, a, b, xf, ny * s)
+    swapped = [[np.asarray(lp)[:, ::-1] for lp in loops] for loops in polys]
+    r, a, b = row_intervals(swapped, xs)
+    Ly = cell_lengths(r, a, b, yf, nx * s)
+    return Lx, Ly
+
+
+def mix(Lx, Ly, xf, yf, k_in, k_fill, s=4):
+    """Directional conductivities of a layer of cells: material k_in on the
+    covered lengths, k_fill elsewhere. Returns kx, ky, kz, fraction [ny, nx]."""
+    ny, nx = len(yf) - 1, len(xf) - 1
+    dx, dy = np.diff(xf), np.diff(yf)
+    fx = np.clip(Lx / dx[None, :], 0, 1).reshape(ny, s, nx)        # per sub-row
+    fy = np.clip(Ly / dy[None, :], 0, 1).reshape(nx, s, ny)        # per sub-column
+    frac = fx.mean(axis=1)
+    def series(f):
+        with np.errstate(divide="ignore", invalid="ignore"):
+            if k_fill > 0:
+                return 1.0 / (f / k_in + (1 - f) / k_fill)
+            return np.where(f >= 1 - 1e-9, k_in, 0.0)
+    kx = series(fx).mean(axis=1)
+    ky = series(fy).mean(axis=1).T
+    kz = frac * k_in + (1 - frac) * k_fill
+    return kx, ky, kz, frac
+
+
+# ------------------------------------------------------------------- project
+@dataclass
+class Raster:
+    model: Model
+    levels: list                       # KiTherm stack levels (mm, bottom -> top) + z cell ranges
+    layer_k: dict = field(default_factory=dict)
+    frac: dict = field(default_factory=dict)      # per copper layer: copper fraction [ny, nx]
+    sources: dict = field(default_factory=dict)   # ref -> dict(body=mask, attach=mask, power, side)
+    frame: dict = field(default_factory=dict)
+    timings: dict = field(default_factory=dict)
+
+
+def _poly_m(pts, cx, cy):
+    p = np.asarray(pts, dtype=float)
+    return np.column_stack([(p[:, 0] - cx) * 1e-3, (cy - p[:, 1]) * 1e-3])
+
+
+def copper_polygons(board, proj):
+    """{layer: [loops ...]} in KiCad mm, following model.py's built-in reader."""
+    from kitherm import kicad, project as P
+    geo = proj.get("geometry") or {}
+    keep = P.selected_nets(proj, board)
+    custom = geo.get("custom_pads", True)
+    on = (lambda net: keep is None or net in keep)
+    out = {}
+    def add(layer, loops):
+        out.setdefault(layer, []).append(loops)
+    if geo.get("include_zones", True):
+        for z in board.zones:
+            if on(z.net):
+                outer, holes = kicad.unfracture(z.pts)
+                add(z.layer, [outer] + list(holes))
+    for gph in board.graphics:
+        if gph.layer.endswith(".Cu"):
+            add(gph.layer, [gph.pts])
+    if geo.get("include_tracks", True):
+        for t in board.tracks:
+            if on(t[1]):
+                add(t[0], [kicad.track_polygon(*t[2:7])])
+    for fp in board.footprints:
+        for p in fp.pads:
+            if p.type == "np_thru_hole" or not on(p.net):
+                continue
+            for poly in kicad.pad_polygons(p, custom):
+                for L in p.layers:
+                    if L.endswith(".Cu"):
+                        add(L, [poly])
+    if geo.get("include_vias", True):
+        cu = [l.name for l in board.stackup if l.type == "copper"]
+        for v in board.vias:
+            if not on(v.net):
+                continue
+            la, lb = v.layers
+            ia, ib = (cu.index(la), cu.index(lb)) if la in cu and lb in cu else (0, len(cu) - 1)
+            for L in cu[min(ia, ib):max(ia, ib) + 1]:
+                add(L, [kicad.circle_points(v.x, v.y, v.size / 2, 16)])
+    return out
+
+
+def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e-3,
+          xy_lines=(), log=print):
+    """Rasterise a KiTherm project (dict from kitherm.project.load) onto a grid with
+    in-plane cell size h (uniform between mandatory lines: board bbox, source boxes)."""
+    import time
+    from kitherm import kicad, project as P, model as KM
+    t0 = time.perf_counter()
+    board = P.load_board(proj)
+    mat = proj.get("materials") or {}
+    k_cu = float(mat.get("copper_k", 385.0))
+    kd_map = {k: float(v) for k, v in (mat.get("dielectric_k") or {}).items()}
+    levels = KM.stack_levels(board)                     # mm, bottom -> top
+    bx0, by0, bx1, by1 = board.bbox
+    cx, cy = (bx0 + bx1) / 2, (by0 + by1) / 2
+    W, H = (bx1 - bx0) * 1e-3, (by1 - by0) * 1e-3
+
+    # ---- sources: body boxes and attach (KiTherm box model)
+    srcs = []
+    z_top = levels[-1]["z1"]
+    for src in proj.get("sources", []):
+        fp = board.footprint(src["ref"])
+        if fp is None:
+            raise ValueError(f"source {src['ref']} not on the board")
+        b, a = src["body"], src["attach"]
+        box = (b["cx"] - b["w"] / 2, b["cy"] - b["h"] / 2, b["cx"] + b["w"] / 2, b["cy"] + b["h"] / 2)
+        outline = _poly_m(fp.box_board(box), cx, cy)
+        side = fp.side
+        top_cu = levels[-1]["name"] if side == "top" else levels[0]["name"]
+        pads = [_poly_m(pts, cx, cy) for p in fp.pads if top_cu in p.layers
+                for pts in kicad.pad_polygons(p, (proj.get("geometry") or {}).get("custom_pads", True))]
+        if src.get("contact") != "pads" or not pads:
+            pads = [outline]
+        srcs.append(dict(ref=src["ref"], side=side, outline=outline, pads=pads, ta=max(0.0, a.get("t", 0.0)) * 1e-3,
+                         ka=float(a.get("k", 58)), tb=b["t"] * 1e-3, kb=float(b.get("k", 20)),
+                         power=float(P.source_power(src))))
+
+    # ---- grid: x-y lines (board bbox, source body boxes), uniform h between them
+    must_x = [-W / 2, W / 2] + [v for sdat in srcs for v in (sdat["outline"][:, 0].min(), sdat["outline"][:, 0].max())]
+    must_y = [-H / 2, H / 2] + [v for sdat in srcs for v in (sdat["outline"][:, 1].min(), sdat["outline"][:, 1].max())]
+    must_x += [v for v in xy_lines if False]
+    xf = _lines(must_x, h); yf = _lines(must_y, h)
+    # z: board layers, then attach + body cells above (top parts) / below (bottom parts)
+    zl, lev_cells = [], []
+    for L in levels:
+        t = (L["z1"] - L["z0"]) * 1e-3
+        n = nz_cu if L["type"] == "copper" else max(1, int(np.ceil(t / dz_diel - 1e-9)))
+        zl.append((t, n)); lev_cells.append(n)
+    zf = G.layered(zl)
+    tops = [sd for sd in srcs if sd["side"] == "top"]
+    bots = [sd for sd in srcs if sd["side"] != "top"]
+    zf = _extend_z(zf, tops, n_attach, dz_body, up=True)
+    zf = _extend_z(zf, bots, n_attach, dz_body, up=False)
+    z_shift = -zf[0]
+    zf = zf + z_shift                                  # z = 0 at the lowest cell
+    g = G.Grid(xf, yf, zf)
+    nz, ny, nx = g.shape
+    kx = np.zeros(g.shape); ky = np.zeros(g.shape); kz = np.zeros(g.shape); q = np.zeros(g.shape)
+    fill = np.ones(g.shape)
+
+    # board level -> z cell range
+    zc = g.zc - z_shift
+    lv = []
+    for L in levels:
+        ks = np.nonzero((zc > L["z0"] * 1e-3) & (zc < L["z1"] * 1e-3))[0]
+        lv.append(dict(L, k0=int(ks[0]), k1=int(ks[-1]) + 1))
+    t1 = time.perf_counter()
+
+    # ---- dielectric
+    for i, L in enumerate(lv):
+        if L["type"] == "dielectric":
+            k = kd_map.get(L["name"], 0.3)
+            kx[L["k0"]:L["k1"]] = ky[L["k0"]:L["k1"]] = kz[L["k0"]:L["k1"]] = k
+
+    # ---- vias (in the dielectric between their outer lands)
+    from kitherm import via_cell
+    _, holes = via_cell.board_levels_holes(proj)
+    plating = float(mat.get("via_plating", 0.025)); kfill_v = float(mat.get("via_fill_k", 0.0))
+    groups = {}
+    for x, y, d, z0, z1 in holes:
+        groups.setdefault((round(d, 4), round(z0, 4), round(z1, 4)), []).append((x, y))
+    n_via = 0
+    cu_cells = np.zeros(nz, bool)
+    for L in lv:
+        if L["type"] == "copper":
+            cu_cells[L["k0"]:L["k1"]] = True
+    via_maps = []
+    for (d, z0, z1), pts in groups.items():
+        kv = KM.via_k_eff(d, plating, k_cu, kfill_v)
+        polys = [[_poly_m(kicad.circle_points(x, y, d / 2, 16), cx, cy)] for x, y in pts]
+        Lx, Ly = coverage(polys, xf, yf, s)
+        phi = np.clip(Lx / g.dx[None, :], 0, 1).reshape(ny, s, nx).mean(axis=1)
+        ks = np.nonzero((zc > z0 * 1e-3) & (zc < z1 * 1e-3))[0]
+        via_maps.append((phi, kv, ks))
+        for k in ks:
+            if cu_cells[k]:
+                continue                     # copper layers: after the copper (below)
+            kd = kz[k]
+            beta = (kv - kd) / (kv + kd)
+            kxy = kd * (1 + phi * beta) / (1 - phi * beta)
+            kz[k] = phi * kv + (1 - phi) * kd
+            kx[k] = np.where(phi > 0, kxy, kx[k]); ky[k] = np.where(phi > 0, kxy, ky[k])
+        n_via += len(pts)
+    t2 = time.perf_counter()
+
+    # ---- copper layers
+    cu_polys = copper_polygons(board, proj)
+    frac = {}
+    for i, L in enumerate(lv):
+        if L["type"] != "copper":
+            continue
+        outer = i == 0 or i == len(lv) - 1
+        k_fill = 0.0 if outer else kd_map.get(lv[i - 1]["name"], 0.3)
+        polys = [[_poly_m(lp, cx, cy) for lp in loops] for loops in cu_polys.get(L["name"], [])]
+        Lx, Ly = coverage(polys, xf, yf, s)
+        kx_l, ky_l, kz_l, f = mix(Lx, Ly, xf, yf, k_cu, k_fill, s)
+        frac[L["name"]] = f
+        for k in range(L["k0"], L["k1"]):
+            kx[k], ky[k], kz[k] = kx_l, ky_l, kz_l
+            if outer:
+                fill[k] = f
+    # a via barrel through an inner copper layer's clearance: at least the via's kz there
+    for phi, kv, ks in via_maps:
+        for k in ks:
+            if cu_cells[k] and 0 < k < nz - 1:
+                kz[k] = np.maximum(kz[k], phi * kv + (1 - phi) * kz[k])
+    # board outline: columns outside it hold no board
+    outl = [[_poly_m(lp, cx, cy) for lp in board.outline]]
+    Lx, _ = coverage(outl, xf, yf, s)
+    inside_board = np.clip(Lx / g.dx[None, :], 0, 1).reshape(ny, s, nx).mean(axis=1) >= 0.5
+    kb0, kb1 = lv[0]["k0"], lv[-1]["k1"]
+    for k in range(kb0, kb1):
+        kx[k][~inside_board] = ky[k][~inside_board] = kz[k][~inside_board] = 0.0
+    t3 = time.perf_counter()
+
+    # ---- attach and bodies
+    sources = {}
+    tags = {}
+    for sd in srcs:
+        up = sd["side"] == "top"
+        zb = (levels[-1]["z1"] if up else levels[0]["z0"]) * 1e-3
+        sgn = 1 if up else -1
+        za0, za1 = sorted([zb, zb + sgn * sd["ta"]])
+        zs0, zs1 = sorted([zb + sgn * sd["ta"], zb + sgn * (sd["ta"] + sd["tb"])])
+        ka_cells = np.nonzero((zc > za0) & (zc < za1))[0]
+        kb_cells = np.nonzero((zc > zs0) & (zc < zs1))[0]
+        att = np.zeros(g.shape, bool); body = np.zeros(g.shape, bool)
+        if len(ka_cells):
+            Lx, Ly = coverage([[p] for p in sd["pads"]], xf, yf, s)
+            ax_, ay_, az_, fa = mix(Lx, Ly, xf, yf, sd["ka"], 0.0, s)
+            for k in ka_cells:
+                sel = fa > 0
+                kx[k][sel], ky[k][sel], kz[k][sel] = ax_[sel], ay_[sel], az_[sel]
+                fill[k][sel] = fa[sel]
+                att[k] = sel
+        Lx, Ly = coverage([[sd["outline"]]], xf, yf, s)
+        fb = np.clip(Lx / g.dx[None, :], 0, 1).reshape(ny, s, nx).mean(axis=1)
+        inside = fb >= 0.5
+        for k in kb_cells:
+            kx[k][inside] = ky[k][inside] = kz[k][inside] = sd["kb"]
+            body[k] = inside
+        vol = g.volumes()
+        vb = vol * body
+        if vb.sum() > 0:
+            q += sd["power"] * vb / vb.sum()
+        sources[sd["ref"]] = dict(body=body, attach=att, power=sd["power"], side=sd["side"],
+                                  z_body=(zs0 + z_shift, zs1 + z_shift))
+        tags[f"src_{sd['ref']}"] = body
+        tags[f"att_{sd['ref']}"] = att
+    t4 = time.perf_counter()
+    act = (kx > 0) | (ky > 0) | (kz > 0)
+    fill[~act] = 0.0
+    m = Model(g, kx, ky, kz, q, tags, fill)
+    info = dict(cells=g.size, active=int(m.active.sum()), grid=g.describe(), vias=n_via,
+                via_groups=len(groups), z_shift=z_shift,
+                frame=dict(cx_mm=cx, cy_mm=cy, W=W, H=H))
+    info["inside_board"] = inside_board
+    return Raster(m, lv, frac=frac, sources=sources, frame=info,
+                  timings=dict(read_grid=t1 - t0, vias=t2 - t1, copper=t3 - t2, sources=t4 - t3, total=t4 - t0))
+
+
+def _lines(must, h, tol=None):
+    """Faces: the mandatory lines (merged within h/4), cells of at most h between them."""
+    tol = h / 4 if tol is None else tol
+    m = np.sort(np.asarray(must, float))
+    keep = [m[0]]
+    for v in m[1:]:
+        if v - keep[-1] > tol:
+            keep.append(v)
+    out = [keep[0]]
+    for a, b in zip(keep[:-1], keep[1:]):
+        n = max(1, int(np.ceil((b - a) / h - 1e-9)))
+        out.extend(a + (b - a) * np.arange(1, n + 1) / n)
+    return np.array(out)
+
+
+def _extend_z(zf, srcs, n_attach, dz_body, up=True):
+    """Add z planes for attach tops and body tops above (or below) the board."""
+    if not srcs:
+        return zf
+    base = zf[-1] if up else zf[0]
+    sgn = 1 if up else -1
+    planes = set()
+    for sd in srcs:
+        planes.add(round(sd["ta"], 9))
+        planes.add(round(sd["ta"] + sd["tb"], 9))
+    planes = sorted(p for p in planes if p > 0)
+    pts, last = [], 0.0
+    for p in planes:
+        span = p - last
+        n = n_attach if last == 0.0 else max(1, int(np.ceil(span / dz_body - 1e-9)))
+        pts.extend(last + span * np.arange(1, n + 1) / n)
+        last = p
+    new = base + sgn * np.array(pts)
+    return np.sort(np.concatenate([zf, new]))
