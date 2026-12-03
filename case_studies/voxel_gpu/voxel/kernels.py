@@ -95,9 +95,16 @@ kernel void prolong_add(device float* x, device const float* ec, device const fl
 
 
 class MetalKernels:
+    """The multigrid kernels on the GPU: Metal (torch.mps.compile_shader) or CUDA
+    (the same source translated, voxel.cuda_host)."""
+
     def __init__(self, device="mps"):
         self.dev = device
-        self.lib = torch.mps.compile_shader(MSL)
+        if str(device).startswith("cuda"):
+            from .cuda_host import CudaLib
+            self.lib = CudaLib(MSL)
+        else:
+            self.lib = torch.mps.compile_shader(MSL)
         self._dims = {}
         self._tmp = {}
 

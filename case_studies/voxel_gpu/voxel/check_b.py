@@ -73,6 +73,8 @@ def run(h, U, steps_max=20000, check_every=500, tol_T=0.02, log=print, device="c
         if it % check_every == 0:
             if device == "mps":
                 torch.mps.synchronize()
+            elif str(device).startswith("cuda"):
+                torch.cuda.synchronize()
             te = time.perf_counter()
             flow = tuple(a.detach().cpu().numpy() for a in (m.u, m.v, m.w))
             Am, _ = energy_matrix(g, k3, fluid, flow, rhoc, kinds)

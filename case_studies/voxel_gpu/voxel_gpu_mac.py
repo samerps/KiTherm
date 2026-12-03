@@ -46,13 +46,17 @@ def rss_gb():
     return round(r / (2**30 if sys.platform == "darwin" else 2**20), 2)
 
 
+GPU = "cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else None)
+
+
 def make_solver(backend, kernels, stats):
+    """backend: "metal"/"fused" (fused kernels on the GPU), "mps"/"eager" (eager twins on the GPU), "cpu"."""
     from voxel.device import solve_refined
-    dev = {"metal": "mps", "mps": "mps", "cpu": "cpu"}[backend]
+    dev = "cpu" if backend == "cpu" else GPU
 
     def solver(op, b, x0, tol):
         x, info = solve_refined(op, b, dev, x0=x0, tol=tol, inner_tol=1e-4, pre=2, post=2,
-                                kernels=kernels if backend == "metal" else None)
+                                kernels=kernels if backend in ("metal", "fused") else None)
         stats.append({k: info[k] for k in ("outer", "inner_iters", "setup_s", "device_solve_s", "total_s")})
         return x, info
     return solver
@@ -74,8 +78,11 @@ def run_case(proj, h, backend, kernels):
                mg_setup_s=round(sum(s["setup_s"] for s in stats), 2),
                inner_iters=int(sum(s["inner_iters"] for s in stats)),
                total_s=round(time.perf_counter() - t0, 2), rss_gb=rss_gb())
-    if backend in ("metal", "mps"):
+    if backend != "cpu" and GPU == "mps":
         out["mps_driver_gb"] = round(torch.mps.driver_allocated_memory() / 2**30, 2)
+    elif backend != "cpu" and GPU == "cuda":
+        out["cuda_peak_gb"] = round(torch.cuda.max_memory_allocated() / 2**30, 2)
+        torch.cuda.reset_peak_memory_stats()
     return out
 
 
@@ -88,12 +95,13 @@ def main():
     a = ap.parse_args()
     hs = [float(v) for v in a.h.split(",") if v.strip()]
     backends = [v.strip() for v in a.backends.split(",") if v.strip()]
-    mps = torch.backends.mps.is_available()
+    mps = GPU is not None
     if not mps:
-        NOTES.append("MPS not available: only the cpu backend runs")
+        NOTES.append("no GPU (MPS or CUDA): only the cpu backend runs")
         backends = [b for b in backends if b == "cpu"]
     SUMMARY["machine"] = dict(python=platform.python_version(), os=platform.platform(), torch=torch.__version__,
-                              numpy=np.__version__, mps=mps, cpu_count=os.cpu_count())
+                              numpy=np.__version__, gpu=GPU, cpu_count=os.cpu_count(),
+                              gpu_name=torch.cuda.get_device_name(0) if GPU == "cuda" else None)
     t_start = time.time()
     try:
         from kitherm import project as P
@@ -105,11 +113,11 @@ def main():
                 from voxel import raster, surfaces as SU
                 from voxel.fv import assemble
                 from voxel.device import TorchGMG
-                kernels = MetalKernels("mps")
+                kernels = MetalKernels(GPU)
                 r = raster.build(proj, h=0.8e-3)
                 g = SU.classify(r)
                 op, b, _ = assemble(r.model, [(f, "conv", {"h": 10.0, "theta": 0.0}) for f in g.values()])
-                st = kernels.self_test(TorchGMG(op, "mps"))
+                st = kernels.self_test(TorchGMG(op, GPU))
                 SUMMARY["metal_self_test"] = st
                 if max(st.values()) > 1e-4:
                     NOTES.append(f"Metal kernels failed the self-test {st}: using the eager twins")
@@ -133,8 +141,10 @@ def main():
                 except Exception as e:
                     runs.append(dict(h_mm=h, backend=be, error=f"{type(e).__name__}: {_msg(e)}"))
                     NOTES.append(traceback.format_exc(limit=3))
-                if be in ("metal", "mps"):
+                if be != "cpu" and GPU == "mps":
                     torch.mps.empty_cache()
+                elif be != "cpu" and GPU == "cuda":
+                    torch.cuda.empty_cache()
     except Exception as e:
         SUMMARY["error"] = f"{type(e).__name__}: {_msg(e)}"
         NOTES.append(traceback.format_exc(limit=4))

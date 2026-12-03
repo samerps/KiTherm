@@ -96,11 +96,15 @@ def channel(dev, kernels, poisson):
     t, n = 0.0, 0
     if dev == "mps":
         torch.mps.synchronize()
+    elif dev == "cuda":
+        torch.cuda.synchronize()
     t0 = time.perf_counter()
     while t < 0.5:
         dt = m.max_dt(); m.step(dt, ps); t += dt; n += 1
     if dev == "mps":
         torch.mps.synchronize()
+    elif dev == "cuda":
+        torch.cuda.synchronize()
     el = time.perf_counter() - t0
     u = m.u[:, 5, -2].cpu().numpy(); z = g.zc
     ua = 6 * 0.1 * (z / 2e-3) * (1 - z / 2e-3)
@@ -114,16 +118,17 @@ def main():
     ap.add_argument("--full", action="store_true")
     ap.add_argument("--only", default="", help="comma list of: selftest,channel,checkB,buck_forced,buck_lvel,buck_still")
     a = ap.parse_args()
-    dev = "mps" if torch.backends.mps.is_available() else "cpu"
+    dev = "cuda" if torch.cuda.is_available() else ("mps" if torch.backends.mps.is_available() else "cpu")
     SUMMARY["machine"] = dict(python=platform.python_version(), os=platform.platform(), torch=torch.__version__,
-                              device=dev, cpu_count=os.cpu_count())
+                              device=dev, cpu_count=os.cpu_count(),
+                              gpu_name=torch.cuda.get_device_name(0) if dev == "cuda" else None)
     only = set(v for v in a.only.split(",") if v)
     want = lambda k: not only or k in only
     t_start = time.time()
     try:
-        kernels = dev == "mps"
+        kernels = dev in ("mps", "cuda")
         poisson = "device"
-        if want("selftest") and dev == "mps":
+        if want("selftest") and kernels:
             try:
                 ok, st = self_tests(dev)
                 SUMMARY["self_test"] = st
@@ -134,8 +139,8 @@ def main():
                 NOTES.append(f"self-test error ({type(e).__name__}: {_msg(e)}): using the eager twins")
                 NOTES.append(traceback.format_exc(limit=3))
                 kernels = False
-        if dev != "mps":
-            NOTES.append("no MPS: CPU only (eager torch); runs will be slow")
+        if dev == "cpu":
+            NOTES.append("no GPU: CPU only (eager torch); runs will be slow")
         SUMMARY["kernels"] = kernels
         runs = SUMMARY.setdefault("runs", [])
 
@@ -149,6 +154,9 @@ def main():
                 if dev == "mps":
                     r["mps_driver_gb"] = round(torch.mps.driver_allocated_memory() / 2**30, 2)
                     torch.mps.empty_cache()
+                elif dev == "cuda":
+                    r["cuda_peak_gb"] = round(torch.cuda.max_memory_allocated() / 2**30, 2)
+                    torch.cuda.reset_peak_memory_stats(); torch.cuda.empty_cache()
                 runs.append(r)
                 print("  ", json.dumps(r, default=float)[:600], flush=True)
             except Exception as e:

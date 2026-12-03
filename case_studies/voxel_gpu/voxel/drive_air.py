@@ -56,7 +56,7 @@ def make_flow(dom, device="cpu", dtype=torch.float64, kernels=False, poisson="ho
 
 
 def _sync(device):
-    if device == "mps":
+    if str(device) == "mps":
         torch.mps.synchronize()
     elif str(device).startswith("cuda"):
         torch.cuda.synchronize()

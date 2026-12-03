@@ -179,7 +179,7 @@ def solve_refined(op, b, device="cpu", tol=1e-9, inner_tol=1e-4, max_outer=10, k
         d, it, _ = M.pcg(rd, tol=inner_tol)
         if device == "mps":
             torch.mps.synchronize()
-        elif device.startswith("cuda"):
+        elif str(device).startswith("cuda"):
             torch.cuda.synchronize()
         t_dev += time.perf_counter() - ts
         iters += it

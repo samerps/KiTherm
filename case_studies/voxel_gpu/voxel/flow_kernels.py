@@ -166,7 +166,13 @@ class FlowKernels:
 
     def __init__(self, mac, lib=None, device="mps", host=False):
         self.m, self.dev, self.host = mac, device, host
-        self.lib = lib if lib is not None else torch.mps.compile_shader(MSL)
+        if lib is None:
+            if str(device).startswith("cuda"):
+                from .cuda_host import CudaLib
+                lib = CudaLib(MSL)
+            else:
+                lib = torch.mps.compile_shader(MSL)
+        self.lib = lib
         g = mac.g
         f32 = (lambda a: np.ascontiguousarray(np.asarray(a, np.float32))) if host else \
               (lambda a: torch.as_tensor(np.asarray(a, np.float32), device=device))
