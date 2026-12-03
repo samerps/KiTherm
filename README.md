@@ -6,6 +6,8 @@ in your browser. The geometry comes straight from the `.kicad_pcb`: every
 copper layer, via and part. Gmsh builds the mesh, and the built-in solver
 (SPARTA) solves it; Elmer FEM can be used instead.
 
+<p align="center"><img src="docs/images/kitherm_summary.png" alt="KiTherm at a glance: its main features"></p>
+
 <p align="center"><img src="docs/images/buck_dcdc_board_temperature.png" alt="A buck DC-DC board as KiCad renders it, its temperature from KiTherm, and the two laid over each other"></p>
 <p align="center"><b>From KiCad to temperature:</b> a buck DC-DC board, 3.5 W in still air (<a href="examples/buck_dcdc"><code>examples/buck_dcdc</code></a>).</p>
 

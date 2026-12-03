@@ -29,6 +29,17 @@ building it. Always run it from the repo root (or with that folder on
   `version_text`), the guide page, `python -m kitherm version`, and
   the first line of the build and solve logs.
 
+## Summary slide (keep it current)
+
+The README opens with "KiTherm at a glance", one slide of the main features
+(`docs/images/kitherm_summary.png`, also `docs/summary/kitherm_summary.pdf`
+in Case Studies & Educational). When a feature lands, give it a tile in
+`docs/summary/tiles.json`, or let it replace one that matters less, then run
+`python docs/summary/make_summary.py` (it warns about holes in the 8 x 5
+grid, long labels and overflowing text). The rules are in
+`docs/summary/README.md`; a new logo needs its credit in the footer and in
+`THIRD_PARTY.md`.
+
 ## Part model suggestions and multi-edit
 
 - **`parts3d.part_family(fp, model_path)`:** first match in
