@@ -96,6 +96,7 @@ def render_open_file(a):
     root = Path(a.out) if a.out else Path(bpy.path.abspath("//renders"))
     d = root / name
     d.mkdir(parents=True, exist_ok=True)
+    sc.render.use_persistent_data = True             # keep the BVH and textures between frames (faster)
     f0, f1 = sc.frame_start, sc.frame_end
     if a.frames:
         f0, f1 = (int(x) for x in a.frames.split("-"))

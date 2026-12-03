@@ -267,6 +267,7 @@ def new_shot(name, frames, shared, world):
     sc.cycles.use_denoising = True
     sc.cycles.max_bounces = 8
     sc.cycles.transparent_max_bounces = 24
+    sc.render.use_persistent_data = True          # keep the BVH and textures between frames (faster)
     sc.render.resolution_x = sc.render.resolution_y = SIZE
     sc.render.resolution_percentage = 100
     sc.render.image_settings.file_format = "PNG"
