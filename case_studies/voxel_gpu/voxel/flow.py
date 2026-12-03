@@ -97,6 +97,8 @@ class MAC:
         self.w = torch.zeros((nz + 1, ny, nx), dtype=dtype, device=device)
         self.p = torch.zeros(self.shape, dtype=dtype, device=device)
         self._prev = None
+        self.nu_c = torch.full(self.shape, float(nu), dtype=dtype, device=device)    # nu + nu_t per cell
+        self._nuq = {}
         self._apply_velocity_bc()
         self._build_poisson()
         if implicit_z:
@@ -201,9 +203,12 @@ class MAC:
         """Make (u, v, w) divergence-free; incremental: p += phi / dt.
         solve(op, rhs, x0) -> phi (numpy, float64)."""
         div = self.divergence(self.u, self.v, self.w) * self.Fc
-        rhs = -div.detach().to("cpu", torch.float64).numpy()        # A phi = -div  ->  u -= grad phi  (phi = dp dt)
-        phi = solve(self.pop, rhs, None)
-        ph = _t(phi, self.dev, self.dt_)
+        if getattr(solve, "on_device", False):                     # GPU Poisson: stays on the device
+            ph = solve(self.pop, -div, None)
+        else:
+            rhs = -div.detach().to("cpu", torch.float64).numpy()    # A phi = -div  ->  u -= grad phi  (phi = dp dt)
+            phi = solve(self.pop, rhs, None)
+            ph = _t(phi, self.dev, self.dt_)
         self.subtract_grad(ph)
         self.p = self.p + ph / dt
         return div
@@ -253,7 +258,7 @@ class MAC:
                     wv = width.view([-1 if i == ax else 1 for i in range(3)])
                     # diffusive flux at cell centres: nu (q_{i+1} - q_i) / width_i
                     dq = (q.narrow(ax, 1, q.shape[ax] - 1) - q.narrow(ax, 0, q.shape[ax] - 1)) / wv
-                    F = -flux + (0.0 if (self.implicit_z and ax == 0) else nu) * dq
+                    F = -flux + (0.0 if (self.implicit_z and ax == 0) else 1.0) * self.nu_c * dq
                     cw = {2: dxc, 1: dyc, 0: dzc}[ax].view([-1 if i == ax else 1 for i in range(3)])
                     inner = (F.narrow(ax, 1, F.shape[ax] - 1) - F.narrow(ax, 0, F.shape[ax] - 1))
                     acc_in = inner / cw.narrow(ax, 1, cw.shape[ax] - 2)
@@ -279,15 +284,22 @@ class MAC:
                     grad = torch.where(sb & ~sa, (0 - qa) / (wa / 2),
                                        torch.where(sa & ~sb, (qb - 0) / (wb / 2), (qb - qa) / cdist))
                     grad = torch.where(sa & sb, torch.zeros_like(grad), grad)
-                    nud = 0.0 if (self.implicit_z and dax == 0) else nu
-                    Fm = -adv * (~(sa | sb)) + nud * grad
+                    nq = self.nuq(comp)
+                    na, nb = nq.narrow(dax, 0, n - 1), nq.narrow(dax, 1, n - 1)
+                    nue = torch.where(sa, nb, torch.where(sb, na, 0.5 * (na + nb)))
+                    on = 0.0 if (self.implicit_z and dax == 0) else 1.0
+                    Fm = -adv * (~(sa | sb)) + on * nue * grad
                     # boundary edges (domain sides along dax): wall/slip/inlet tangential handling
-                    lo, hi = self._boundary_edge_flux(q, comp, dax, nu if not (self.implicit_z and dax == 0) else 0.0)
+                    lo, hi = self._boundary_edge_flux(q, comp, dax, on)
                     Fall = torch.cat([lo.unsqueeze(dax), Fm, hi.unsqueeze(dax)], dim=dax)
                     wd = width.view([-1 if i == dax else 1 for i in range(3)])
                     acc.add_((Fall.narrow(dax, 1, n) - Fall.narrow(dax, 0, n)) / wd)
             out.append(acc)
         du, dv, dw = out
+        self._buoyancy(du, dv, dw, T_theta)
+        return du, dv, dw
+
+    def _buoyancy(self, du, dv, dw, T_theta):
         if T_theta is not None and any(self.gvec):
             # Boussinesq: -beta theta g, theta averaged to the faces along gravity
             gx, gy, gz = self.gvec
@@ -300,7 +312,6 @@ class MAC:
             if gx:
                 tf = 0.5 * (T_theta[:, :, 1:] + T_theta[:, :, :-1])
                 du[:, :, 1:-1] += -self.beta * tf * gx
-        return du, dv, dw
 
     def _edge_velocity(self, tv, dax, ax, qshape):
         """Transport velocity (component along dax) at the edges between q entries along dax,
@@ -328,7 +339,7 @@ class MAC:
             self._qs[key] = (a, b)
         return self._qs[key]
 
-    def _boundary_edge_flux(self, q, comp, dax, nu):
+    def _boundary_edge_flux(self, q, comp, dax, on):
         """Flux (per area) through the two domain-boundary edges along dax for a tangential component."""
         n = q.shape[dax]
         dname = {2: "x", 1: "y", 0: "z"}[dax]
@@ -336,6 +347,7 @@ class MAC:
         for side, idx in (("-", 0), ("+", n - 1)):
             kind = self.bc.kind(side + dname)
             qb = q.select(dax, idx)
+            nu = on * self.nuq(comp).select(dax, idx)
             width = {2: self.dx, 1: self.dy, 0: self.dz}[dax]
             h = width[0] if side == "-" else width[-1]
             if kind == "wall":
@@ -362,16 +374,18 @@ class MAC:
         """Per entry along z: (cl, cu, cdiag_extra, fixed) with the z-diffusion
         couplings nu/dist divided by the control-volume height; fixed entries
         (boundary / blocked) keep their value."""
-        g, nu = self.g, self.nu
+        g = self.g
         ax = {"u": 2, "v": 1, "w": 0}[comp]
         openq = (self._solidmask(ax) > 0.5).cpu().numpy()
+        nq = self.nuq(comp).detach().cpu().numpy().astype(float)
+        nuc = self.nu_c.detach().cpu().numpy().astype(float)
         n = openq.shape[0]
         cl = np.zeros(openq.shape); cu = np.zeros(openq.shape); cw = np.zeros(openq.shape)
         if comp == "w":
             H = np.concatenate([[g.dz[0] / 2], np.diff(g.zc), [g.dz[-1] / 2]])      # w-CV heights
             d = g.dz                                                              # w_k .. w_k+1: one cell
             both = openq[:-1] & openq[1:]
-            c = np.where(both, nu / d[:, None, None], 0.0)
+            c = np.where(both, nuc / d[:, None, None], 0.0)          # between w_k and w_k+1: cell k
             cu[:-1] = c / H[:-1, None, None]
             cl[1:] = c / H[1:, None, None]
             fixed = ~openq
@@ -380,15 +394,16 @@ class MAC:
             H = g.dz
             cd = np.diff(g.zc)
             a, b = openq[:-1], openq[1:]
-            c = np.where(a & b, nu / cd[:, None, None], 0.0)
+            na_, nb_ = nq[:-1], nq[1:]
+            c = np.where(a & b, 0.5 * (na_ + nb_) / cd[:, None, None], 0.0)
             cu[:-1] = c / H[:-1, None, None]
             cl[1:] = c / H[1:, None, None]
             # a blocked neighbour is a no-slip wall half a cell away (value 0)
-            cw[:-1] += np.where(a & ~b, nu / (H[:-1, None, None] / 2), 0.0) / H[:-1, None, None]
-            cw[1:] += np.where(b & ~a, nu / (H[1:, None, None] / 2), 0.0) / H[1:, None, None]
+            cw[:-1] += np.where(a & ~b, na_ / (H[:-1, None, None] / 2), 0.0) / H[:-1, None, None]
+            cw[1:] += np.where(b & ~a, nb_ / (H[1:, None, None] / 2), 0.0) / H[1:, None, None]
             for side, i in (("-z", 0), ("+z", -1)):
                 if self.bc.kind(side) == "wall":
-                    cw[i] += nu / (H[i] / 2) / H[i]
+                    cw[i] += nq[i] / (H[i] / 2) / H[i]
             fixed = ~openq
         T = lambda x: _t(x, self.dev, self.dt_)
         return T(cl), T(cu), T(cw), torch.as_tensor(fixed, device=self.dev)
@@ -413,6 +428,28 @@ class MAC:
             out[k] = dp[k] - cp[k] * out[k + 1]
         q.copy_(out)
 
+    # --------------------------------------------------------- eddy viscosity
+    def nuq(self, comp):
+        """nu at the q positions: the mean of the two cells either side (the inner cell at the domain faces)."""
+        if comp not in self._nuq:
+            ax = {"u": 2, "v": 1, "w": 0}[comp]
+            c = self.nu_c
+            n = c.shape[ax]
+            a = torch.cat([c.narrow(ax, 0, 1), c], dim=ax)
+            b = torch.cat([c, c.narrow(ax, n - 1, 1)], dim=ax)
+            self._nuq[comp] = 0.5 * (a + b)
+        return self._nuq[comp]
+
+    def set_nu(self, nu_cells):
+        """Set nu + nu_t per cell (LVEL); rebuilds the implicit-z coefficients and kernel buffers."""
+        self.nu_c = torch.as_tensor(nu_cells, dtype=self.dt_, device=self.dev).clone()
+        self._nuq = {}
+        if self.implicit_z:
+            self._zcoef = {c: self._build_zdiff(c) for c in ("u", "v", "w")}
+        K = getattr(self, "kernels", None)
+        if K is not None:
+            K.refresh_nu()
+
     # ---------------------------------------------------------------- step
     def max_dt(self, cfl=0.4, diff=0.2, nu_t=None):
         """Advective CFL per cell (|u|/dx + |v|/dy + |w|/dz, w left out with implicit z
@@ -426,14 +463,19 @@ class MAC:
         wc = 0.5 * (self.w[1:].abs() + self.w[:-1].abs())
         rate = float((uc * ix + vc * iy + wc * iz).max())
         dt_c = cfl / rate if rate > 0 else 1e9
-        nu = self.nu
+        nu = float(self.nu_c.max())
         h2 = 1.0 / (1 / float(self.dx.min()) ** 2 + 1 / float(self.dy.min()) ** 2
                     + (0.0 if self.implicit_z else 1 / float(self.dz.min()) ** 2))
         dt_d = diff * h2 / nu
         return min(dt_c, dt_d)
 
     def step(self, dt, solve, T_theta=None):
-        du, dv, dw = self.rhs(T_theta)
+        K = getattr(self, "kernels", None)
+        if K is not None:
+            du, dv, dw = K.rhs(self.u, self.v, self.w)
+            self._buoyancy(du, dv, dw, T_theta)
+        else:
+            du, dv, dw = self.rhs(T_theta)
         if self._prev is None or self._prev[3] != dt:
             fu, fv, fw = du, dv, dw                         # Euler for the first step (or after a dt change)
         else:
@@ -444,7 +486,10 @@ class MAC:
         self.subtract_grad(self.p, dt)                  # incremental projection: the old pressure gradient
         if self.implicit_z:
             self._apply_velocity_bc()
-            self._zsolve(self.u, "u", dt); self._zsolve(self.v, "v", dt); self._zsolve(self.w, "w", dt)
+            if K is not None:
+                K.zsolve(self.u, "u", dt); K.zsolve(self.v, "v", dt); K.zsolve(self.w, "w", dt)
+            else:
+                self._zsolve(self.u, "u", dt); self._zsolve(self.v, "v", dt); self._zsolve(self.w, "w", dt)
         # outlet/open faces: zero normal gradient for the provisional velocity
         k = self.bc.kind
         for d, arr, ax in (("-x", self.u, 2), ("+x", self.u, 2), ("-y", self.v, 1), ("+y", self.v, 1),

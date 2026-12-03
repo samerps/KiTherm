@@ -124,27 +124,34 @@ class TorchGMG:
         return x
 
     # -------------------------------------------------------------------- CG
-    def pcg(self, b, tol=1e-5, maxit=500, check_every=5, sync=None):
+    def pcg(self, b, tol=1e-5, maxit=500, check_every=5, sync=None, atol=0.0):
+        """CG with the V-cycle; stops at ||r|| <= max(tol ||b||, atol)."""
         L = self.levels[0]
         x = torch.zeros_like(b)
+        bn = float(torch.linalg.vector_norm(b))
+        if bn == 0.0 or bn <= atol:
+            return x, 0, 0.0
         r = b.clone()
         z = self.vcycle(r)
         p = z.clone()
         rz = torch.sum(r * z)
-        bn = float(torch.linalg.vector_norm(b))
+        stop = max(tol * bn, atol)
         it, rel = 0, 1.0
         for it in range(1, maxit + 1):
             Ap = self.apply(L, p)
-            alpha = rz / torch.sum(p * Ap)
+            pAp = torch.sum(p * Ap)
+            alpha = torch.where(pAp != 0, rz / torch.where(pAp != 0, pAp, torch.ones_like(pAp)), torch.zeros_like(pAp))
             x += alpha * p
             r -= alpha * Ap
             if it % check_every == 0:
-                rel = float(torch.linalg.vector_norm(r)) / bn       # the only GPU -> CPU sync
-                if rel <= tol:
+                rn = float(torch.linalg.vector_norm(r))              # the only GPU -> CPU sync
+                rel = rn / bn
+                if rn <= stop:
                     break
             z = self.vcycle(r)
             rz_new = torch.sum(r * z)
-            p = z + (rz_new / rz) * p
+            beta = torch.where(rz != 0, rz_new / torch.where(rz != 0, rz, torch.ones_like(rz)), torch.zeros_like(rz))
+            p = z + beta * p
             rz = rz_new
         return x, it, rel
 
@@ -180,3 +187,21 @@ def solve_refined(op, b, device="cpu", tol=1e-9, inner_tol=1e-4, max_outer=10, k
     return x, {"outer": len(hist) - 1, "inner_iters": iters, "rel_history": hist, "rel_residual": hist[-1],
                "setup_s": t1 - t0, "device_solve_s": t_dev, "total_s": time.perf_counter() - t0,
                "levels": len(M.levels), "device": device}
+
+
+def poisson_device(op, device="mps", kernels=None, tol=1e-4, maxit=200, **mg_kw):
+    """A fixed SPD operator (the pressure Poisson): GMG-CG on the device, rhs and result
+    device tensors. Returns solve(op, rhs, x0) with .on_device and .stats."""
+    M = TorchGMG(op, device=device, kernels=kernels, **mg_kw)
+    st = {"iters": 0, "calls": 0, "setup_s": M.setup_s, "ref": 0.0}
+
+    def solve(_op, rhs, x0=None):
+        b = rhs.to(M.dtype)
+        bn = float(torch.linalg.vector_norm(b))
+        st["ref"] = max(st["ref"], bn)                    # the largest divergence seen (the start-up)
+        x, it, rel = M.pcg(b, tol=tol, maxit=maxit, check_every=4, atol=1e-6 * st["ref"])
+        st["iters"] += it; st["calls"] += 1
+        return x.to(rhs.dtype)
+    solve.on_device = True
+    solve.stats = st
+    return solve

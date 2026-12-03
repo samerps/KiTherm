@@ -33,6 +33,72 @@ def poisson_solver(op, kind="amg"):
     return solve, st
 
 
+def make_flow(dom, device="cpu", dtype=torch.float64, kernels=False, poisson="host", gravity=(0, 0, 0)):
+    """MAC solver + Poisson solve for a domain. kernels: fused Metal kernels (MPS);
+    poisson: "host" (pyamg on the CPU) or "device" (GMG-CG on the torch device)."""
+    nu = AD.AIR["mu"] / AD.AIR["rho"]
+    bc = FlowBC(dom["kinds"], U=dom["U"])
+    m = MAC(dom["grid"], dom["fluid"], bc, nu, device=device, dtype=dtype, gravity=gravity, beta=AD.AIR["beta"])
+    mk = None
+    if kernels:
+        from .flow_kernels import FlowKernels
+        m.kernels = FlowKernels(m, device=device)
+        if poisson == "device":
+            from .kernels import MetalKernels
+            mk = MetalKernels(device)
+    if poisson == "device":
+        from .device import poisson_device
+        psolve = poisson_device(m.pop, device, kernels=mk, tol=1e-4, pre=2, post=2)
+        pst = psolve.stats
+    else:
+        psolve, pst = poisson_solver(m.pop)
+    return m, psolve, pst
+
+
+def _sync(device):
+    if device == "mps":
+        torch.mps.synchronize()
+    elif str(device).startswith("cuda"):
+        torch.cuda.synchronize()
+
+
+class Turbulence:
+    """LVEL / wake-only LVEL updates (KiTherm's airflow.turbulence), lagged and relaxed."""
+
+    def __init__(self, dom, m, mode, every=50):
+        import math
+        self.mode = mode if mode in ("lvel", "lvel-wake") else "laminar"
+        self.dom, self.m, self.every = dom, m, every
+        self.nut = None
+        if self.mode != "laminar":
+            from .turb import wall_distance
+            self.L = wall_distance(dom["grid"], dom["fluid"], dom["kinds"])
+            Lb = max(dom["box"][1] - dom["box"][0], 1e-3)          # flow length: the board's (KiTherm: meta L)
+            r = dom["raster"].frame["frame"]
+            Lboard = r["W"] if "x" in str(dom["settings"].get("inlet")) else r["H"]
+            nu = AD.AIR["mu"] / AD.AIR["rho"]
+            from kitherm.airbox import WAKE_C
+            self.delta = WAKE_C * 5.0 * math.sqrt(nu * Lboard / max(dom["U"], 0.05))
+
+    def update(self, n):
+        if self.mode == "laminar" or n % self.every:
+            return
+        from .turb import lvel
+        nu = AD.AIR["mu"] / AD.AIR["rho"]
+        self.nut = lvel(self.m, self.L, self.mode, self.delta, nu, prev=self.nut)
+        self.m.set_nu(nu + self.nut * self.dom["fluid"])
+
+    def energy_dom(self):
+        """dom with the air's k + rho cp nu_t / Pr_t (KiTherm airbox.PR_T)."""
+        if self.nut is None:
+            return self.dom
+        from kitherm.airbox import PR_T
+        kt = AD.AIR["rho"] * AD.AIR["cp"] * self.nut / PR_T * self.dom["fluid"]
+        k3 = tuple(a + kt for a in self.dom["k"])
+        G, _ = AD.conductances(self.dom["grid"], k3, self.dom["masked"])
+        return dict(self.dom, k=k3, G=G)
+
+
 def report_sources(dom, theta):
     r = dom["raster"]
     out = {}
@@ -44,37 +110,50 @@ def report_sources(dom, theta):
 
 
 def run_forced(proj, h=0.8e-3, flow_throughs=3.0, check_ft=0.25, tol_T=0.05, log=print, device="cpu",
-               dtype=torch.float64, max_steps=200000):
+               dtype=torch.float64, max_steps=200000, kernels=False, poisson="host", energy_checks=True,
+               tol_u=2e-3, min_ft=2.0):
+    """energy_checks: solve the energy at every check and stop when Tmax settles;
+    else stop when the velocity field changes by < tol_u (relative) between checks
+    after min_ft flow-throughs, then solve the energy once."""
     t0 = time.perf_counter()
     dom = AD.build(proj, h=h, log=lambda *a: None)
     g = dom["grid"]
     t1 = time.perf_counter()
-    nu = AD.AIR["mu"] / AD.AIR["rho"]
     rhoc = AD.AIR["rho"] * AD.AIR["cp"]
-    bc = FlowBC(dom["kinds"], U=dom["U"])
-    m = MAC(g, dom["fluid"], bc, nu, device=device, dtype=dtype, gravity=(0, 0, 0))
-    psolve, pst = poisson_solver(m.pop)
+    m, psolve, pst = make_flow(dom, device, dtype, kernels, poisson)
+    turb = Turbulence(dom, m, (dom["settings"].get("turbulence") or "laminar"))
     t2 = time.perf_counter()
     L = (dom["box"][1] - dom["box"][0]) if "x" in [k[1] for k, v in dom["kinds"].items() if v == "inlet"] else \
         (dom["box"][3] - dom["box"][2])
     T_ft = L / dom["U"]
     log(f"forced air {dom['U']} m/s: {g.describe()}; fluid {int(dom['fluid'].sum()):,}; flow-through {T_ft*1e3:.0f} ms")
     t_sim, n, hist, last = 0.0, 0, [], None
+    prev_u = None
     next_check = check_ft * T_ft
     t_flow = t_energy = 0.0
     theta = None
     while n < max_steps:
         dt = m.max_dt()
-        ts = time.perf_counter(); m.step(dt, psolve); t_flow += time.perf_counter() - ts
+        ts = time.perf_counter(); m.step(dt, psolve); turb.update(n + 1); t_flow += time.perf_counter() - ts
         t_sim += dt; n += 1
         if t_sim >= next_check:
+            _sync(device)
             next_check += check_ft * T_ft
+            if not energy_checks:
+                cur = torch.cat([m.u.reshape(-1), m.v.reshape(-1), m.w.reshape(-1)])
+                ch = float(torch.linalg.vector_norm(cur - prev_u) / torch.linalg.vector_norm(cur)) if prev_u is not None else 1.0
+                prev_u = cur.clone()
+                hist.append(dict(t_ft=t_sim / T_ft, steps=n, change=ch))
+                log(f"  t {t_sim/T_ft:.2f} flow-throughs, {n} steps, dt {dt:.2e}, velocity change {ch:.2e}, flow {t_flow:.0f} s")
+                if ch < tol_u and t_sim >= min_ft * T_ft:
+                    break
+                continue
             if t_sim < 1.0 * T_ft:
                 log(f"  t {t_sim/T_ft:.2f} flow-throughs, {n} steps, dt {dt:.2e}, flow {t_flow:.0f} s")
                 continue
             te = time.perf_counter()
             flow = tuple(a.detach().cpu().numpy() for a in (m.u, m.v, m.w))
-            theta, einfo = steady_energy(dom, flow, rhoc, x0=theta)
+            theta, einfo = steady_energy(turb.energy_dom(), flow, rhoc, x0=theta)
             t_energy += time.perf_counter() - te
             srcs = report_sources(dom, theta)
             hist.append(dict(t_ft=t_sim / T_ft, steps=n, sources=srcs))
@@ -84,21 +163,21 @@ def run_forced(proj, h=0.8e-3, flow_throughs=3.0, check_ft=0.25, tol_T=0.05, log
             if last is not None and max(abs(srcs[k] - last[k]) for k in srcs) < tol_T and t_sim >= flow_throughs * T_ft:
                 break
             last = srcs
-    if not hist or hist[-1]["steps"] != n:              # a final energy solve on the last flow
+    if not hist or hist[-1]["steps"] != n or "sources" not in hist[-1]:      # a final energy solve on the last flow
         te = time.perf_counter()
         flow = tuple(a.detach().cpu().numpy() for a in (m.u, m.v, m.w))
-        theta, einfo = steady_energy(dom, flow, rhoc, x0=theta)
+        theta, einfo = steady_energy(turb.energy_dom(), flow, rhoc, x0=theta)
         t_energy += time.perf_counter() - te
         last = report_sources(dom, theta)
         hist.append(dict(t_ft=t_sim / T_ft, steps=n, sources=last))
-    return dict(h_mm=h * 1e3, U=dom["U"], cells=g.size, fluid=int(dom["fluid"].sum()), steps=n,
-                sim_time_s=t_sim, flow_throughs=t_sim / T_ft, sources=last, energy=einfo, history=hist,
+    return dict(h_mm=h * 1e3, U=dom["U"], cells=g.size, fluid=int(dom["fluid"].sum()), steps=n, turbulence=turb.mode,
+                nut_max=float(turb.nut.max()) if turb.nut is not None else 0.0, sim_time_s=t_sim, flow_throughs=t_sim / T_ft, sources=last, energy=einfo, history=hist,
                 poisson_iters=pst["iters"], build_s=t1 - t0, setup_s=t2 - t1, flow_s=t_flow, energy_s=t_energy,
                 total_s=time.perf_counter() - t0)
 
 
 def run_buoyant(proj, h=0.8e-3, window_s=0.1, relax=0.5, max_windows=40, tol_T=0.05, log=print, device="cpu",
-                dtype=torch.float64, cfl=0.4):
+                dtype=torch.float64, cfl=0.4, kernels=False, poisson="host"):
     """Still air / slow fans with buoyancy: march the flow for a window with the
     temperature frozen (Boussinesq force from it), then solve the steady energy
     with that flow and relax theta; repeat until every source's Tmax moves < tol_T.
@@ -107,11 +186,8 @@ def run_buoyant(proj, h=0.8e-3, window_s=0.1, relax=0.5, max_windows=40, tol_T=0
     t0 = time.perf_counter()
     dom = AD.build(proj, h=h, log=lambda *a: None)
     g = dom["grid"]
-    nu = AD.AIR["mu"] / AD.AIR["rho"]
     rhoc = AD.AIR["rho"] * AD.AIR["cp"]
-    bc = FlowBC(dom["kinds"], U=dom["U"])
-    m = MAC(g, dom["fluid"], bc, nu, device=device, dtype=dtype, gravity=dom["gravity"], beta=AD.AIR["beta"])
-    psolve, pst = poisson_solver(m.pop)
+    m, psolve, pst = make_flow(dom, device, dtype, kernels, poisson, gravity=dom["gravity"])
     log(f"buoyant air (U {dom['U']} m/s): {g.describe()}; fluid {int(dom['fluid'].sum()):,}; kinds {dom['kinds']}")
     # start: the energy with the air at rest (conduction only) -> theta for the first window
     flow = tuple(a.detach().cpu().numpy() for a in (m.u, m.v, m.w))
@@ -125,6 +201,7 @@ def run_buoyant(proj, h=0.8e-3, window_s=0.1, relax=0.5, max_windows=40, tol_T=0
             dt = min(m.max_dt(cfl=cfl), t_end - t_sim + 1e-12)
             ts = time.perf_counter(); m.step(dt, psolve, T_theta=th_t); t_flow += time.perf_counter() - ts
             t_sim += dt; n += 1
+        _sync(device)
         te = time.perf_counter()
         flow = tuple(a.detach().cpu().numpy() for a in (m.u, m.v, m.w))
         new, einfo = steady_energy(dom, flow, rhoc, x0=theta)

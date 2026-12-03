@@ -51,6 +51,38 @@ def air_box(proj, r_board_mm, st, parts_top_mm, parts_bot_mm, thickness_mm):
     return [v * 1e-3 for v in box] + [z0 * 1e-3, z1 * 1e-3], ax, sg
 
 
+def conductances(g, k3, masked):
+    """Face conductances of the conjugate grid, with each masked solid-air face's
+    mask t/k in series. masked: [(group, Faces, R_mask m2K/W)]."""
+    from .fv import Model
+    kx, ky, kz = k3
+    mm = Model(g, kx, ky, kz, np.zeros(g.shape))
+    Gx, Gy, Gz = face_conductances(mm)
+    nz, ny, nx = g.shape
+    n_masked = 0
+    for gname, f, rm in masked:
+        k = f.cell // (nx * ny); j = (f.cell // nx) % ny; i = f.cell % nx
+        if f.dir in ("+z", "-z"):
+            kk = k if f.dir == "+z" else k - 1
+            ok = (kk >= 0) & (kk < nz - 1)
+            Garr, idx = Gz, (kk[ok], j[ok], i[ok])
+        elif f.dir in ("+x", "-x"):
+            ii = i if f.dir == "+x" else i - 1
+            ok = (ii >= 0) & (ii < nx - 1)
+            Garr, idx = Gx, (k[ok], j[ok], ii[ok])
+        else:
+            jj = j if f.dir == "+y" else j - 1
+            ok = (jj >= 0) & (jj < ny - 1)
+            Garr, idx = Gy, (k[ok], jj[ok], i[ok])
+        G0 = Garr[idx]
+        A = f.area[ok]
+        with np.errstate(divide="ignore"):
+            R = np.where(G0 > 0, A / np.where(G0 > 0, G0, 1.0), np.inf) + rm
+        Garr[idx] = np.where(np.isfinite(R), A / R, 0.0)
+        n_masked += int(ok.sum())
+    return (Gx, Gy, Gz), n_masked
+
+
 def build(proj, h=0.4e-3, far=4e-3, ratio=1.15, dz_wall=None, log=print, **raster_kw):
     from kitherm import airbox, project as P
     st = airbox.settings(proj)
@@ -81,36 +113,10 @@ def build(proj, h=0.4e-3, far=4e-3, ratio=1.15, dz_wall=None, log=print, **raste
         for gname in p["groups"]:
             eps.setdefault(gname, float(p.get("emissivity") or 0.0))
             rmask.setdefault(gname, float(p.get("R_mask") or 0.0))
-    # face conductances with air, then the mask in series on masked solid-air faces
-    from .fv import Model
-    mm = Model(m.grid, kx, ky, kz, m.q)
-    Gx, Gy, Gz = face_conductances(mm)
+    masked = [(gname, f, rmask.get(gname, 0.0)) for gname, f in groups.items()
+              if rmask.get(gname, 0.0) > 0 and f.dir != "wall"]
+    (Gx, Gy, Gz), n_masked = conductances(m.grid, (kx, ky, kz), masked)
     g = m.grid
-    nz, ny, nx = g.shape
-    n_masked = 0
-    for gname, f in groups.items():
-        rm = rmask.get(gname, 0.0)
-        if rm <= 0 or f.dir == "wall":
-            continue
-        k = f.cell // (nx * ny); j = (f.cell // nx) % ny; i = f.cell % nx
-        if f.dir in ("+z", "-z"):
-            kk = k if f.dir == "+z" else k - 1
-            ok = (kk >= 0) & (kk < nz - 1)
-            Garr, idx = Gz, (kk[ok], j[ok], i[ok])
-        elif f.dir in ("+x", "-x"):
-            ii = i if f.dir == "+x" else i - 1
-            ok = (ii >= 0) & (ii < nx - 1)
-            Garr, idx = Gx, (k[ok], j[ok], ii[ok])
-        else:
-            jj = j if f.dir == "+y" else j - 1
-            ok = (jj >= 0) & (jj < ny - 1)
-            Garr, idx = Gy, (k[ok], jj[ok], i[ok])
-        G0 = Garr[idx]
-        A = f.area[ok]
-        with np.errstate(divide="ignore"):
-            R = np.where(G0 > 0, A / np.where(G0 > 0, G0, 1.0), np.inf) + rm
-        Garr[idx] = np.where(np.isfinite(R), A / R, 0.0)
-        n_masked += int(ok.sum())
     kinds = {"-x": "slip", "+x": "slip", "-y": "slip", "+y": "slip", "-z": "slip", "+z": "slip"}
     wall = "wall" if st.get("walls") == "wall" else "slip"
     for d in kinds:
@@ -127,7 +133,7 @@ def build(proj, h=0.4e-3, far=4e-3, ratio=1.15, dz_wall=None, log=print, **raste
     if ((proj.get("geometry") or {}).get("orientation") or "horizontal") == "vertical":
         grav = (0.0, -9.81, 0.0)
     rad = [(f, eps.get(gn, 0.0), gn) for gn, f in groups.items() if eps.get(gn, 0.0) > 0]
-    return dict(raster=r, grid=g, fluid=fluid, k=(kx, ky, kz), G=(Gx, Gy, Gz), q=m.q, kinds=kinds, U=U,
+    return dict(raster=r, grid=g, fluid=fluid, k=(kx, ky, kz), G=(Gx, Gy, Gz), q=m.q, kinds=kinds, U=U, masked=masked,
                 T_in=float(st["T_in"]), ambient=float(proj.get("ambient_C", 25.0)), gravity=grav,
                 buoyancy=bool(st.get("buoyancy")), groups=groups, rad_faces=rad, n_masked=n_masked,
                 box=box, settings=st)

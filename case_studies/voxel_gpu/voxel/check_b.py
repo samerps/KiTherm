@@ -50,28 +50,15 @@ def build(h, far=4e-3, ratio=1.15, nz_board=4, dz_wall=None):
     return g, (kx, ky, kz), fluid, block, q
 
 
-def run(h, U, steps_max=20000, check_every=500, tol_T=0.02, log=print, device="cpu", dtype=torch.float64):
-    import pyamg
+def run(h, U, steps_max=20000, check_every=500, tol_T=0.02, log=print, device="cpu", dtype=torch.float64,
+        kernels=False, poisson="host"):
+    from .drive_air import make_flow
     t0 = time.perf_counter()
     g, k3, fluid, block, q = build(h)
     kinds = {"-x": "inlet", "+x": "outlet", "-y": "slip", "+y": "slip", "-z": "slip", "+z": "slip"}
-    bc = FlowBC(kinds, U=U)
-    nu = AIR["mu"] / AIR["rho"]
-    m = MAC(g, fluid, bc, nu, device=device, dtype=dtype)
-    A = m.pop.to_csr()
-    act = m.pop.active.ravel()
-    idx = np.nonzero(act)[0]
-    Aa = A[idx][:, idx].tocsr()
-    ml = pyamg.smoothed_aggregation_solver(Aa, symmetry="symmetric", max_coarse=2000)
-    stats = {"poisson_iters": 0, "steps": 0}
-
-    def psolve(op, rhs, x0):
-        res = []
-        x = ml.solve(rhs.ravel()[idx], x0=None if x0 is None else x0.ravel()[idx], tol=1e-8, accel="cg",
-                     maxiter=200, residuals=res)
-        stats["poisson_iters"] += len(res) - 1
-        out = np.zeros(rhs.size); out[idx] = x
-        return out.reshape(rhs.shape)
+    dom = dict(grid=g, fluid=fluid, kinds=kinds, U=U)
+    m, psolve, pst = make_flow(dom, device, dtype, kernels, poisson)
+    stats = {"steps": 0}
     log(f"check B h {h*1e3:g} mm U {U}: {g.describe()}; fluid {int(fluid.sum()):,}")
     t1 = time.perf_counter()
     rhoc = AIR["rho"] * AIR["cp"]
@@ -84,6 +71,8 @@ def run(h, U, steps_max=20000, check_every=500, tol_T=0.02, log=print, device="c
         t_flow += time.perf_counter() - ts
         stats["steps"] = it
         if it % check_every == 0:
+            if device == "mps":
+                torch.mps.synchronize()
             te = time.perf_counter()
             flow = tuple(a.detach().cpu().numpy() for a in (m.u, m.v, m.w))
             Am, _ = energy_matrix(g, k3, fluid, flow, rhoc, kinds)
@@ -101,7 +90,7 @@ def run(h, U, steps_max=20000, check_every=500, tol_T=0.02, log=print, device="c
     Fx = rhoc * flow[0][:, :, -1] * (g.dz[:, None] * g.dy[None, :])
     q_out = float((Fx * th3[:, :, -1]).sum())
     return dict(h_mm=h * 1e3, U=U, cells=g.size, fluid=int(fluid.sum()), steps=stats["steps"],
-                poisson_iters=stats["poisson_iters"], Tmax=float(Tmax), ref=REF.get(U),
+                poisson_iters=pst["iters"], Tmax=float(Tmax), ref=REF.get(U),
                 err_pct_rise=(float(Tmax) - REF.get(U, np.nan)) / (REF.get(U, np.nan) - 25.0) * 100,
                 q_outlet_W=q_out, q_in_W=0.5, flow_s=t_flow, energy_s=t_energy,
                 setup_s=t1 - t0, total_s=time.perf_counter() - t0, history=hist)

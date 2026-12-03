@@ -1,0 +1,35 @@
+{
+ "what": "KiTherm main (c555d0b), examples/buck_dcdc, copper_source builtin, SPARTA CPU, 4-core container",
+ "tets": 2716518,
+ "nodes": 521289,
+ "wall_s": 597.5,
+ "peak_gb": 3.83,
+ "fragment_done_s": 295.0,
+ "mesh_done_s": 442.1,
+ "sources": {
+  "Q2": {
+   "T_max_C": 88.63767130000002,
+   "T_mean_C": 86.29671889704397,
+   "rise_K": 63.63767130000002,
+   "power_W": 2.0
+  },
+  "Q1": {
+   "T_max_C": 81.5052852,
+   "T_mean_C": 73.76653172866014,
+   "rise_K": 56.5052852,
+   "power_W": 0.5
+  },
+  "L4": {
+   "T_max_C": 79.0975196,
+   "T_mean_C": 74.25584530812364,
+   "rise_K": 54.0975196,
+   "power_W": 0.5
+  },
+  "U1": {
+   "T_max_C": 73.32490150000001,
+   "T_mean_C": 72.78542488546691,
+   "rise_K": 48.32490150000001,
+   "power_W": 0.5
+  }
+ }
+}

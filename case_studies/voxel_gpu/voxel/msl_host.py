@@ -21,7 +21,11 @@ SHIM = r"""
 #define device
 #define constant
 #define thread
-namespace metal { using std::fabs; using std::sqrt; using std::exp; using std::log; }
+#include <algorithm>
+namespace metal {
+using std::fabs; using std::sqrt; using std::exp; using std::log; using std::max; using std::min;
+template <class T> inline T clamp(T x, T a, T b) { return x < a ? a : (x > b ? b : x); }
+}
 using namespace metal;
 typedef unsigned int uint;
 """
