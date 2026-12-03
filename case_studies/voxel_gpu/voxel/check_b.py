@@ -2,7 +2,8 @@
 on a 50 x 50 x 1.6 mm board (k 10/10/0.4) in a slip-walled duct, air at U.
 Half model (symmetry plane y = 0), as case_studies/airflow_verification/cases.py.
 KiTherm coupled run (one conforming tet mesh): block Tmax 46.16 / 54.54 / 69.30 C
-at 2 / 0.5 / 0.1 m/s (25 C inlet); mesh study at 2 m/s extrapolates to about 47.8 C.
+at 2 / 0.5 / 0.1 m/s (25 C inlet). At 2 m/s its finer meshes read 46.67 (uniform) and 46.78 C
+(0.12 mm cells on the block's faces); its 47.8 C fit is not a firm reference (check H).
 
     python -m voxel.check_b --h 1.0 --U 2
 """
@@ -23,6 +24,12 @@ REF = {2.0: 46.16, 0.5: 54.54, 0.1: 69.30}
 
 
 def build(h, far=4e-3, ratio=1.15, nz_board=4, dz_wall=None):
+    """dz_wall None: the original grids (block-layer z cells min(h, 1 mm), so the board-top air cell is
+    that size; the extension above the block and below the board starts at about 0.5 mm).
+    dz_wall given: the block layer is graded from dz_wall at the board top and at the block top,
+    and both extensions start at dz_wall, so every z face of board and block has a first air
+    cell of about dz_wall. The x-y cells at the block's sides stay h."""
+    explicit = dz_wall is not None
     dz_wall = dz_wall or min(h, 0.4e-3)
     L, Wh, t = BOARD["L"], BOARD["W"] / 2, BOARD["t"]
     xf = G.merge_lines(G.uniform(0, BLOCK["x0"], h), G.uniform(BLOCK["x0"], BLOCK["x1"], h), G.uniform(BLOCK["x1"], L, h))
@@ -32,9 +39,15 @@ def build(h, far=4e-3, ratio=1.15, nz_board=4, dz_wall=None):
     yf = _extend_axis(yf, 0.0, Wh + DUCT["side"], ratio, far)
     zt_blk = t + BLOCK["h"]
     zb = G.layered([(t, nz_board)])
-    zblk = t + G.uniform(0, BLOCK["h"], min(h, 1e-3))[1:]
+    if explicit:
+        half = G._grow(BLOCK["h"] / 2, dz_wall / ratio, ratio, min(h, 1e-3))
+        cells = np.concatenate([half, half[::-1]])
+        zblk = t + np.cumsum(cells)
+        zblk[-1] = zt_blk
+    else:
+        zblk = t + G.uniform(0, BLOCK["h"], min(h, 1e-3))[1:]
     zf = np.concatenate([zb, zblk])
-    zf = _extend_axis(zf, -DUCT["below"], t + DUCT["above"], ratio, far, h0=dz_wall)
+    zf = _extend_axis(zf, -DUCT["below"], t + DUCT["above"], ratio, far, h0=dz_wall / ratio if explicit else dz_wall)
     g = G.Grid(xf, yf, zf)
     nz, ny, nx = g.shape
     X, Y, Z = np.meshgrid(g.zc, g.yc, g.xc, indexing="ij")[::-1]       # X[k,j,i] = xc[i] ...
@@ -51,10 +64,10 @@ def build(h, far=4e-3, ratio=1.15, nz_board=4, dz_wall=None):
 
 
 def run(h, U, steps_max=20000, check_every=500, tol_T=0.02, log=print, device="cpu", dtype=torch.float64,
-        kernels=False, poisson="host"):
+        kernels=False, poisson="host", dz_wall=None):
     from .drive_air import make_flow
     t0 = time.perf_counter()
-    g, k3, fluid, block, q = build(h)
+    g, k3, fluid, block, q = build(h, dz_wall=dz_wall)
     kinds = {"-x": "inlet", "+x": "outlet", "-y": "slip", "+y": "slip", "-z": "slip", "+z": "slip"}
     dom = dict(grid=g, fluid=fluid, kinds=kinds, U=U)
     m, psolve, pst = make_flow(dom, device, dtype, kernels, poisson)
@@ -91,7 +104,12 @@ def run(h, U, steps_max=20000, check_every=500, tol_T=0.02, log=print, device="c
     # energy balance: heat leaving through the outlet (advection) vs 1 W x 0.5
     Fx = rhoc * flow[0][:, :, -1] * (g.dz[:, None] * g.dy[None, :])
     q_out = float((Fx * th3[:, :, -1]).sum())
-    return dict(h_mm=h * 1e3, U=U, cells=g.size, fluid=int(fluid.sum()), steps=stats["steps"],
+    kb = int(np.searchsorted(g.zf, 0.0)) - 1                          # air cell under the board
+    kt = int(np.searchsorted(g.zf, BOARD["t"] + 1e-12)) - 1            # air cell on the board top
+    kk = int(np.searchsorted(g.zf, BOARD["t"] + BLOCK["h"] + 1e-12)) - 1  # air cell on the block top
+    wall = {"under_board": g.dz[kb], "board_top": g.dz[kt], "block_top": g.dz[kk]}
+    return dict(h_mm=h * 1e3, U=U, dz_wall_mm=dz_wall * 1e3 if dz_wall else None,
+                wall_cells_mm={k: round(float(v) * 1e3, 4) for k, v in wall.items()}, cells=g.size, fluid=int(fluid.sum()), steps=stats["steps"],
                 poisson_iters=pst["iters"], Tmax=float(Tmax), ref=REF.get(U),
                 err_pct_rise=(float(Tmax) - REF.get(U, np.nan)) / (REF.get(U, np.nan) - 25.0) * 100,
                 q_outlet_W=q_out, q_in_W=0.5, flow_s=t_flow, energy_s=t_energy,
@@ -104,10 +122,12 @@ def main():
     ap.add_argument("--U", type=float, default=2.0)
     ap.add_argument("--steps", type=int, default=20000)
     ap.add_argument("--check", type=int, default=500)
+    ap.add_argument("--dz-wall", type=float, default=None,
+                    help="z cell at the board and block faces, mm (default min(h, 0.4))")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
     torch.set_num_threads(2)
-    r = run(a.h * 1e-3, a.U, a.steps, a.check)
+    r = run(a.h * 1e-3, a.U, a.steps, a.check, dz_wall=a.dz_wall * 1e-3 if a.dz_wall else None)
     print(json.dumps({k: v for k, v in r.items() if k != "history"}, indent=1))
     if a.out:
         json.dump(r, open(a.out, "w"), indent=1)

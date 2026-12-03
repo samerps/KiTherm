@@ -262,17 +262,37 @@ All 16 cases of the sweep (error of R against the reference):
 
 | Grid | Cells | Block Tmax | Steps to settle | Time |
 |---|---|---|---|---|
-| KiTherm coupled, 410 k tets | | 46.16 °C | | |
-| KiTherm, extrapolated | | about 47.8 °C | | |
+| KiTherm coupled, nominal | 410 k tets | 46.16 °C | | |
+| KiTherm, uniform finer (check F) | 984 k tets | 46.67 °C | | |
+| KiTherm, 0.12 mm cells on the block's faces (check H) | 723 k tets | 46.78 °C | | |
+| KiTherm check F fit T∞ − c·h (not a firm reference, see below) | | about 47.8 °C | | |
 | voxel 2 mm | 37 k | 50.45 °C | 2000 | 455 s |
 | voxel 1 mm | 101 k | 49.25 °C | 2000 | 1272 s |
-| voxel 0.5 mm | 325 k | *running* | | |
+| voxel 0.5 mm | 325 k | 48.27 °C | 3500 | 9401 s |
+| voxel 1 mm, 0.1 mm air cells on every z face | 212 k | *running* | | |
+
+The voxel grids' cells next to the solids (z, first air cell):
+
+| Grid | Under the board | Board top, beside the block | Block top | Block sides (x-y) |
+|---|---|---|---|---|
+| 2 mm | 0.49 mm | 1.0 mm | 0.49 mm | 2 mm (y over the block 2.5 mm) |
+| 1 mm | 0.49 mm | 1.0 mm | 0.49 mm | 1 mm |
+| 0.5 mm | 0.49 mm | 0.5 mm | 0.49 mm | 0.5 mm |
+| 1 mm, `--dz-wall 0.1` | 0.10 mm | 0.11 mm | 0.11 mm | 1 mm |
 
 Notes:
-- Each voxel run settles (Tmax change < 0.02 K over 500 steps) in about 1.3 flow-throughs.
-- The pressure Poisson solve takes 18–19 AMG-CG iterations per step on the host. The float64 CPU costs 0.23 and 0.63 s per step.
-- Outlet heat equals the input to 1e-10.
-- From 2 mm to 1 mm the block cools by 1.2 K. If the convergence is first order, as the upwind energy advection suggests, the extrapolated value is about 48.0 °C: within 0.3 K of KiTherm's own extrapolated 47.8 °C. The 0.5 mm grid will show the order.
+- A run counts as settled when block Tmax changes by less than 0.02 K between checks 500 steps apart. The energy equation is solved, steady, on the flow frozen at each check. Settling took 3.6, 2.2 and 2.1 flow-throughs of the 200 mm duct (0.36, 0.22 and 0.21 s of flow time). Tmax overshoots its final value before settling from below: by 0.03 K at 2 mm and by 0.08 K at 0.5 mm (48.35 °C at step 1500).
+- Each step's pressure Poisson solve takes 18, 19 and 27 AMG-CG iterations on the host (2, 1 and 0.5 mm). In float64 on the CPU a flow step costs 0.23, 0.63 and 2.6 s; with the energy solves, 0.23, 0.64 and 2.7 s. The 0.5 mm run peaked at 1.1 GB.
+- Outlet heat equals the 0.5 W input to within 1e-10 W on every grid.
+- **Grid convergence: not shown.** The block cools by 1.21 K from 2 to 1 mm and by 0.98 K from 1 to 0.5 mm.
+  - The three grids are not a systematic refinement, so no order or extrapolation can be taken from them. The y cells over the block go 2.5 → 1 → 0.5 mm. The z grid is identical at 2 and 1 mm, and the board-top air cells halve only in the last step. The air cells under the board and on the block top stay 0.49 mm on all three, and the far-field cells stay capped at 4 mm in x-y (about 2.6 mm in z).
+  - Those fixed cells also mean that even a clean extrapolation of this sequence would tend to the fixed-wall-cell answer, not the continuum one.
+  - The earlier first-order estimate of about 48.0 °C, from the two coarser grids, is withdrawn.
+  - The board-top air cell (1 mm on the two coarser grids) is the coarsest cell on a heat-carrying face and a likely main cause of the falling Tmax. The laminar boundary layer on the block top is about 1.4 mm thick at its trailing edge (flat-plate estimate, Re about 1250 over 10 mm; the thermal layer about 1.6 mm; leading-edge separation ignored), so a 0.5 mm cell is about a third of it.
+  - The run at 1 mm with `--dz-wall 0.1` puts a 0.1 mm first air cell on every z face of board and block (the x-y cells at the block's sides stay 1 mm). It measures the z wall-cell part.
+- **Against KiTherm:** KiTherm's own study says its 47.8 °C fit is not a firm reference. Uniform refinement mixes two opposite effects: cells on the part's faces raise Tmax, cells on the board around it lower it. KiTherm's meshes span 46.2–46.8 °C, and "the converged value may be higher still" (airflow_verification, check H; mesh uncertainty 3–7 % of the rise).
+  - The 0.5 mm voxel result is 1.5 K above KiTherm's face-refined 46.78 °C (7 % of the rise) and 2.1 K above the nominal 46.16 °C.
+  - KiTherm rises as its mesh is refined at the faces; the voxel result falls as its grid is refined. On current evidence the answer lies between about 46.8 and 48.3 °C.
 - **Buck board in forced air** (KiTherm loop: Q2 74.46, Q1 67.15, L4 64.30, U1 59.41 °C, 17.6 min), with LVEL, and in still air (Q2 104.44 °C, 34 min): *pending GPU runs.*
 
 ### 4.5 Kernels

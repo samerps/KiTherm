@@ -81,7 +81,7 @@ def self_tests(dev):
         K.zsolve(q, comp, 1e-3)
         out[f"zsolve_{comp}"] = float((q - arr).abs().max() / (arr.abs().max() + 1e-30))
     mk = MetalKernels(dev)
-    out.update(mk.self_test(TorchGMG(m.pop, dev)))
+    out.update(mk.self_test(TorchGMG(m.pop, dev, min_xy=4)))  # the 10-cell-wide test grid needs a lower floor for 2 levels
     ok = max(out.values()) < 1e-4
     return ok, out
 

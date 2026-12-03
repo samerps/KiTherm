@@ -95,6 +95,7 @@ def main():
     a = ap.parse_args()
     hs = [float(v) for v in a.h.split(",") if v.strip()]
     backends = [v.strip() for v in a.backends.split(",") if v.strip()]
+    FUSED, EAGER = {"metal", "fused"}, {"mps", "eager"}       # the notebook says fused / eager
     mps = GPU is not None
     if not mps:
         NOTES.append("no GPU (MPS or CUDA): only the cpu backend runs")
@@ -107,7 +108,7 @@ def main():
         from kitherm import project as P
         proj = P.load(a.project)
         kernels = None
-        if "metal" in backends:
+        if FUSED & set(backends):
             try:
                 from voxel.kernels import MetalKernels
                 from voxel import raster, surfaces as SU
@@ -121,18 +122,18 @@ def main():
                 SUMMARY["metal_self_test"] = st
                 if max(st.values()) > 1e-4:
                     NOTES.append(f"Metal kernels failed the self-test {st}: using the eager twins")
-                    backends = ["mps" if b == "metal" else b for b in backends]
+                    backends = [("eager" if b == "fused" else "mps") if b in FUSED else b for b in backends]
                     kernels = None
             except Exception as e:
                 NOTES.append(f"Metal kernels unavailable ({type(e).__name__}: {_msg(e)}): using the eager twins")
                 NOTES.append(traceback.format_exc(limit=3))
-                backends = ["mps" if b == "metal" else b for b in backends]
+                backends = [("eager" if b == "fused" else "mps") if b in FUSED else b for b in backends]
                 kernels = None
         runs = []
         SUMMARY["runs"] = runs
         for h in hs:
             for be in dict.fromkeys(backends):
-                if be in ("mps", "cpu") and h < a.cpu_max_h - 1e-9 and "metal" in backends:
+                if (be in EAGER or be == "cpu") and h < a.cpu_max_h - 1e-9 and FUSED & set(backends):
                     continue
                 print(f"h {h} mm, backend {be} ...", flush=True)
                 try:

@@ -165,8 +165,12 @@ def fig_checkb():
         return
     fig, ax = plt.subplots(figsize=(7, 3.8))
     ax.axhline(46.16, color=C_KT, lw=1.5, label="KiTherm coupled, 410 k tets: 46.16 °C")
-    ax.axhline(47.8, color=C_KT, lw=1, ls="--", label="KiTherm extrapolated: about 47.8 °C")
-    ax.plot([r["cells"] for r in rows], [r["Tmax"] for r in rows], "-o", color=C_VOX, lw=2, ms=7, label="voxel conjugate")
+    ax.axhline(46.78, color=C_KT, lw=1, ls="--", label="KiTherm, 0.12 mm cells on the block's faces: 46.78 °C")
+    ax.plot([r["cells"] for r in rows], [r["Tmax"] for r in rows], "-o", color=C_VOX, lw=2, ms=7,
+            label="voxel conjugate, 2 / 1 / 0.5 mm")
+    cw = J("checkB_U2_h1.0_dzw0.1.json")
+    if cw:
+        ax.plot([cw["cells"]], [cw["Tmax"]], "D", color=C_3, ms=8, label="voxel 1 mm, 0.1 mm air cells on z faces")
     ax.set_xscale("log"); ax.set_xlabel("cells"); ax.set_ylabel("block Tmax, °C")
     ax.legend(fontsize=9)
     save(fig, "fig_checkB.png")

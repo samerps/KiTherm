@@ -116,9 +116,15 @@ The fragment and the Delaunay mesher run on <b>one core</b>; no GPU mesher handl
 
     cb = [J(f"checkB_U2_h{h}.json") for h in ("2.0", "1.0", "0.5")]
     cb = [r for r in cb if r]
+    cw = J("checkB_U2_h1.0_dzw0.1.json")
     body = (f"""<div class="cols"><div>{img('fig_checkB.png', 'width:100%')}</div><div><ul class="big" style="margin-top:0">"""
-            + "".join(f"<li>{r['h_mm']:.1f} mm, {r['cells']/1e3:.0f} k cells: {r['Tmax']:.2f} °C ({r['err_pct_rise']:+.1f} % of the rise), "
-                      f"{r['steps']} steps</li>" for r in cb) + "</ul></div></div>") if cb else pending("check B runs")
+            + "".join(f"<li>{r['h_mm']:.1f} mm, {r['cells']/1e3:.0f} k cells: {r['Tmax']:.2f} °C (+{r['err_pct_rise']:.1f} % of KiTherm's rise), "
+                      f"{r['steps']} steps</li>" for r in cb)
+            + (f"<li>1 mm with 0.1 mm air cells on every z face: {cw['Tmax']:.2f} °C</li>" if cw else "")
+            + "<li><b>Not grid-converged:</b> about −1 K per refinement, and not a systematic refinement "
+              "(board-top air cell 1 / 1 / 0.5 mm, block-top 0.49 mm on all). KiTherm rises with face refinement "
+              "(46.78 °C), the voxel falls: on current evidence the answer is between about 46.8 and 48.3 °C.</li>"
+            + "</ul></div></div>") if cb else pending("check B runs")
     slide("Air flow: KiTherm's check B (1 W block, 2 m/s)", body, "Air flow")
 
     slide("Status and next steps", """<ul class="big">

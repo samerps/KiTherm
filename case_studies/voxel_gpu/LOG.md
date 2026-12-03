@@ -164,3 +164,17 @@ Tier T2 (the voxel solver's own h loop) is within 0.05 K of T1 at every h.
   - the via explanations softened: the solid-plane treatment is shared by both voxel via models, and the barrel is not converged;
   - four time roundings fixed.
 - **Check B at 0.5 mm** (325 k cells) started at 05:10, alone.
+
+## 2026-12-03 (evening): check B at 0.5 mm, CPU tests, review fixes
+
+- **Check B at 0.5 mm:** 48.27 °C (325 k cells, 3500 steps, 9401 s; 2.6 s per flow step, 2.7 s with the energy solves; 27 Poisson iterations per step; 1.1 GB).
+  - Tmax overshot to 48.35 °C at step 1500, then settled from below.
+  - The sequence 50.45 → 49.25 → 48.27 °C falls 1.21 then 0.98 K. The first-order estimate of 48.0 °C from the two coarser grids is withdrawn.
+- **`tests/test_voxel_gpu.py`** (CPU, about 75 s): the analytic series against the deck, the exact 1D case, two source cases on both stacks, the via k_eff column, and every MSL kernel (as C++) against its eager twin, on even and odd multigrid levels.
+- **Bug fixed in `voxel_gpu_mac_flow.py`:** the kernel self-test grid is 10 cells wide, below the multigrid's 12-cell floor, so `TorchGMG` built one level and `self_test` raised IndexError. It now passes `min_xy=4`. Found by the new test before any Mac run.
+- **Review pass** (three reviewer agents: numbers, physics, code). Applied:
+  - **Check B grids are not a systematic refinement.** I had written that the wall z cell stays 0.4 mm. In fact the board-top air cell is the block layer's z cell (1 / 1 / 0.5 mm); the air cells under the board and on the block top are 0.49 mm on all three grids; y over the block is 2.5 / 1 / 0.5 mm; the z grid is the same at 2 and 1 mm. No order or extrapolation is given.
+  - **`--dz-wall` reached only the block top and the board underside.** A run started with it was stopped after about 25 minutes. The option now also grades the block layer from dz_wall at the board top and the block top, and the result records the actual first air cells (`wall_cells_mm`). The default grids are unchanged. The corrected run (1 mm, 0.1 mm air cells on every z face, 212 k cells) was started alone.
+  - **The KiTherm reference:** its 47.8 °C fit is not a firm reference (KiTherm check H). Its finer meshes read 46.67 (uniform) and 46.78 °C (0.12 mm cells on the block's faces), and they rise with face refinement while the voxel falls. The report now gives the bracket of about 46.8–48.3 °C instead of a 2 % gap.
+  - **Bug fixed in `voxel_gpu_mac.py` (Colab):** the notebook asks for backends `fused,eager,cpu`, but the script built the fused kernels only for `metal`. On Colab the "fused" runs would have used the eager path, and the eager and CPU runs would have gone down to 0.05 mm. The aliases are now accepted everywhere.
+  - Smaller fixes: per-step cost with and without the energy solve, energy balance in W, the far-field cells (4 mm in x-y, about 2.6 mm in z), the boundary-layer estimate (about a third of the layer, a flat-plate estimate), the exact-1D test tolerance.

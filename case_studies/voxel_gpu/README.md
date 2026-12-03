@@ -22,7 +22,7 @@
 | P0 | Fresh KiTherm baselines on buck (conduction, forced air, still air, built-in copper, finer mesh) | done (`results/kitherm_*.json`) |
 | P1 | Conduction reference solver (NumPy, float64); analytic and via checks | done (analytic within 0.06 % on stack A; via k_eff column ±0.75 % in 12 of 16 cells) |
 | P2 | Buck conduction; multigrid; Metal kernels; Mac runner (`voxel_gpu_mac.py`) | converged on the CPU (Q2 90.5 °C, KiTherm 88.6); waiting for a Mac run |
-| F1–F3 | Air flow: projection solver, Metal kernels, LVEL, buoyancy, Mac runner (`voxel_gpu_mac_flow.py`) | written; check B running; waiting for a Mac run |
+| F1–F3 | Air flow: projection solver, Metal kernels, LVEL, buoyancy, Mac runner (`voxel_gpu_mac_flow.py`) | written; check B at 0.5 mm 48.27 °C against KiTherm 46.2–46.8, neither grid-converged (wall-cell run going); waiting for a Mac run |
 | C1 | Colab notebook (`voxel_gpu_colab.ipynb`, from `make_notebook.py`) | written; waiting for a Colab run |
 | R | Report ([`REPORT.md`](REPORT.md)), deck, recommendation | draft |
 
