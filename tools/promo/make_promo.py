@@ -202,68 +202,67 @@ class Cut:
 
 
 def trailer() -> Cut:
-    """38 s (19 bars at 120 BPM): the import line short, the features three seconds each."""
-    c = Cut("trailer", 38.0)
+    """37 s at 120 BPM: introducing KiTherm, then its features, then the end card."""
+    c = Cut("trailer", 37.0)
     S, T = c.shots, c.texts
     TAG = "Open-source FEM thermal simulation for PCBs"
+    SUB = dict(font=B.F_SEMI, color=B.AMBER, anim="slide")
     # 0-4: introducing KiTherm, the real board heating up
     S.append(Shot(0.0, 4.0, "hook", speed=1.0, punch=False, dim=0.15))
     T += [Text(0.5, 3.85, "Introducing KiTherm", 110, pos="center", dy=-0.6),
-          Text(1.5, 3.85, "Open-source thermal simulation for PCBs", 48, font=B.F_SEMI, color=B.AMBER, pos="center", dy=0.65, anim="slide")]
-    # 4-5: one line
-    S.append(Shot(4.0, 5.0, None))
-    T += [Text(4.0, 4.95, "Import your KiCad PCB.", 110, pos="center")]
-    # 5-7.5: the drop - flash, the real board wiped to its temperature, the wordmark
-    S.append(Shot(5.0, 7.5, "reveal", speed=1.0, dim=0.5))
-    c.flashes.append(5.0)
-    c.logo.append((5.0, 7.45, "center", 170))
-    T.append(Text(6.0, 7.45, TAG, 52, font=B.F_SEMI, color=B.WHITE, pos="center", dy=1.55, anim="slide"))
-    # 7.5-19.5: the features, three seconds each
-    S.append(Shot(7.5, 10.5, "buck_kicad", mode="panel", steps=((8.5, "buck_temp"), (9.5, "buck_overlay"))))
-    T += [Text(7.5, 10.45, "FEM PCB thermal\nsimulation", 96, pos="side"),
-          Text(8.0, 10.45, "Copper, vias and parts, straight from KiCad", 40, font=B.F_SEMI, color=B.AMBER, pos="side", dy=1.85, anim="slide")]
-    S.append(Shot(10.5, 12.0, "stack", mode="card", card_side="right"))
-    S.append(Shot(12.0, 13.5, "app_mesh_air", focus=(0.5, 0.5), dim=0.15))
-    T += [Text(10.5, 13.45, "Every layer\nand via", 104, pos="side"),
-          Text(11.0, 13.45, "Meshed with Gmsh, with the air around the board", 40, font=B.F_SEMI, color=B.AMBER, pos="side", dy=1.85, anim="slide")]
-    S.append(Shot(13.5, 16.5, "results", mode="card", card_side="left"))
-    T += [Text(13.5, 16.45, "Results\nin 3D", 104, pos="side"),
-          Text(14.0, 16.45, "Part temperatures, heat flow, energy balance", 40, font=B.F_SEMI, color=B.AMBER, pos="side", dy=1.85, anim="slide")]
-    S.append(Shot(16.5, 18.0, "wake_T", focus=(0.5, 0.5)))
-    S.append(Shot(18.0, 19.5, "wake_speed", focus=(0.5, 0.5)))
-    T += [Text(16.5, 19.45, "Airflow simulation", 110, pos="lower"),
-          Text(17.0, 19.45, "The air around the board, solved", 44, font=B.F_SEMI, color=B.AMBER, pos="lower", dy=0.95, anim="slide")]
-    # 19.5-24.5: still air, then the fan wiped in - each Blender clip whole
-    S.append(Shot(19.5, 22.0, "cmp_still", dim=0.3, punch=False))
-    S.append(Shot(22.0, 24.5, "cmp_fan", dim=0.3, punch=False, wipe_in=True))
-    T += [Text(19.5, 21.95, "Still air", 120, color="heat", pos="upper"),
-          Text(19.75, 21.95, "Q2 at 106 °C", 48, font=B.F_BOLD, color=B.AMBER, pos="upper", dy=1.15, anim="slide"),
-          Text(22.0, 24.45, "With fan", 120, pos="upper"),
-          Text(22.25, 24.45, "2 m/s · Q2 at 71 °C", 48, font=B.F_BOLD, color=(125, 211, 252), pos="upper", dy=1.15, anim="slide")]
-    S.append(Shot(24.5, 26.5, "step_ic", mode="panel"))
-    S.append(Shot(26.5, 28.5, "coupling", mode="panel"))
-    T += [Text(24.5, 26.45, "Real 3D part models", 84, pos="upper", dy=-0.2),
-          Text(26.5, 28.45, "Heat coupling between parts", 84, pos="upper", dy=-0.2)]
-    S.append(Shot(28.5, 31.5, "measured", mode="panel"))
-    T += [Text(28.5, 31.45, "Checked against\nmeasurements", 92, pos="side"),
-          Text(29.0, 31.45, "22 still-air boards · mean error 11.4 %", 40, font=B.F_SEMI, color=B.AMBER, pos="side", dy=1.85, anim="slide")]
-    # 31.5-38: the hero orbit (6.5 s, its own speed): the offer, then the end card
-    S.append(Shot(31.5, 38.0, "hero", speed=1.0, dim=0.42))
-    T += [Text(31.5, 35.45, "Free and open source", 104, color="heat", pos="center", dy=-1.15),
-          Text(32.0, 35.45, "Set up in your browser", 80, pos="center", dy=0.2),
-          Text(32.5, 35.45, "Runs on your own computer", 80, pos="center", dy=1.3)]
-    c.flashes.append(35.5)
-    c.logo.append((35.5, 38.0, "center", 150))
-    T += [Text(35.75, 38.0, TAG, 50, font=B.F_SEMI, color=B.WHITE, pos="center", dy=1.45, anim="slide"),
-          Text(36.0, 38.0, "github.com/samerps/KiTherm", 54, font=B.F_BOLD, color=B.AMBER, pos="center", dy=2.3, anim="slide")]
+          Text(1.5, 3.85, "Open-source thermal simulation for PCBs", 48, pos="center", dy=0.65, **SUB)]
+    # 4-7: the drop (flash) into the buck board: render, its temperature, both overlaid
+    c.flashes.append(4.0)
+    S.append(Shot(4.0, 7.0, "buck_kicad", mode="panel", steps=((5.0, "buck_temp"), (6.0, "buck_overlay"))))
+    T += [Text(4.0, 6.95, "FEM PCB thermal\nsimulation", 96, pos="side"),
+          Text(4.5, 6.95, "Copper, vias and parts, straight from KiCad", 40, pos="side", dy=1.85, **SUB)]
+    S.append(Shot(7.0, 8.5, "stack", mode="card", card_side="right"))
+    S.append(Shot(8.5, 10.0, "app_mesh_air", focus=(0.5, 0.5), dim=0.15))
+    T += [Text(7.0, 9.95, "Every layer\nand via", 104, pos="side"),
+          Text(7.5, 9.95, "Meshed with Gmsh, with the air around the board", 40, pos="side", dy=1.85, **SUB)]
+    # 10-12.5: the solvers, type only
+    S.append(Shot(10.0, 12.5, None))
+    T += [Text(10.0, 12.45, "Two solvers", 120, pos="center", dy=-0.5),
+          Text(10.5, 12.45, "Built-in SPARTA, or Elmer FEM", 60, pos="center", dy=0.75, **SUB)]
+    S.append(Shot(12.5, 15.5, "results", mode="card", card_side="left"))
+    T += [Text(12.5, 15.45, "Results\nin 3D", 104, pos="side"),
+          Text(13.0, 15.45, "Part temperatures, heat flow, energy balance", 40, pos="side", dy=1.85, **SUB)]
+    S.append(Shot(15.5, 17.0, "wake_T", focus=(0.5, 0.5)))
+    S.append(Shot(17.0, 18.5, "wake_speed", focus=(0.5, 0.5)))
+    T += [Text(15.5, 18.45, "Airflow simulation", 110, pos="lower"),
+          Text(16.0, 18.45, "The air around the board, solved", 44, pos="lower", dy=0.95, **SUB)]
+    # 18.5-23.5: still air, then the fan wiped in - each Blender clip whole
+    S.append(Shot(18.5, 21.0, "cmp_still", dim=0.3, punch=False))
+    S.append(Shot(21.0, 23.5, "cmp_fan", dim=0.3, punch=False, wipe_in=True))
+    T += [Text(18.5, 20.95, "Still air simulation", 110, color="heat", pos="upper"),
+          Text(18.75, 20.95, "Natural convection, with buoyancy", 48, font=B.F_BOLD, color=B.AMBER, pos="upper", dy=1.15, anim="slide"),
+          Text(21.0, 23.45, "With fan", 120, pos="upper"),
+          Text(21.25, 23.45, "Including turbulence models", 48, font=B.F_BOLD, color=(125, 211, 252), pos="upper", dy=1.15, anim="slide")]
+    S.append(Shot(23.5, 25.5, "step_ic", mode="panel"))
+    T += [Text(23.5, 25.45, "STEP model support", 84, pos="upper", dy=-0.2)]
+    S.append(Shot(25.5, 27.5, "coupling", mode="panel"))
+    T += [Text(25.5, 27.45, "Heat Analysis Features", 84, pos="upper", dy=-0.85),
+          Text(25.75, 27.45, "Coupling matrix, thermal path, thermal network & more", 40, pos="upper", dy=0.05, **SUB)]
+    S.append(Shot(27.5, 30.5, "measured", mode="panel"))
+    T += [Text(27.5, 30.45, "Checked against\nmeasurements", 92, pos="side"),
+          Text(28.0, 30.45, "Against reference designs and app notes", 40, pos="side", dy=1.85, **SUB)]
+    # 30.5-37: the hero orbit (6.5 s, its own speed): the offer, then the end card
+    S.append(Shot(30.5, 37.0, "hero", speed=1.0, dim=0.42))
+    T += [Text(30.5, 34.45, "Free and open source", 104, color="heat", pos="center", dy=-1.15),
+          Text(31.0, 34.45, "Set up in your browser", 80, pos="center", dy=0.2),
+          Text(31.5, 34.45, "Runs on your own computer", 80, pos="center", dy=1.3)]
+    c.flashes.append(34.5)
+    c.logo.append((34.5, 37.0, "center", 150))
+    T += [Text(34.75, 37.0, TAG, 50, font=B.F_SEMI, color=B.WHITE, pos="center", dy=1.45, anim="slide"),
+          Text(35.0, 37.0, "github.com/samerps/KiTherm", 54, font=B.F_BOLD, color=B.AMBER, pos="center", dy=2.3, anim="slide")]
     c.cues = [(0.0, "start: introducing KiTherm, heat spreading over the real board"), (1.5, "tagline"),
-              (4.0, "import your KiCad PCB"), (5.0, "DROP: white flash, KiTherm reveal"),
-              (7.5, "feature: FEM PCB thermal simulation"), (8.5, "wipe: its temperature"), (9.5, "wipe: both laid over each other"),
-              (10.5, "feature: every layer and via"), (12.0, "the mesh, with the air"), (13.5, "feature: results in 3D"),
-              (16.5, "feature: airflow simulation (the wake)"), (18.0, "air speed"), (19.5, "still air"),
-              (22.0, "wipe hit: with fan"), (24.5, "feature: real 3D part models"), (26.5, "heat coupling between parts"),
-              (28.5, "proof: measurements"), (31.5, "offer: free and open source"), (32.0, "set up in your browser"),
-              (32.5, "runs on your own computer"), (35.5, "END HIT: flash, end card"), (38.0, "end")]
+              (4.0, "DROP: flash, FEM PCB thermal simulation"), (5.0, "wipe: its temperature"),
+              (6.0, "wipe: both laid over each other"), (7.0, "every layer and via"), (8.5, "the mesh, with the air"),
+              (10.0, "two solvers"), (12.5, "results in 3D"), (15.5, "airflow simulation (the wake)"),
+              (17.0, "air speed"), (18.5, "still air simulation"), (21.0, "wipe hit: with fan"),
+              (23.5, "STEP model support"), (25.5, "heat analysis features"), (27.5, "checked against measurements"),
+              (30.5, "free and open source"), (31.0, "set up in your browser"), (31.5, "runs on your own computer"),
+              (34.5, "END HIT: flash, end card"), (37.0, "end")]
     return c
 
 
@@ -282,9 +281,9 @@ def social() -> Cut:
     S.append(Shot(8.0, 9.0, "wake_T")); S.append(Shot(9.0, 10.0, "wake_speed"))
     T.append(Text(8.0, 9.95, "Airflow simulation", 110, pos="lower"))
     S.append(Shot(10.0, 12.0, "cmp_still", wipe_to="cmp_fan", wipe_t=11.0, dim=0.3))
-    T += [Text(10.0, 10.95, "Still air", 120, color="heat", pos="upper"), Text(11.0, 11.95, "With fan", 120, pos="upper"),
-          Text(10.25, 10.95, "Q2 at 106 °C", 48, font=B.F_BOLD, color=B.AMBER, pos="upper", dy=1.15, anim="slide"),
-          Text(11.25, 11.95, "2 m/s · Q2 at 71 °C", 48, font=B.F_BOLD, color=(125, 211, 252), pos="upper", dy=1.15, anim="slide")]
+    T += [Text(10.0, 10.95, "Still air simulation", 110, color="heat", pos="upper"), Text(11.0, 11.95, "With fan", 120, pos="upper"),
+          Text(10.25, 10.95, "Natural convection, with buoyancy", 48, font=B.F_BOLD, color=B.AMBER, pos="upper", dy=1.15, anim="slide"),
+          Text(11.25, 11.95, "Including turbulence models", 48, font=B.F_BOLD, color=(125, 211, 252), pos="upper", dy=1.15, anim="slide")]
     S.append(Shot(12.0, 15.0, "hero", speed=0.85, t_in=1.5, dim=0.42)); c.flashes.append(12.0)
     c.logo.append((12.0, 15.0, "center", 140))
     T += [Text(12.25, 15.0, "Free and open source", 50, font=B.F_BOLD, color=B.WHITE, pos="center", dy=1.45, anim="slide"),
@@ -500,7 +499,7 @@ IMAGES = {
     "step_ic": ("step_model_ic.png", None),
     "u1_section": ("u1_section.png", None),
     "coupling": ("bms_c1_coupling_board.png", None),
-    "measured": ("measured_vs_kitherm.png", None),
+    "measured": ("measured_vs_kitherm.png", (0, 64, 953, 989)),     # without its title line
 }
 
 
