@@ -187,6 +187,7 @@ class Shot:
     part: tuple = (0.0, 1.0)            # UI takes: the fraction of the recorded scene to show
     # mode "panel": a README figure fitted whole into a floating panel (the type beside or under it)
     steps: tuple = ()                   # panels: ((t, key), ...) wiped in one after another
+    wipe_in: bool = False               # wipe over the previous shot's last frame (0.35 s) instead of a cut
 
 
 @dataclass
@@ -201,64 +202,68 @@ class Cut:
 
 
 def trailer() -> Cut:
-    c = Cut("trailer", 30.0)
+    """38 s (19 bars at 120 BPM): the import line short, the features three seconds each."""
+    c = Cut("trailer", 38.0)
     S, T = c.shots, c.texts
-    # bars 1-2: the hook - the real board, heat spreading from its hottest part
+    TAG = "Open-source FEM thermal simulation for PCBs"
+    # 0-4: introducing KiTherm, the real board heating up
     S.append(Shot(0.0, 4.0, "hook", speed=1.0, punch=False, dim=0.15))
     T += [Text(0.5, 3.85, "Introducing KiTherm", 110, pos="center", dy=-0.6),
           Text(1.5, 3.85, "Open-source thermal simulation for PCBs", 48, font=B.F_SEMI, color=B.AMBER, pos="center", dy=0.65, anim="slide")]
-    # bars 3-4: the pain, one line per two beats, on the brand background
-    S.append(Shot(4.0, 8.0, None))
-    T += [Text(4.0, 7.95, "Import your KiCad PCB.", 110, pos="center")]
-    # bar 5: the drop - flash, the real board wiped to its temperature, the wordmark
-    S.append(Shot(8.0, 10.0, "reveal", speed=1.0, dim=0.5))
-    c.flashes.append(8.0)
-    c.logo.append((8.0, 9.95, "center", 170))
-    T.append(Text(9.0, 9.95, "Open-source FEM thermal simulation for PCBs", 52, font=B.F_SEMI, color=B.WHITE, pos="center", dy=1.55, anim="slide"))
-    # bars 6-12: the features, one per bar
-    S.append(Shot(10.0, 12.0, "buck_kicad", mode="panel", steps=((10.5, "buck_temp"), (11.0, "buck_overlay"))))
-    T += [Text(10.0, 11.95, "FEM PCB thermal\nsimulation", 96, pos="side"),
-          Text(10.5, 11.95, "Copper, vias and parts, straight from KiCad", 40, font=B.F_SEMI, color=B.AMBER, pos="side", dy=1.85, anim="slide")]
-    S.append(Shot(12.0, 13.0, "stack", mode="card", card_side="right"))
-    S.append(Shot(13.0, 14.0, "app_mesh_air", focus=(0.5, 0.5), dim=0.15))
-    T += [Text(12.0, 13.95, "Every layer\nand via", 104, pos="side"),
-          Text(12.5, 13.95, "Meshed with Gmsh, with the air around the board", 40, font=B.F_SEMI, color=B.AMBER, pos="side", dy=1.85, anim="slide")]
-    S.append(Shot(14.0, 16.0, "results", mode="card", card_side="left"))
-    T += [Text(14.0, 15.95, "Results\nin 3D", 104, pos="side"),
-          Text(14.5, 15.95, "Part temperatures, heat flow, energy balance", 40, font=B.F_SEMI, color=B.AMBER, pos="side", dy=1.85, anim="slide")]
-    S.append(Shot(16.0, 17.0, "wake_T", focus=(0.5, 0.5)))
-    S.append(Shot(17.0, 18.0, "wake_speed", focus=(0.5, 0.5)))
-    T += [Text(16.0, 17.95, "Airflow simulation", 110, pos="lower"),
-          Text(16.5, 17.95, "The air around the board, solved", 44, font=B.F_SEMI, color=B.AMBER, pos="lower", dy=0.95, anim="slide")]
-    S.append(Shot(18.0, 20.0, "cmp_still", wipe_to="cmp_fan", wipe_t=19.0, dim=0.3))
-    T += [Text(18.0, 18.95, "Still air", 120, color="heat", pos="upper"),
-          Text(18.25, 18.95, "Q2 at 106 °C", 48, font=B.F_BOLD, color=B.AMBER, pos="upper", dy=1.15, anim="slide"),
-          Text(19.0, 19.95, "With fan", 120, pos="upper"),
-          Text(19.25, 19.95, "2 m/s · Q2 at 71 °C", 48, font=B.F_BOLD, color=(125, 211, 252), pos="upper", dy=1.15, anim="slide")]
-    S.append(Shot(20.0, 21.0, "step_ic", mode="panel"))
-    S.append(Shot(21.0, 22.0, "coupling", mode="panel"))
-    T += [Text(20.0, 20.95, "Real 3D part models", 84, pos="upper", dy=-0.2),
-          Text(21.0, 21.95, "Heat coupling between parts", 84, pos="upper", dy=-0.2)]
-    S.append(Shot(22.0, 24.0, "measured", mode="panel"))
-    T += [Text(22.0, 23.95, "Checked against\nmeasurements", 92, pos="side"),
-          Text(22.5, 23.95, "22 still-air boards · mean error 11.4 %", 40, font=B.F_SEMI, color=B.AMBER, pos="side", dy=1.85, anim="slide")]
-    # bars 13-14: the offer
-    S.append(Shot(24.0, 30.0, "hero", speed=0.85, dim=0.42))
-    T += [Text(24.0, 27.95, "Free and open source", 104, color="heat", pos="center", dy=-1.15),
-          Text(24.5, 27.95, "Set up in your browser", 80, pos="center", dy=0.2),
-          Text(25.0, 27.95, "Runs on your own computer", 80, pos="center", dy=1.3)]
-    # bar 15: the end card
-    c.flashes.append(28.0)
-    c.logo.append((28.0, 30.0, "center", 150))
-    T += [Text(28.25, 30.0, "Open-source FEM thermal simulation for PCBs", 50, font=B.F_SEMI, color=B.WHITE, pos="center", dy=1.45, anim="slide"),
-          Text(28.5, 30.0, "github.com/samerps/KiTherm", 54, font=B.F_BOLD, color=B.AMBER, pos="center", dy=2.3, anim="slide")]
+    # 4-5: one line
+    S.append(Shot(4.0, 5.0, None))
+    T += [Text(4.0, 4.95, "Import your KiCad PCB.", 110, pos="center")]
+    # 5-7.5: the drop - flash, the real board wiped to its temperature, the wordmark
+    S.append(Shot(5.0, 7.5, "reveal", speed=1.0, dim=0.5))
+    c.flashes.append(5.0)
+    c.logo.append((5.0, 7.45, "center", 170))
+    T.append(Text(6.0, 7.45, TAG, 52, font=B.F_SEMI, color=B.WHITE, pos="center", dy=1.55, anim="slide"))
+    # 7.5-19.5: the features, three seconds each
+    S.append(Shot(7.5, 10.5, "buck_kicad", mode="panel", steps=((8.5, "buck_temp"), (9.5, "buck_overlay"))))
+    T += [Text(7.5, 10.45, "FEM PCB thermal\nsimulation", 96, pos="side"),
+          Text(8.0, 10.45, "Copper, vias and parts, straight from KiCad", 40, font=B.F_SEMI, color=B.AMBER, pos="side", dy=1.85, anim="slide")]
+    S.append(Shot(10.5, 12.0, "stack", mode="card", card_side="right"))
+    S.append(Shot(12.0, 13.5, "app_mesh_air", focus=(0.5, 0.5), dim=0.15))
+    T += [Text(10.5, 13.45, "Every layer\nand via", 104, pos="side"),
+          Text(11.0, 13.45, "Meshed with Gmsh, with the air around the board", 40, font=B.F_SEMI, color=B.AMBER, pos="side", dy=1.85, anim="slide")]
+    S.append(Shot(13.5, 16.5, "results", mode="card", card_side="left"))
+    T += [Text(13.5, 16.45, "Results\nin 3D", 104, pos="side"),
+          Text(14.0, 16.45, "Part temperatures, heat flow, energy balance", 40, font=B.F_SEMI, color=B.AMBER, pos="side", dy=1.85, anim="slide")]
+    S.append(Shot(16.5, 18.0, "wake_T", focus=(0.5, 0.5)))
+    S.append(Shot(18.0, 19.5, "wake_speed", focus=(0.5, 0.5)))
+    T += [Text(16.5, 19.45, "Airflow simulation", 110, pos="lower"),
+          Text(17.0, 19.45, "The air around the board, solved", 44, font=B.F_SEMI, color=B.AMBER, pos="lower", dy=0.95, anim="slide")]
+    # 19.5-24.5: still air, then the fan wiped in - each Blender clip whole
+    S.append(Shot(19.5, 22.0, "cmp_still", dim=0.3, punch=False))
+    S.append(Shot(22.0, 24.5, "cmp_fan", dim=0.3, punch=False, wipe_in=True))
+    T += [Text(19.5, 21.95, "Still air", 120, color="heat", pos="upper"),
+          Text(19.75, 21.95, "Q2 at 106 °C", 48, font=B.F_BOLD, color=B.AMBER, pos="upper", dy=1.15, anim="slide"),
+          Text(22.0, 24.45, "With fan", 120, pos="upper"),
+          Text(22.25, 24.45, "2 m/s · Q2 at 71 °C", 48, font=B.F_BOLD, color=(125, 211, 252), pos="upper", dy=1.15, anim="slide")]
+    S.append(Shot(24.5, 26.5, "step_ic", mode="panel"))
+    S.append(Shot(26.5, 28.5, "coupling", mode="panel"))
+    T += [Text(24.5, 26.45, "Real 3D part models", 84, pos="upper", dy=-0.2),
+          Text(26.5, 28.45, "Heat coupling between parts", 84, pos="upper", dy=-0.2)]
+    S.append(Shot(28.5, 31.5, "measured", mode="panel"))
+    T += [Text(28.5, 31.45, "Checked against\nmeasurements", 92, pos="side"),
+          Text(29.0, 31.45, "22 still-air boards · mean error 11.4 %", 40, font=B.F_SEMI, color=B.AMBER, pos="side", dy=1.85, anim="slide")]
+    # 31.5-38: the hero orbit (6.5 s, its own speed): the offer, then the end card
+    S.append(Shot(31.5, 38.0, "hero", speed=1.0, dim=0.42))
+    T += [Text(31.5, 35.45, "Free and open source", 104, color="heat", pos="center", dy=-1.15),
+          Text(32.0, 35.45, "Set up in your browser", 80, pos="center", dy=0.2),
+          Text(32.5, 35.45, "Runs on your own computer", 80, pos="center", dy=1.3)]
+    c.flashes.append(35.5)
+    c.logo.append((35.5, 38.0, "center", 150))
+    T += [Text(35.75, 38.0, TAG, 50, font=B.F_SEMI, color=B.WHITE, pos="center", dy=1.45, anim="slide"),
+          Text(36.0, 38.0, "github.com/samerps/KiTherm", 54, font=B.F_BOLD, color=B.AMBER, pos="center", dy=2.3, anim="slide")]
     c.cues = [(0.0, "start: introducing KiTherm, heat spreading over the real board"), (1.5, "tagline"),
-              (4.0, "import your KiCad PCB (build)"), (8.0, "DROP: white flash, KiTherm reveal"),
-              (10.0, "feature: any KiCad board"), (10.5, "wipe: its temperature"), (11.0, "wipe: both laid over each other"), (12.0, "feature: every layer"),
-              (13.0, "the mesh, with the air"), (14.0, "feature: see every hotspot"), (16.0, "feature: airflow (the wake)"),
-              (17.0, "air speed"), (18.0, "still air"), (19.0, "wipe hit: with fan"), (20.0, "feature: inside every part"),
-              (21.0, "coupling matrix"), (22.0, "proof: measurements"), (24.0, "offer: Free."), (24.5, "Open source."),
-              (25.0, "Runs in your browser."), (28.0, "END HIT: flash, end card"), (30.0, "end")]
+              (4.0, "import your KiCad PCB"), (5.0, "DROP: white flash, KiTherm reveal"),
+              (7.5, "feature: FEM PCB thermal simulation"), (8.5, "wipe: its temperature"), (9.5, "wipe: both laid over each other"),
+              (10.5, "feature: every layer and via"), (12.0, "the mesh, with the air"), (13.5, "feature: results in 3D"),
+              (16.5, "feature: airflow simulation (the wake)"), (18.0, "air speed"), (19.5, "still air"),
+              (22.0, "wipe hit: with fan"), (24.5, "feature: real 3D part models"), (26.5, "heat coupling between parts"),
+              (28.5, "proof: measurements"), (31.5, "offer: free and open source"), (32.0, "set up in your browser"),
+              (32.5, "runs on your own computer"), (35.5, "END HIT: flash, end card"), (38.0, "end")]
     return c
 
 
@@ -550,6 +555,7 @@ def render(cut: Cut, fmt: str, out: Path, preview=False):
                             "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out)], stdin=subprocess.PIPE)
     n = int(round(cut.dur * FPS))
     streams: dict[int, tuple] = {}
+    prev_last = None                             # the last frame of a shot the next one wipes over
     wm_cache: dict[int, Image.Image] = {}
     for fi in range(n):
         t = fi / FPS
@@ -614,6 +620,15 @@ def render(cut: Cut, fmt: str, out: Path, preview=False):
                 base = np.asarray(cv.convert("RGB"))
             else:
                 base = fr
+        if sh.wipe_in and prev_last is not None and lt < 0.4 and prev_last.shape == base.shape:
+            p = ease_out(lt / 0.35)                  # the same soft diagonal wipe as within a shot
+            hh, ww = base.shape[:2]
+            yy, xx = np.mgrid[0:hh, 0:ww].astype(np.float32)
+            edge = (xx / ww + 0.25 * (1 - yy / hh)) / 1.25
+            mk = np.clip((p * 1.15 - edge) / 0.06, 0, 1)[..., None]
+            base = (prev_last * (1 - mk) + base * mk).astype(np.uint8)
+        if si + 1 < len(cut.shots) and cut.shots[si + 1].wipe_in:
+            prev_last = base
         img = base.astype(np.float32)
         # zoom punch on the cut + a slow push
         if sh.src is not None and sh.mode == "cover":
@@ -629,7 +644,7 @@ def render(cut: Cut, fmt: str, out: Path, preview=False):
             img *= 1 - sh.dim
         # whip: a horizontal smear across hard cuts between two shots
         d_cut = min(abs(t - sh.t0), abs(sh.t1 - t))
-        if si > 0 and d_cut < 1.5 / FPS and abs(t - sh.t0) < 1.5 / FPS and sh.src is not None:
+        if si > 0 and d_cut < 1.5 / FPS and abs(t - sh.t0) < 1.5 / FPS and sh.src is not None and not sh.wipe_in:
             sm = sum(np.roll(img, s, axis=1) for s in range(-int(24 * u), int(24 * u) + 1, max(1, int(6 * u))))
             img = sm / len(range(-int(24 * u), int(24 * u) + 1, max(1, int(6 * u))))
         cv = Image.fromarray(np.clip(img * vig, 0, 255).astype(np.uint8)).convert("RGBA")
