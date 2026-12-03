@@ -108,3 +108,59 @@ Against KiTherm, the walled 0.2 mm run is +2.7 K on Q2, +0.5 on Q1, +0.8 on L4 a
 - The buck air box matches KiTherm's (x −75…125, y ±46, z −10…21.6 mm): 1.4 M cells at 0.4 mm.
 - Forced and still-air drivers run end to end, and the energy balance closes within 0.2 %.
 - Eager torch on the CPU takes about 1.5 s per flow step at 125 k cells, so real resolutions need the GPU kernels.
+
+## 2026-12-03 (later): sweeps
+
+The study queue hit the container's background time limit during check B at 0.5 mm. Everything before it had finished; check B 0.5 mm was queued again after the via and z-refinement runs, one heavy job at a time.
+
+**Analytic, stack B** (buried 70 µm plane), three grids:
+- Finest-grid error +0.02 … +0.45 %. The exception is the 2 mm square, at +1.34 %.
+- The three-grid order is 0.7–0.9, with error ratios rising (6.99 → 3.46 → 1.34 % on the 2 mm square). The grids are still pre-asymptotic: steep gradients cross the 0.2 mm FR-4 above the plane, so Richardson over-corrects and is not used for stack B.
+- Run: 1524 s, 5.5 GB peak.
+
+**Buck refinement, tier T1** (KiTherm's h frozen), z grid fixed:
+
+| h | Q2 | Q1 | L4 | U1 | time |
+|---|---|---|---|---|---|
+| 0.4 | 90.58 | 81.32 | 79.47 | 74.94 | 9 s |
+| 0.2 | 90.56 | 81.41 | 79.34 | 74.39 | 47 s |
+| 0.1 | 90.72 | 81.53 | 79.50 | 74.50 | 288 s |
+
+Tier T2 (the voxel solver's own h loop) is within 0.05 K of T1 at every h.
+
+**Diagnosis of the Q2 offset** (+2.1 K against KiTherm's 88.63):
+- Same in both models:
+  - copper area per layer, within 2.5 %;
+  - the via set (289 holes, same drills and spans);
+  - the attach area (23.1 mm²);
+  - the body-to-attach drop (1.1 K) and the attach-to-copper drop (< 0.1 K).
+- Different: in the voxel run every layer under Q2 is about 2 K hotter (F.Cu 89.4 against KiTherm's 87.5, the bottom dielectric 86.4 against 84.8). The board-average surface temperatures still agree.
+- So the difference is spreading resistance in the board around Q2.
+- Part of it is KiTherm's own mesh error. Linear tets are too stiff: they read low, as the analytic deck shows, and the 0.75× mesh moved Q2 up 0.23 K. Extrapolating KiTherm's two meshes puts Q2 at 89.2 (order 2) to 89.6 °C (order 1).
+- The z-refinement runs test the voxel side.
+
+**Check B:**
+- 2 mm: 50.45 °C; 1 mm: 49.25 °C (KiTherm coupled 46.16, extrapolated about 47.8).
+- First-order extrapolation from these two gives about 48.0.
+- The CPU costs 0.23 and 0.63 s per step; 2000 steps to settle.
+
+## 2026-12-03 (later): via sweep, buck z refinement, 0.05 mm
+
+- **Via sweep, 16 cases** (`results/vias.json`, 420 s, 0.9 GB):
+  - k_eff column at 0.05 mm: within ±0.75 % in 12 of 16 cases.
+  - The four outside: inner planes 2 and 4 (−2.0 and −3.8 %, falling slowly), drill 0.6 (−1.5 %) and fill copper (+1.1 %).
+  - Resolved barrel at 10 µm: within +1 % in 12 of 16. It drifts up with refinement; where it reads +1 … +2 %, it agrees with KiTherm's fine tets, so the reference is probably about 1 % low there.
+- **Buck T1, z refined** (2 cells per copper layer, dielectric cells halved):
+  - 0.2 mm: Q2 90.44 °C (1.9 M cells, 224 s).
+  - 0.1 mm: Q2 90.48 °C (10.8 M cells, 1111 s, 7.4 GB).
+  - With x-y and z refined together, Q2 moves +0.03 K. Best estimate about 90.5 °C, uncertain by a few tenths of a kelvin (two grids, one z level).
+- **Buck T1, 0.05 mm with z fixed:** Q2 90.88 °C (19.5 M cells, GMG float64, 4040 s, 5.7 GB). x-y-only refinement drifts +0.16 K per halving because the z cells stay coarse.
+- **Model gap on Q2:** +1.8 K over KiTherm's default mesh. U1 +1.1 K; Q1 and L4 within 0.3 K.
+  - Against KiTherm's two-mesh extrapolation the gap is 0.2–1.3 K. The range depends on the size ratio: the nominal 4/3, or 1.16 from the tet count.
+  - Vias are unlikely to be the cause (the buck-like via cells read too conductive), but this has not been measured directly.
+- **Review pass** (two reviewer agents, numbers and claims) applied to REPORT §4.2–4.3 and the slides:
+  - convergence restated as a best estimate;
+  - the extrapolation ratio made explicit;
+  - the via explanations softened: the solid-plane treatment is shared by both voxel via models, and the barrel is not converged;
+  - four time roundings fixed.
+- **Check B at 0.5 mm** (325 k cells) started at 05:10, alone.

@@ -148,35 +148,131 @@ The deck's flux-channel series (Muzychka) is rebuilt in `voxel/analytic.py`. It 
 
 KiTherm's tets, for comparison: −1.3 … −0.0 % at a quarter of the default mesh.
 
-**Stack B:** *pending.*
+**Stack B**, 13 cases, three grids:
+
+| | Value |
+|---|---|
+| finest-grid error | +0.02 … +0.45 %, except the 2 mm square: +1.34 % |
+| error ratio per refinement | 2.0–2.8, rising with refinement |
+| three-grid observed order | 0.7–0.9: not yet asymptotic |
+| energy balance | 1e-10 |
+
+**Why stack B converges more slowly:**
+- Under the source, heat crosses 0.2 mm of FR-4 into the 70 µm copper, so the gradients at the source edges are steep across a thin layer.
+- The finest x-y cell, 0.1 mm, is still half that layer's thickness.
+- Every case approaches the series from above, and the ratio of successive errors grows (6.99 → 3.46 → 1.34 % for the 2 mm square). The three-grid Richardson estimate therefore over-corrects, so it is not used for stack B.
+
+The 2 mm square on stack B is the one case outside ±0.5 % at the finest grid. It needs cells below about 0.05 mm under a small source above a buried plane. KiTherm's tets grade towards such sources on their own.
 
 ### 4.2 Via cells (KiTherm's via_validation)
 
-| Via model | Error against the detailed-barrel reference |
-|---|---|
-| KiTherm's k_eff via, as a voxel column (0.1 mm) | −1.0 % |
-| the real plated barrel resolved at 20 µm | +0.23 % |
-| KiTherm's own fine-tet result, for comparison | +1.3 % |
+One via in a pitch × pitch cell of the board, 1 W into a 50 µm solder pad, the bottom held; R is the mean pad rise. The reference is the detailed-barrel Elmer run of `case_studies/via_validation` (`z_ref_L1`). Two voxel models:
+- **k_eff column:** KiTherm's via model on voxels (drill-area fraction φ, kz = φ·k_eff + (1 − φ)·k_FR4, Maxwell-Garnett in-plane), as `raster.py` does on boards;
+- **resolved barrel:** the plated annulus and its fill drawn with 10–20 µm cells.
 
-Baseline cell shown. The 16-case sweep is *pending*.
+All 16 cases of the sweep (error of R against the reference):
+
+| Case | KiTherm fine tets | k_eff 0.2 mm | k_eff 0.1 mm | k_eff 0.05 mm | barrel 20 µm | barrel 10 µm |
+|---|---|---|---|---|---|---|
+| baseline (0.3 mm drill, 25 µm, 1 mm pitch) | +1.27 % | −2.15 % | −1.04 % | −0.23 % | +0.23 % | +0.55 % |
+| drill 0.2 | +0.69 % | −1.26 % | −0.92 % | −0.28 % | +0.38 % | +0.67 % |
+| drill 0.45 | +1.67 % | +2.62 % | −0.75 % | −0.51 % | −0.10 % | +0.25 % |
+| drill 0.6 | +0.79 % | −1.90 % | −1.65 % | −1.54 % | −0.95 % | −0.63 % |
+| plating 15 µm | +1.38 % | −2.35 % | −1.22 % | −0.55 % | −0.06 % | +0.44 % |
+| plating 35 µm | +1.23 % | −1.81 % | −0.73 % | +0.20 % | +0.40 % | +0.73 % |
+| pitch 0.8 | +1.17 % | −3.34 % | −1.19 % | −0.37 % | +0.17 % | +0.48 % |
+| pitch 1.5 | +1.33 % | −0.20 % | −0.43 % | −0.11 % | +0.33 % | +0.57 % |
+| pitch 2.5 | +1.19 % | −3.47 % | −0.33 % | −0.05 % | +0.30 % | +0.51 % |
+| board 0.8 mm | +2.53 % | −2.46 % | −1.46 % | −0.29 % | +0.38 % | +1.02 % |
+| copper 70 µm | +1.32 % | −2.83 % | −1.57 % | −0.71 % | +0.93 % | +1.57 % |
+| fill epoxy | +1.26 % | −2.16 % | −1.05 % | −0.25 % | +0.23 % | +0.54 % |
+| fill epoxy, k 3 | +1.26 % | −2.14 % | −1.04 % | −0.23 % | +0.20 % | +0.50 % |
+| fill copper | −0.73 % | −1.50 % | −0.45 % | +1.06 % | +0.79 % | +0.99 % |
+| 2 inner planes | +1.37 % | −4.29 % | −3.04 % | −1.98 % | +0.35 % | +1.25 % |
+| 4 inner planes | +1.46 % | −6.50 % | −5.10 % | −3.78 % | +0.46 % | +1.98 % |
+
+**Findings:**
+- **k_eff column at 0.05 mm:** within ±0.75 % in 12 of 16 cases. The four outside are drill 0.6 (−1.5 %), fill copper (+1.1 %), 2 inner planes (−2.0 %) and 4 inner planes (−3.8 %). Each run is 4–47 k cells and takes under a second.
+- **At coarser cells the column mostly reads low (too conductive).**
+  - At 0.2 mm: −1.3 … −6.5 % in 14 of 16 cases. Drill 0.45 reads +2.6 % and pitch 1.5 −0.2 %, so the sign and size there depend on how the drill disk falls on the cells.
+  - Without inner planes: within 1.6 % at 0.05 mm, and within 3.5 % at 0.1–0.2 mm (either sign at 0.2 mm).
+- **Inner planes are the weak case.**
+  - With 2–4 planes the column reads 2–4 % low at 0.05 mm, and 3–6.5 % low at 0.1–0.2 mm. The error falls slowly: 6.5 → 5.1 → 3.8 % for 4 planes.
+  - In both voxel via models (`check_vias.py`), every copper plane is solid across the drill. The resolved barrel shares that treatment and reads high, not low. So the low reading comes from the homogenised column itself; the mechanism has not been found.
+  - On boards, `raster.py` also keeps solid copper over the drill, but restores the via kz in an inner layer's clearance; the via cell does not test that case.
+  - A run with the drill left open in the planes would separate the two effects.
+- **The resolved barrel at 10 µm** is within ±1 % in 12 of 16 cases. It is still rising with refinement, though: by 0.3–1.5 points from 20 to 10 µm, most on the inner-plane, 70 µm copper and 0.8 mm board cases. Those values are not converged, and these runs cannot tell whether the reference is low there.
+- **KiTherm's fine tets** read +0.7 … +2.5 % on all cases but fill copper (−0.7 %).
+- **For boards:** a k_eff column at 0.1–0.2 mm cells carries a few-percent via error, and up to 6.5 % with stitched inner planes. Resolving the barrels themselves (10–20 µm) is affordable only for a via cell, not a whole board.
 
 ### 4.3 Buck DC-DC conduction against KiTherm
 
 **KiTherm references:**
 - default mesh: Q2 88.63, Q1 81.51, L4 79.09, U1 73.33 °C;
-- mesh ×0.75 (4.19 M tets): +0.15 … +0.23 K;
+- mesh ×0.75 (4.19 M tets): +0.14 … +0.22 K;
 - built-in copper instead of KiCad's export: within 0.01 K.
 
-**Voxel, 0.4 mm, with KiTherm's converged h frozen (tier T1):** Q2 90.58, Q1 81.32, L4 79.47, U1 74.94 °C.
-- The board surfaces match KiTherm closely: top copper mean 62.98 vs 62.99 °C.
-- The remainder is in the parts' contact path at this cell size.
+**Voxel, refined in x-y** (z grid: 1 cell per copper layer, dielectric cells ≤ 0.2 mm; the last two rows refine z too). Tier T1 freezes KiTherm's converged h; tier T2 runs the voxel solver's own natural-h loop.
 
-**Refinement 0.4 / 0.2 / 0.1 / 0.05 mm, z refinement, and tier T2:** *pending.*
+| h | cells (active) | Q2 | Q1 | L4 | U1 | T1 time | T2 time (12 solves) |
+|---|---|---|---|---|---|---|---|
+| KiTherm, 2.69 M tets | | 88.63 | 81.51 | 79.09 | 73.33 | 471 s end to end | |
+| 0.4 mm | 0.31 M (0.17 M) | 90.58 | 81.32 | 79.47 | 74.94 | 9 s | 21 s |
+| 0.2 mm | 1.25 M (0.67 M) | 90.56 | 81.41 | 79.34 | 74.39 | 46 s | 130 s |
+| 0.1 mm | 4.9 M (2.6 M) | 90.72 | 81.53 | 79.50 | 74.50 | 287 s | 809 s |
+| 0.05 mm | 19.5 M (10.4 M) | 90.88 | 81.54 | 79.60 | 74.56 | 4040 s (GMG) | |
+| 0.2 mm, z refined | 1.9 M (1.3 M) | 90.44 | 81.33 | 79.25 | 74.35 | 224 s | |
+| 0.1 mm, z refined | 10.8 M (8.4 M) | 90.48 | 81.37 | 79.33 | 74.42 | 1111 s | |
+
+"z refined" = 2 cells per copper layer and the dielectric cells halved (32 and 46 z planes instead of 21). Times are float64 on the 4-core container, including the rasterising: pyamg, except the 0.05 mm run (geometric multigrid, 5.7 GB peak).
+
+**Findings:**
+- **Grid convergence.**
+  - **z fixed** (21 planes): from 0.2 to 0.05 mm, Q2 rises 90.56 → 90.72 → 90.88 °C, +0.16 K per halving with no sign of levelling off. From 0.4 to 0.2 mm it was flat (−0.02 K). This sequence is not converging.
+  - **z refined as well** (0.2 mm with 32 planes, then 0.1 mm with 46): Q2 Tmax moves +0.03 K (90.44 → 90.48 °C) and Tmean +0.11 K. The other parts move by under 0.1 K.
+  - So most of the x-y-only drift is tied to the coarse z grid. The mechanism has not been isolated: no run refines x-y on a fixed, refined z grid.
+  - **Best estimate: Q2 ≈ 90.5 °C, uncertain by a few tenths of a kelvin.** Two grids give no observed order, and only one level of z refinement was tried. A third grid (0.05 mm with z refined, about 40 M cells) would bound it.
+- **The voxel model settles about 1.8 K above KiTherm's default mesh on Q2 and 1.1 K above on U1.** Q1 and L4 agree within 0.3 K. KiTherm's own finer mesh moves only +0.14 … +0.22 K.
+- **The voxel natural-h loop reproduces KiTherm's:** T2 is within 0.05 K of T1 at every h, in 3 natural-h iterations (32 % → 2.3 % → 0.3 %).
+- **Where the difference sits** (per-body maxima, voxel 0.2 mm against KiTherm):
+  - **The same in both:**
+    - copper area per layer, within 2.5 %;
+    - the via set (289 holes, same drills and spans);
+    - Q2's attach area (23.1 mm²);
+    - the body-to-attach drop (1.1 K) and the attach-to-copper drop (under 0.1 K);
+    - the board-average surface temperatures (top copper 62.96 against 62.99 °C).
+  - **Different:** every layer under Q2 is about 2 K hotter in the voxel model (F.Cu 89.4 against 87.5 °C, the bottom dielectric 86.4 against 84.8).
+  - So the difference is the spreading resistance of the board around Q2, not the part or its contact.
+- **Part of the gap is KiTherm's own mesh error, but two meshes cannot say how much.**
+  - Linear tetrahedra are too stiff and read low; the analytic deck shows −1.3 … 0 %.
+  - KiTherm's 0.75× mesh moved Q2 up by 0.22 K.
+  - Extrapolated with the nominal size ratio 4/3: Q2 = 89.15 °C (order 2) to 89.5 °C (order 1).
+  - The tet count rose only 1.56× (4.19 M against 2.69 M; a uniform 0.75 scale would give 2.37×), so the effective linear ratio is nearer 1.16. With that ratio: 89.5 °C (order 2) to 90.3 °C (order 1).
+  - **So the model difference on Q2 is somewhere between about 0.2 and 1.3 K** (0.3–2 % of its 64 K rise).
+- **Against the pre-set T1 criterion** (ΔTmax within the larger of 0.5 K and KiTherm's own mesh gap): against KiTherm's default mesh, Q1 and L4 pass, and U1 (+1.1 K) and Q2 (+1.8 K) do not. Against the extrapolated KiTherm, Q2 is borderline.
+- **What is ruled out, and what is not:**
+  - Copper areas match within 2.5 %, with slightly more copper on the voxel side.
+  - The vias are unlikely to be the cause. In the via cells closest to the buck's (0.3 mm drill, with and without 2 inner planes), the k_eff column reads 1–4 % too conductive at 0.1–0.2 mm, which would make the voxel board cooler. Their effect on Q2 has not been measured directly (for example, both codes with vias off).
+  - Whatever difference is left after KiTherm's mesh error is a difference between the models, in how heat spreads sideways through the thin copper and FR-4 around Q2. Neither code's verified discretisation error explains it, and it has not yet been located.
 
 ### 4.4 Air flow
 
 - **Channel flow:** the exact discrete parabola, in float64 and in float32 with the device multigrid.
-- **KiTherm check B** (1 W block on a board in a 2 m/s duct; KiTherm coupled 46.16 °C, extrapolated 47.8): *pending.*
+- **KiTherm check B:** a 1 W block on a board in a 2 m/s duct, half model.
+
+| Grid | Cells | Block Tmax | Steps to settle | Time |
+|---|---|---|---|---|
+| KiTherm coupled, 410 k tets | | 46.16 °C | | |
+| KiTherm, extrapolated | | about 47.8 °C | | |
+| voxel 2 mm | 37 k | 50.45 °C | 2000 | 455 s |
+| voxel 1 mm | 101 k | 49.25 °C | 2000 | 1272 s |
+| voxel 0.5 mm | 325 k | *running* | | |
+
+Notes:
+- Each voxel run settles (Tmax change < 0.02 K over 500 steps) in about 1.3 flow-throughs.
+- The pressure Poisson solve takes 18–19 AMG-CG iterations per step on the host. The float64 CPU costs 0.23 and 0.63 s per step.
+- Outlet heat equals the input to 1e-10.
+- From 2 mm to 1 mm the block cools by 1.2 K. If the convergence is first order, as the upwind energy advection suggests, the extrapolated value is about 48.0 °C: within 0.3 K of KiTherm's own extrapolated 47.8 °C. The 0.5 mm grid will show the order.
 - **Buck board in forced air** (KiTherm loop: Q2 74.46, Q1 67.15, L4 64.30, U1 59.41 °C, 17.6 min), with LVEL, and in still air (Q2 104.44 °C, 34 min): *pending GPU runs.*
 
 ### 4.5 Kernels

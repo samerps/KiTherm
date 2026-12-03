@@ -66,11 +66,13 @@ The fragment and the Delaunay mesher run on <b>one core</b>; no GPU mesher handl
 
     a = J("analytic.json")
     if a:
-        worst = max(abs(r.get("err_extrapolated", 0)) for r in a) * 100
-        fin = max(abs(r["runs"][-1]["err_mean"]) for r in a) * 100
-        body = f"""{img('fig_analytic.png', 'width:100%;max-height:330px;object-fit:contain')}
-<ul><li style="font-size:19px">KiTherm's analytic deck (flux-channel series, rebuilt in code, 26 cases + 1D): finest grid within <b>{fin:.2f} %</b>,
-Richardson-extrapolated within <b>{worst:.2f} %</b> (pass: ±0.5 %). Energy balance about 1e-12.</li></ul>"""
+        A = [r for r in a if r["stack"] == "A" and r["case"] != "full"]
+        B = [r for r in a if r["stack"] == "B" and r["case"] != "full"]
+        worstA = max(abs(r["err_extrapolated"]) for r in A) * 100
+        finB = sorted(abs(r["runs"][-1]["err_mean"]) * 100 for r in B)
+        body = f"""{img('fig_analytic.png', 'width:100%;max-height:300px;object-fit:contain')}
+<ul><li style="font-size:18px">KiTherm's analytic deck (flux-channel series, rebuilt in code; 26 cases + 1D). <b>Stack A</b> (1.6 mm FR-4): Richardson-extrapolated within <b>{worstA:.2f} %</b> (pass ±0.5 %).</li>
+<li style="font-size:18px"><b>Stack B</b> (buried 70 µm plane): finest grid within {finB[-2]:.2f} %, except the 2 mm square at <b>+{finB[-1]:.2f} %</b>. It is still pre-asymptotic: steep gradients across the 0.2 mm FR-4 above the plane need cells below 0.05 mm. Energy balance 1e-10.</li></ul>"""
     else:
         body = pending("the analytic sweep (results/analytic.json)")
     slide("Verification 1: the analytic series", body, "Conduction")
@@ -80,20 +82,23 @@ Richardson-extrapolated within <b>{worst:.2f} %</b> (pass: ±0.5 %). Energy bala
         kk = [r for r in v if r["model"] == "keff" and r["h_mm"] == min(x["h_mm"] for x in v if x["model"] == "keff")]
         bb = [r for r in v if r["model"] == "barrel" and r["h_mm"] == min(x["h_mm"] for x in v if x["model"] == "barrel")]
         body = f"""{img('fig_vias.png', 'width:100%;max-height:330px;object-fit:contain')}
-<ul><li style="font-size:19px">16 via cells (KiTherm's via_validation): KiTherm's k_eff via on voxels {min(100*r['err_vs_ref'] for r in kk):+.1f} … {max(100*r['err_vs_ref'] for r in kk):+.1f} %;
-the resolved barrel {min(100*r['err_vs_ref'] for r in bb):+.1f} … {max(100*r['err_vs_ref'] for r in bb):+.1f} % against the detailed-barrel reference.</li></ul>"""
+<ul><li style="font-size:17px">16 via cells (KiTherm's via_validation), against the detailed-barrel reference. <b>KiTherm's k_eff via on voxels, {min(x["h_mm"] for x in kk)} mm:</b> within ±0.75 % in {sum(abs(r['err_vs_ref']) <= 0.0075 for r in kk)} of 16 cases ({min(100*r['err_vs_ref'] for r in kk):+.1f} … {max(100*r['err_vs_ref'] for r in kk):+.1f} %). The weak case is inner planes, where the error falls slowly (4 planes: −6.5 → −5.1 → −3.8 %). At 0.2 mm cells the column reads too conductive in 14 of 16 cases (−1.3 … −6.5 %); drill 0.45 reads +2.6 %.</li>
+<li style="font-size:17px"><b>Resolved barrel, 10 µm:</b> {min(100*r['err_vs_ref'] for r in bb):+.1f} … {max(100*r['err_vs_ref'] for r in bb):+.1f} %. It is still rising from 20 to 10 µm (most with inner planes), so these values are not converged. KiTherm's fine tets: +0.7 … +2.5 %.</li></ul>"""
     else:
         body = pending("the via-cell sweep (results/vias.json)")
     slide("Verification 2: via cells", body, "Conduction")
 
-    t1 = {h: J(f"buck_voxel_T1_h{h}.json") for h in ("0.4", "0.2", "0.1")}
+    t1 = {lab: J(f"buck_voxel_T1_h{h}.json") for lab, h in (("0.2", "0.2"), ("0.1", "0.1"), ("0.05", "0.05"), ("0.2 z×2", "0.2_z2"), ("0.1 z×2", "0.1_z2"))}
     if kt and any(t1.values()):
         rows = "".join(f"<tr><td>{s}</td><td>{kt['sources'][s]['T_max_C']:.2f}</td><td>{kf['sources'][s]['T_max_C']:.2f}</td>"
                        + "".join(f"<td>{r['sources'][s]['T_max_C']:.2f}</td>" if r else "<td>–</td>" for r in t1.values()) + "</tr>"
                        for s in SRC)
-        body = f"""<div class="cols" style="grid-template-columns:1.1fr 1fr"><div>{img('fig_buck_T1.png', 'width:100%')}</div><div>
-<table class="t" style="font-size:16px"><tr><th>Tmax °C</th><th>KiTherm</th><th>KiTherm fine</th><th>voxel 0.4</th><th>voxel 0.2</th><th>voxel 0.1</th></tr>{rows}</table>
-<p class="small">KiTherm's converged natural h frozen (tier T1), so only the conduction model differs. Built-in copper: Q2 {kb['sources']['Q2']['T_max_C']:.2f} °C (KiCad export {kt['sources']['Q2']['T_max_C']:.2f}).</p></div></div>"""
+        heads = "".join(f"<th>voxel {lab}</th>" for lab in t1)
+        body = f"""<div class="cols" style="grid-template-columns:1fr 1.05fr"><div>{img('fig_buck_T1.png', 'width:100%')}</div><div>
+<table class="t" style="font-size:14px"><tr><th>Tmax °C</th><th>KiTherm</th><th>KiTherm fine</th>{heads}</tr>{rows}</table>
+<p class="small">Tier T1: KiTherm's natural h frozen. z×2: 2 cells per copper layer, dielectric cells halved.</p>
+<p class="small"><b>z fixed:</b> Q2 rises +0.16 K per halving from 0.2 to 0.05 mm, with no sign of levelling off. <b>z refined too:</b> 90.44 → 90.48 °C (0.2 → 0.1 mm). Best estimate about 90.5 °C, uncertain by a few tenths of a kelvin (two grids).
+<b>Gap:</b> Q2 +1.8 K over KiTherm's default mesh. Extrapolating KiTherm's two meshes gives 89.15–90.3 °C, depending on the assumed size ratio, so the model difference is 0.2–1.3 K. U1 +1.1 K; Q1 and L4 within 0.3 K. Copper areas match and vias would cool the voxel board; the rest is in the sideways spreading around Q2, not yet located. Own natural-h loop (T2): within 0.05 K of T1.</p></div></div>"""
     else:
         body = pending("the buck refinement runs")
     slide("Buck DC-DC conduction against KiTherm", body, "Conduction")

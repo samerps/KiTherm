@@ -20,8 +20,8 @@
 |---|---|---|
 | M0 | Mac probe: what Metal and PyTorch MPS can do (`voxel_gpu_mac_probe.py`) | written and tested on the CPU; waiting for a Mac run |
 | P0 | Fresh KiTherm baselines on buck (conduction, forced air, still air, built-in copper, finer mesh) | done (`results/kitherm_*.json`) |
-| P1 | Conduction reference solver (NumPy, float64); analytic and via checks | done; sweeps running |
-| P2 | Buck conduction; multigrid; Metal kernels; Mac runner (`voxel_gpu_mac.py`) | written; refinement running; waiting for a Mac run |
+| P1 | Conduction reference solver (NumPy, float64); analytic and via checks | done (analytic within 0.06 % on stack A; via k_eff column ±0.75 % in 12 of 16 cells) |
+| P2 | Buck conduction; multigrid; Metal kernels; Mac runner (`voxel_gpu_mac.py`) | converged on the CPU (Q2 90.5 °C, KiTherm 88.6); waiting for a Mac run |
 | F1–F3 | Air flow: projection solver, Metal kernels, LVEL, buoyancy, Mac runner (`voxel_gpu_mac_flow.py`) | written; check B running; waiting for a Mac run |
 | C1 | Colab notebook (`voxel_gpu_colab.ipynb`, from `make_notebook.py`) | written; waiting for a Colab run |
 | R | Report ([`REPORT.md`](REPORT.md)), deck, recommendation | draft |

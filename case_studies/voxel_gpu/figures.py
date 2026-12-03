@@ -76,7 +76,7 @@ def fig_analytic():
     fig, axs = plt.subplots(1, 2, figsize=(11, 4.2), sharey=True)
     for ax, st in zip(axs, ("A", "B")):
         for r in rows:
-            if r["stack"] != st:
+            if r["stack"] != st or r["case"] == "full":   # the 1D case is exact (1e-10): off this scale
                 continue
             n = [x["cells"] for x in r["runs"]]
             e = [abs(x["err_mean"]) * 100 for x in r["runs"]]
@@ -84,6 +84,7 @@ def fig_analytic():
             ax.loglog(n, e, "-o", color=col, lw=1.5, ms=4, alpha=0.85)
         ax.set_title(f"stack {st}: " + ("1.6 mm FR-4" if st == "A" else "FR-4 / 70 µm Cu / FR-4"), fontsize=12)
         ax.set_xlabel("cells")
+        ax.set_ylim(0.01, 10)
     axs[0].set_ylabel("|error| of the mean rise, %")
     from matplotlib.lines import Line2D
     axs[1].legend([Line2D([], [], color=c, marker="o") for c in (C_KT, C_VOX, C_3)],
@@ -93,27 +94,27 @@ def fig_analytic():
 
 def fig_buck():
     kt = J("kitherm_buck_kicad.json"); kf = J("kitherm_buck_fine.json")
-    runs = [(h, J(f"buck_voxel_T1_h{h}.json")) for h in ("0.4", "0.2", "0.1")]
-    runs += [("0.2 z×2", J("buck_voxel_T1_h0.2_z2.json")), ("0.1 z×2", J("buck_voxel_T1_h0.1_z2.json")),
-             ("0.05", J("buck_voxel_T1_h0.05.json"))]
-    runs = [(h, r) for h, r in runs if r]
+    xy = [(f"{h} mm", J(f"buck_voxel_T1_h{h}.json")) for h in ("0.4", "0.2", "0.1", "0.05")]
+    zz = [(f"{h} mm, z×2", J(f"buck_voxel_T1_h{h}_z2.json")) for h in ("0.2", "0.1")]
+    xy = [(h, r) for h, r in xy if r]; zz = [(h, r) for h, r in zz if r]
+    runs = [(h, r, plt.cm.Oranges(0.35 + 0.6 * i / max(1, len(xy) - 1))) for i, (h, r) in enumerate(xy)]
+    runs += [(h, r, plt.cm.BuGn(0.55 + 0.35 * i / max(1, len(zz) - 1))) for i, (h, r) in enumerate(zz)]
     if not kt or not runs:
         return
-    fig, ax = plt.subplots(figsize=(10, 4.2))
+    fig, ax = plt.subplots(figsize=(8, 5.6))
     x = np.arange(len(SRC))
     ref = np.array([kt["sources"][s]["T_max_C"] for s in SRC])
     ax.axhline(0, color=INK2, lw=1)
+    w = 0.84 / len(runs)
+    for i, (h, r, c) in enumerate(runs):
+        d = [r["sources"][s]["T_max_C"] - kt["sources"][s]["T_max_C"] for s in SRC]
+        ax.bar(x - 0.42 + w * (i + 0.5), d, width=w * 0.9, color=c, label=f"voxel {h}")
     if kf:
         ax.plot(x, [kf["sources"][s]["T_max_C"] - kt["sources"][s]["T_max_C"] for s in SRC], "s", color=C_KT, ms=9,
-                label="KiTherm, mesh × 0.75 (4.2 M tets)")
-    w = 0.8 / len(runs)
-    for i, (h, r) in enumerate(runs):
-        d = [r["sources"][s]["T_max_C"] - kt["sources"][s]["T_max_C"] for s in SRC]
-        c = plt.cm.Oranges(0.35 + 0.6 * i / max(1, len(runs) - 1))
-        ax.bar(x - 0.4 + w * (i + 0.5), d, width=w * 0.9, color=c, label=f"voxel {h} mm")
+                label="KiTherm, mesh × 0.75 (4.2 M tets)", zorder=5)
     ax.set_xticks(x); ax.set_xticklabels([f"{s}\n{t:.1f} °C" for s, t in zip(SRC, ref)])
     ax.set_ylabel("Tmax − KiTherm (2.69 M tets), K")
-    ax.legend(ncol=3, fontsize=9, loc="upper right")
+    ax.legend(ncol=2, fontsize=10, loc="upper center", bbox_to_anchor=(0.5, -0.14))
     save(fig, "fig_buck_T1.png")
 
 
@@ -136,7 +137,7 @@ def fig_vias():
     ax.set_yticks(y); ax.set_yticklabels(cases, fontsize=10)
     ax.invert_yaxis()
     ax.set_xlabel("R of the via cell vs the detailed-barrel reference, %")
-    ax.legend(fontsize=10, loc="lower right")
+    ax.legend(fontsize=10, ncol=3, loc="lower center", bbox_to_anchor=(0.5, 1.0))
     save(fig, "fig_vias.png")
 
 
