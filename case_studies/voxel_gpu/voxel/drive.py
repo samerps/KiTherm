@@ -147,6 +147,17 @@ def solve_project(proj, h=0.2e-3, solver="amg", tol=1e-9, log=print, frozen_h=No
         nat_h = new
     eb = energy_balance(r.model, recs, theta)
     res = report(r, theta, ta)
+    gs = {}
+    for f, kind, p, G in recs:
+        if kind != "conv":
+            continue
+        tf = face_theta(f, theta, p)
+        q = G * (theta.ravel()[f.cell] - np.broadcast_to(np.asarray(p.get("theta", 0.0), float), f.cell.shape))
+        a = gs.setdefault(p["name"], [0.0, 0.0, 0.0, 0.0])
+        a[0] += float(f.area.sum()); a[1] += float((tf * f.area).sum()); a[2] += float(q.sum())
+        a[3] = max(a[3], float(tf.max()) if len(tf) else 0.0)
+    res["surfaces"] = {k: dict(area_mm2=v[0] * 1e6, T_mean_C=v[1] / v[0] + ta if v[0] else None, heat_out_W=v[2],
+                               T_max_C=v[3] + ta) for k, v in gs.items()}
     res.update(energy=eb, natural=hist, linear_solves=len(solves), solves=solves, timing=timing,
                grid=r.model.grid.describe(), cells=r.model.grid.size, active=int(r.model.active.sum()),
                raster_timings=r.timings, groups={g: float(f.area.sum() * 1e6) for g, f in groups.items()},

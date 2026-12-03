@@ -78,6 +78,8 @@ def face_conductances(m: Model):
     Gx = _g(Ax, rx[:, :, :-1], rx[:, :, 1:])
     Gy = _g(Ay, ry[:, :-1, :], ry[:, 1:, :])
     Gz = _g(Az, rz[:-1], rz[1:])
+    for k, (Gxl, Gyl) in (getattr(m, "G_over", None) or {}).items():     # layers with sub-row face conductances
+        Gx[k], Gy[k] = Gxl, Gyl
     return Gx, Gy, Gz
 
 

@@ -168,6 +168,40 @@ def mix(Lx, Ly, xf, yf, k_in, k_fill, s=4):
     return kx, ky, kz, frac
 
 
+def face_G_inplane(polys, xf, yf, s, k_in, k_fill, dz):
+    """In-plane face conductances of one layer (thickness dz) of mixed cells, sub-row by
+    sub-row: along each sub-row the path from cell i's centre to cell i+1's centre is
+    the right half of i and the left half of i+1, in series; a gap of fill (air,
+    k_fill = 0) anywhere on that path blocks that sub-row only. Sum over sub-rows.
+    Returns Gx [ny, nx-1], Gy [ny-1, nx] (W/K)."""
+    ny, nx = len(yf) - 1, len(xf) - 1
+    def along(pl, fa, fb):
+        # fa: the faces along the conduction axis (n+1); fb: across (m+1); s sub-rows per cell across
+        n, mcells = len(fa) - 1, len(fb) - 1
+        c = 0.5 * (fa[1:] + fa[:-1])
+        fh = np.sort(np.concatenate([fa, c]))                 # half-cell faces: 2n + 1
+        rows = (fb[:-1, None] + (np.arange(s)[None, :] + 0.5) / s * np.diff(fb)[:, None]).ravel()
+        r, a, b = row_intervals(pl, rows)
+        L = cell_lengths(r, a, b, fh, mcells * s)             # [m*s, 2n]
+        hw = np.diff(fh)
+        fr = np.clip(L / hw[None, :], 0, 1)
+        fR, fL = fr[:, 1:-1:2], fr[:, 2::2]                   # right half of cell i, left half of cell i+1
+        hR, hL = hw[1:-1:2], hw[2::2]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            if k_fill > 0:
+                R = hR * (fR / k_in + (1 - fR) / k_fill) + hL * (fL / k_in + (1 - fL) / k_fill)
+            else:
+                full = (fR >= 1 - 1e-9) & (fL >= 1 - 1e-9)
+                R = np.where(full, (hR + hL) / k_in, np.inf)
+            width = np.repeat(np.diff(fb) / s, s)[:, None]
+            Gs = np.where(np.isfinite(R) & (R > 0), dz * width / R, 0.0)
+        return Gs.reshape(mcells, s, n - 1).sum(axis=1)        # [m, n-1]
+    Gx = along(polys, xf, yf)
+    swapped = [[np.asarray(lp)[:, ::-1] for lp in loops] for loops in polys]
+    Gy = along(swapped, yf, xf).T                              # [ny-1, nx]
+    return Gx, Gy
+
+
 # ------------------------------------------------------------------- project
 @dataclass
 class Raster:
@@ -228,7 +262,7 @@ def copper_polygons(board, proj):
 
 
 def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e-3,
-          xy_lines=(), air=None, log=print):
+          xy_lines=(), air=None, face_rows=True, log=print):
     """Rasterise a KiTherm project (dict from kitherm.project.load) onto a grid with
     in-plane cell size h (uniform between mandatory lines: board bbox, source boxes)."""
     import time
@@ -340,6 +374,7 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
     # ---- copper layers
     cu_polys = copper_polygons(board, proj)
     frac, walls = {}, {}
+    G_over = {}
     for i, L in enumerate(lv):
         if L["type"] != "copper":
             continue
@@ -357,6 +392,9 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
             kx[k], ky[k], kz[k] = kx_l, ky_l, kz_l
             if outer:
                 fill[k] = f
+            if face_rows:                       # sub-row face conductances (see face_G_inplane)
+                Gxl, Gyl = face_G_inplane(polys, xf, yf, s, k_cu, k_fill, g.dz[k])
+                G_over[k] = (Gxl, Gyl)
     # a via barrel through an inner copper layer's clearance: at least the via's kz there
     for phi, kv, ks in via_maps:
         for k in ks:
@@ -408,7 +446,12 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
     t4 = time.perf_counter()
     act = (kx > 0) | (ky > 0) | (kz > 0)
     fill[~act] = 0.0
+    # the board outline cuts the overrides too
+    for k, (Gxl, Gyl) in G_over.items():
+        ib = inside_board
+        G_over[k] = (Gxl * (ib[:, :-1] & ib[:, 1:]), Gyl * (ib[:-1, :] & ib[1:, :]))
     m = Model(g, kx, ky, kz, q, tags, fill)
+    m.G_over = G_over
     info = dict(cells=g.size, active=int(m.active.sum()), grid=g.describe(), vias=n_via,
                 via_groups=len(groups), z_shift=z_shift,
                 frame=dict(cx_mm=cx, cy_mm=cy, W=W, H=H))
