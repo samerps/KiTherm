@@ -228,7 +228,7 @@ def copper_polygons(board, proj):
 
 
 def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e-3,
-          xy_lines=(), log=print):
+          xy_lines=(), air=None, log=print):
     """Rasterise a KiTherm project (dict from kitherm.project.load) onto a grid with
     in-plane cell size h (uniform between mandatory lines: board bbox, source boxes)."""
     import time
@@ -268,6 +268,9 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
     must_y = [-H / 2, H / 2] + [v for sdat in srcs for v in (sdat["outline"][:, 1].min(), sdat["outline"][:, 1].max())]
     must_x += [v for v in xy_lines if False]
     xf = _lines(must_x, h); yf = _lines(must_y, h)
+    if air is not None:                 # the air box: graded cells out to its faces
+        xf = _extend_axis(xf, air["x0"], air["x1"], air.get("ratio", 1.15), air.get("far", 4e-3))
+        yf = _extend_axis(yf, air["y0"], air["y1"], air.get("ratio", 1.15), air.get("far", 4e-3))
     # z: board layers, then attach + body cells above (top parts) / below (bottom parts)
     zl, lev_cells = [], []
     for L in levels:
@@ -279,6 +282,9 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
     bots = [sd for sd in srcs if sd["side"] != "top"]
     zf = _extend_z(zf, tops, n_attach, dz_body, up=True)
     zf = _extend_z(zf, bots, n_attach, dz_body, up=False)
+    if air is not None:
+        zf = _extend_axis(zf, air["zb"], air["zt"], air.get("ratio", 1.15), air.get("far", 4e-3),
+                          h0=air.get("dz_wall", None))
     z_shift = -zf[0]
     zf = zf + z_shift                                  # z = 0 at the lowest cell
     g = G.Grid(xf, yf, zf)
@@ -425,6 +431,20 @@ def _lines(must, h, tol=None):
         n = max(1, int(np.ceil((b - a) / h - 1e-9)))
         out.extend(a + (b - a) * np.arange(1, n + 1) / n)
     return np.array(out)
+
+
+def _extend_axis(f, lo, hi, ratio, far, h0=None):
+    """Add graded cells beyond the faces f out to lo and hi (growth `ratio`, at most `far`)."""
+    out = [f]
+    if lo < f[0] - 1e-12:
+        st = G._grow(f[0] - lo, h0 or (f[1] - f[0]), ratio, far)
+        out.insert(0, f[0] - np.cumsum(st)[::-1])
+    if hi > f[-1] + 1e-12:
+        st = G._grow(hi - f[-1], h0 or (f[-1] - f[-2]), ratio, far)
+        out.append(f[-1] + np.cumsum(st))
+    xs = np.unique(np.round(np.concatenate(out), 12))
+    xs[0], xs[-1] = min(lo, f[0]), max(hi, f[-1])
+    return xs
 
 
 def _extend_z(zf, srcs, n_attach, dz_body, up=True):
