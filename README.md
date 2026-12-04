@@ -1,10 +1,23 @@
 # KiTherm
 
+> [!WARNING]
+> **Early development.** KiTherm is a work in progress and is not yet a
+> replacement for professional thermal simulation tools. Its results are
+> checked against published measurements and textbook solutions (see
+> [Case studies](#case-studies)), but use it to explore and compare designs,
+> and confirm anything critical by measurement or with an established tool.
+>
+> **Written by Claude.** All of the code, documentation and studies in this
+> repository were written by Claude (Anthropic's AI model, through Claude
+> Code), following the author's instructions, direction and review.
+
 **KiTherm: 3D thermal simulation for KiCad boards.** It works out the
 steady-state temperature of a board and its parts in 3D, set up step by step
 in your browser. The geometry comes straight from the `.kicad_pcb`: every
 copper layer, via and part. Gmsh builds the mesh, and the built-in solver
 (SPARTA) solves it; Elmer FEM can be used instead.
+
+<p align="center"><img src="docs/images/kitherm_summary.png" alt="KiTherm at a glance: its main features"></p>
 
 <p align="center"><img src="docs/images/buck_dcdc_board_temperature.png" alt="A buck DC-DC board as KiCad renders it, its temperature from KiTherm, and the two laid over each other"></p>
 <p align="center"><b>From KiCad to temperature:</b> a buck DC-DC board, 3.5 W in still air (<a href="examples/buck_dcdc"><code>examples/buck_dcdc</code></a>).</p>

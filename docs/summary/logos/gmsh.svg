@@ -1,0 +1,136 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<svg:svg xmlns:cc="http://creativecommons.org/ns#" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:osb="http://www.openswatchbook.org/uri/2009/osb" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" xmlns:svg="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" inkscape:label="Standard Gmsh logo" inkscape:export-ydpi="96" inkscape:export-xdpi="96" inkscape:export-filename="/Users/geuzaine/src/gmsh/utils/icons/fwi.png" inkscape:version="1.1-dev (60faa23c, 2020-06-06)" sodipodi:docname="gmsh.svg" viewBox="300 220 765 740" id="svg3942" version="1.1">
+  <svg:metadata id="metadata3948">
+    <rdf:RDF>
+      <cc:Work rdf:about="">
+        <dc:format>image/svg+xml</dc:format>
+        <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage" />
+        <dc:title />
+      </cc:Work>
+    </rdf:RDF>
+  </svg:metadata>
+  <svg:defs id="defs3946">
+    <svg:linearGradient id="linearGradient954" inkscape:collect="always">
+      <svg:stop id="stop950" offset="0" style="stop-color:#aa8800;stop-opacity:1" />
+      <svg:stop id="stop952" offset="1" style="stop-color:#ffeeaa;stop-opacity:1" />
+    </svg:linearGradient>
+    <svg:linearGradient inkscape:collect="always" id="FWI_right">
+      <svg:stop style="stop-color:#803300;stop-opacity:1" offset="0" id="stop949" />
+      <svg:stop style="stop-color:#ff7f2a;stop-opacity:1" offset="1" id="stop951" />
+    </svg:linearGradient>
+    <svg:linearGradient id="PRO_right-0" inkscape:collect="always">
+      <svg:stop id="stop937" offset="0" style="stop-color:#550000;stop-opacity:1" />
+      <svg:stop id="stop939" offset="1" style="stop-color:#ff2a2a;stop-opacity:1" />
+    </svg:linearGradient>
+    <svg:linearGradient inkscape:collect="always" id="ONELAB_right">
+      <svg:stop style="stop-color:#264222;stop-opacity:1" offset="0" id="stop898" />
+      <svg:stop style="stop-color:#37c037;stop-opacity:1" offset="1" id="stop900" />
+    </svg:linearGradient>
+    <svg:linearGradient id="FEM_right" inkscape:collect="always">
+      <svg:stop id="stop7458" offset="0" style="stop-color:#2f286b;stop-opacity:1" />
+      <svg:stop id="stop7460" offset="1" style="stop-color:#5950a0;stop-opacity:1" />
+    </svg:linearGradient>
+    <svg:linearGradient id="Gmsh_right" inkscape:collect="always">
+      <svg:stop id="stop7019" offset="0" style="stop-color:#001000;stop-opacity:1" />
+      <svg:stop id="stop7021" offset="1" style="stop-color:#000000;stop-opacity:1" />
+    </svg:linearGradient>
+    <svg:linearGradient inkscape:collect="always" id="Gmsh_bottom">
+      <svg:stop style="stop-color:#000000;stop-opacity:1;" offset="0" id="stop7001" />
+      <svg:stop style="stop-color:#ffffff;stop-opacity:1" offset="1" id="stop7003" />
+    </svg:linearGradient>
+    <svg:linearGradient osb:paint="solid" id="linearGradient6982">
+      <svg:stop id="stop6980" offset="0" style="stop-color:#000000;stop-opacity:1;" />
+    </svg:linearGradient>
+    <svg:linearGradient id="linearGradient3984" inkscape:collect="always">
+      <svg:stop id="stop3980" offset="0" style="stop-color:#000000;stop-opacity:1;" />
+      <svg:stop id="stop3982" offset="1" style="stop-color:#000000;stop-opacity:0;" />
+    </svg:linearGradient>
+    <svg:linearGradient gradientUnits="userSpaceOnUse" y2="1149.2543" x2="-258.08997" y1="1212.358" x1="1374.7368" id="linearGradient3986" xlink:href="#linearGradient3984" inkscape:collect="always" />
+    <svg:filter id="filter5509" inkscape:label="Drop Shadow" style="color-interpolation-filters:sRGB;">
+      <svg:feFlood id="feFlood5499" result="flood" flood-color="rgb(0,0,0)" flood-opacity="0.498039" />
+      <svg:feComposite id="feComposite5501" result="composite1" operator="in" in2="SourceGraphic" in="flood" />
+      <svg:feGaussianBlur id="feGaussianBlur5503" result="blur" stdDeviation="20.9" in="composite1" />
+      <svg:feOffset id="feOffset5505" result="offset" dy="22" dx="0" />
+      <svg:feComposite id="feComposite5507" result="composite2" operator="atop" in2="offset" in="offset" />
+    </svg:filter>
+    <svg:linearGradient gradientUnits="userSpaceOnUse" y2="1140.7246" x2="1247.4576" y1="1140.7246" x1="98.440674" id="linearGradient6994" xlink:href="#Gmsh_bottom" inkscape:collect="always" />
+    <svg:linearGradient y2="1114.7246" x2="-206.54234" y1="1220.7246" x1="1356.4407" gradientUnits="userSpaceOnUse" id="linearGradient7007" xlink:href="#Gmsh_bottom" inkscape:collect="always" />
+    <svg:linearGradient y2="17.254723" x2="569.65436" y1="1495.3979" x1="1351.4303" gradientUnits="userSpaceOnUse" id="linearGradient7017" xlink:href="#Gmsh_right" inkscape:collect="always" />
+    <svg:linearGradient gradientTransform="matrix(0.72159831,0,0,0.72159831,196.23556,60.993142)" y2="17.254723" x2="569.65436" y1="1495.3979" x1="1351.4303" gradientUnits="userSpaceOnUse" id="linearGradient7051" xlink:href="#Gmsh_right" inkscape:collect="always" />
+    <svg:linearGradient gradientUnits="userSpaceOnUse" y2="143.02209" x2="615.56616" y1="1022.6629" x1="1078.3035" id="linearGradient7464" xlink:href="#FEM_right" inkscape:collect="always" />
+    <svg:linearGradient y2="143.02209" x2="615.56616" y1="1022.6629" x1="1078.3035" gradientUnits="userSpaceOnUse" id="linearGradient7526" xlink:href="#Gmsh_right" inkscape:collect="always" />
+    <svg:linearGradient y2="1114.7246" x2="-206.54234" y1="1220.7246" x1="1356.4407" gradientTransform="matrix(0.72159831,0,0,0.72159831,196.23556,60.993142)" gradientUnits="userSpaceOnUse" id="linearGradient7590" xlink:href="#Gmsh_bottom" inkscape:collect="always" />
+    <svg:linearGradient y2="143.02209" x2="615.56616" y1="1022.6629" x1="1078.3035" gradientUnits="userSpaceOnUse" id="linearGradient7634" xlink:href="#FEM_right" inkscape:collect="always" />
+    <svg:linearGradient y2="143.02209" x2="615.56616" y1="1022.6629" x1="1078.3035" gradientUnits="userSpaceOnUse" id="linearGradient904" xlink:href="#ONELAB_right" inkscape:collect="always" />
+    <svg:linearGradient inkscape:collect="always" xlink:href="#PRO_right-0" id="linearGradient929" gradientUnits="userSpaceOnUse" x1="1078.3035" y1="1022.6629" x2="615.56616" y2="143.02209" gradientTransform="matrix(0.88396032,0,0,0.88396032,79.183481,110.34907)" />
+    <svg:linearGradient inkscape:collect="always" xlink:href="#Gmsh_bottom" id="linearGradient931" gradientUnits="userSpaceOnUse" gradientTransform="matrix(0.63786427,0,0,0.63786427,252.64793,164.26459)" x1="1356.4407" y1="1220.7246" x2="-206.54234" y2="1114.7246" />
+    <svg:linearGradient y2="143.02209" x2="615.56616" y1="1022.6629" x1="1078.3035" gradientUnits="userSpaceOnUse" id="linearGradient119" xlink:href="#FWI_right" inkscape:collect="always" />
+    <svg:linearGradient y2="143.02209" x2="615.56616" y1="1022.6629" x1="1078.3035" gradientUnits="userSpaceOnUse" id="linearGradient945" xlink:href="#linearGradient954" inkscape:collect="always" />
+    <svg:linearGradient y2="1114.7246" x2="-206.54234" y1="1220.7246" x1="1356.4407" gradientTransform="matrix(0.72159831,0,0,0.72159831,196.23556,60.993142)" gradientUnits="userSpaceOnUse" id="linearGradient947" xlink:href="#Gmsh_bottom" inkscape:collect="always" />
+  </svg:defs>
+  <sodipodi:namedview inkscape:document-rotation="0" inkscape:current-layer="g943" inkscape:window-maximized="0" inkscape:window-y="25" inkscape:window-x="50" inkscape:cy="742.52742" inkscape:cx="770.68295" inkscape:zoom="0.39368371" showgrid="false" id="namedview3944" inkscape:window-height="1005" inkscape:window-width="1527" inkscape:pageshadow="2" inkscape:pageopacity="0" guidetolerance="10" gridtolerance="10" objecttolerance="10" borderopacity="1" bordercolor="#666666" pagecolor="#ffffff" />
+  <svg:g sodipodi:insensitive="true" style="display:inline" inkscape:label="Gmsh-DG" id="g943" inkscape:groupmode="layer">
+    <svg:g inkscape:label="(null) copy" id="g935" transform="matrix(0.88396032,0,0,0.88396032,79.183481,110.34907)">
+      <svg:path style="fill:#000005;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;filter:url(#filter5509)" d="M 673.62708,115.51411 98.44067,1213.322 1247.4576,1213.1864 Z" id="path927" inkscape:connector-curvature="0" transform="matrix(0.72159828,0,0,0.72159828,196.23555,60.993139)" />
+      <svg:path inkscape:connector-curvature="0" id="path929" d="m 682.32369,145.79111 0.0591,684.51755 414.01601,107.56086 z" style="fill:url(#linearGradient945);fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:0.722589;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" />
+      <svg:path sodipodi:nodetypes="cccc" inkscape:connector-curvature="0" id="path931" d="M 682.32369,145.79111 267.27016,937.9674 682.38279,830.30866 Z" style="fill:#f7f7f7;fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:0.721598px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" />
+      <svg:path sodipodi:nodetypes="cccc" inkscape:connector-curvature="0" id="path933" d="m 1096.3988,937.86952 -829.12864,0.0982 415.11263,-107.65874 z" style="fill:url(#linearGradient947);fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:0.721598px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" />
+    </svg:g>
+    </svg:g>
+  <svg:g sodipodi:insensitive="true" style="display:none" inkscape:label="Gmsh-FEM" id="g7632" inkscape:groupmode="layer">
+    <svg:g inkscape:label="(null) copy" id="g7618" transform="matrix(0.88396032,0,0,0.88396032,79.183481,110.34907)">
+      <svg:path style="fill:#000005;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;filter:url(#filter5509)" d="M 673.62708,115.51411 98.44067,1213.322 1247.4576,1213.1864 Z" id="path7610" inkscape:connector-curvature="0" transform="matrix(0.72159828,0,0,0.72159828,196.23555,60.993139)" />
+      <svg:path inkscape:connector-curvature="0" id="path7612" d="m 682.32369,145.79111 0.0591,684.51755 414.01601,107.56086 z" style="fill:url(#linearGradient7634);fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:0.721598;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" />
+      <svg:path sodipodi:nodetypes="cccc" inkscape:connector-curvature="0" id="path7614" d="M 682.32369,145.79111 267.27016,937.9674 682.38279,830.30866 Z" style="fill:#f7f7f7;fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:0.721598px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" />
+      <svg:path sodipodi:nodetypes="cccc" inkscape:connector-curvature="0" id="path7616" d="m 1096.3988,937.86952 -829.12864,0.0982 415.11263,-107.65874 z" style="fill:url(#linearGradient7590);fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:0.721598px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" />
+    </svg:g>
+    </svg:g>
+  <svg:g sodipodi:insensitive="true" inkscape:groupmode="layer" id="g117" inkscape:label="Gmsh-FWI" style="display:none">
+    <svg:g transform="matrix(0.88396032,0,0,0.88396032,79.183481,110.34907)" id="g109" inkscape:label="(null) copy">
+      <svg:path transform="matrix(0.72159828,0,0,0.72159828,196.23555,60.993139)" inkscape:connector-curvature="0" id="path101" d="M 673.62708,115.51411 98.44067,1213.322 1247.4576,1213.1864 Z" style="fill:#000005;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;filter:url(#filter5509)" />
+      <svg:path style="fill:url(#linearGradient119);fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:0.722589;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" d="m 682.32369,145.79111 0.0591,684.51755 414.01601,107.56086 z" id="path103" inkscape:connector-curvature="0" />
+      <svg:path style="fill:#f7f7f7;fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:0.721598px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" d="M 682.32369,145.79111 267.27016,937.9674 682.38279,830.30866 Z" id="path105" inkscape:connector-curvature="0" sodipodi:nodetypes="cccc" />
+      <svg:path style="fill:url(#linearGradient7590);fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:0.721598px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" d="m 1096.3988,937.86952 -829.12864,0.0982 415.11263,-107.65874 z" id="path107" inkscape:connector-curvature="0" sodipodi:nodetypes="cccc" />
+    </svg:g>
+    </svg:g>
+  <svg:g sodipodi:insensitive="true" inkscape:groupmode="layer" id="g80" inkscape:label="Gmsh-DDM" style="display:none">
+    <svg:g transform="matrix(0.88396032,0,0,0.88396032,79.183481,110.34907)" id="g72" inkscape:label="(null) copy">
+      <svg:path transform="matrix(0.72159828,0,0,0.72159828,196.23555,60.993139)" inkscape:connector-curvature="0" id="path64" d="M 673.62708,115.51411 98.44067,1213.322 1247.4576,1213.1864 Z" style="fill:#000005;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;filter:url(#filter5509)" />
+      <svg:path style="fill:url(#linearGradient904);fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:0.721598;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" d="m 682.32369,145.79111 0.0591,684.51755 414.01601,107.56086 z" id="path66" inkscape:connector-curvature="0" />
+      <svg:path style="fill:#f7f7f7;fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:0.721598px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" d="M 682.32369,145.79111 267.27016,937.9674 682.38279,830.30866 Z" id="path68" inkscape:connector-curvature="0" sodipodi:nodetypes="cccc" />
+      <svg:path style="fill:url(#linearGradient7590);fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:0.721598px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" d="m 1096.3988,937.86952 -829.12864,0.0982 415.11263,-107.65874 z" id="path70" inkscape:connector-curvature="0" sodipodi:nodetypes="cccc" />
+    </svg:g>
+    </svg:g>
+  <svg:g style="display:none" inkscape:label="Gmsh-PRO" id="g927" inkscape:groupmode="layer" sodipodi:insensitive="true">
+    <svg:path transform="matrix(0.63786425,0,0,0.63786425,252.64792,164.26458)" inkscape:connector-curvature="0" id="path911" d="M 673.62708,115.51411 98.44067,1213.322 1247.4576,1213.1864 Z" style="fill:#000005;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;filter:url(#filter5509)" />
+    <svg:path style="fill:url(#linearGradient929);fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:0.637864;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" d="m 682.33055,239.22263 0.0522,605.08635 365.97375,95.07953 z" id="path913" inkscape:connector-curvature="0" />
+    <svg:path style="fill:#f7f7f7;fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:0.637864px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" d="M 682.33055,239.22263 315.4397,939.47503 682.38279,844.30898 Z" id="path915" inkscape:connector-curvature="0" sodipodi:nodetypes="cccc" />
+    <svg:path style="fill:url(#linearGradient931);fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:0.637864px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" d="m 1048.3565,939.38851 -732.9168,0.0868 366.94309,-95.16606 z" id="path917" inkscape:connector-curvature="0" sodipodi:nodetypes="cccc" />
+    <svg:g inkscape:groupmode="layer" id="g925" inkscape:label="PRO text" style="display:inline">
+      
+    </svg:g>
+  </svg:g>
+  <svg:g sodipodi:insensitive="true" inkscape:groupmode="layer" id="g7502" inkscape:label="Gmsh" style="display:none">
+    <svg:g transform="matrix(0.88396032,0,0,0.88396032,79.183481,110.34907)" id="g7494" inkscape:label="(null) copy">
+      <svg:path transform="matrix(0.72159828,0,0,0.72159828,196.23555,60.993139)" inkscape:connector-curvature="0" id="path7486" d="M 673.62708,115.51411 98.44067,1213.322 1247.4576,1213.1864 Z" style="fill:#000005;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:1px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1;filter:url(#filter5509)" />
+      <svg:path style="fill:url(#linearGradient7526);fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:0.721598;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" d="m 682.32369,145.79111 0.0591,684.51755 414.01601,107.56086 z" id="path7488" inkscape:connector-curvature="0" />
+      <svg:path style="fill:#f7f7f7;fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:0.721598px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" d="M 682.32369,145.79111 267.27016,937.9674 682.38279,830.30866 Z" id="path7490" inkscape:connector-curvature="0" sodipodi:nodetypes="cccc" />
+      <svg:path style="fill:url(#linearGradient7590);fill-opacity:1;fill-rule:evenodd;stroke:none;stroke-width:0.721598px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1" d="m 1096.3988,937.86952 -829.12864,0.0982 415.11263,-107.65874 z" id="path7492" inkscape:connector-curvature="0" sodipodi:nodetypes="cccc" />
+    </svg:g>
+    <svg:g inkscape:groupmode="layer" id="g7500" inkscape:label="CAD text" style="display:none">
+      
+    </svg:g>
+    <svg:g style="display:none" inkscape:label="SOLVER text" id="g86" inkscape:groupmode="layer">
+      
+    </svg:g>
+    <svg:g style="display:none" inkscape:label="POST text" id="g7702" inkscape:groupmode="layer">
+      
+    </svg:g>
+    <svg:g style="display:none" inkscape:label="MESH text" id="g7604" inkscape:groupmode="layer">
+      
+    </svg:g>
+    <svg:g inkscape:groupmode="layer" id="g870" inkscape:label="Gmsh text" style="display:inline">
+      
+    </svg:g>
+  </svg:g>
+</svg:svg>

@@ -29,6 +29,17 @@ building it. Always run it from the repo root (or with that folder on
   `version_text`), the guide page, `python -m kitherm version`, and
   the first line of the build and solve logs.
 
+## Summary slide (keep it current)
+
+The README opens with "KiTherm at a glance", one slide of the main features
+(`docs/images/kitherm_summary.png`, also `docs/summary/kitherm_summary.pdf`
+in Case Studies & Educational). When a feature lands, give it a tile in
+`docs/summary/tiles.json`, or let it replace one that matters less, then run
+`python docs/summary/make_summary.py` (it warns about holes in the 8 x 5
+grid, long labels and overflowing text). The rules are in
+`docs/summary/README.md`; a new logo needs its credit in the footer and in
+`THIRD_PARTY.md`.
+
 ## Part model suggestions and multi-edit
 
 - **`parts3d.part_family(fp, model_path)`:** first match in
@@ -83,6 +94,28 @@ building it. Always run it from the repo root (or with that folder on
   enabled only while a job runs. On page load, `api_job` is polled once
   so a running job can still be stopped.
 - **The memory guard** uses the same kill.
+
+## Contacts are lumped in the own solver (issue #22)
+
+`fem.assemble` adds Robin terms with the consistent face matrix, as Elmer
+does, except contacts: h >= `fem.ROBIN_LUMP_H` (1000 W/m²K) is lumped onto
+the nodes. A cold plate through the solder mask (h = k/t of the mask:
+25,000 W/m²K on the buck board's 10 µm stack-up mask, 12,500 at the 20 µm
+default) or behind a TIM otherwise breaks the discrete maximum
+principle on the thin, poorly conducting laminate. The buck DC-DC cold-plate
+preset read 24.03 °C under a 25 °C plate on the Auto-all-sizes mesh, and
+failed the 1 K "not physical" check; lumped it reads 24.98 °C. Natural and
+forced convection (h of tens) and linearised radiation are unchanged.
+Airflow tiles reach the lumped range only near their 2000 W/m²K clamp.
+Elmer runs keep Elmer's own consistent assembly.
+
+The h map shows those contacts at their k/t (tens of thousands of W/m²K),
+which reads like air convection unless said. The h payload
+(`Case.surface3d(field="h")`) carries `contact` (boundary name → h range)
+and `fixed` (fixed-temperature boundary names). With them, the Results
+note says the h is the contact conductance into the plate, and that the
+grey faces are copper in the mask openings held at the plate temperature.
+The tooltip on a grey face says the same.
 
 ## Materials
 
