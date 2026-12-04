@@ -2543,7 +2543,10 @@ async function load3dResult(refit = false) {
       colorBarMark($("#v3d7 .v3d-cbar[data-k='air']") ? "air" : "main", av);
     } else {
       const v = V.hitTemperature(viewers.v3d7._group, hit), hh = viewers.v3d7._group.userData.head.field === "h";
-      tip.textContent = hh ? (Number.isFinite(v) ? `h ${fmt(v, 1)} W/m²K` : "no convection boundary here") : `${fmt(v, 2)} °C`;
+      const hd = viewers.v3d7._group.userData.head;
+      tip.textContent = hh ? (Number.isFinite(v) ? `h ${fmt(v, 1)} W/m²K`
+        : (hd.fixed || []).length ? "no h: touches the plate directly (held at its temperature), or no boundary (insulated)"
+        : "no convection boundary here") : `${fmt(v, 2)} °C`;
       colorBarMark("main", v);
     }
     tip.style.left = x + 14 + "px"; tip.style.top = y + 14 + "px";
@@ -2569,9 +2572,16 @@ async function load3dResult(refit = false) {
         : `Airflow: the h each tile got from the airflow (the board ↔ air loop, ${h.rounds} rounds): its heat into the air over its area and its temperature above the inlet air; grey: no air. `) +
         (h.h_max > h.T_max * 1.01 ? `Scale to ${fmt(h.T_max, 0)} (95 % of the surface); the leading edge reaches ${fmt(h.h_max, 0)}. ` : "") +
         `Per face: ${fs.map(([k, v]) => `${esc(k)} ${fmt(v, 1)}`).join(", ")} W/m²K · hover for h · <a href="/decks/airflow-loop.pdf" target="_blank" rel="noopener">how it works ›</a>`;
-    } else
-    $("#r3dNote").innerHTML = `The heat-transfer coefficient h each surface got${S.result?.boundaries?.some((b) => b.h_mode === "natural") ? " (natural convection: from its own temperature)" : ""}; grey: no convection boundary. ` +
+    } else {
+    const ct = Object.entries(h.contact || {}), fx = h.fixed || [];
+    const hr = ([lo, hi]) => Math.abs(hi - lo) <= 0.01 * hi ? fmt(hi, 0) : `${fmt(lo, 0)}–${fmt(hi, 0)}`;
+    const contactNote = ct.length
+      ? `<b>${ct.map(([k]) => esc(k)).join(", ")}</b>: h there (${ct.map(([, r]) => hr(r)).join(", ")} W/m²K) is the contact conductance k/t of the layers between the board and the plate (solder mask, TIM), not convection to air (air: about 5–15 W/m²K still, 20–100 with a fan). ` +
+        (fx.length ? `Grey on that side: copper in the mask openings, touching the plate directly and held at its temperature, so it has no h. ` : "")
+      : "";
+    $("#r3dNote").innerHTML = contactNote + `The heat-transfer coefficient h each surface got${S.result?.boundaries?.some((b) => b.h_mode === "natural") ? " (natural convection: from its own temperature)" : ""}; grey: no convection boundary. ` +
       `Highest: ${gs.slice(0, 3).map(([k, v]) => `${esc(k)} ${fmt(v, 1)}`).join(", ")}; lowest: ${gs.slice(-2).map(([k, v]) => `${esc(k)} ${fmt(v, 1)}`).join(", ")} W/m²K · hover for h · <a href="/decks/natural-convection.pdf" target="_blank" rel="noopener">how h is worked out ›</a>`;
+    }
   } else {
     $("#lgUnit").textContent = "°C";
     $("#lgBar").style.background = `linear-gradient(90deg, ${[0, .14, .29, .43, .57, .71, .86, 1].map(cmap).join(",")})`;
