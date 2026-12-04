@@ -1,6 +1,6 @@
 """KiTherm promo trailer: silent, cut to a 120 BPM grid, in 16:9, 1:1 and 9:16.
 
-    python tools/promo/make_promo.py <out dir> --shots <dir> --ui <take dir> --images docs/images
+    python docs/videos/tools/make_promo.py <out dir> --shots <dir> --ui <take dir> --images docs/images
         [--formats 16x9,1x1,9x16] [--cut trailer|social|bumper] [--preview] [--turntable clip.mp4]
 
 Sources (see find_sources):

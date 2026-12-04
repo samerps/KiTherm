@@ -1,7 +1,7 @@
 """An original soundtrack for the promo cuts, synthesized from scratch: an 80s power ballad
 (distorted guitars, the default) or synthwave.
 
-    python tools/promo/make_music.py <out dir> [--cut trailer|social|bumper|all] [--style ballad|synthwave]
+    python docs/videos/tools/make_music.py <out dir> [--cut trailer|social|bumper|all] [--style ballad|synthwave]
 
 Ballad: plucked-string (Karplus-Strong) guitars through an amp and cabinet model: a clean chorused
 arpeggio for the intro and breaks, double-tracked distorted power chords, palm-muted 8ths and a

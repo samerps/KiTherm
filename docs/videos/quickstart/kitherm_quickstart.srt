@@ -1,0 +1,88 @@
+1
+00:00:00,550 --> 00:00:05,654
+KiTherm quick start. Your first thermal simulation, with the basic minimum settings.
+
+2
+00:00:05,954 --> 00:00:10,249
+Open your KiCad board. Here, the buck converter from the KiTherm examples.
+
+3
+00:00:14,204 --> 00:00:16,439
+Read the part sizes from their 3D models.
+
+4
+00:00:23,807 --> 00:00:28,950
+Next, add the heat sources. Type the references, or click the parts in the 3D view.
+
+5
+00:00:37,161 --> 00:00:41,574
+Each card has the package, body and solder settings. The defaults are fine.
+
+6
+00:00:47,453 --> 00:00:50,696
+Set Q2 to two watts. The others stay at half a watt.
+
+7
+00:00:54,369 --> 00:00:57,490
+Part models are optional. You don't need them for a first run.
+
+8
+00:01:00,185 --> 00:01:04,718
+In materials and geometry, take the stack-up thicknesses as in the board file.
+
+9
+00:01:09,911 --> 00:01:12,544
+Board materials and copper features keep their defaults.
+
+10
+00:01:15,791 --> 00:01:18,580
+Model all the copper nets, and simulate the whole board.
+
+11
+00:01:25,734 --> 00:01:29,120
+Vias stay on auto. The advanced options are here when you need them.
+
+12
+00:01:39,706 --> 00:01:49,217
+Now fix the temperature under the board, as if it sat on a cold plate or a heatsink. This shows how hot each part gets above the bottom surface: usually the very first thermal simulation you run.
+
+13
+00:01:49,567 --> 00:01:51,167
+The solder mask is read from the board.
+
+14
+00:01:51,569 --> 00:01:53,507
+Build the mesh, with auto sizes.
+
+15
+00:01:57,719 --> 00:02:00,465
+Meshing takes a few minutes. It's sped up here.
+
+16
+00:02:06,675 --> 00:02:09,799
+Then run the built-in SPARTA solver. It takes seconds.
+
+17
+00:02:11,714 --> 00:02:15,240
+Q2 is the hottest part, about nineteen degrees above the plate.
+
+18
+00:02:16,884 --> 00:02:20,085
+The bottom stays at the plate temperature, twenty-five degrees.
+
+19
+00:02:21,451 --> 00:02:22,986
+A cross-section through Q2.
+
+20
+00:02:24,887 --> 00:02:27,456
+And every part and layer, in 3D.
+
+21
+00:02:33,817 --> 00:02:38,412
+The h map shows how well each bottom face passes heat to the plate, through the solder mask.
+
+22
+00:02:45,122 --> 00:02:47,657
+More advanced features are shown in the next videos.
+

@@ -1,6 +1,6 @@
 """KiTherm brand kit: palette, wordmark and chip mark for the promo videos.
 
-    python tools/promo/brand.py <out dir>
+    python docs/videos/tools/brand.py <out dir>
 
 Writes wordmark_dark.png / wordmark_light.png (transparent), mark.png (the
 "hot chip" icon, also an avatar), wordmark.svg, palette.png and a brand

@@ -2,7 +2,7 @@
 // panels, just the app's 3D viewers filling a square window while they turn.
 // Writes the video (WebM) and marks.json into OUT.
 //
-//   node tools/promo/record_promo.js <server url> <project.thermal.json> <out dir>
+//   node docs/videos/tools/record_promo.js <server url> <project.thermal.json> <out dir>
 //        [--case still_air] [--part L4] [--size 1080] [--scenes stack,part,results]
 //        [--air-case air_1] [--theme light|dark] [--tilt 0] [--spin -40] [--air-through L4] [--air-own]
 //

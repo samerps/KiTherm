@@ -1,6 +1,6 @@
 """Scene data for a cinematic Blender render of a solved case (blender_render.py).
 
-    python tools/promo/blender_prep.py <project.thermal.json> --case <case> -o scene.npz
+    python docs/videos/tools/blender_prep.py <project.thermal.json> --case <case> -o scene.npz
         [--air across|along|level] [--air-through REF] [--air-level 1] [--air-max 70]
         [--t-range LO,HI] [--obstacles]
 

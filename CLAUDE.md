@@ -36,6 +36,12 @@ page and the steps to check it.
   opening a new PR (stacked or not).
 - Stamp before committing: `python -m kitherm stamp`.
 - **Blender renders:** Cycles render defaults (unless the user asks otherwise): **64 samples**, adaptive sampling with a **noise threshold of 0.1**, **denoising on the GPU** (OpenImageDenoise, `denoising_use_gpu`), and **Persistent Data** on (`render.use_persistent_data`).
+- **Videos:** they live in `docs/videos/` (the mp4s in Git LFS; the scripts in `docs/videos/tools/`). Every
+  voiced video uses the approved voice and pace in `docs/videos/voice.json`: Piper **en_GB-cori-high** (Cori,
+  public domain) in the **"firm"** delivery (length 0.85, noise 0.4, noise w 0.5, 250 Hz cut, 3.5 kHz lift,
+  light compression), the music bed 16 dB under the voice, the recording at 1.25× with quiet holds at 3×,
+  captions centred at the bottom, and the AI disclaimer on the title card. Send voice samples before
+  voicing a whole video.
 - **The repository is public.** Commits, PRs, docs and decks name no private
   boards. The 4-layer buck DC-DC board is public (`examples/buck_dcdc`;
   `buck_*` in scripts and results). Design files of other private boards,

@@ -1,4 +1,8 @@
-# Promo videos
+# Video tools
+
+The quick start: see [`../README.md`](../README.md). The voice and pacing for every video: [`../voice.json`](../voice.json).
+
+## Promo videos
 
 The KiTherm trailer (30 s), social cut (15 s) and bumper (6 s): silent, cut to a
 120 BPM grid (a beat is 0.5 s), in 16:9, 1:1 and 9:16. They are built from cached results,
@@ -15,6 +19,11 @@ the README figures and the app itself. Nothing is solved here.
 | `blender_render.py` | older orbit renders of a scene `.npz` (no real board) |
 | `record_promo.js` | clean full-screen takes of the app's 3D viewers (Playwright), and `marks.json` |
 | `make_promo.py` | the compositor: shots, panels, kinetic type, flashes, cue sheets and a click track |
+| `record_quickstart.js` | the quick start take: a visible cursor clicks through the app (Playwright); frames plus a log of every click, hold, scroll and 3D turn |
+| `make_quickstart.py` | the quick start cut: squeezed waits, gentle zooms on small targets, captions, title and end cards, the voice-aware pace |
+| `make_voice.py` | the voiceover (Piper, the approved voice and delivery in `../voice.json`), a calm music bed ducked under it, the `.srt` and the muxed videos |
+| `chatterbox_say.py` | optional: a voice cloned from a recording (Chatterbox, MIT), for `make_voice.py --engine chatterbox` |
+| `make_thumbnail.py` | video thumbnails, 16:9 and square, with an optional still-air plume |
 
 ## Steps (MHz inverter example)
 
@@ -22,7 +31,7 @@ the README figures and the app itself. Nothing is solved here.
 2. **Make the scenes:**
 
    ```bash
-   python tools/promo/blender_prep.py <project> --case still_air -o still.npz
+   python docs/videos/tools/blender_prep.py <project> --case still_air -o still.npz
    ```
 
    Then the same with `--case air_1 -o fan.npz`.
@@ -36,7 +45,7 @@ the README figures and the app itself. Nothing is solved here.
 4. **Build the Blender files:**
 
    ```bash
-   python tools/promo/blender_scene.py board.glb still.npz fan.npz blend/
+   python docs/videos/tools/blender_scene.py board.glb still.npz fan.npz blend/
    ```
 
    Use Python with the bpy 5.0 wheel. `--offset` and `--toroid` are for this board.
@@ -50,14 +59,14 @@ the README figures and the app itself. Nothing is solved here.
 6. **Record the app:**
 
    ```bash
-   node tools/promo/record_promo.js <url> <project> ui/
+   node docs/videos/tools/record_promo.js <url> <project> ui/
    ```
 
    Run it against `kitherm ui <project> --no-browser` with the results already there.
 7. **Cut:**
 
    ```bash
-   python tools/promo/make_promo.py out/ --shots blend/renders --ui ui --images docs/images --cut trailer
+   python docs/videos/tools/make_promo.py out/ --shots blend/renders --ui ui --images docs/images --cut trailer
    ```
 
 The cue sheet (`cues_<cut>.csv`) gives the drop at 8.0 s and the end hit at 28.0 s for the

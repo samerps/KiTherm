@@ -1,6 +1,6 @@
 """Cinematic orbit render of a blender_prep.py scene with Blender's Cycles (bpy).
 
-    /opt/py311/bin/python tools/promo/blender_render.py scene.npz out_dir
+    /opt/py311/bin/python docs/videos/tools/blender_render.py scene.npz out_dir
         [--frames 150] [--fps 30] [--az 20,70] [--elev 28] [--dist 1.6] [--target x,y,z]
         [--samples 64] [--noise-threshold 0.1] [--pct 100] [--air-glow 1.2] [--bg 0.012,0.016,0.03]
         [--lens 50] [--fstop 2.8] [--target2 x,y,z] [--reveal 0,60] [--no-air] [--size 1920x1080]

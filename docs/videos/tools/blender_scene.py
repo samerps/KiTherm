@@ -1,6 +1,6 @@
 """Build the promo's Blender shots of the real board, one .blend per shot, ready to render.
 
-    /opt/py311/bin/python tools/promo/blender_scene.py <board.glb> <still.npz> <fan.npz> <out dir>
+    /opt/py311/bin/python docs/videos/tools/blender_scene.py <board.glb> <still.npz> <fan.npz> <out dir>
         [--offset 169.125,-71.4,0] [--toroid 2.875,0.25,13.5]
 
 <board.glb> is `kicad-cli pcb export glb --user-origin 0x0mm` of the board (with its
