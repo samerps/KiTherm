@@ -19,7 +19,10 @@ GeometryIds, "temperature loads"), so results.Case reads it unchanged.
 
 Physics: div(k grad T) + q = 0 on linear tetrahedra (Galerkin P1), with
   Temperature = T                           Dirichlet, eliminated
-  Heat Transfer Coefficient h, External T   Robin, consistent face mass
+  Heat Transfer Coefficient h, External T   Robin, consistent face mass;
+                                            lumped for contacts (h >=
+                                            ROBIN_LUMP_H: a cold plate
+                                            through the mask or a TIM)
   Radiation "Idealized", Emissivity e       eps*sigma*(T^4 - Te^4), Newton,
                                             Gauss points on each face
   Restart File + Nonlinear System Max       one Picard step from the restart
@@ -314,6 +317,7 @@ def assemble(X, tet, body, tri, bnd, setup, T_lin=None):
     p = X[tri]
     area = 0.5 * np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1)
     Mf = (np.ones((3, 3)) + np.eye(3)) / 12.0              # consistent P1 face mass / area
+    Ml = np.eye(3) / 3.0                                   # lumped: the same total, on the diagonal
     for bc in setup["bcs"]:
         m = np.isin(bnd, bc["ids"])
         if not m.any():
@@ -329,7 +333,13 @@ def assemble(X, tet, body, tri, bnd, setup, T_lin=None):
             if bc["h"] > 0:
                 R.append(np.repeat(t, 3, axis=1).ravel())
                 C.append(np.tile(t, (1, 3)).ravel())
-                vals.append((bc["h"] * A[:, None, None] * Mf[None]).ravel())
+                # a contact (h of thousands: a cold plate through the solder mask
+                # or a TIM) is lumped: the consistent matrix's positive
+                # off-diagonals then outweigh the laminate's conduction and the
+                # solution dips below the plate (buck DC-DC, cold plate: 24.0 C
+                # under a 25 C plate on the auto mesh; issue #22)
+                Mh = Ml if bc["h"] >= ROBIN_LUMP_H else Mf
+                vals.append((bc["h"] * A[:, None, None] * Mh[None]).ravel())
                 np.add.at(f, t.ravel(), np.repeat(bc["h"] * bc["Te"] * A / 3.0, 3))
             if bc["eps"] > 0 and T_lin is not None:
                 Tq = T_lin[t] @ QL.T                                       # (nf, nq)
@@ -349,6 +359,11 @@ def assemble(X, tet, body, tri, bnd, setup, T_lin=None):
 
 
 # ---------------------------------------------------------------- solvers
+# Robin terms with h at or above this (W/m2K) are lumped onto the nodes:
+# contacts, where the consistent face mass breaks the discrete maximum
+# principle on thin, poorly conducting layers. Natural or forced convection
+# (h of tens) keeps the consistent matrix, as Elmer.
+ROBIN_LUMP_H = 1000.0
 GPU_RTOL = 1e-10       # refinement target (relative residual) for the GPU path
 GPU_ACCEPT = 1e-8      # our own double-precision residual must be at most this
 # Low memory (Settings › own solver, "solver_memory": "lowmem"): conjugate
