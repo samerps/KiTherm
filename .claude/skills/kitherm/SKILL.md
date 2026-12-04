@@ -99,14 +99,23 @@ grid, long labels and overflowing text). The rules are in
 
 `fem.assemble` adds Robin terms with the consistent face matrix, as Elmer
 does, except contacts: h >= `fem.ROBIN_LUMP_H` (1000 W/m²K) is lumped onto
-the nodes. A cold plate through the solder mask (h = k/t of the mask, about
-12,500 W/m²K) or behind a TIM otherwise breaks the discrete maximum
+the nodes. A cold plate through the solder mask (h = k/t of the mask:
+25,000 W/m²K on the buck board's 10 µm stack-up mask, 12,500 at the 20 µm
+default) or behind a TIM otherwise breaks the discrete maximum
 principle on the thin, poorly conducting laminate. The buck DC-DC cold-plate
 preset read 24.03 °C under a 25 °C plate on the Auto-all-sizes mesh, and
 failed the 1 K "not physical" check; lumped it reads 24.98 °C. Natural and
 forced convection (h of tens) and linearised radiation are unchanged.
 Airflow tiles reach the lumped range only near their 2000 W/m²K clamp.
 Elmer runs keep Elmer's own consistent assembly.
+
+The h map shows those contacts at their k/t (tens of thousands of W/m²K),
+which reads like air convection unless said. The h payload
+(`Case.surface3d(field="h")`) carries `contact` (boundary name → h range)
+and `fixed` (fixed-temperature boundary names). With them, the Results
+note says the h is the contact conductance into the plate, and that the
+grey faces are copper in the mask openings held at the plate temperature.
+The tooltip on a grey face says the same.
 
 ## Materials
 
