@@ -95,6 +95,19 @@ grid, long labels and overflowing text). The rules are in
   so a running job can still be stopped.
 - **The memory guard** uses the same kill.
 
+## Contacts are lumped in the own solver (issue #22)
+
+`fem.assemble` adds Robin terms with the consistent face matrix, as Elmer
+does, except contacts: h >= `fem.ROBIN_LUMP_H` (1000 W/m²K) is lumped onto
+the nodes. A cold plate through the solder mask (h = k/t of the mask, about
+12,500 W/m²K) or behind a TIM otherwise breaks the discrete maximum
+principle on the thin, poorly conducting laminate. The buck DC-DC cold-plate
+preset read 24.03 °C under a 25 °C plate on the Auto-all-sizes mesh, and
+failed the 1 K "not physical" check; lumped it reads 24.98 °C. Natural and
+forced convection (h of tens) and linearised radiation are unchanged.
+Airflow tiles reach the lumped range only near their 2000 W/m²K clamp.
+Elmer runs keep Elmer's own consistent assembly.
+
 ## Materials
 
 - **`project.MATERIALS`** holds names → k. Projects store the *names*,
