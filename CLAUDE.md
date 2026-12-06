@@ -4,7 +4,12 @@ KiCad → Gmsh → Elmer (or SPARTA) steady-state thermal simulation
 (`kitherm/`), set up step by step in the browser. The package was called
 `kicad_thermal`; `kicad_thermal/` is a shim for the old name.
 
-- **Docs:** `kitherm/README.md`.
+- **Docs:** `kitherm/README.md`. Documentation site
+  (<https://samerps.github.io/KiTherm/>): `mkdocs.yml`, `manual/`; most pages
+  are built from the repository's Markdown by `manual/gen_pages.py`, so edit
+  the READMEs, not generated pages. Authoring guide, media rules (short clips
+  as MP4 in `manual/assets/media/`, not GIF, not LFS):
+  `manual/contributing/writing-docs.md`.
 - **Measured notes, pitfalls and timings:**
   `.claude/skills/kitherm/SKILL.md`.
 - **Example projects:** `examples/*` (ready-to-run boards).
@@ -21,7 +26,8 @@ educational deck) gets an entry in `docs/decks.json` in the same change:
 9 Part models, 3 Materials & geometry, 10 Vias, 4 Boundary conditions,
 5 Mesh, 6 Solve, 7 Results) and `date`. It then appears in the tool's Case
 Studies & Educational page and at the bottom of those steps, under
-"Case studies and further reading". Open the
+"Case studies and further reading", and on the documentation site's *Case
+studies* page and those steps' pages (no extra step). Open the
 page and the steps to check it.
 
 ## Conventions

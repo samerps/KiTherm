@@ -291,6 +291,11 @@ the KiCad project; KiCad is the name of the KiCad EDA project.
 
 ## Documentation
 
+**The documentation site: <https://samerps.github.io/KiTherm/>** (also as
+one PDF: [kitherm-docs.pdf](https://samerps.github.io/KiTherm/kitherm-docs.pdf)).
+It is built from the files below and published on every merge to `main`;
+how to write for it: [`manual/contributing/writing-docs.md`](manual/contributing/writing-docs.md).
+
 - [`kitherm/README.md`](kitherm/README.md): the user guide.
   - [the steps](kitherm/README.md#the-steps), with every boundary
     condition, the airflow methods and the studies;

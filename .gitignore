@@ -12,3 +12,15 @@ _slide_*.png
 
 # pip install . leaves these
 build/
+
+# documentation site: pages built by manual/gen_pages.py, and the built site
+manual/.generated
+manual/index.md
+manual/start/
+manual/steps/
+manual/reference/
+manual/examples/
+manual/case-studies/
+manual/background/
+manual/files/
+site/
