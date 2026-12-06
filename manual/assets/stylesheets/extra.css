@@ -31,3 +31,10 @@
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
 .md-typeset img[src$="ui/steps_nav.png"] { float: right; margin: 0 0 1em 1.5em; }
+
+/* The "under construction" bar (manual/overrides/main.html). */
+.md-banner { background-color: #fff3cd; color: #5c4400; }
+.md-banner strong { color: #5c4400; }
+[data-md-color-scheme="slate"] .md-banner { background-color: #4a3b00; color: #ffe8a1; }
+[data-md-color-scheme="slate"] .md-banner strong { color: #ffe8a1; }
+.md-banner__inner { text-align: center; font-size: 0.75rem; margin: 0.4rem auto; }
