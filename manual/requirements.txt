@@ -1,0 +1,8 @@
+# The documentation site (mkdocs.yml). Not needed to run KiTherm.
+mkdocs==1.6.1
+mkdocs-material==9.8.2
+mkdocs-gen-files==0.6.1
+mkdocs-literate-nav==0.6.3
+mkdocs-glightbox==0.5.3
+mkdocs-print-site-plugin==3.0.0
+mdx-truly-sane-lists==1.3

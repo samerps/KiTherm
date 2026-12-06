@@ -1,6 +1,6 @@
 ---
 name: cloud-cad-tools
-description: Get Elmer (ElmerSolver, ElmerGrid), KiCad 10 (kicad-cli) or Blender 5 running inside a Claude Code cloud session when apt, pip or conda can't provide them and PPAs/GitHub downloads are blocked, by unpacking Docker Hub images and running them with chroot. Also lists every issue hit while building board illustrations and Elmer thermal models (Gmsh slivers, Elmer heat source units, VTU in metres, KiCad 3D models, Blender headless, MkDocs offline/PDF) with the fix for each. Use when an Elmer/KiCad/Blender command is missing or failing in a cloud container, or before setting up a thermal simulation or board render here. Cloud container only: never install into or change the user's own machine or their local Elmer.
+description: Get Elmer (ElmerSolver, ElmerGrid), KiCad 10 (kicad-cli) or Blender 5 running inside a Claude Code cloud session when apt, pip or conda can't provide them and PPAs/GitHub downloads are blocked, by unpacking Docker Hub images and running them with chroot. Also lists every issue hit while building board illustrations and Elmer thermal models (Gmsh slivers, Elmer heat source units, VTU in metres, KiCad 3D models, Blender headless, MkDocs site/PDF) with the fix for each. Use when an Elmer/KiCad/Blender command is missing or failing in a cloud container, or before setting up a thermal simulation or board render here. Cloud container only: never install into or change the user's own machine or their local Elmer.
 ---
 
 # Running Elmer, KiCad 10 and Blender 5 in a cloud session
@@ -200,25 +200,46 @@ Each entry gives the symptom, the cause and the fix.
 - `ELMERSOLVER_STARTINFO` containing `case.sif` lets you call plain
   `ElmerSolver`.
 
-### MkDocs docs (offline site and PDF)
+### MkDocs docs (site and PDF)
 
-- **GitHub Pages isn't available for a private repo** on the free plan.
-  Fix: a GitHub Actions workflow that builds an offline site zip and a PDF,
-  attaches them to a `docs-latest` release, and commits the PDF.
-- **The offline plugin writes `print_page.html`, not `print_page/`**, and
-  `mkdocs build --strict` rejects a Markdown link to an `.html` file. Fix:
-  use a raw HTML `<a href="print_page.html">` link.
-- **Offline search needs the iframe-worker shim from unpkg.com**, which is
-  blocked here. Fix: the Material `privacy` plugin downloads it at build
-  time. It is enabled only in CI (`enabled: !ENV [CI, false]`), so local
-  cloud builds still work.
-- **Palette-quantised PNGs show banding in colour-map plots.** Fix: keep
-  temperature maps lossless; quantise only renders and charts
-  (`tools/optimize_images.py`).
-- **PDF of the whole site:** `mkdocs-print-site-plugin` plus Playwright
-  `page.pdf()`; see `tools/docs_pdf.py`. In the cloud, use the
-  preinstalled Chromium (`CHROMIUM_PATH=/opt/pw-browsers/chromium`)
-  rather than `playwright install`.
+This repository's site: `mkdocs.yml`, `manual/`, `.github/workflows/docs.yml`
+(GitHub Pages; the repo is public now, so Pages works on the free plan).
+
+- **Material for MkDocs is in maintenance until 5 May 2027**, and the build
+  prints notices about it and about MkDocs 2 (silence them with
+  `NO_MKDOCS_2_WARNING=1 DISABLE_MKDOCS_2_WARNING=true`). Its successor,
+  Zensical, reads `mkdocs.yml` but runs no MkDocs plugins except its own
+  rewrites (literate-nav and glightbox are among them; gen-files and
+  print-site are not). Fix: `manual/gen_pages.py` is a plain script that
+  writes git-ignored pages into `manual/`, not a gen-files plugin. Checked:
+  `zensical build -f mkdocs.yml` (0.1.5) builds the same site, as fast as MkDocs (PDF
+  aside). Pin the versions (`manual/requirements.txt`).
+- **GitHub Markdown in Python-Markdown:** lists and tables right after a
+  paragraph line (no blank line) don't render, and 2-space nested lists
+  flatten. Fix: the generator adds the blank lines; `mdx_truly_sane_lists`
+  (nested_indent 2) handles the nesting. GitHub alerts (`> [!WARNING]`)
+  become admonitions in the generator.
+- **The edit button of a generated page** points at a file that doesn't
+  exist. Fix: front matter `edit_url` (the source file) and a template
+  override, `manual/overrides/partials/actions.html`.
+- **literate-nav's `SUMMARY.md` files get link-checked as pages** (strict
+  build fails on `steps/`-style links). Fix: `SUMMARY.md` in `exclude_docs`;
+  literate-nav still reads them.
+- **Git LFS files aren't served by Pages,** and an LFS checkout spends
+  bandwidth quota. Fix: no LFS in the docs workflow; the generator links LFS
+  pointers to GitHub; short docs clips are ordinary files.
+- **GIF vs MP4:** a 6 s 640 px loop was 229 KB as H.264 MP4 and 3.3 MB as a
+  480 px GIF. Use `<video autoplay loop muted playsinline>`.
+- **Raw-HTML paths are relative to the page URL** (`page/` is a folder
+  deeper than `page.md`), so `../../assets/` from `contributing/x.md`.
+- **Python Playwright from pip can't find the preinstalled browser** (it
+  wants its own build number). Fix: `executable_path="/opt/pw-browsers/chromium"`
+  (`CHROMIUM_PATH` for `manual/tools/docs_pdf.py`); never `playwright install`.
+- **The PDF of the whole site:** `mkdocs-print-site-plugin` (`/print_page/`)
+  plus Playwright `page.pdf()`, in `manual/tools/docs_pdf.py`: 277 pages,
+  ~37 MB, 12 s. The plugin prints its own page numbers: no Playwright footer.
+- **Palette-quantised PNGs show banding in colour-map plots.** Keep
+  temperature maps lossless; quantise only renders and charts.
 
 ## Checks that caught problems early
 
