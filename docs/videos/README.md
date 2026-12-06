@@ -5,6 +5,7 @@ KiTherm's videos, and the scripts that make them.
 | Folder | What's in it |
 |---|---|
 | [`quickstart/`](quickstart/) | **Quick start** (2:50, [on YouTube](https://youtu.be/mEjBIi8OUYw)): your first thermal simulation with the basic minimum settings, on the buck DC-DC example. Voiced, with captions and subtitles. |
+| [`PLAN.md`](PLAN.md) | **The video plan:** a checklist of the videos done and to do, in order. Tick them as they're published, and add new ones. |
 | [`tools/`](tools/) | The scripts: the app recorder, the compositor (captions, zooms, pacing, title and end cards), the voiceover and music, the promo trailer and Blender renders. |
 | [`voice.json`](voice.json) | **The approved voice and pacing for every video**: the voice, its delivery, the mix levels, the pace and the caption look. |
 
