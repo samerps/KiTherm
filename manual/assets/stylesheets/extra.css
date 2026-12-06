@@ -23,3 +23,11 @@
 /* The READMEs centre images with <p align="center">. */
 .md-typeset p[align="center"] { text-align: center; }
 .md-typeset img { border-radius: 0.1rem; }
+
+/* UI screenshots (docs/images/ui/): a light frame; the step list sits on the right. */
+.md-typeset img[src*="images/ui/"] {
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.3rem;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+.md-typeset img[src$="ui/steps_nav.png"] { float: right; margin: 0 0 1em 1.5em; }

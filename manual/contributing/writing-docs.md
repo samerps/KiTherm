@@ -76,6 +76,23 @@ what CI runs.
   quantised or JPEG.
 - Aim for under ~500 KB an image; 1400–2000 px wide is plenty.
 
+## Screenshots of the app
+
+The step pages show cropped screenshots of KiTherm with the controls to
+click outlined in orange and numbered; the caption under each says what the
+numbers are. They live in `docs/images/ui/` and are linked from
+`kitherm/README.md`, so GitHub shows them too.
+
+- They are taken at 2× (a 1222 px file is a 611 px wide box on screen).
+  The generator gives every PNG in `docs/images/ui/` a width of half its
+  pixels, so they show at their real size and stay sharp; the lightbox
+  opens them at 2×.
+- `manual/tools/ui_shots.py` retakes them all from a solved copy of the buck
+  DC-DC example (how to run it is at its top). Quantise the UI crops to 256
+  colours; keep the temperature maps lossless.
+- Crop to the box that matters, keep the marks to the two or three controls
+  the text names, and use the example boards: no private boards.
+
 ## Short animations: MP4, not GIF
 
 A short loop as MP4 is a fraction of the size of the same GIF and looks

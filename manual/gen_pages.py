@@ -366,10 +366,29 @@ MD_LINK = re.compile(r"(!?\[(?:[^\[\]]|\[[^\]]*\])*\]\()(<[^>]+>|[^)\s]+)((?:\s+
 HTML_ATTR = re.compile(r"""(\b(?:href|src)=)(["'])([^"']+)\2""")
 
 
+UI_SHOTS = "docs/images/ui/"     # UI screenshots, taken at 2x: shown at their 1x size
+
+
+def ui_shot_width(target: str, page: Page) -> int | None:
+    """Half the pixel width of a PNG under docs/images/ui/, else None."""
+    path = target.partition("#")[0]
+    if not path.lower().endswith(".png") or re.match(r"^[a-z][a-z0-9+.-]*:", path, re.I):
+        return None
+    src = path.lstrip("/") if path.startswith("/") else \
+        posixpath.normpath(posixpath.join(posixpath.dirname(page.source), path))
+    full = ROOT / src
+    if not src.startswith(UI_SHOTS) or not full.is_file():
+        return None
+    head = full.read_bytes()[:24]
+    return int.from_bytes(head[16:20], "big") // 2 if head[:8] == b"\x89PNG\r\n\x1a\n" else None
+
+
 def rewrite_links(page: Page) -> str:
     def md(m):
         target = m.group(2).strip("<>")
-        return m.group(1) + resolve(target, page) + m.group(3)
+        out = m.group(1) + resolve(target, page) + m.group(3)
+        w = ui_shot_width(target, page) if m.group(1).startswith("!") else None
+        return out + (f'{{ width="{w}" }}' if w else "")
 
     def html(m):
         return m.group(1) + m.group(2) + resolve(m.group(3), page) + m.group(2)

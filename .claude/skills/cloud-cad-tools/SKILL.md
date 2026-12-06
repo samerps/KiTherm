@@ -238,6 +238,16 @@ This repository's site: `mkdocs.yml`, `manual/`, `.github/workflows/docs.yml`
 - **The PDF of the whole site:** `mkdocs-print-site-plugin` (`/print_page/`)
   plus Playwright `page.pdf()`, in `manual/tools/docs_pdf.py`: 277 pages,
   ~37 MB, 12 s. The plugin prints its own page numbers: no Playwright footer.
+- **Screenshots of the KiTherm UI** (`manual/tools/ui_shots.py`, into
+  `docs/images/ui/`): the 3D views (three.js) need WebGL, which headless
+  Chromium may lack. Fix: launch with `--use-gl=angle --use-angle=swiftshader
+  --enable-unsafe-swiftshader`. They then draw, slowly: the painted mesh
+  preview of 2.7 M tets needs about 40 s, the results 3D view about 20 s.
+  The mesh preview's "painting" text never matched a wait; use a fixed wait.
+  `:has-text()` works in Playwright selectors, not in `querySelector` (the
+  marks are drawn with `querySelector`). Pillow here has no libimagequant:
+  `quantize(256, method=MEDIANCUT)` without dither is clean for UI crops
+  (400 KB → 40–130 KB); keep temperature maps lossless.
 - **Palette-quantised PNGs show banding in colour-map plots.** Keep
   temperature maps lossless; quantise only renders and charts.
 
