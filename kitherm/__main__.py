@@ -153,6 +153,7 @@ def cmd_report(proj, case, as_json=False, limits=None):
         print(json.dumps(_rounded(out), indent=1, default=float), flush=True)
         _limits_exit(chk)
         return
+    LOG["quiet"] = False                       # the report is the result: printed in full, also with --quiet
     err = "-" if r["energy_error_pct"] is None else f"{r['energy_error_pct']:+.2f} %"
     how = {"elmer": f"{'SPARTA' if r.get('engine') == 'own' else 'Elmer'} reaction heat",
            "boundary law": "boundary laws"}.get(r.get("energy_from"), "gradient estimate")
