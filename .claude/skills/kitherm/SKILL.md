@@ -117,6 +117,23 @@ note says the h is the contact conductance into the plate, and that the
 grey faces are copper in the mask openings held at the plate temperature.
 The tooltip on a grey face says the same.
 
+## Scripted runs (issue #29, `cli_tools.py`)
+
+- **Set up and run without the browser:**
+  - `kitherm sources P add Q1-Q8 --power 0.5`, then `set` / `remove` /
+    `list`. References can be ranges, wildcards or lists; the bodies are
+    sized as the browser sizes them (outline, or parts.json 3D-model sizes).
+  - `kitherm run P --quiet --json --limit "Q*=125"`.
+- **Exit codes:**
+  - 0: within every limit;
+  - 3: over a limit;
+  - 2: a limit that names no source, or a bad limit spec;
+  - 1: any other error.
+- **Output:**
+  - with `--json`, stdout is only the JSON, and the log goes to stderr;
+  - `--quiet` is a keyword filter (`cli_tools.keep_quiet`). The browser's
+    jobs don't pass it, so their logs are complete.
+
 ## Materials
 
 - **`project.MATERIALS`** holds names → k. Projects store the *names*,

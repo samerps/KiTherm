@@ -1234,6 +1234,55 @@ Do all three (building the mesh only if needed):
 python -m kitherm run board.thermal.json --case baseline
 ```
 
+**Heat sources from the command line** (`kitherm/cli_tools.py`). This does
+the same as *add by reference* in step 2. References can be:
+- comma- or space-separated (`U1,U2`);
+- wildcards (`Q*`, `R1?`);
+- ranges (`Q1-Q8` or `Q1-8`).
+
+`add` starts each source at 1 W unless you give `--power`. The type comes
+from the footprint unless you give `--type` (`smd_package`, `bare_die`, …),
+and the body from the outline or the 3D-model sizes. A reference that
+matches nothing is reported, and the command exits with 1 if nothing
+changed:
+
+```bash
+python -m kitherm sources board.thermal.json add Q1-Q8 --power 0.5
+```
+
+```bash
+python -m kitherm sources board.thermal.json set "Q*" --power 0.8
+```
+
+```bash
+python -m kitherm sources board.thermal.json remove Q7,Q8
+```
+
+```bash
+python -m kitherm sources board.thermal.json list
+```
+
+**Pass/fail against temperature limits**, for scripts and agents. `--limit`
+gives each source a Tmax limit in °C; for each source, the first pattern
+that matches applies, and the flag can be repeated.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | every limited source is within its limit |
+| 3 | a source is over its limit |
+| 2 | a limit names no heat source, or is not written `REF=TEMPERATURE` |
+| 1 | any other error, such as a case that hasn't been solved |
+
+- **`--json`:** prints the report as JSON on stdout (sources with Tmax,
+  rise, Rth, limit, margin and `ok`), and sends the log to stderr.
+- **`--quiet` (`-q`):** keeps only warnings, errors and the mesh and energy
+  summaries. It works for `build`, `solve` and `run` too. The browser's log
+  is unchanged.
+
+```bash
+python -m kitherm run board.thermal.json --quiet --json --limit "Q*=125,U1=100"
+```
+
 Adaptive mesh: a coarse mesh first, then up to N passes that re-mesh where
 the estimated error is largest and solve again, until the temperatures
 settle (see *Adaptive mesh* under *The model*):
