@@ -1,7 +1,7 @@
 """Cut a quick start take (record_quickstart.js) into a tutorial video: dead waits squeezed out, a camera that
 eases in on each click and text box, and (later) captions, cards and a clock over the long waits.
 
-    python docs/videos/tools/make_quickstart.py <take dir> <out.mp4> [--half] [--from S --to S]
+    python docs/videos/tools/make_quickstart.py <take dir> <out.mp4> [--story <video>/story.py] [--half] [--from S --to S]
 
 The take dir holds frames/*.jpg, frames.json ([t, file]) and events.json from the recorder.
 """
@@ -230,35 +230,27 @@ T_TITLE, T_END, XF = VIDEO["captions"]["title_card_s"], VIDEO["captions"]["end_c
 CAP_SCALE = VIDEO["captions"]["scale"]            # caption size against the first draft
 DISCLAIMER = VIDEO["captions"]["disclaimer"]
 
-# (anchor, heading, line under it). The anchor is an event: (type, label-or-name); the caption shows from that
-# event until the next caption's anchor.
-CAPTIONS = [
-    (("beat", "board"), "1 · Open your KiCad board", "Browse…  ›  KiTherm examples  ›  buck_dcdc"),
-    (("click", "Read sizes from 3D models"), "1 · Open your KiCad board", "Read the part sizes from their 3D models"),
-    (("beat", "sources"), "2 · Add the heat sources", "Type the references, or click the parts in 3D"),
-    (("view", "point Type"), "2 · Add the heat sources", "Package, body and solder: the defaults are fine"),
-    (("type", "Q2 power"), "2 · Set the watts", "Q2 at 2 W, the others 0.5 W  ·  3.5 W in total"),
-    (("beat", "defaults"), "3 · Part models", "Optional: real 3D bodies. Not needed for a first run"),
-    (("click", "Materials & geometry"), "4 · Materials and geometry", "Stack-up thicknesses: all as in the board file"),
-    (("view", "point Board materials"), "4 · Materials and geometry", "Board materials and copper features: the defaults"),
-    (("click", "Model: all nets"), "4 · Materials and geometry", "Copper nets: model all nets"),
-    (("view", "point Whole board"), "4 · Materials and geometry", "Region to simulate: the whole board"),
-    (("click", "Vias"), "5 · Vias", "Via model on auto. The advanced options are below"),
-    (("beat", "boundary"), "6 · Fix the temperature under the board", "A cold plate or heatsink at 25 °C under the whole board"),
-    (("view", "cold_plate"), "How hot do the parts get above the bottom surface?", "Usually the very first thermal simulation you run"),
-    (("view", "point Read the solder mask from the board"), "6 · Solder mask read from the board", "Masked and exposed areas each get their own settings"),
-    (("beat", "mesh"), "7 · Build the mesh", "Auto all sizes, then Build mesh"),
-    (("wait", "mesh"), "7 · Build the mesh", "{mesh}"),
-    (("click", "3D (painted)"), "7 · The mesh in 3D", "{tets} tetrahedra"),
-    (("beat", "solve"), "8 · Run the solver", "The built-in SPARTA solver"),
-    (("wait", "solve"), "8 · Run the solver", "{solve}"),
-    (("beat", "results"), "9 · Results", "{q2}"),
-    (("click", "Bottom"), "9 · Results: the bottom", "The bottom stays at the plate temperature, 25 °C"),
-    (("click", "Cross-section"), "9 · Results: a cross-section", "Through Q2, the hottest part"),
-    (("click", "3D"), "9 · Results in 3D", "Every part, every layer"),
-    (("click", "h map"), "9 · Results: the h map, from below", "How well each bottom face passes heat to the plate, through the mask"),
-]
+# The video's own story (captions, spoken lines, card text, numbers from its results): a story.py next to the
+# video, e.g. docs/videos/quickstart/story.py (the default). CAPTIONS: [(anchor, heading, line under it)]; the
+# anchor is an event, (type, label-or-name), and the caption shows from that event until the next one's anchor.
+STORY = None
+CAPTIONS: list = []
+TITLE = ("", "")
+END: list = []
 
+
+def load_story(path=None):
+    """Load a story.py and make it this run's captions and card text."""
+    global STORY, CAPTIONS, TITLE, END
+    import importlib.util
+    p = Path(path) if path else Path(__file__).resolve().parent.parent / "quickstart" / "story.py"
+    spec = importlib.util.spec_from_file_location("story_" + p.parent.name, p)
+    STORY = importlib.util.module_from_spec(spec); spec.loader.exec_module(STORY)
+    CAPTIONS, TITLE, END = STORY.CAPTIONS, STORY.TITLE, STORY.END
+    return STORY
+
+
+load_story()
 
 def _find(events, anchor, after):
     k, name = anchor
@@ -274,8 +266,7 @@ def caption_track(events, segs, ev_meta):
     vals = {
         "mesh": f"Meshing takes about {waited.get('mesh', 0) / 60:.0f} min: sped up here" if waited.get("mesh") else "",
         "solve": f"Solved in {waited.get('solve', 0):.0f} s" if waited.get("solve") else "",
-        "tets": ev_meta.get("tets", ""),
-        "q2": ev_meta.get("q2", ""),
+        **ev_meta,
     }
     out, after = [], 0.0
     for anchor, head, line in CAPTIONS:
@@ -293,14 +284,8 @@ def caption_track(events, segs, ev_meta):
 
 
 def results_meta(ev):
-    """Numbers for the captions from the take's own results table."""
-    meta = {}
-    rows = [l.split("\t") for l in (ev.get("table") or "").splitlines()[1:] if l.strip()]
-    if rows:
-        top = max(rows, key=lambda r: float(r[2]))
-        meta["q2"] = f"{top[0]} rises {float(top[3]):.0f} K above the 25 °C bottom  ·  {float(top[2]):.1f} °C"
-    return meta
-
+    """Numbers for the captions from the take's own results table (the story's results_meta)."""
+    return STORY.results_meta(ev) if hasattr(STORY, "results_meta") else {}
 
 _CAP = {}
 
@@ -362,9 +347,9 @@ def card(kind, size, t):
     if kind == "title":
         wm = B.wordmark(int(120 * s))
         bg.alpha_composite(wm, ((w - wm.width) // 2, int(h * 0.30)))
-        t1 = MP.text_image("Quick Start", B.F_XBOLD, int(84 * s), B.WHITE, "center")
+        t1 = MP.text_image(TITLE[0], B.F_XBOLD, int(84 * s), B.WHITE, "center")
         bg.alpha_composite(t1, ((w - t1.width) // 2, int(h * 0.30) + wm.height + int(30 * s)))
-        t2 = MP.text_image("Your first thermal simulation, with the basic minimum settings", B.F_MED, int(38 * s), B.SLATE, "center")
+        t2 = MP.text_image(TITLE[1], B.F_MED, int(38 * s), B.SLATE, "center")
         bg.alpha_composite(t2, ((w - t2.width) // 2, int(h * 0.30) + wm.height + t1.height + int(50 * s)))
         t3 = MP.text_image(DISCLAIMER, B.F_MED, int(26 * s),
                            (120, 134, 156), "center")
@@ -373,9 +358,7 @@ def card(kind, size, t):
         wm = B.wordmark(int(110 * s))
         bg.alpha_composite(wm, ((w - wm.width) // 2, int(h * 0.24)))
         y = int(h * 0.24) + wm.height + int(40 * s)
-        for txt, f, px, col in [("More advanced features in the next videos", B.F_BOLD, 52, B.WHITE),
-                                ("Part models  ·  natural convection  ·  airflow  ·  analysis", B.F_MED, 34, B.SLATE),
-                                ("github.com/samerps/KiTherm", B.F_SEMI, 40, B.AMBER)]:
+        for txt, f, px, col in zip(END, [B.F_BOLD, B.F_MED, B.F_SEMI], [52, 34, 40], [B.WHITE, B.SLATE, B.AMBER]):
             ti = MP.text_image(txt, f, int(px * s), col, "center")
             bg.alpha_composite(ti, ((w - ti.width) // 2, y)); y += ti.height + int(26 * s)
     return bg.convert("RGB")
@@ -551,7 +534,9 @@ def main(argv=None):
     ap.add_argument("--raw", action="store_true", help="the recording only: no cards, captions or speed-up")
     ap.add_argument("--voice-lengths", help="lines.json from make_voice.py: quiet holds between the lines play faster")
     ap.add_argument("--meta", action="append", default=[], help="caption values, key=value (e.g. tets=679 k)")
+    ap.add_argument("--story", help="the video's story.py (captions, card text); default: docs/videos/quickstart/story.py")
     a = ap.parse_args(argv)
+    load_story(a.story)
     render(Path(a.take), Path(a.out), a.half, a.t_from, a.t_to, a.raw, dict(m.split("=", 1) for m in a.meta),
            load_voice(a.voice_lengths))
 
