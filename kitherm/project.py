@@ -97,9 +97,7 @@ BC_TYPES = ("fixed", "convection", "flux")
 def default_project(board_path: Path, board: kicad.Board | None = None) -> dict:
     board = board or kicad.load_board(board_path)
     diel = {l.name: 0.3 for l in board.stackup if l.type == "dielectric"}
-    W, H = board.size
-    diag = (W * W + H * H) ** 0.5
-    return {
+    proj = {
         "version": VERSION,
         "board": board_path.name,
         "output_dir": "thermal_sim",
@@ -130,12 +128,13 @@ def default_project(board_path: Path, board: kicad.Board | None = None) -> dict:
         ],
         "ambient_C": 25.0,        # the air temperature: convection boundaries follow it unless they set their own T
         "solver": {"linear_tolerance": "auto"},
-        "mesh": {
-            "fine": round(max(0.02, min(0.1, diag / 300)), 3),
-            "copper": round(max(0.08, min(0.5, diag / 100)), 3),
-            "max": round(max(0.3, min(3.0, diag / 30)), 3),
-        },
     }
+    # the sizes Auto all sizes would pick, per part: each heat source added
+    # later gets its own near / inside sizes from its dimensions (part_sizes)
+    a = auto_mesh(proj, board)
+    proj["mesh"] = {k: a[k]["value"] for k in ("fine", "copper", "max", "copper_far", "grade_mm")}
+    proj["mesh"]["per_part"] = True
+    return proj
 
 
 def load_board(project: dict, path=None) -> kicad.Board:
@@ -252,7 +251,7 @@ def body_outline(project: dict | None) -> str:
     return o if o in BODY_OUTLINES else "fab"
 
 
-def new_source(fp: kicad.Footprint, preset="smd_package", power=0.5, outline: str = "fab") -> dict:
+def new_source(fp: kicad.Footprint, preset="smd_package", power=1.0, outline: str = "fab") -> dict:
     """A heat source on footprint fp; its body is sized from outline ("fab":
     the package outline when credible, else the courtyard; "courtyard")."""
     p = copy.deepcopy(SOURCE_PRESETS[preset])

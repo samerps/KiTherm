@@ -676,7 +676,7 @@ function newSource(f, preset = "smd_package") {
   const p = S.data.presets[preset];
   const b = bodyOf(f);
   const measured = b.kind !== "estimate";       // from a 3D model or edited: use its thickness too
-  return { ref: f.ref, power: 0.5, preset, contact: p.contact,
+  return { ref: f.ref, power: 1, preset, contact: p.contact,
     body: { w: +b.w.toFixed(4), h: +b.h.toFixed(4), cx: +b.cx.toFixed(4), cy: +b.cy.toFixed(4), t: measured ? +b.t.toFixed(4) : p.body.t, k: p.body.k },
     attach: { ...p.attach } };
 }

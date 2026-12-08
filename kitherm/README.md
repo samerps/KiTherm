@@ -213,7 +213,8 @@ for the whole app, not one board:
    coloured by type, on its attach layer. Click a part there, or on the 2D
    board, to add or remove it. *Use 3D-model sizes* copies the measured body
    sizes into existing heat sources. You can also type references such
-   as `Q*` or `U1,U2`. Set each one's power in W.
+   as `Q*` or `U1,U2`. Set each one's power in W (a new heat source
+   starts at 1 W).
 
    ![Step 2: the board with the heat sources filled, and the reference box (1) with its Add button](../docs/images/ui/sources_pick.png)
 
@@ -894,6 +895,11 @@ for the whole app, not one board:
    | Copper grading | copper keeps its size within the first distance from the heat sources and reaches the far size at the second | diagonal / 15 and diagonal / 3, at most 3 and 15 mm |
    | Elsewhere (max) | everything else | diagonal / 30, 0.3–3 mm |
 
+   - **New projects** start with what *Auto all sizes* picks, per part
+     (`project.default_project` uses `project.auto_mesh`). Before, a new
+     project had one size for all parts, with *near heat sources* at
+     diagonal / 300 (at most 0.1 mm) around every part. That was much finer
+     than a 5–10 mm part needs.
    - **Auto:** each size has an *auto* button, plus *Auto all sizes*; the
      reason for each value is shown under the table.
    - **Pad edges** (`model._pad_edge_fields`): along the edges of the outer

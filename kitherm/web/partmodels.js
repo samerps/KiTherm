@@ -97,7 +97,7 @@ function pmMerge(s, info) {
     return { id: r.id, name: r.name, rgb: r.rgb, volume_mm3: +r.volume.toFixed(4), role: base.role, material: base.material,
       k: base.k ?? (S.data.materials[base.material] || 1), power: base.power || 0 };
   });
-  if (!(bm.solids.some((r) => r.role === "source" && r.power > 0))) pmSplitPower(bm.solids.filter((r) => r.role === "source"), +s.power || 0.5);
+  if (!(bm.solids.some((r) => r.role === "source" && r.power > 0))) pmSplitPower(bm.solids.filter((r) => r.role === "source"), +s.power || 1);
   bm.key = info.key; bm.path = info.path; bm.split = info.split || {};
   pmBodyFromModel(s, info);
   pmSync(s);
@@ -108,7 +108,7 @@ function pmSplitPower(src, total) {
   src.forEach((r) => (r.power = +(total * (v > 0 ? (+r.volume_mm3 || 0) / v : 1 / src.length)).toFixed(4)));
 }
 // the part's power when nothing carries it yet (it is synced to 0 then)
-function pmPartPower(s) { return pmTotal(s.body_model) || +s.power || +(S.pmPower || {})[s.ref] || 0.5; }
+function pmPartPower(s) { return pmTotal(s.body_model) || +s.power || +(S.pmPower || {})[s.ref] || 1; }
 // the outline follows the model (a footprint without courtyard or fab drawing
 // otherwise keeps a body guessed from its pads); true if it changed
 function pmBodyFromModel(s, info) {
@@ -538,7 +538,7 @@ function pmRecolour() {
   };
   $("#pmSuggest").onclick = () => {
     const s = pmCur(), info = S.pmInfo[s?.ref]; if (!info?.ok) return;
-    const total = pmTotal(s.body_model) || +s.power || 0.5;
+    const total = pmTotal(s.body_model) || +s.power || 1;
     const before = Object.fromEntries(s.body_model.solids.map((r) => [r.id, [r.role, r.material, +r.k, +r.power].join("|")]));
     for (const r of s.body_model.solids) {
       const sg = info.suggest[r.id]; if (!sg) continue;
