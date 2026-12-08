@@ -1610,7 +1610,7 @@ def build(proj: dict, out_dir: Path | None = None, log=print, mesh_override: dic
                 log(f"{src['ref']}: 3D model analysed in {time.time() - t0:.0f} s")
     gmsh.initialize()
     gmsh.option.setNumber("General.Terminal", 1)
-    gmsh.option.setNumber("General.Verbosity", 2)
+    gmsh.option.setNumber("General.Verbosity", 1 if os.environ.get("KITHERM_QUIET") else 2)
     gmsh.model.add("board")
     # faces closer than 1 um are treated as touching in the booleans, so
     # nearly coincident copper edges become shared faces, not overlaps
@@ -2357,7 +2357,7 @@ def build(proj: dict, out_dir: Path | None = None, log=print, mesh_override: dic
         gmsh.option.setNumber("Mesh.MeshSizeMin", min(fine_, 0.5 * min(part_size.values())))
     gmsh.option.setNumber("Mesh.Algorithm", int(os.environ.get("KT_ALGO2D") or 6))
     gmsh.option.setNumber("General.NumThreads", gmsh_threads())
-    gmsh.option.setNumber("General.Verbosity", 3)
+    gmsh.option.setNumber("General.Verbosity", 1 if os.environ.get("KITHERM_QUIET") else 3)
     cu_txt = (f"{size_cu:g}..{size_cu_far:g} (graded {float(g_near):g}-{float(g_far):g} mm from the heat sources)"
               if heat_surfs and cu_vols else f"{size_cu:g}")
     if size_map is not None:

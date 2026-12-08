@@ -129,7 +129,7 @@ def check_limits(sources: list[dict], limits: list[tuple[str, float]]) -> dict:
 
 # ---------------------------------------------------------------- short log
 
-_KEEP = re.compile(r"warn|error|fail|problem|not physical|refus|"
+_KEEP = re.compile(r"warn|error|failed|failure|problem|not physical|refus|"
                    r"^\[\s*\d+ s\] mesh: \d|geometry ready|^case \S+: .* W in|results ->", re.I)
 
 

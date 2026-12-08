@@ -527,6 +527,8 @@ def main(argv=None):
     if a.words and a.cmd != "sources":
         ap.error(f"unexpected arguments: {' '.join(a.words)}")
     LOG.update(quiet=a.quiet, stderr=a.json and a.cmd in ("report", "run"))
+    if a.quiet:
+        os.environ["KITHERM_QUIET"] = "1"         # model.py: Gmsh prints errors only (its own warnings go)
 
     if a.cmd not in ("env", "setup"):
         # required modules (numpy, Gmsh): without them, a page that says what to install, not the app
