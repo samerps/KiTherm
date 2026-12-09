@@ -1,0 +1,62 @@
+# Pushing a tag vX.Y.Z publishes KiTherm X.Y.Z as a GitHub release: it checks
+# that the tag matches kitherm/version.py, runs the tests and the build
+# (tests.yml), and creates the release with that version's section of
+# CHANGELOG.md as its text and the wheel and source archive attached.
+# Not published to PyPI. How to make a release: manual/contributing/releasing.md
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        name: The tag matches kitherm/version.py and CHANGELOG.md has its section
+        run: |
+          version=$(python -c "import re; print(re.search(r'__version__ = \"(.+?)\"', open('kitherm/version.py').read())[1])")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match __version__ $version in kitherm/version.py"; exit 1
+          fi
+          grep -q "^## $version " CHANGELOG.md || { echo "::error::CHANGELOG.md has no '## $version' section"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  tests:
+    needs: check
+    uses: ./.github/workflows/tests.yml
+
+  release:
+    needs: [check, tests]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - name: Release notes from CHANGELOG.md
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          awk -v v="$VERSION" '
+            $0 ~ "^## " v " " {on=1; next}
+            on && /^## / {exit}
+            on {print}
+          ' CHANGELOG.md > notes.md
+          printf '\nInstall:\n\n```bash\nuv tool install "kitherm @ git+https://github.com/%s@%s"\n```\n' \
+            "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" >> notes.md
+          cat notes.md
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "KiTherm ${{ needs.check.outputs.version }}" --notes-file notes.md --verify-tag

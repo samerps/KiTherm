@@ -1,0 +1,59 @@
+# Tests and a package build on every pull request and on main.
+# The release workflow (release.yml) calls this one before it publishes.
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # the oldest Python pyproject.toml allows, and a current one
+        python-version: ["3.9", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+        # No LFS: the tests use no LFS files (only the videos in docs/videos/ are in LFS).
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: System libraries for Gmsh's wheel
+        run: sudo apt-get update -q && sudo apt-get install -y -q libglu1-mesa libxcursor1 libxinerama1 libxft2
+      - name: Install NumPy, SciPy, Gmsh and pytest
+        run: pip install numpy scipy "gmsh>=4.11,<5" pytest
+      - name: Tests
+        run: python -m pytest -q tests
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the wheel and source archive
+        run: pip install build && python -m build
+      - name: Install the wheel and run it
+        run: |
+          python -m venv /tmp/kt
+          /tmp/kt/bin/pip install dist/*.whl
+          /tmp/kt/bin/kitherm version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/

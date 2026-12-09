@@ -1,0 +1,62 @@
+# Making a release
+
+KiTherm is released as a git tag and a
+[GitHub release](https://github.com/samerps/KiTherm/releases) with the wheel
+and source archive attached. It is not on PyPI; users install a release from
+its tag:
+
+```bash
+uv tool install "kitherm @ git+https://github.com/samerps/KiTherm@vX.Y.Z"
+```
+
+## Version numbers
+
+`X.Y.Z`, set in `kitherm/version.py` (`__version__`; `pyproject.toml` reads it
+from there). While KiTherm is in early development (0.x):
+
+- **Y** goes up for a new feature set, or for a change that breaks project
+  files or the command line;
+- **Z** goes up for fixes only.
+
+The build number (commit count, hash and date, `kitherm version`) is separate:
+it comes from git, or from `kitherm/build.json` in an installed copy, and
+changes with every commit.
+
+## Steps
+
+1. **Release pull request**, on a branch from `main`:
+    - set `__version__` in `kitherm/version.py`;
+    - add a `## X.Y.Z (date)` section at the top of `CHANGELOG.md`, grouped
+      into *New*, *Faster*, *Fixed*, *Documentation* and *Project*, each
+      item linking its pull request (`git log --oneline vPREVIOUS..main`
+      lists them);
+    - change the tag in the install lines of `README.md`, `kitherm/README.md`
+      and `kitherm/docs/INSTALL.md` (`@vX.Y.Z`);
+    - `python -m kitherm stamp`, then commit.
+
+    The *tests* workflow runs the tests and builds the package on the pull
+    request.
+2. **Squash-merge** the pull request.
+3. **Tag the merge commit** on `main` and push the tag:
+
+    ```bash
+    git checkout main && git pull
+    git tag -a vX.Y.Z -m "KiTherm X.Y.Z"
+    git push origin vX.Y.Z
+    ```
+
+4. The *release* workflow (`.github/workflows/release.yml`) then:
+    - checks that the tag matches `__version__` (it stops if not);
+    - runs the tests and builds the wheel and source archive;
+    - creates the GitHub release named after the tag, with the version's
+      section of `CHANGELOG.md` as its text and both files attached.
+
+5. **Check** the [release page](https://github.com/samerps/KiTherm/releases),
+   then install from the tag in a clean environment and run `kitherm version`.
+
+## If something went wrong
+
+A release can be deleted on GitHub and made again: delete the release and the
+tag (`git push --delete origin vX.Y.Z`), fix `main` with a pull request, and
+tag again. Do this only shortly after a release, before people install it;
+otherwise make a new `Z` release instead.

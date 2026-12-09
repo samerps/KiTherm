@@ -14,7 +14,7 @@ Install with [uv](https://docs.astral.sh/uv/). It's one line, and only KiTherm
 itself (about 2 MB):
 
 ```bash
-uv tool install "kitherm @ git+https://github.com/samerps/KiTherm"
+uv tool install "kitherm @ git+https://github.com/samerps/KiTherm@v0.3.0"
 ```
 
 KiTherm runs on a Python of yours, which needs NumPy and SciPy (macOS:

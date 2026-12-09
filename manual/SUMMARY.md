@@ -11,5 +11,7 @@
 - [Reference](reference/)
 - [Case studies](case-studies/)
 - [Background](background/)
+- [Release notes](release-notes.md)
 - Contributing
     - [Writing the docs](contributing/writing-docs.md)
+    - [Making a release](contributing/releasing.md)
