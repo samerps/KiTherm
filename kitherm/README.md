@@ -92,6 +92,15 @@ for the whole app, not one board:
     plain wheel over a view says so for a moment, and each view notes it in
     a corner. *Plain wheel* brings back zooming without Ctrl.
   All four are remembered in that browser.
+- **Updates:** KiTherm asks GitHub for its latest release at most once a
+  day; a newer one shows in the top bar (*v0.4.0 available*). Here are its
+  release notes and, for a `uv tool install`, *Update and restart*: KiTherm
+  saves the project, closes, installs the release with uv (keeping your
+  extras, such as `[all]`) and starts again on the same board, and the page
+  reloads (about 10 s plus the download). A git clone or a pip install gets
+  the command to run instead. *Check for new releases* turns the check off
+  (or `KT_NO_UPDATE_CHECK=1`); *Check now* asks at once. The log of the last
+  update is `~/.cache/kicad_thermal/update.log`.
 - **Experimental features,** off by default and hidden from the steps:
   - *Airflow simulation and saved h* (Boundary conditions › Airflow):
     without it, Airflow › Fan offers the quick method only;
@@ -1194,6 +1203,14 @@ app, and at the start of every mesh and solve log):
 
 ```bash
 python -m kitherm version
+```
+
+Is there a newer release (exit code 1 if so), and install it (a
+`uv tool install` updates itself; otherwise the command to run is shown):
+
+```bash
+kitherm update --check
+kitherm update
 ```
 
 Write a default project file next to the board:

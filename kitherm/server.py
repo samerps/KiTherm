@@ -588,6 +588,30 @@ class Handler(BaseHTTPRequestHandler):
     def api_env(self, q, body):
         return environment()
 
+    def api_update(self, q, body):
+        """Settings › Updates and the top bar. GET: is there a newer release
+        (cached for a day; ?force=1 asks GitHub now) and the last update's
+        outcome. POST {action: "install", project_path}: start the updater,
+        then shut this server down; the updater installs the release and
+        starts KiTherm again on the same port (update.py)."""
+        from . import update
+        if body.get("action") != "install":
+            r = update.check(force=bool(q.get("force")))
+            r["last"] = update.last_result(consume=bool(q.get("seen")))
+            return r
+        if JOB.running():
+            raise RuntimeError("a mesh or solve is running: stop it or let it finish, then update")
+        r = update.check()
+        lt = r.get("latest") or {}
+        if not r["newer"]:
+            raise RuntimeError(f"KiTherm {r['current']} is already the latest release")
+        pp = body.get("project_path") or None
+        res = update.start(lt["tag"], relaunch=update.relaunch_command(pp, self.server.server_address[1]))
+        threading.Timer(0.5, self.server.shutdown).start()     # after this answer has gone out
+        print(f"Updating KiTherm to {lt['tag']}: this server stops, and KiTherm starts again when it is "
+              f"installed (log: {res['log']})", flush=True)
+        return res
+
     def api_settings(self, q, body):
         from . import elmer
         s = elmer.load_settings()
@@ -620,6 +644,8 @@ class Handler(BaseHTTPRequestHandler):
             s["model_dirs"] = md
         if body.get("flow_engine") in ("elmer", "sparta"):      # who solves the airflow (airbox.FLOW_ENGINES)
             s["flow_engine"] = body["flow_engine"]
+        if "update_check" in body:                              # Settings › Updates
+            s["update_check"] = bool(body["update_check"])
         if isinstance(body.get("features"), dict):      # experimental UI features: known keys, booleans
             f = elmer.features(s)
             f.update({k: bool(v) for k, v in body["features"].items() if k in elmer.FEATURES})

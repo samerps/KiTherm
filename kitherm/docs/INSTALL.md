@@ -102,10 +102,13 @@ kitherm env
   puts NumPy, SciPy, zstandard, Gmsh, SPARTA and matplotlib into KiTherm's
   own environment, and KiTherm then runs there.
 
-**Update:** install the newer release over it, with its tag from the
+**Update:** KiTherm tells you in its top bar when a new release is out, and
+*Settings › Updates › Update and restart* installs it (or `kitherm update`).
+By hand: install the newer release over it, with its tag from the
 [release notes](https://github.com/samerps/KiTherm/blob/main/CHANGELOG.md):
-`uv tool install --force "kitherm @ git+https://github.com/samerps/KiTherm@vX.Y.Z"`.
-For the latest development version, leave out `@vX.Y.Z`. **Remove:** `uv tool uninstall kitherm`,
+`uv tool install --force "kitherm @ git+https://github.com/samerps/KiTherm@vX.Y.Z"`
+(add your extras, such as `[all]`). For the latest development version,
+leave out `@vX.Y.Z`. **Remove:** `uv tool uninstall kitherm`,
 and delete `~/.cache/kicad_thermal/fetched/`.
 
 An installed copy has no `examples/`, `case_studies/` or slide decks of its own: the Case

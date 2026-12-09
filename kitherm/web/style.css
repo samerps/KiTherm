@@ -713,3 +713,8 @@ body.wheel-plain .zoomhint, body.wheel-plain .zoomnudge { display: none; }
 }
 .v3d-cbar .cb-mark.hidden { display: none; }
 .v3d.expanded .v3d-cbars { height: min(62%, 34rem); }
+
+/* Settings › Updates: the top-bar notice of a newer release */
+.top .pill.upd { margin-left: 0.5rem; text-decoration: none; color: inherit; cursor: pointer; }
+#updInfo .notes { max-height: 14rem; overflow: auto; white-space: pre-wrap; font-size: var(--fs-xs); background: var(--code); padding: 0.5rem; border-radius: 4px; }
+#updInfo code.cmd { user-select: all; }

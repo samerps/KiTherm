@@ -209,6 +209,65 @@ function showGmshWhere(e) {
   el.style.whiteSpace = "pre-wrap";
 }
 
+// ------------------------------------------------------------------ updates
+// Settings › Updates and the top-bar notice (server: api_update, update.py)
+async function checkUpdate(force) {
+  let r;
+  try { r = await api("update", undefined, force ? { force: 1, seen: 1 } : { seen: 1 }); }
+  catch (e) { $("#updMsg").textContent = e.message; return; }
+  S.update = r;
+  renderUpdate();
+}
+function renderUpdate() {
+  const r = S.update; if (!r) return;
+  const lt = r.latest, inst = r.install || {};
+  const pill = $("#updPill");
+  pill.classList.toggle("hidden", !r.newer);
+  if (r.newer) pill.textContent = `${lt.tag} available`;
+  $("#updCheck").checked = !!r.enabled;
+  const when = r.checked ? new Date(r.checked * 1000).toLocaleString() : "never";
+  $("#updMsg").textContent = !r.enabled && !r.checked ? "off" : r.error && !lt ? `could not reach GitHub (checked ${when})`
+    : r.newer ? `${lt.tag} is out (you have ${r.current})` : lt ? `${r.current} is the latest release (checked ${when})` : "";
+  let h = "";
+  const last = r.last;
+  if (last && last.ok === false) h += `<p class="hint" style="color:var(--err)">The update to ${esc(last.tag)} failed (exit code ${esc(String(last.returncode))}); KiTherm ${esc(r.current)} is still installed. Log: <code>${esc(last.log)}</code></p>`;
+  else if (last && last.ok) h += `<p class="hint" style="color:var(--ok, #15803d)">Updated to ${esc(last.tag)}.</p>`;
+  if (r.newer) {
+    h += `<p><b>KiTherm ${esc(lt.tag)}</b>${lt.date ? ` (${esc(lt.date)})` : ""} · <a href="${esc(lt.url)}" target="_blank" rel="noopener">release notes on GitHub ›</a></p>`;
+    if (lt.notes) h += `<details><summary>What's new</summary><div class="notes">${esc(lt.notes)}</div></details>`;
+    const cmd = (inst.command_text || "").replace("vX.Y.Z", lt.tag);
+    h += inst.can_update
+      ? `<div class="row tight"><button type="button" id="updGo" class="primary">Update to ${esc(lt.tag)} and restart</button>
+         <span class="hint">saves the project, closes KiTherm, installs with uv and starts it again on this board; this page reloads</span></div>`
+      : `<p class="hint">KiTherm can't update this copy by itself (${esc(inst.why || "?")}). Run:<br><code class="cmd">${esc(cmd)}</code></p>`;
+  }
+  $("#updInfo").innerHTML = h;
+  const go = $("#updGo"); if (go) go.onclick = () => doUpdate(go);
+}
+async function doUpdate(btn) {
+  const lt = S.update?.latest; if (!lt) return;
+  if (!confirm(`Update KiTherm to ${lt.tag}?\n\nKiTherm closes, installs the new version and starts again on this board. This takes about a minute.`)) return;
+  btn.disabled = true;
+  clearTimeout(S.saveTimer);
+  await save();
+  const before = S.env?.version_text, path = S.path;
+  try { await api("update", { action: "install", project_path: S.path || null }); }
+  catch (e) { btn.disabled = false; alert("The update did not start: " + e.message); return; }
+  $("#updMsg").textContent = `Updating to ${lt.tag}… this page reloads when KiTherm is back.`;
+  document.body.style.cursor = "progress";
+  const t0 = Date.now();
+  await new Promise((ok) => setTimeout(ok, 3000));
+  while (Date.now() - t0 < 5 * 60 * 1000) {
+    try {
+      const e = await api("env");
+      if (e.version_text !== before || Date.now() - t0 > 20000) { location.href = location.pathname + (path ? "?open=" + encodeURIComponent(path) : ""); return; }
+    } catch (e) { /* not back yet */ }
+    await new Promise((ok) => setTimeout(ok, 2000));
+  }
+  document.body.style.cursor = "";
+  $("#updMsg").textContent = "KiTherm did not come back: start it again, and see ~/.cache/kicad_thermal/update.log.";
+}
+
 async function loadEnv() {
   try {
     S.env = await api("env");
@@ -2928,6 +2987,8 @@ function wire() {
       } catch (e) { alert("Saving the setting failed: " + e.message); }
     };
   }
+  $("#updNow").onclick = () => checkUpdate(true);
+  $("#updCheck").onchange = async (e) => { S.env = await api("settings", { update_check: e.target.checked }); checkUpdate(e.target.checked); };
   $("#elmerSave").onclick = async () => { S.env = await api("settings", { python: $("#pyPath").value, elmer_bin: $("#elmerBin").value, elmer_cmd: $("#elmerCmd").value, gmsh_python: $("#gmshPy").value, kicad_cli: $("#kicadCli").value, sparta_path: $("#spartaPath").value, model_dirs: $("#modelDirs").value }); loadEnv(); };
   $("#caseSel").onchange = (e) => loadResult(e.target.value);
   $("#refreshCases").onclick = renderStep7;
@@ -2943,7 +3004,7 @@ function wire() {
 }
 
 wire();
-loadEnv();
+loadEnv().then(() => checkUpdate(false));
 // a job may already be running (page reloaded): show it and allow stopping it
 api("job", undefined, { since: 0 }).then((r) => { if (r.running) { setRunning(true); S.jobSince = 0; if (!S.polling) S.polling = setInterval(pollJob, 700); } }).catch(() => {});
 setStep(1);

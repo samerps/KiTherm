@@ -15,6 +15,10 @@ The first tagged release. It covers everything since the first public commit
 
 ### New
 
+- **Updates:** KiTherm checks GitHub for a newer release (at most once a day;
+  Settings › Updates turns it off), shows it in the top bar, and a
+  `uv tool install` updates itself and restarts on the same board with one
+  click. `kitherm update [--check]` does the same from the command line.
 - **Command line for scripted runs:** heat sources by reference, Tmax limits
   with exit codes, `--json` and `--quiet`
   ([#31](https://github.com/samerps/KiTherm/pull/31)).

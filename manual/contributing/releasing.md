@@ -51,7 +51,12 @@ changes with every commit.
     - creates the GitHub release named after the tag, with the version's
       section of `CHANGELOG.md` as its text and both files attached.
 
-5. **Check** the [release page](https://github.com/samerps/KiTherm/releases),
+5. **Installed copies find it:** KiTherm asks GitHub for the *latest*
+   release (`update.py`; drafts and pre-releases don't count) at most once a
+   day, shows *vX.Y.Z available* in its top bar, and *Settings › Updates*
+   installs it. So publish a release only once it's ready for everyone; mark
+   a trial release as a pre-release on GitHub.
+6. **Check** the [release page](https://github.com/samerps/KiTherm/releases),
    then install from the tag in a clean environment and run `kitherm version`.
 
 ## If something went wrong
