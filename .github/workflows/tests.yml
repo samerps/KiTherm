@@ -27,15 +27,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         # No LFS: the tests use no LFS files (only the videos in docs/videos/ are in LFS).
-      - uses: actions/setup-python@v5
+      # uv rather than setup-python: setup-python has no Python 3.9 for
+      # the current Ubuntu runners, and uv brings any version.
+      - uses: astral-sh/setup-uv@v6
         with:
           python-version: ${{ matrix.python-version }}
-          cache: pip
-          cache-dependency-path: pyproject.toml
+          activate-environment: true
       - name: System libraries for Gmsh's wheel
         run: sudo apt-get update -q && sudo apt-get install -y -q libglu1-mesa libxcursor1 libxinerama1 libxft2
       - name: Install NumPy, SciPy, Gmsh and pytest
-        run: pip install numpy scipy "gmsh>=4.11,<5" pytest
+        run: uv pip install numpy scipy "gmsh>=4.11,<5" pytest
       - name: Tests
         run: python -m pytest -q tests
 
