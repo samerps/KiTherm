@@ -1,9 +1,12 @@
 """Video thumbnails (YouTube 1280x720 and a square 1080x1080) from a frame of a Blender shot.
 
     python docs/videos/tools/make_thumbnail.py <frame.png> <out.png> [--line "..."] [--sub "..."] [--square] [--plume]
+    python docs/videos/tools/make_thumbnail.py <left.png> <out.png> --pair <right.png> --line "..." [--labels "A|B"]
 
 The frame (a render on the brand navy) sits on the right with a warm glow behind it; the KiTherm
 wordmark, a heat-gradient headline and a smaller line go on the left (above it in the square one).
+With --panel the frame is an app screenshot in a framed panel. With --pair there are two framed panels
+side by side (e.g. a render of the real part, an arrow, and the app's view of it) under one headline row.
 """
 from __future__ import annotations
 
@@ -122,6 +125,76 @@ def build(frame: Path, W: int, H: int, line: str, sub: str, plume: bool = False,
     return bg.convert("RGB")
 
 
+def _cover(im: Image.Image, w: int, h: int) -> Image.Image:
+    """im scaled to cover w x h, centre-cropped."""
+    s = max(w / im.width, h / im.height)
+    im = im.resize((max(w, round(im.width * s)), max(h, round(im.height * s))), Image.LANCZOS)
+    x, y = (im.width - w) // 2, (im.height - h) // 2
+    return im.crop((x, y, x + w, y + h))
+
+
+def _panel(bg: Image.Image, im: Image.Image, box, label: str = "", enhance: bool = True):
+    """im in a rounded panel at box (x, y, w, h): orange border, soft shadow, a label pill at the top left."""
+    px, py, pw, ph = box
+    shot = _cover(im.convert("RGB"), pw, ph)
+    if enhance:
+        shot = ImageEnhance.Contrast(ImageEnhance.Brightness(shot).enhance(1.10)).enhance(1.06)
+    r = int(0.018 * bg.width)
+    m = Image.new("L", (pw, ph), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, pw - 1, ph - 1), r, fill=255)
+    sh = Image.new("RGBA", bg.size, (0, 0, 0, 0))
+    ImageDraw.Draw(sh).rounded_rectangle((px + 10, py + 16, px + pw + 10, py + ph + 16), r, fill=(0, 0, 0, 190))
+    bg.alpha_composite(sh.filter(ImageFilter.GaussianBlur(18)))
+    brd = Image.new("RGBA", (pw + 6, ph + 6), (0, 0, 0, 0))
+    ImageDraw.Draw(brd).rounded_rectangle((0, 0, pw + 5, ph + 5), r + 3, fill=(*B.ORANGE, 230))
+    bg.alpha_composite(brd, (px - 3, py - 3))
+    sr = shot.convert("RGBA"); sr.putalpha(m)
+    bg.alpha_composite(sr, (px, py))
+    if label:
+        f = ImageFont.truetype(B.F_BLACK, int(bg.height * 0.046))
+        l, t, rr, b = f.getbbox(label)
+        padx, pady = int(f.size * 0.45), int(f.size * 0.25)
+        pill = Image.new("RGBA", (rr - l + 2 * padx, b - t + 2 * pady), (0, 0, 0, 0))
+        ImageDraw.Draw(pill).rounded_rectangle((0, 0, pill.width - 1, pill.height - 1), pill.height // 2,
+                                               fill=(*B.NAVY, 225), outline=(*B.ORANGE, 255), width=3)
+        ImageDraw.Draw(pill).text((padx - l, pady - t), label, font=f, fill=B.WHITE)
+        bg.alpha_composite(pill, (px + int(0.03 * pw), py + int(0.04 * ph)))
+
+
+def build_pair(left: Path, right: Path, W: int, H: int, line: str, labels=("The part", "In KiTherm"),
+               tag: str = "") -> Image.Image:
+    """Two panels side by side under a one-line headline: e.g. a render of the real part, an arrow, and what
+    the app makes of it."""
+    y, x = np.mgrid[0:H, 0:W].astype(np.float32)
+    r = np.hypot((x - 0.5 * W) / (0.7 * W), (y - 0.62 * H) / (0.6 * H))
+    glow = np.clip(1 - r, 0, 1) ** 2
+    col = np.array([*B.NAVY], np.float32) * (1 - glow[..., None] * 0.6) + np.array([120, 40, 60], np.float32) * glow[..., None] * 0.6
+    bg = Image.fromarray(col.astype(np.uint8)).convert("RGBA")
+    pad = int(0.04 * W)
+    # the headline row: the wordmark, then the line in the heat gradient
+    wm = B.wordmark(int(H * 0.115))
+    ty = int(0.045 * H)
+    bg.alpha_composite(wm, (pad, ty))
+    f1 = ImageFont.truetype(B.F_BLACK, int(H * 0.098))
+    l, t, rr, b = f1.getbbox(line)
+    text(bg, (pad + wm.width + int(0.03 * W), ty + (wm.height - (b - t)) / 2 - t), line, f1, "heat")
+    # the panels, with an arrow between them
+    top = ty + wm.height + int(0.06 * H)
+    gap = int(0.075 * W)
+    bot = H - (int(0.10 * H) if tag else int(0.06 * H))
+    pw, ph = (W - 2 * pad - gap) // 2, bot - top
+    _panel(bg, Image.open(left), (pad, top, pw, ph), labels[0], enhance=False)
+    _panel(bg, Image.open(right), (pad + pw + gap, top, pw, ph), labels[1])
+    ax, ay = pad + pw + gap // 2, top + ph // 2
+    d = ImageDraw.Draw(bg)
+    s = int(gap * 0.32)
+    d.polygon([(ax - s, ay - s), (ax + s, ay), (ax - s, ay + s)], fill=(*B.ORANGE, 255))
+    if tag:
+        f3 = ImageFont.truetype(B.F_SEMI, int(H * 0.036))
+        w3 = f3.getlength(tag)
+        text(bg, ((W - w3) / 2, H - int(0.083 * H)), tag, f3, B.SLATE)
+    return bg.convert("RGB")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("frame"); ap.add_argument("out")
@@ -131,8 +204,15 @@ def main(argv=None):
     ap.add_argument("--panel", action="store_true", help="the frame is an app screenshot: show it in a framed panel")
     ap.add_argument("--tag", default="", help="a small line at the bottom left")
     ap.add_argument("--plume", action="store_true", help="the still-air plume rising off the board's hot spot")
+    ap.add_argument("--pair", default="", help="a second image: two panels, <frame> and this one, with an arrow "
+                                               "between them (one headline line, --labels)")
+    ap.add_argument("--labels", default="The part|In KiTherm", help="the two panels' labels, split by |")
     a = ap.parse_args(argv)
     W, H = (1080, 1080) if a.square else (1280, 720)
+    if a.pair:
+        build_pair(Path(a.frame), Path(a.pair), W, H, a.line, tuple(a.labels.split("|")), a.tag).save(a.out)
+        print(a.out)
+        return
     build(Path(a.frame), W, H, a.line.replace("\\n", "\n"), a.sub, a.plume, panel=a.panel, tag=a.tag).save(a.out)
     print(a.out)
 

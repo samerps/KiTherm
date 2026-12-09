@@ -1,11 +1,11 @@
-"""The quick start's voiceover and music bed, timed to the captions of make_quickstart.py.
+"""A video's voiceover and music bed, timed to the captions of make_quickstart.py (the lines: the video's story.py, --story).
 
     python docs/videos/tools/make_voice.py <take dir> <out dir> --voice <piper .onnx>            # lines.json, audio
     python docs/videos/tools/make_quickstart.py <take dir> cut.mp4 --voice-lengths <out dir>/lines.json
     python docs/videos/tools/make_voice.py <take dir> <out dir> --voice <piper .onnx> --video cut.mp4   # mux
     (--engine chatterbox --ref me.wav --cbx-python <venv>/bin/python: the voice cloned from a recording)
 
-- voice: one line per step (LINES), spoken by a Piper voice (offline TTS), each placed at its caption's time in
+- voice: one line per step (the story's LINES), spoken by a Piper voice (offline TTS), each placed at its caption's time in
   the final video (title card + the recording at SPEED); a line never starts before the one before it has ended,
   and any line that runs into the next caption is reported.
 - music: a calm bed made here (pad and soft plucks, Am - F - C - G, no drums), ducked under the voice.
@@ -33,34 +33,7 @@ import make_quickstart as QS     # noqa: E402
 
 SR = 48000
 
-# (caption anchor or "title" / "end", the line spoken). The anchors are CAPTIONS' anchors in make_quickstart.py.
-LINES = [
-    ("title", "KiTherm quick start. Your first thermal simulation, with the basic minimum settings."),
-    (("beat", "board"), "Open your KiCad board. Here, the buck converter from the KiTherm examples."),
-    (("click", "Read sizes from 3D models"), "Read the part sizes from their 3D models."),
-    (("beat", "sources"), "Next, add the heat sources. Type the references, or click the parts in the 3D view."),
-    (("view", "point Type"), "Each card has the package, body and solder settings. The defaults are fine."),
-    (("type", "Q2 power"), "Set Q2 to two watts. The others stay at half a watt."),
-    (("beat", "defaults"), "Part models are optional. You don't need them for a first run."),
-    (("click", "Materials & geometry"), "In materials and geometry, take the stack-up thicknesses as in the board file."),
-    (("view", "point Board materials"), "Board materials and copper features keep their defaults."),
-    (("click", "Model: all nets"), "Model all the copper nets, and simulate the whole board."),
-    (("click", "Vias"), "Vias stay on auto. The advanced options are here when you need them."),
-    (("beat", "boundary"), "Now fix the temperature under the board, as if it sat on a cold plate or a heatsink. "
-                           "This shows how hot each part gets above the bottom surface: "
-                           "usually the very first thermal simulation you run."),
-    (("view", "point Read the solder mask from the board"), "The solder mask is read from the board."),
-    (("beat", "mesh"), "Build the mesh, with auto sizes."),
-    (("wait", "mesh"), "Meshing takes a few minutes. It's sped up here."),
-    (("beat", "solve"), "Then run the built-in SPARTA solver. It takes seconds."),
-    (("beat", "results"), "{q2_line}"),
-    (("click", "Bottom"), "The bottom stays at the plate temperature, twenty-five degrees."),
-    (("click", "Cross-section"), "A cross-section through Q2."),
-    (("click", "3D"), "And every part and layer, in 3D."),
-    (("click", "h map"), "The h map shows how well each bottom face passes heat to the plate, through the solder mask."),
-    ("end", "More advanced features are shown in the next videos."),
-]
-
+# the spoken lines come from the story (QS.STORY.LINES): [(caption anchor or "title" / "end", the line)]
 
 def timeline(take: Path):
     """The take's events, its time map, and each LINES anchor in the recording's own time (tv; None: not in
@@ -71,7 +44,7 @@ def timeline(take: Path):
     t_end = next((e["t"] for e in events if e["type"] == "end"), events[-1]["t"])
     segs, dur = QS.build_timemap(QS.keep_spans(events, t0, t_end), events=events)
     out, after = [], 0.0
-    for anchor, _ in LINES:
+    for anchor, _ in QS.STORY.LINES:
         if anchor in ("title", "end"):
             out.append(anchor); continue
         e = QS._find(events, anchor, after)
@@ -80,18 +53,6 @@ def timeline(take: Path):
         t = QS.out_time(segs, e["t"] - (0.6 if anchor[0] == "click" else 0.0)) or QS.out_time(segs, e["t"])
         out.append(t); after = e["t"]
     return ev, events, segs, dur, out
-
-
-def q2_line(ev):
-    rows = [l.split("\t") for l in (ev.get("table") or "").splitlines()[1:] if l.strip()]
-    if not rows:
-        return "Here are the results."
-    top = max(rows, key=lambda r: float(r[2]))
-    words = {k: v for k, v in enumerate("zero one two three four five six seven eight nine ten eleven twelve "
-                                        "thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split())}
-    rise = round(float(top[3]))
-    say = words.get(rise, str(rise))
-    return f"{top[0]} is the hottest part, about {say} degrees above the plate."
 
 
 # the approved voice, its delivery presets and the mix levels: docs/videos/voice.json (shared by every video)
@@ -195,10 +156,13 @@ def main(argv=None):
     ap.add_argument("--cbx-python", help="chatterbox: the python of the venv it is installed in")
     ap.add_argument("--video", help="mux the mixes onto this cut (made with make_quickstart.py --voice-lengths)")
     ap.add_argument("--music-db", type=float, default=MIX["music_vs_voice_db"], help="the bed's RMS against the voice's, in dB (then ducked ~6 dB more under speech)")
+    ap.add_argument("--story", help="the video's story.py (its spoken lines); default: docs/videos/quickstart/story.py")
     a = ap.parse_args(argv)
+    QS.load_story(a.story)
     take, out = Path(a.take), Path(a.out); out.mkdir(parents=True, exist_ok=True)
     ev, events, segs, dur, anchors = timeline(take)
-    texts = [t.format(q2_line=q2_line(ev)) for _, t in LINES]
+    say = QS.STORY.say(ev) if hasattr(QS.STORY, "say") else {}
+    texts = [t.format(**say) for _, t in QS.STORY.LINES]
     keep = [i for i, t in enumerate(anchors) if t is not None]
     clips = synth([texts[i] for i in keep], out / "lines" / a.engine, a.engine, find_voice(a.voice) if a.engine == "piper" else None, a.ref, a.cbx_python, a.style)
     clip = dict(zip(keep, clips))
