@@ -1122,7 +1122,7 @@ def pad_contacts(fp: kicad.Footprint, info: dict, B, side: str, rows_kept, lift:
     names = {r["id"]: r["name"] for r in rows_kept}
     out = []
     for i, p in enumerate(fp.pads):
-        if layer not in p.layers:
+        if layer not in p.layers or not kicad.pad_solderable(p):     # a non-plated hole takes no solder
             continue
         polys = [q for q in kicad.pad_polygons(p, custom) if abs(kicad.poly_area(q)) > 1e-6]
         if not polys:                       # no real shape (e.g. a custom pad with its outline not read)

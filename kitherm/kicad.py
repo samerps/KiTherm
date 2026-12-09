@@ -672,6 +672,19 @@ def pad_polygon(p: Pad):
     return [(p.x + rx, p.y + ry) for rx, ry in (rot(x, y, p.angle) for x, y in loc)]
 
 
+def pad_has_copper(p: Pad) -> bool:
+    """Whether a pad puts copper on its layers. A non-plated hole
+    (np_thru_hole: a mounting hole, a TO-220's tab hole) has none unless the
+    pad is larger than its drill (an unplated ring, modelled as the whole pad
+    shape). KiCad's own copper export has no copper there either."""
+    return p.type != "np_thru_hole" or min(p.w, p.h) > p.drill + 1e-3
+
+
+def pad_solderable(p: Pad) -> bool:
+    """Whether a pad is soldered to its part: not a non-plated hole."""
+    return p.type != "np_thru_hole"
+
+
 def pad_polygons(p: Pad, custom: bool = True) -> list:
     """All shapes of a pad in board coordinates. Plain pads: [pad_polygon];
     custom pads: the anchor (unless it is a sub-micron placeholder) plus each
