@@ -1,0 +1,116 @@
+1
+00:00:00,550 --> 00:00:03,426
+Heat sources, the die, and 3D parts.
+
+2
+00:00:04,472 --> 00:00:16,548
+By default, each heat source is a simple box. In this video, we model parts from their 3D STEP files instead: a MOSFET with its die, and an inductor. We use the buck DC-DC example, as in the quick start video.
+
+3
+00:00:16,848 --> 00:00:20,030
+Every heat source starts as a box, set up on its card.
+
+4
+00:00:24,741 --> 00:00:28,447
+The box is the package outline, the courtyard, or your own size.
+
+5
+00:00:28,846 --> 00:00:34,449
+The type sets the defaults: bare die, SMD package, exposed pad, chip resistor, or custom.
+
+6
+00:00:34,749 --> 00:00:37,332
+Heat goes in through the whole body, or the pads only.
+
+7
+00:00:37,632 --> 00:00:39,778
+Then the body, and the solder under it.
+
+8
+00:00:41,575 --> 00:00:46,125
+For the parts that matter, use the real 3D model. First, the MOSFET Q2.
+
+9
+00:00:46,801 --> 00:00:51,514
+The tool reads the footprint's STEP model, from KiCad's 3D library or embedded in the board.
+
+10
+00:00:52,143 --> 00:01:02,246
+KiCad's models are usually one solid: a dark body with silver leads. So the tool splits it by colour. Each silver patch, a lead or the thermal pad, is cut out as its own part.
+
+11
+00:01:02,984 --> 00:01:11,612
+Each part then gets a suggested role, from its size, colour and position. The largest, the body, makes the heat. The metal parts carry it.
+
+12
+00:01:13,994 --> 00:01:16,672
+Click a row to see why. You can change any of them.
+
+13
+00:01:17,636 --> 00:01:21,328
+KiCad's 3D models have no die, so add one inside the package.
+
+14
+00:01:21,892 --> 00:01:26,561
+It sits on the lead frame's paddle, on silver epoxy, at a default size you can change.
+
+15
+00:01:28,853 --> 00:01:33,335
+The die now makes Q2's heat. The rest of the body becomes mould compound.
+
+16
+00:01:41,585 --> 00:01:43,392
+Next, the inductor L4.
+
+17
+00:01:47,015 --> 00:01:51,941
+Its model is embedded in the board, and already has five separate solids, so each gets its own row.
+
+18
+00:01:52,772 --> 00:01:57,534
+Each solid gets a role. The moulded body makes the heat, and the copper terminals carry it.
+
+19
+00:01:57,985 --> 00:01:59,885
+Every pad touches the model through the solder.
+
+20
+00:02:00,396 --> 00:02:02,919
+On the board, it's drawn to scale with its neighbours.
+
+21
+00:02:07,151 --> 00:02:10,123
+Back on the cards, Q2 and L4 are now 3D models.
+
+22
+00:02:13,044 --> 00:02:16,163
+Build the mesh. The 3D parts get finer elements.
+
+23
+00:02:19,513 --> 00:02:22,878
+With part models, meshing takes longer. It's sped up here.
+
+24
+00:02:23,178 --> 00:02:23,944
+Then solve.
+
+25
+00:02:26,500 --> 00:02:28,229
+The results now have one row per solid.
+
+26
+00:02:30,132 --> 00:02:34,984
+Q2's die reaches about forty-five degrees, close to the box: the die sits right on the thermal pad.
+
+27
+00:02:35,284 --> 00:02:38,895
+With its real model, L4 runs about two degrees hotter than the box.
+
+28
+00:02:39,195 --> 00:02:43,873
+A cross-section through Q2, the hottest part, with the tall inductor L4 beside it.
+
+29
+00:02:44,173 --> 00:02:45,798
+And every solid, in 3D.
+

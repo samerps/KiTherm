@@ -400,6 +400,22 @@ does not change the board thickness. Checked in the browser and through
   - Remove imported entities top-down per dimension (volumes, surfaces,
     curves not used by the new faces). `occ.remove(..., recursive=True)`
     took 47 s, top-down 2–17 s.
+- **Read each layer on its laminate side (MODEL_VERSION 18).** KiCad puts
+  B.Cu at z −0.035…0, below the board body. Its outer face shows a plated
+  hole only as its bore (drill − plating: 0.775 mm for a 0.8 mm hole) and no
+  via at all (`--fill-all-vias`), so read there no B.Cu hole was ever filled
+  ("B.Cu: … 0 drill holes filled") and every plated through-hole was cut off
+  from the bottom copper. The bottom layer is now read in its top plane (drill
+  radius, like the other layers). The 4-layer buck DC-DC board: B.Cu 0 → 236
+  holes filled, Tmax +0.02..+0.05 K.
+- **Non-plated holes (`np_thru_hole`) have no copper and take no solder**
+  (`kicad.pad_has_copper` / `pad_solderable`; copper only for a pad larger
+  than its drill). The solder of a STEP part used to go under them too: under
+  a TO-220's tab hole it floated in the hole with KiCad's copper (none there)
+  and the build stopped with "heat source … touches nothing that leads to the
+  board"; the built-in reader hid it with a copper disc at the hole. Found on
+  TO-220-2_Horizontal_TabUp diodes on a board's bottom side;
+  `tests/test_tht_holes.py`.
 - **About 1 nm offset:** KiCad's copper vertices sit about 1 nm off ours
   (1.849999 vs 1.85). The solder / attach outlines, from `pad_polygons`,
   then left a zero-width sliver against the pad: "Invalid boundary mesh

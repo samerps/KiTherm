@@ -5,6 +5,7 @@ KiTherm's videos, and the scripts that make them.
 | Folder | What's in it |
 |---|---|
 | [`quickstart/`](quickstart/) | **Quick start** (2:50, [on YouTube](https://youtu.be/mEjBIi8OUYw)): your first thermal simulation with the basic minimum settings, on the buck DC-DC example. Voiced, with captions and subtitles. |
+| [`heatsources/`](heatsources/) | **Heat sources, the die and 3D part models** (2:56): the heat source card, then Q2 and L4 from their STEP models, with a die inside Q2, on the same buck DC-DC board. Voiced, with captions and subtitles. |
 | [`PLAN.md`](PLAN.md) | **The video plan:** a checklist of the videos done and to do, in order. Tick them as they're published, and add new ones. |
 | [`tools/`](tools/) | The scripts: the app recorder, the compositor (captions, zooms, pacing, title and end cards), the voiceover and music, the promo trailer and Blender renders. |
 | [`voice.json`](voice.json) | **The approved voice and pacing for every video**: the voice, its delivery, the mix levels, the pace and the caption look. |
@@ -61,8 +62,8 @@ What each command does:
 4. **`make_voice.py --video`** (second run) adds the voice and music to the cut, giving `picture_voice.mp4` and `picture_music.mp4`.
 
 For a new video:
-- the click path lives in `record_quickstart.js`;
-- the captions in `CAPTIONS` in `make_quickstart.py`;
-- the spoken lines in `LINES` in `make_voice.py`.
+- the click path lives in its own recorder (`record_quickstart.js`, `record_heatsources.js`);
+- the title and end cards, the captions (`CAPTIONS`) and the spoken lines (`LINES`) live in the video's own `story.py` (`quickstart/story.py`, `heatsources/story.py`), with the values read from the take's results;
+- pass `--story <folder>/story.py` to `make_quickstart.py` and to both runs of `make_voice.py`. Without it, they use the quick start's story.
 
 Keep `voice.json` as it is, so the new video matches.
