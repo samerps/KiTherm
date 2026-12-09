@@ -2,7 +2,7 @@
 // The same recorder as record_quickstart.js (its helpers are copied here): Chrome's screencast frames, and every
 // move, click and keystroke logged with its target's box for make_quickstart.py's zooms and captions.
 //
-//   node docs/videos/tools/record_vias.js <server url> <out dir> [--until N] [--theme dark] [--dry]
+//   node docs/videos/tools/record_vias.js <server url> <out dir> [--until N] [--theme dark] [--dry] [--range lo,hi | auto]
 //
 // Serve the app from a copy of KiTherm whose examples/buck_dcdc has docs/videos/vias/start.thermal.json (the quick
 // start's finished setup: the 4 sources as boxes, Q2 at 2 W, the cold plate) copied in as buck_dcdc.thermal.json,
@@ -303,6 +303,16 @@ const CURSOR = () => {
     await point("#coChart", "chart " + other, { hold: 3000 });
     await smoothTo("#res7view, #bv7, #viewSeg"); await view(4000, "diffmap_" + other);
   }
+  // one colour scale for both sections (the range is kept per case, so set it for each); --range lo,hi
+  const RANGE = opt("--range", "25,61").split(",");
+  if (RANGE[0] !== "auto") tables.range = RANGE.map(Number);
+  async function sharedRange(label) {
+    if (RANGE[0] === "auto") return;
+    await smoothTo("#rgAuto");
+    if (await page.isChecked("#rgAuto")) { await click("#rgAuto", label || "colour range"); await pause(600); }
+    await type("#rgMin", RANGE[0], "min " + RANGE[0]); await page.keyboard.press("Tab"); await pause(400);
+    await type("#rgMax", RANGE[1], "max " + RANGE[1]); await page.keyboard.press("Tab"); await pause(1500);
+  }
   // a cross-section through the hottest part (Q2), plated; then the same section with no vias
   const hot = async () => page.evaluate(() => { const r = [...document.querySelectorAll("#srcTable tr")].find((x) => x.cells[0]?.innerText.trim() === "Q2"); return r ? +r.cells[2].innerText : null; });
   tables.hot = { plated: await hot() };
@@ -312,6 +322,7 @@ const CURSOR = () => {
   console.log("slice through:", await page.inputValue("#sliceSrc"));
   // the board drawn 6x thicker, so the vias under Q2 show; the map up the screen, clear of the captions
   await type("#zScale", "6", "z x 6"); await page.keyboard.press("Tab"); await pause(2500);
+  await sharedRange("one colour scale");
   await smoothTo("#mapWrap", { band: [0.36, 0.5] });
   await view(9000, "slice_plated");
   beat("slice_no_vias");
@@ -320,6 +331,7 @@ const CURSOR = () => {
   if (await page.locator("#sliceCtl.hidden").count()) await click('#viewSeg button[data-view="slice"]', "Cross-section no vias");
   await pause(20000);
   if ((await page.inputValue("#zScale")) !== "6") { await type("#zScale", "6", "z x 6"); await page.keyboard.press("Tab"); await pause(2500); }
+  await sharedRange("same scale");
   await smoothTo("#mapWrap", { band: [0.36, 0.5] });
   tables.hot.no_vias = await hot();
   console.log("hot:", JSON.stringify(tables.hot));

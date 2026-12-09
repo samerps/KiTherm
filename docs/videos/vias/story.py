@@ -41,6 +41,7 @@ CAPTIONS = [
     (("beat", "compare_filled"), "plated vs filled", "{cmp_filled}"),
     (("click", "Cross-section"), "Cross-section through Q2: plated", "{slice_plated}"),
     (("click", "z x 6"), "Cross-section through Q2: plated", "Drawn 6× thicker  ·  {slice_plated}"),
+    (("click", "one colour scale"), "One colour scale for both sections", "{range}  ·  so plated and no vias compare by colour"),
     (("beat", "slice_no_vias"), "The same section: no vias", "{slice_no_vias}"),
 ]
 
@@ -82,6 +83,7 @@ LINES = [
     (("beat", "compare_filled"), "{filled_line}"),
     (("click", "Cross-section"), "A cross-section through Q2, with the board drawn six times thicker. With plated vias, the heat "
                                   "runs down the vias to the planes and the cold plate."),
+    (("click", "one colour scale"), "Both sections get the same colour scale, so they can be compared by eye."),
     (("beat", "slice_no_vias"), "{slice_no_vias_line}"),
 ]
 
@@ -147,6 +149,8 @@ def results_meta(ev):
     m = re.search(r"0\.30 mm through via[^0-9]*278 area formula ([\d.]+)", (ev.get("tables") or {}).get("holes_filled") or "")
     if m and kc_area_empty(ev):
         meta["k_filled"] = f"The area formula: {float(m.group(1)):.1f} W/mK, up from {kc_area_empty(ev):.1f}"
+    rg = ((ev.get("tables") or {}).get("range") or [25, 61])
+    meta["range"] = f"{rg[0]:g} to {rg[1]:g} °C"
     meta["slice_plated"] = "Heat runs down the vias to the planes and the cold plate"
     meta["slice_no_vias"] = "Heat crosses the dielectric on its own"
     hot = (ev.get("tables") or {}).get("hot") or {}
