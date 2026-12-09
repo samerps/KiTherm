@@ -18,7 +18,7 @@ CAPTIONS = [
     (("view", "point Pins"), "5 · Plated holes", "The connector pins and the large mounting holes too"),
     (("beat", "via_views"), "5 · Each via type, cut open", "Copper barrel, empty hole, pads on the layers it connects"),
     (("click", "On the board"), "5 · On the board", "Coloured by kind: the via fields under Q1 and Q2"),
-    (("beat", "models"), "5 · Three via models", "How the prism's conductivity is found"),
+    (("beat", "models"), "5 · Via model", "Two ways to find the prism's k, and Auto to choose between them"),
     (("view", "point k_eff"), "5 · Area formula: the fastest", "Barrel and fill in parallel along the hole: {k_area} W/mK"),
     (("click", "2D cell"), "5 · 2D cell: the most detailed", "Each via type solved as an r–z cell in Elmer"),
     (("view", "point k_cal"), "5 · The prism calibrated to the cell", "{k_cal}"),
@@ -45,11 +45,17 @@ CAPTIONS = [
     (("beat", "slice_no_vias"), "The same section: no vias", "{slice_no_vias}"),
 ]
 
-# (caption anchor or "title" / "end", the line spoken)
+# Slides shown full screen while the recording holds still, just before their anchor event, for their line
+# (anchor ("slide", name) in LINES) plus a beat, or at least `hold` seconds. The image sits next to this file.
+SLIDES = [
+    {"name": "via_model", "anchor": ("beat", "models"), "image": "slide_via_model.png", "hold": 10},
+]
+
+# (caption anchor, ("slide", name), or "title" / "end"; the line spoken)
 LINES = [
     ("title", "Vias and thermal vias."),
     (("beat", "board"), "Vias carry heat down through the board, from the hot parts on top to the planes and the cold plate "
-                        "below. In this video: how vias are modelled, the three via models, and how much they matter. "
+                        "below. In this video: how vias are modelled, and how much they matter. "
                         "We use the buck DC-DC example, as in the quick start video."),
     (("beat", "vias"), "In the Vias step, every via, and every plated hole in a footprint, becomes a solid, eight-sided prism "
                        "through the layers it connects."),
@@ -58,7 +64,11 @@ LINES = [
     (("view", "point Pins"), "Then the plated pins of the connectors, and the large mounting holes."),
     (("beat", "via_views"), "Each type is drawn cut open: the copper barrel, the empty hole, and the pads on each layer."),
     (("click", "On the board"), "On the board, they are coloured by kind. Note the via fields under the MOSFETs, Q1 and Q2."),
-    (("beat", "models"), "So how conductive is each prism? There are three via models."),
+    (("slide", "via_model"), "In short: the geometry is always the same, one solid prism per via, with the drill's area. "
+                             "Only its conductivity changes, and there are two ways to find it. The area formula spreads "
+                             "the barrel's copper over the drill. The 2D cell solves the real barrel, planes and pad, "
+                             "and sets the prism to carry the same heat."),
+    (("beat", "models"), "In the app, the via model chooses between them."),
     (("view", "point k_eff"), "The area formula is the fastest. The copper barrel and the fill conduct in parallel along the hole. "
                               "Here, that gives about a hundred and twenty-two watts per metre kelvin."),
     (("click", "2D cell"), "The 2D cell is the most detailed."),
@@ -83,7 +93,7 @@ LINES = [
     (("beat", "compare_filled"), "{filled_line}"),
     (("click", "Cross-section"), "A cross-section through Q2, with the board drawn six times thicker. With plated vias, the heat "
                                   "runs down the vias to the planes and the cold plate."),
-    (("click", "one colour scale"), "Both sections get the same colour scale, so they can be compared by eye."),
+    (("click", "one colour scale"), "Both on one colour scale, to compare by eye."),
     (("beat", "slice_no_vias"), "{slice_no_vias_line}"),
 ]
 
