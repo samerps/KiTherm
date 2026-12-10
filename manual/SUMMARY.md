@@ -5,7 +5,6 @@
 - [Home](index.md)
 - Getting started
     - [Installing KiTherm](start/install.md)
-    - [What you need](start/what-you-need.md)
     - [Starting KiTherm](start/start.md)
     - [About KiTherm](start/about.md)
     - [Release notes](release-notes.md)
