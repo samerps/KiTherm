@@ -55,7 +55,9 @@ changes with every commit.
       its section (it stops if not);
     - runs the tests and builds the wheel and source archive;
     - creates the GitHub release named after the tag, with the version's
-      section of `CHANGELOG.md` as its text and both files attached.
+      section of `CHANGELOG.md` as its text, then the install line and
+      `.github/release_footer.md` (links to the documentation and the
+      videos: add a new video there), and both files attached.
 
 5. **Installed copies find it:** KiTherm asks GitHub for the *latest*
    release (`update.py`; drafts and pre-releases don't count) at most once a

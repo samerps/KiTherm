@@ -5,7 +5,8 @@
 # It checks that the tag matches kitherm/version.py (and, from the button, that
 # the tag doesn't exist yet), runs the tests and the build (tests.yml), and
 # creates the release with that version's section of CHANGELOG.md as its text
-# and the wheel and source archive attached.
+# and the wheel and source archive attached, plus .github/release_footer.md
+# (links to the documentation and the videos).
 # Not published to PyPI. How to make a release: manual/contributing/releasing.md
 name: release
 
@@ -77,6 +78,8 @@ jobs:
           ' CHANGELOG.md > notes.md
           printf '\nInstall:\n\n```bash\nuv tool install "kitherm @ git+https://github.com/%s@%s"\n```\n' \
             "$GITHUB_REPOSITORY" "$TAG" >> notes.md
+          # links to the documentation and the videos, the same for every release (edit that file)
+          cat .github/release_footer.md >> notes.md
           cat notes.md
       - name: Create the GitHub release (and, from Run workflow, its tag on this commit)
         env:
