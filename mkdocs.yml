@@ -14,6 +14,11 @@ edit_uri: edit/main/manual/
 docs_dir: manual
 copyright: KiTherm is free software under the GNU GPL v3.0 or later.
 
+# "What you need" (kitherm/README.md) is a summary of the installation guide:
+# kept for links into it, not listed in the sidebar.
+not_in_nav: |
+  start/what-you-need.md
+
 exclude_docs: |
   gen_pages.py
   requirements.txt

@@ -18,7 +18,6 @@ direction: check anything critical by measurement or with an established tool.
 <div class="kt-links" markdown>
 
 - [Installing KiTherm](start/install.md)
-- [What you need](start/what-you-need.md)
 - [Starting KiTherm](start/start.md)
 - [Quick start video (2:50)](https://youtu.be/mEjBIi8OUYw)
 
