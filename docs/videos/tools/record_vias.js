@@ -7,7 +7,7 @@
 // Serve the app from a copy of KiTherm whose examples/buck_dcdc has docs/videos/vias/start.thermal.json (the quick
 // start's finished setup: the 4 sources as boxes, Q2 at 2 W, the cold plate) copied in as buck_dcdc.thermal.json,
 // and no thermal_sim/.
-// Three cases: plated (the vias as on the board: 25 µm plating, an empty hole), no_vias (vias turned off) and filled (a conductive fill, 8 W/mK).
+// Three cases: plated (the vias as on the board: 25 µm plating, an empty hole), no_vias (vias turned off) and filled (filled solid with copper, 398 W/mK).
 // --until N stops after a section (1 board, 2 vias step, 3 plated, 4 no_vias, 5 filled, 6 results).
 // --dry saves a screenshot at each view instead of the screencast frames (to check the path, using little disk).
 // Writes out/frames/*.jpg, out/frames.json ([t, file]) and out/events.json.
@@ -275,10 +275,10 @@ const CURSOR = () => {
   await meshSolve("no_vias");
   if (UNTIL <= 4) return finish();
 
-  // ---- 5 Case 3: vias with a conductive fill, 8 W/mK
+  // ---- 5 Case 3: vias filled solid with copper, 398 W/mK
   beat("filled"); await step(10, "Vias"); await pause(1500);
   await smoothTo("#incVias"); await click("#incVias", "Model vias"); await pause(1500);
-  await type('#viaSet input[data-m="via_fill_k"]', "8", "Fill 8 W/mK"); await page.keyboard.press("Tab"); await pause(1500);
+  await type('#viaSet input[data-m="via_fill_k"]', "398", "Fill copper 398 W/mK"); await page.keyboard.press("Tab"); await pause(1500);
   tables.holes_filled = await holesText(); console.log("holes filled:", tables.holes_filled);
   await point("#viaArea .viaeq", "k_eff filled", { dx: 0.5, dy: 0.85, hold: 6500 });
   await meshSolve("filled");

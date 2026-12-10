@@ -4,11 +4,13 @@ The third video, on the buck DC-DC example (`examples/buck_dcdc`). It covers how
 
 - **plated:** the vias as on the board, plated with 25 µm of copper, not filled;
 - **no_vias:** vias turned off;
-- **filled:** the vias with a conductive resin fill of 8 W/mK (not copper).
+- **filled:** the vias filled solid with copper (398 W/mK).
 
 ## Status
 
-Draft 5 (half size, about 4:27, voiced) is from take 6, recorded after PR 37's via fixes (outer-layer lands kept, via tenting read), and is waiting for review. It adds a summary slide on the via model (`slide_via_model.py`, shown through the story's `SLIDES`) and one colour scale (25 to 61 °C) on both cross-sections. Not done yet:
+Draft 7 (half size, about 4:46, voiced) is from take 7, on main after PR 37's via fixes (outer-layer lands kept, via tenting read). It has three slides, held over the recording through the story's `SLIDES`: Q2 on its pad with its 8 vias at the start (`slides.py`), the via model (`slide_via_model.py`), and the three cases compared at the end (`slides.py`, with the sections from `grab_sections.js`). Both cross-sections use one colour scale (25 to 61 °C). Case 3 is copper-filled.
+
+Not done yet:
 
 - the full-size render;
 - the thumbnail;
@@ -32,15 +34,15 @@ Draft 5 (half size, about 4:27, voiced) is from take 6, recorded after PR 37's v
    - Compare cases: plated against no_vias (with the difference on the map), then against filled;
    - a cross-section through Q2 at z × 6, first plated, then the same section with no vias.
 
-## Take 6's numbers
+## Take 7's numbers
 
 | Case | Q1 | U1 | Q2 | L4 |
 |---|---|---|---|---|
-| plated, T max | 35.85 °C | 32.41 °C | 41.21 °C | 35.23 °C |
+| plated, T max | 35.85 °C | 32.41 °C | 41.21 °C | 35.22 °C |
 | no_vias, Δ | +16.7 K | +10.0 K | +19.7 K | +15.6 K |
-| filled (resin, 8 W/mK), Δ | −0.21 K | −0.10 K | −0.26 K | −0.17 K |
+| filled (copper, 398 W/mK), Δ | −4.6 K | −2.2 K | −5.6 K | −3.5 K |
 
-- **k_eff of the 0.3 mm vias:** 121.6 W/mK from the area formula; 125.6 from the 2D cell (+3.3 %); 127.2 with the fill (area formula).
+- **k_eff of the 0.3 mm vias:** 121.6 W/mK from the area formula; 125.6 from the 2D cell (+3.3 %); 398 filled with copper (area formula).
 - **Energy balance:** 3.5 W in and out in each case.
 - **Meshes:** about 5 min (712 k tets) with vias; about 2 min (487 k tets) without. Each solve takes about 20 s (SPARTA, CPU).
 

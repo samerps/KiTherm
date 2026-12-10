@@ -4,7 +4,7 @@
 
 - slide_q2_vias.png: Q2 (SO-8FL, 2 W) on its drain pad with the 8 vias under it, drawn from the board file
   (examples/buck_dcdc), and a section through one row of vias down to the cold plate.
-- slide_cases.png: the three cases compared: T max per part, and the two cross-sections through Q2 (cropped from
+- slide_cases.png: the three cases (plated, no vias, copper-filled) compared: T max per part, and the two cross-sections through Q2 (cropped from
   the take's frames, on the shared 25 to 61 °C scale). Without --take, the numbers are take 6's and the
   section pictures are left out.
 
@@ -41,7 +41,7 @@ plt.rcParams.update({"font.family": "Inter Display"})
 NAVY, PANEL, EDGE, ORANGE, AMBER, SLATE, WHITE = "#0b1220", "#141d30", "#26324a", "#f97316", "#fbbf24", "#94a3b8", "#f8fafc"
 CU, CU_DARK, FR4, MOLD, SOLDER, PLATE = "#c97b2b", "#8a4b14", "#3f8f45", "#2a2f3a", "#9aa0aa", "#7d8796"
 CASE_COL = {"plated": "#338ced", "no_vias": "#e76624", "filled": "#00a888"}
-CASE_NAME = {"plated": "plated (as on the board)", "no_vias": "no vias", "filled": "resin fill, 8 W/mK"}
+CASE_NAME = {"plated": "plated (as on the board)", "no_vias": "no vias", "filled": "copper-filled"}
 # take 6 (KiTherm main 70bbf2f): T max per part, °C
 TAKE6 = {"plated": {"Q1": 35.85, "U1": 32.41, "Q2": 41.21, "L4": 35.23},
          "no_vias": {"Q1": 52.57, "U1": 42.36, "Q2": 60.92, "L4": 50.80},
@@ -236,9 +236,9 @@ def slide_cases(out: Path, take: Path | None, sections: Path | None):
             a2 = fig.add_axes([x0, y0 + 0.3 - hh, ww, hh], zorder=2)
             a2.imshow(np.asarray(im), aspect="auto"); a2.axis("off")
             a2.text(0.555, 0.47, "Q2", color=WHITE, fontsize=15, weight="bold", ha="center", transform=a2.transAxes)
-    fig.text(0.53, 0.2, f"No vias: Q2 {d_nv:+.1f} K.  Resin fill: {d_fl:+.2f} K.".replace("-", "−"),
+    fig.text(0.53, 0.2, f"No vias: Q2 {d_nv:+.1f} K.  Copper fill: {d_fl:+.1f} K.".replace("-", "−"),
              color=AMBER, fontsize=22, weight="bold")
-    fig.text(0.53, 0.14, "The copper barrel already carries the heat; a resin fill adds little.", color=SLATE,
+    fig.text(0.53, 0.14, "The plated barrels do most of the work; solid copper adds a few degrees.", color=SLATE,
              fontsize=18)
     fig.savefig(out, dpi=100, facecolor=NAVY)
     print(out)

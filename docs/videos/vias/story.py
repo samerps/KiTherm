@@ -1,7 +1,9 @@
 """Vias and thermal vias: the story of the third video (record_vias.js).
 make_quickstart.py and make_voice.py read it with --story docs/videos/vias/story.py.
 Three cases on the buck DC-DC example: plated (the vias as on the board: 25 µm of copper, an empty hole), no_vias and
-filled (a conductive fill, 8 W/mK)."""
+filled (filled solid with copper, 398 W/mK)."""
+import re
+
 
 TITLE = ("Vias and thermal vias", "How vias are modelled, and how much they carry")
 END = ["3D thermal simulation for KiCad boards",
@@ -31,8 +33,8 @@ CAPTIONS = [
     (("view", "point none modelled"), "Case 2: no vias", "None of the holes modelled"),
     (("wait", "mesh"), "Mesh", "Sped up here"),
     (("beat", "solve_no_vias"), "Solve", "Case name: no_vias"),
-    (("beat", "filled"), "Case 3: filled vias", "Back on, with a conductive resin fill of 8 W/mK (not copper)"),
-    (("view", "point k_eff filled"), "Case 3: filled vias", "{k_filled}"),
+    (("beat", "filled"), "Case 3: copper-filled vias", "Back on, filled solid with copper: 398 W/mK"),
+    (("view", "point k_eff filled"), "Case 3: copper-filled vias", "{k_filled}"),
     (("wait", "mesh"), "Mesh", "Sped up here"),
     (("beat", "solve_filled"), "Solve", "Case name: filled"),
     (("beat", "results"), "Results: Compare cases", "plated against the other two, part by part"),
@@ -87,7 +89,7 @@ LINES = [
     (("beat", "no_vias"), "Second case: no vias at all. Untick Model vias."),
     (("view", "point none modelled"), "Now none of the holes are modelled."),
     (("beat", "mesh_no_vias"), "Mesh and solve again, as no vias."),
-    (("beat", "filled"), "Third case: the vias back on, with a conductive fill of eight watts per metre kelvin."),
+    (("beat", "filled"), "Third case: the vias back on, filled solid with copper."),
     (("view", "point k_eff filled"), "{k_filled_line}"),
     (("beat", "mesh_filled"), "Mesh and solve, as filled."),
     (("beat", "results"), "In Results, open the plated case, and compare it with the other two."),
@@ -158,7 +160,7 @@ def kc_area_empty(ev):
 def results_meta(ev):
     """Caption values from the take ({holes}, {k_area}, {k_cal}, {k_filled}, {cmp_no_vias}, {cmp_filled})."""
     meta = {"holes": "278 board vias, 0.3 mm, F.Cu to B.Cu", "k_area": "122", "k_cal": "Within a few % of the area formula",
-            "k_filled": "The area formula: about 127 W/mK, up from 122", "cmp_no_vias": "", "cmp_filled": ""}
+            "k_filled": "The area formula: about 398 W/mK, up from 122", "cmp_no_vias": "", "cmp_filled": ""}
     import re
     m = re.search(r"0\.30 mm through via[^0-9]*278 area formula ([\d.]+)", (ev.get("tables") or {}).get("holes_filled") or "")
     if m and kc_area_empty(ev):
@@ -185,10 +187,10 @@ def say(ev):
     """Values for the spoken lines."""
     kc, ka = _cells(ev)
     out = {"k_cal_line": "The prism is then calibrated to carry the same heat as the cell.",
-           "k_filled_line": "The area formula only rises to about a hundred and twenty-seven: next to the copper barrel, "
-                            "the fill adds little.",
+           "k_filled_line": "Solid copper: the prism's conductivity rises to the copper's own, more than three "
+                            "times the empty via's.",
            "no_vias_line": "Without vias, the MOSFETs run hotter.",
-           "filled_line": "Filling the vias hardly changes anything: the copper barrel carries the heat.",
+           "filled_line": "Filling the vias with copper cools the parts further.",
            "slice_no_vias_line": "And the same section with no vias: the heat has to cross the dielectric on its own, "
                                  "and Q2 runs much hotter."}
     hot = (ev.get("tables") or {}).get("hot") or {}
@@ -198,6 +200,13 @@ def say(ev):
     if kc:
         out["k_cal_line"] = (f"The prism is then calibrated to carry the same heat as the cell: about {words(round(kc))}, "
                              f"within {words(max(1, round(abs(100 * (kc / ka - 1)))))} percent of the formula.")
+    m = re.search(r"0\.30 mm through via[^0-9]*278 area formula ([\d.]+)", (ev.get("tables") or {}).get("holes_filled") or "")
+    if m and kc_area_empty(ev):
+        kf, ke = float(m.group(1)), kc_area_empty(ev)
+        out["k_filled_line"] = (f"Solid copper: the prism's conductivity rises to about "
+                                f"{words(round(kf)) if kf < 200 else words(round(kf / 100)) + ' hundred'}, "
+                                f"{words(round(kf / ke))} times the empty via's." if kf / ke >= 1.5 else
+                                f"The prism's conductivity rises to about {words(round(kf))}.")
     nv, fl = _compare(ev, "no_vias"), _compare(ev, "filled")
     if nv:
         q2, q1 = nv.get("Q2"), nv.get("Q1")
@@ -206,12 +215,12 @@ def say(ev):
                                    + (f", and Q1 {_deg(q1[2])}." if q1 else "."))
     if fl and fl.get("Q2"):
         d = fl["Q2"][2]
-        out["filled_line"] = (f"A resin fill of eight watts per metre kelvin {'cools' if d < 0 else 'warms'} Q2 by "
-                              f"only {_deg(d)}. The copper barrel carries the heat; the fill hardly adds to it.")
-    out["summary_line"] = ("All three cases side by side. Without vias, the parts run much hotter. A resin fill barely "
-                           "changes anything: the plated copper barrel already carries the heat.")
+        q1 = fl.get("Q1")
+        out["filled_line"] = (f"Filling the vias with copper {'cools' if d < 0 else 'warms'} Q2 by {_deg(d)}"
+                              + (f", and Q1 by {_deg(q1[2])}." if q1 else "."))
+    out["summary_line"] = ("All three cases side by side. Without vias, the parts run much hotter. Filling them with "
+                           "copper takes off a few more degrees.")
     if nv and fl and nv.get("Q2") and fl.get("Q2"):
-        out["summary_line"] = (f"All three cases side by side. Without vias, Q2 runs {_deg(nv['Q2'][2])} hotter. "
-                               f"A resin fill changes it by only {_deg(fl['Q2'][2])}: "
-                               "the plated copper barrel already carries the heat.")
+        out["summary_line"] = (f"All three cases side by side. Without vias, Q2 runs {_deg(nv['Q2'][2])} hotter "
+                               f"than with the plated vias. Filling them with copper takes off {_deg(fl['Q2'][2])} more.")
     return out
