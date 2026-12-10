@@ -8,6 +8,21 @@ and source archive attached. Install a release with
 KiTherm is in early development: results, project files and the command line
 may still change between releases.
 
+## Unreleased
+
+### Fixed
+
+- **Vias under a cold plate or heatsink:** a via's land on F.Cu or B.Cu is
+  kept even when it touches no other copper (only inner-layer lands are left
+  out). Without it the via met the plate through its drill-sized end only; on
+  the buck DC-DC example with a cold plate, Q2 read 2.1 K too hot. Meshes are
+  rebuilt (model version 19).
+- **Via tenting is read from the board:** each via's own setting, else the
+  board's. An untented via's land touches a cold plate directly (through any
+  interface layers), not through the mask. Before, every via was tented.
+- **Vias step:** the 2D-cell value beside the area formula follows a change
+  of plating or fill at once.
+
 ## 0.3.0 (2026-12-10)
 
 The first tagged release. It covers everything since the first public commit

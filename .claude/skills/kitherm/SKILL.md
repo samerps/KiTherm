@@ -331,7 +331,7 @@ does not change the board thickness. Checked in the browser and through
   - Holes of a drill's radius centred on a via or plated hole are left out,
     so the copper is solid there and our 8-gon via prisms overlap it as with
     the built-in reader.
-  - Faces no larger than a via pad on a via are isolated lands, dropped.
+  - Faces no larger than a via pad on a via are isolated lands, dropped on inner layers only (outer lands kept, MODEL_VERSION 19).
   - Faces that touch or overlap are fused in 2D (fuzzy, `FUSE_TOL`): KiCad's
     fusing left a pad and track overlapping.
 - **How the faces are rebuilt (MODEL_VERSION 17), in two scratch models:**
@@ -521,6 +521,15 @@ volumes). Runs on the same machine, single-threaded unless noted:
   on B.Cu. Each was a separate solid pierced by the via. `_land_touches`
   keeps a land only if it is inside a zone, touches a zone fill, a pad or a
   track; `KT_KEEP_ISOLATED_LANDS=1` keeps them all. MODEL_VERSION 10.
+  - **Outer layers keep them (MODEL_VERSION 19).** Under a cold plate a
+    via without its B.Cu land ends 71 µm up in the laminate and touches the
+    plate through its 0.07 mm² end (≈566 K/W through a 10 µm mask, vs ≈159
+    K/W for the plated barrel): 13 SW vias by Q2 ran at 33 °C at their
+    bottoms, Q2 read 2.1 K too hot, and copper fill looked useless.
+  - **Via tenting** (`mask.via_tenting`): per via `(tenting (front no)
+    (back no))`, else setup `(tenting ...)`, else KiCad 8 `viasonmask`;
+    untented vias get a land opening (size + 2 × pad_to_mask_clearance).
+    The buck board tents by default; 19 vias (the SW vias) are untented.
   - The 4-layer buck DC-DC board: Tmax +0.02..+0.08 K, towards the adaptive-converged values.
 - **Synthetic:** 3 slabs + N 8-gon via prisms: 36 / 72 / 144 vias take
   0.9 / 2.5 / 7.7 s (about N^1.6).
