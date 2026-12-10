@@ -8,7 +8,7 @@ and source archive attached. Install a release with
 KiTherm is in early development: results, project files and the command line
 may still change between releases.
 
-## 0.3.0 (2026-12-09)
+## 0.3.0 (2026-12-10)
 
 The first tagged release. It covers everything since the first public commit
 (called 0.2.0, 30 November 2026), which had no tag.
