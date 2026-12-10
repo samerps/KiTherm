@@ -17,7 +17,8 @@
 <body>
 <header class="top">
   <div class="brand">KiTherm <span class="sub">3D thermal simulation for KiCad boards</span>
-    <span class="ver" id="verInfo" title="version · build number (commit) · build date"></span></div>
+    <span class="ver" id="verInfo" title="version · build number (commit) · build date"></span>
+    <a href="#" id="updPill" class="pill upd hidden" data-go="11" title="A newer KiTherm release is out: Settings › Updates"></a></div>
   <div class="proj"><span id="projName">no board open</span> <span id="saveState" class="pill muted"></span>
     <button type="button" id="explainBtn" class="explainbtn" aria-pressed="false" title="Show all explanations">ⓘ</button></div>
 </header>
@@ -528,6 +529,13 @@
           <p class="hint">Off means off: hidden from the steps, so the usual workflow stays simple. A board that uses one shows a notice instead, with a choice: turn the feature on here, or change the board. Until then it won't mesh or run.</p>
           <div id="featList"></div>
         </div>
+      </div>
+      <div class="box" id="updBox">
+        <h3>Updates</h3>
+        <p class="hint">KiTherm asks GitHub for its latest release at most once a day, and says so in the top bar when there is a newer one. It sends nothing else, and offline it says nothing.</p>
+        <div class="row tight"><label class="chk"><input type="checkbox" id="updCheck"> check for new releases</label>
+          <button type="button" id="updNow">Check now</button><span class="hint" id="updMsg"></span></div>
+        <div id="updInfo"></div>
       </div>
       <div class="box">
         <h3>Memory and meshing</h3>

@@ -45,7 +45,7 @@ it installs are on your PATH (`uv tool update-shell` adds them if not).
 address):
 
 ```bash
-uv tool install "kitherm @ git+https://github.com/samerps/KiTherm"
+uv tool install "kitherm @ git+https://github.com/samerps/KiTherm@v0.3.0"
 ```
 
 **Your Python needs NumPy and SciPy, and Gmsh needs to be installed:**
@@ -98,11 +98,17 @@ kitherm env
   - **`KT_FIND_EXISTING=0`** uses only your settings, the Python KiTherm runs
     on, and the fetched copies.
 - **Rather have uv bring everything?**
-  `uv tool install "kitherm[all] @ git+https://github.com/samerps/KiTherm"`
+  `uv tool install "kitherm[all] @ git+https://github.com/samerps/KiTherm@v0.3.0"`
   puts NumPy, SciPy, zstandard, Gmsh, SPARTA and matplotlib into KiTherm's
   own environment, and KiTherm then runs there.
 
-**Update:** `uv tool upgrade kitherm`. **Remove:** `uv tool uninstall kitherm`,
+**Update:** KiTherm tells you in its top bar when a new release is out, and
+*Settings › Updates › Update and restart* installs it (or `kitherm update`).
+By hand: install the newer release over it, with its tag from the
+[release notes](https://github.com/samerps/KiTherm/blob/main/CHANGELOG.md):
+`uv tool install --force "kitherm @ git+https://github.com/samerps/KiTherm@vX.Y.Z"`
+(add your extras, such as `[all]`). For the latest development version,
+leave out `@vX.Y.Z`. **Remove:** `uv tool uninstall kitherm`,
 and delete `~/.cache/kicad_thermal/fetched/`.
 
 An installed copy has no `examples/`, `case_studies/` or slide decks of its own: the Case

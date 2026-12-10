@@ -14,6 +14,7 @@ the source file on GitHub, which the edit button uses (manual/overrides/).
   README.md                    -> start/about.md (the home page,
                                   manual/index.md, is hand-written)
   kitherm/docs/INSTALL.md      -> start/install.md
+  CHANGELOG.md                 -> release-notes.md
   kitherm/README.md            -> start/*.md, steps/*.md, reference/*.md
                                   (split at its "## " headings; "The steps"
                                   also at its numbered items)
@@ -189,6 +190,9 @@ add_page("start/about.md", "README.md", read("README.md"))
 
 # --- installation guide
 add_page("start/install.md", "kitherm/docs/INSTALL.md", read("kitherm/docs/INSTALL.md"))
+
+# --- release notes
+add_page("release-notes.md", "CHANGELOG.md", read("CHANGELOG.md"))
 
 # --- the user guide, split
 guide = read("kitherm/README.md")

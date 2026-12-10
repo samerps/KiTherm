@@ -29,6 +29,7 @@
                                                            # list the solids of a part's STEP model
     python -m kitherm env [--json]                   # what is installed and missing, with how to add it
     python -m kitherm version                        # version, build number and date
+    python -m kitherm update [--check]               # is there a newer release; install it (uv installs)
     python -m kitherm stamp                          # write build.json (before a commit)
 """
 from __future__ import annotations
@@ -482,6 +483,9 @@ def main(argv=None):
         from .version import text
         print("kitherm " + text())
         return
+    if argv and argv[0] == "update":             # needs no NumPy: before any Python switch
+        from . import update
+        sys.exit(update.main(argv[1:]))
     if not (argv and argv[0] == "stamp"):
         from .pyenv import maybe_relaunch
         maybe_relaunch(argv)          # a Python without numpy: another python3 that has it, if there is one

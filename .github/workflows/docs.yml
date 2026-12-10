@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - README.md
+      - CHANGELOG.md
       - kitherm/README.md
       - kitherm/docs/**
       - examples/**/README.md
@@ -19,6 +20,7 @@ on:
   pull_request:
     paths:
       - README.md
+      - CHANGELOG.md
       - kitherm/README.md
       - kitherm/docs/**
       - examples/**/README.md

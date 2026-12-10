@@ -8,6 +8,7 @@
     - [What you need](start/what-you-need.md)
     - [Starting KiTherm](start/start.md)
     - [About KiTherm](start/about.md)
+    - [Release notes](release-notes.md)
 - [The steps](steps/)
 - [Examples](examples/)
 - [Reference](reference/)
@@ -16,3 +17,4 @@
 - Contributing
     - [Writing the docs](contributing/writing-docs.md)
     - [Docs to-do](contributing/docs-todo.md)
+    - [Making a release](contributing/releasing.md)
