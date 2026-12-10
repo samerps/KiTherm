@@ -5,7 +5,7 @@
 # Preview:  pip install -r manual/requirements.txt
 #           python manual/gen_pages.py && mkdocs serve
 # Authoring guide: manual/contributing/writing-docs.md
-site_name: KiTherm
+site_name: KiTherm Manual
 site_description: 3D steady-state thermal simulation for KiCad boards
 site_url: https://samerps.github.io/KiTherm/
 repo_url: https://github.com/samerps/KiTherm
@@ -25,28 +25,33 @@ theme:
   name: material
   custom_dir: manual/overrides
   features:
-    - navigation.tabs
+    # One sidebar on the left (sections as headings, the page's own
+    # headings folded into it), no top tabs and no right-hand column.
     - navigation.sections
     - navigation.indexes
+    - navigation.path
     - navigation.top
     - navigation.footer
+    - toc.integrate
     - search.suggest
     - search.highlight
     - content.code.copy
     - content.action.edit
-    - toc.follow
+  font:
+    text: Inter
+    code: JetBrains Mono
   palette:
     - media: "(prefers-color-scheme)"
       toggle: {icon: material/brightness-auto, name: Switch to light mode}
     - media: "(prefers-color-scheme: light)"
       scheme: default
-      primary: deep orange
-      accent: amber
+      primary: white
+      accent: deep orange
       toggle: {icon: material/brightness-7, name: Switch to dark mode}
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
-      primary: deep orange
-      accent: amber
+      primary: black
+      accent: deep orange
       toggle: {icon: material/brightness-4, name: Switch to system preference}
   icon:
     repo: fontawesome/brands/github

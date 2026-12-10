@@ -15,7 +15,6 @@ build/
 
 # documentation site: pages built by manual/gen_pages.py, and the built site
 manual/.generated
-manual/index.md
 manual/start/
 manual/steps/
 manual/reference/

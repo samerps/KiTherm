@@ -10,6 +10,9 @@ Tick an item off in the PR that does it. When the list is empty, remove the
 
 ## Done
 
+- [x] A simpler site, after the Blender and Altium manuals: one sidebar on
+      the left, no top tabs or right-hand column, a white header, and a home
+      page of picture cards.
 - [x] Annotated screenshots for every step (Board to Results).
 - [x] Boundary conditions: the fan card, *Settings › Experimental features*,
       the h map, *Where the heat leaves*, the air mesh and the air in

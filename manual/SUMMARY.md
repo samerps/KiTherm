@@ -1,13 +1,15 @@
-<!-- The site's navigation (mkdocs-literate-nav). Hand-written pages are
-     listed here; a folder ending in "/" takes its own SUMMARY.md, which
-     manual/gen_pages.py writes for the pages it builds. -->
+<!-- The site's navigation (mkdocs-literate-nav): one sidebar, no top tabs.
+     Each top-level entry is a section heading in the sidebar. A folder
+     ending in "/" takes its own SUMMARY.md, which manual/gen_pages.py
+     writes for the pages it builds. -->
 - [Home](index.md)
 - Getting started
-    - [Installation](start/install.md)
+    - [Installing KiTherm](start/install.md)
     - [What you need](start/what-you-need.md)
     - [Starting KiTherm](start/start.md)
-    - [Examples](examples/)
+    - [About KiTherm](start/about.md)
 - [The steps](steps/)
+- [Examples](examples/)
 - [Reference](reference/)
 - [Case studies](case-studies/)
 - [Background](background/)
