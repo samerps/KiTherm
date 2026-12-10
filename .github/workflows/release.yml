@@ -80,6 +80,8 @@ jobs:
             "$GITHUB_REPOSITORY" "$TAG" >> notes.md
           # links to the documentation and the videos, the same for every release (edit that file)
           cat .github/release_footer.md >> notes.md
+          # GitHub shows every newline of a release's text as a line break: join the wrapped lines
+          python .github/scripts/unwrap_md.py notes.md notes.md
           cat notes.md
       - name: Create the GitHub release (and, from Run workflow, its tag on this commit)
         env:
