@@ -219,8 +219,9 @@ def test_tht_fillet_and_hole_fill(tmp_path):
         info = model.build(proj, out_dir=out, log=lambda m: None)
         assert info["elements"] > 0
         vols[f] = json.loads((out / "model.json").read_text())["volumes"]
-    # two cones, 0.5 mm high, from r 0.9 (the 1.8 mm pad) to r 0.5 (the drill), less the lead in them
-    cone = 3.14159 * model.FILLET_DEFAULT / 3 * (0.9 ** 2 + 0.9 * 0.5 + 0.5 ** 2)
+    # two cones, 0.5 mm high, from inside the 1.8 mm pad to r 0.5 (the drill), less the lead in them
+    r1 = 0.9 - model.FILLET_INSET
+    cone = 3.14159 * model.FILLET_DEFAULT / 3 * (r1 ** 2 + r1 * 0.5 + 0.5 ** 2)
     added = vols[None]["att_Q1"]["volume_mm3"] - vols[0.0]["att_Q1"]["volume_mm3"]
     assert 1.2 * cone < added < 2 * cone + 1e-6, (added, cone)
     pth = {k: v for k, v in vols[None].items() if v.get("pth")}

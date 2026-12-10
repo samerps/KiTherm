@@ -48,10 +48,10 @@ library leads also hang 8.15 mm below the board, where real boards trim them.
 | pads only | one solid (default suggestion) | 80.2 | 0.85 / 0.15 |
 | pads only | split, body makes the heat | 74.8 | 0.82 / 0.18 |
 | pads only | die on the tab | 92.2 | 0.88 / 0.12 |
-| pads only | die on the tab, holes empty, no fillet | 92.3 | 0.88 / 0.12 |
+| pads only | die on the tab, holes empty, no fillet | 92.2 | 0.88 / 0.12 |
 | pads only | die on the tab, edited model | 86.9 | 0.84 / 0.16 |
 | drain pour | die on the tab | 86.9 | 0.78 / 0.22 |
-| drain pour | die on the tab, edited model | **60.8** | 0.54 / 0.46 |
+| drain pour | die on the tab, edited model | **60.9** | 0.54 / 0.46 |
 | drain pour | as above, holes empty, no fillet | 61.1 | 0.54 / 0.46 |
 | drain pour | as above, no fillet | 61.0 | 0.54 / 0.46 |
 
@@ -63,7 +63,7 @@ rating, and its test setup (board, leads, fixture) is not given. No fully
 specified measurement of a TO-220 in still air was found, so this is a
 plausibility check, not a validation.
 
-- The most realistic setup, with the drain pour, reads **60.8 K/W, 2 % under
+- The most realistic setup, with the drain pour, reads **60.9 K/W, 2 % under
   the rating**.
 - With pads only, the same part reads 87 K/W, 40 % above it. Almost all the
   heat then leaves through the package's own faces, about 550 mm² at about
@@ -96,7 +96,7 @@ copper, so the heat reaches the drain pour through the lead.*
    moulding.
 3. **The model matters more than the solver.** The library model's gap
    between the tab and the centre lead cuts the heat's path to the drain
-   copper. On the pour board, joining them takes θJA from 86.9 to 60.8 K/W.
+   copper. On the pour board, joining them takes θJA from 86.9 to 60.9 K/W.
    With pads only it changes little (92.2 to 86.9 K/W), because there is no
    copper to draw the heat into.
 4. **Solder in the hole and the fillet change little** (0.3 K/W, under

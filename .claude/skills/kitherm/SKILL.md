@@ -423,6 +423,10 @@ does not change the board thickness. Checked in the browser and through
   plated pad on the far side of a STEP source (r pad/2 → drill/2,
   `body_model.fillet`, default 0.5 mm, in the fingerprint) into `att_<REF>`.
   TO-220 check: fill + fillet move θJA by 0.3 K/W (the lead fills the hole).
+  The cone's foot is `FILLET_INSET` (50 µm) inside the pad's edge: at exactly
+  half the pad's width it is tangent to the pad's straight edges, and Gmsh's
+  surface mesher segfaulted on a 2-layer board with four TO-220-2 horizontal
+  diodes (reproduced twice; builds with the inset).
 - **Die on a vertical tab** (`split.die.on = "tab"`, `parts3d._side_faces` /
   `_die_on_tab`): vertical axis-aligned plane faces of non-host rows whose
   outer side is inside the host, clipped to the host bbox; largest wins.
@@ -430,7 +434,7 @@ does not change the board thickness. Checked in the browser and through
   covered 10.24 × 7.88 mm. Its centre lead stops 1.26 mm below the tab
   (moulding between) and its leads hang 8.15 mm below a 1.6 mm board:
   `case_studies/to220_vertical/tools/join_tab.py` makes an edited model.
-  On a drain pour joining them takes θJA 86.9 → 60.8 K/W.
+  On a drain pour joining them takes θJA 86.9 → 60.9 K/W.
 - **kicad-cli in the KiCad image for `KICAD_CLI`:** the copper export gets
   host paths, so bind-mount the repo and /tmp at the same paths inside the
   rootfs (plus /proc, /dev) and call `chroot … kicad-cli`. A failed export

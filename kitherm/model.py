@@ -1251,6 +1251,7 @@ def _solder(gmsh, fp, src, ref, side, sgn, z_base, ta, keep, groups, kinds, poly
 
 
 FILLET_DEFAULT = 0.5       # mm: the solder cone round a through-hole lead on the far side
+FILLET_INSET = 0.05        # mm: the cone's foot inside the pad's edge
 
 
 def fillet_height(bm: dict) -> float:
@@ -1262,7 +1263,8 @@ def fillet_height(bm: dict) -> float:
 
 def _fillets(gmsh, fp, src, ref, side, z_top, groups, kinds, local, log):
     """Solder fillets on the far side of a through-hole part: a cone on each
-    plated pad, from a circle inside the pad (its smaller half-size) up to the
+    plated pad, from a circle inside the pad (its smaller half-size less
+    FILLET_INSET) up to the
     drill's radius at fillet_height, round the lead that comes through the
     hole (where they overlap the lead wins: it comes later in the fragment).
     The solder inside the hole is the hole's own fill (materials.pth_fill_k)."""
@@ -1275,7 +1277,9 @@ def _fillets(gmsh, fp, src, ref, side, z_top, groups, kinds, local, log):
     for p in fp.pads:
         if p.type != "thru_hole" or p.drill <= 0 or not kicad.pad_solderable(p):
             continue
-        r1 = 0.5 * min(p.w, p.h)
+        # 50 um inside the pad's edge: a circle tangent to a pad's straight
+        # edges (r = half its width) crashed Gmsh's surface mesher
+        r1 = 0.5 * min(p.w, p.h) - FILLET_INSET
         r2 = 0.5 * p.drill
         if r1 <= r2 + 0.02:
             continue                         # no annular ring to wet
