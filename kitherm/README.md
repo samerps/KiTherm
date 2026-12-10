@@ -357,6 +357,10 @@ for the whole app, not one board:
    *The via model: Auto, the area formula, or a 2D cell per via type.*
 
    - Model vias on or off, the via plating thickness and the fill.
+   - *Through-hole pad fill*: a component's plated hole is soldered round
+     its lead, so it gets its own fill (SAC305, 58 W/mK, for new projects;
+     0 = empty, which is what projects made before it get). Its prisms are
+     the groups `via_pth_*`.
    - *How vias are modelled*: the k_eff formula with this board's numbers
      and a table of every hole the model builds, grouped by drill, span and
      what it is (board vias, vias in a footprint, plated pins, mounting
@@ -1823,6 +1827,15 @@ package body makes the heat with an effective k (20 W/mK). *Die inside*
 - **die attach:** 25 µm by default, material from *Solders, attach &
   interface* (silver epoxy 11, standard die-attach epoxy 1.1, die-attach film
   0.3, solder, silver sinter).
+- **on a tab standing up** (*Sits on: the side of a tab standing up*, for a
+  TO-220 or TO-247 mounted upright): the die stands against the face of a
+  metal solid that the body covers, with the attach against that face and
+  the die reaching into the moulding. Split the tab off the body first
+  (*Split by colour*); the largest such face is used. The width runs along
+  the tab, the length up it and the thickness into the moulding; the default
+  is 60 % × 50 % of the covered face, 0.25 mm thick. Checked on KiCad's
+  TO-220-3_Vertical
+  ([case_studies/to220_vertical](../case_studies/to220_vertical)).
 
 The die and its attach are the rows *die (added)* and *die attach (added)*
 in the Solids table (material, k, power, like any solid). They are stored
@@ -1833,6 +1846,16 @@ board, KiCad's HTSSOP-28 model split by colour plus the study's die
 (2.0 × 3.6 × 0.25 mm, attach 25 µm at 1.1 W/mK) gives θJA 21.2 K/W
 against 21.0 K/W (+1.1 %) for the study's hand-built package (its pad is
 2.85 × 5.4 mm, KiCad's 3.4 × 9.5 mm; measured 25.5).
+
+**Through-hole parts.** Their leads go through the plated holes; where a
+lead and a hole overlap, the lead takes the space, and the rest of the hole
+is the plating plus solder (*Through-hole pad fill*, Vias step). On the far
+side, each plated pad gets a solder fillet: a cone from a circle inside the
+pad to the drill's radius, 0.5 mm high by default (`body_model.fillet`, mm,
+0 = none). Leads in KiCad's library models are not trimmed (a TO-220's hang
+8 mm below the board) and a TO-220's tab is not joined to its centre lead;
+both matter, see
+[case_studies/to220_vertical](../case_studies/to220_vertical).
 
 **Heat.** Each heat-making solid gets its own power as a uniform source over
 the solid's meshed volume, so Elmer integrates exactly the watts you set.

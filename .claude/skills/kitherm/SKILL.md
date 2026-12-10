@@ -416,6 +416,26 @@ does not change the board thickness. Checked in the browser and through
   board"; the built-in reader hid it with a copper disc at the hole. Found on
   TO-220-2_Horizontal_TabUp diodes on a board's bottom side;
   `tests/test_tht_holes.py`.
+- **Through-hole fill and fillets (MODEL_VERSION 20).** Footprint plated
+  holes are their own groups `via_pth_*` (kind via, `pth: True`), k from
+  `via_k_eff(..., materials.pth_fill_k)` (default 58 in new projects, missing
+  = 0); via_cell types leave them out. `model._fillets` adds a cone per
+  plated pad on the far side of a STEP source (r pad/2 → drill/2,
+  `body_model.fillet`, default 0.5 mm, in the fingerprint) into `att_<REF>`.
+  TO-220 check: fill + fillet move θJA by 0.3 K/W (the lead fills the hole).
+- **Die on a vertical tab** (`split.die.on = "tab"`, `parts3d._side_faces` /
+  `_die_on_tab`): vertical axis-aligned plane faces of non-host rows whose
+  outer side is inside the host, clipped to the host bbox; largest wins.
+  KiCad's TO-220-3_Vertical: split `d2d1c7`, tab face y 1.887 facing −y,
+  covered 10.24 × 7.88 mm. Its centre lead stops 1.26 mm below the tab
+  (moulding between) and its leads hang 8.15 mm below a 1.6 mm board:
+  `case_studies/to220_vertical/tools/join_tab.py` makes an edited model.
+  On a drain pour joining them takes θJA 86.9 → 60.8 K/W.
+- **kicad-cli in the KiCad image for `KICAD_CLI`:** the copper export gets
+  host paths, so bind-mount the repo and /tmp at the same paths inside the
+  rootfs (plus /proc, /dev) and call `chroot … kicad-cli`. A failed export
+  falls back to the built-in reader, but the geometry cache is then keyed as
+  if kicad-cli worked: delete `thermal_sim/` after fixing the wrapper.
 - **About 1 nm offset:** KiCad's copper vertices sit about 1 nm off ours
   (1.849999 vs 1.85). The solder / attach outlines, from `pad_polygons`,
   then left a zero-width sliver against the pad: "Invalid boundary mesh

@@ -10,6 +10,20 @@ may still change between releases.
 
 ## Unreleased
 
+### Added
+
+- **Die inside, on a tab standing up** (Part models › Die inside › *Sits
+  on*): for a TO-220 or TO-247 mounted upright, the die stands against the
+  tab's face under the moulding, reaching into the body. Split the tab off
+  the body by colour first.
+- **Through-hole parts: solder in the holes and fillets.** A component's
+  plated hole is filled with solder round its lead (Vias step, *Through-hole
+  pad fill*, 58 W/mK for new projects; older projects keep it empty), and a
+  STEP part's plated pads get a solder fillet on the far side (0.5 mm,
+  `body_model.fillet`). Meshes are rebuilt (model version 20).
+- **Case study:** a TO-220 standing upright (`case_studies/to220_vertical`,
+  slide deck in Case Studies & Educational).
+
 ### Fixed
 
 - **Vias under a cold plate or heatsink:** a via's land on F.Cu or B.Cu is
