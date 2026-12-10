@@ -94,8 +94,11 @@ browser.
 2. Install KiTherm:
 
    ```bash
-   uv tool install "kitherm @ git+https://github.com/samerps/KiTherm"
+   uv tool install "kitherm @ git+https://github.com/samerps/KiTherm@v0.3.0"
    ```
+
+   That is the latest release, v0.3.0 ([release notes](CHANGELOG.md)). For
+   the latest development version, leave out `@v0.3.0`.
 
 3. Check what it found:
 

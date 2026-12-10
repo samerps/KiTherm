@@ -14,6 +14,7 @@ before it reaches the site.
 | Installation | `kitherm/docs/INSTALL.md` (also shown in the app) | that file |
 | What you need, Starting KiTherm, The steps, Reference | `kitherm/README.md`, split at its `## ` headings; *The steps* also at its numbered items | the README |
 | Own solver | `kitherm/docs/OWN_SOLVER.md` | that file |
+| Release notes | `CHANGELOG.md` | that file |
 | Examples | `examples/*/README.md` | those files |
 | Case studies | `case_studies/*/README.md`, `REPORT.md`, `LOG.md`; the deck list from `docs/decks.json` | those files |
 | Background | `docs/*/README.md` | those files |

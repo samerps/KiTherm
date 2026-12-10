@@ -5,8 +5,17 @@
     python -m kitherm check project.thermal.json     # validate the project
     python -m kitherm build project.thermal.json     # Gmsh model + mesh
     python -m kitherm solve project.thermal.json [--case NAME]
-    python -m kitherm report project.thermal.json [--case NAME]
-    python -m kitherm run   project.thermal.json [--case NAME]   # build (if needed) + solve + report
+    python -m kitherm report project.thermal.json [--case NAME] [--json] [--limit "Q*=125,U1=100"]
+    python -m kitherm run   project.thermal.json [--case NAME] [--json] [--limit ...]   # build (if needed) + solve + report
+    python -m kitherm sources project.thermal.json [list]               # the heat sources
+    python -m kitherm sources project.thermal.json add Q1-Q8 [--power W] [--type PRESET]
+    python -m kitherm sources project.thermal.json set "Q*" --power W   # change their power
+    python -m kitherm sources project.thermal.json remove U3,U4
+       references: comma-separated, wildcards (Q*, U?) and ranges (Q1-Q8)
+       --limit: each source's Tmax limit in C (the first matching pattern
+       applies); exit code 0 within every limit, 3 over a limit, 2 a limit
+       that names no source, 1 any other error. --json: the report as JSON
+       on stdout (the log goes to stderr). --quiet: problems and summaries only.
     python -m kitherm adapt project.thermal.json [--case NAME] [--passes N] [--again]   # adaptive mesh: coarse start, refine, re-solve (reuses an up-to-date adapted mesh unless --again)
     python -m kitherm coupling project.thermal.json [--case NAME]   # thermal coupling matrix (one solve per source)
     python -m kitherm network project.thermal.json [--case NAME]    # thermal network per source (Rth jc, solder, PCB, ...)
@@ -20,6 +29,7 @@
                                                            # list the solids of a part's STEP model
     python -m kitherm env [--json]                   # what is installed and missing, with how to add it
     python -m kitherm version                        # version, build number and date
+    python -m kitherm update [--check]               # is there a newer release; install it (uv installs)
     python -m kitherm stamp                          # write build.json (before a commit)
 """
 from __future__ import annotations
@@ -33,8 +43,15 @@ from pathlib import Path
 from . import project as P
 
 
+LOG = dict(quiet=False, stderr=False)       # --quiet; --json (the log goes to stderr, stdout is the JSON)
+
+
 def _log(msg):
-    print(msg, flush=True)
+    if LOG["quiet"]:
+        from .cli_tools import keep_quiet
+        if not keep_quiet(msg):
+            return
+    print(msg, flush=True, file=sys.stderr if LOG["stderr"] else sys.stdout)
 
 
 def _load(path):
@@ -103,10 +120,18 @@ def cmd_solve(proj, case):
         sys.exit(str(e))
 
 
-def cmd_report(proj, case):
+def cmd_report(proj, case, as_json=False, limits=None):
     _need("numpy", "Install it with:  python -m pip install numpy")
     from . import results
+    from .cli_tools import check_limits, parse_limits
+    try:
+        lims = parse_limits(limits)
+    except ValueError as e:
+        print(f"error: {e}", file=sys.stderr)
+        sys.exit(2)
     case = P.safe(case or proj.get("case") or "baseline")
+    if not (P.output_dir(proj) / case / "case.json").exists():
+        sys.exit(f"no results for case '{case}': solve it first (kitherm run)")
     c = results.Case(P.output_dir(proj), case)
     r = c.analyse()
     if r.get("problems"):
@@ -114,6 +139,22 @@ def cmd_report(proj, case):
             results.check(r)
         except RuntimeError as e:
             sys.exit(f"error: {e}")
+    chk = check_limits(r["sources"], lims) if lims else None
+    if as_json:
+        out = dict(case=case, power_in_W=r["power_in_W"], heat_out_W=r["heat_out_W"],
+                   energy_error_pct=r["energy_error_pct"], T_ref_C=r["T_ref_C"],
+                   sources=[dict(ref=s["ref"], power_W=s["power_W"], T_max_C=s["T_max_C"], rise_K=s["rise_K"],
+                                 rth_K_per_W=s["rth_K_per_W"],
+                                 **({k: row[k] for k in ("limit_C", "margin_K", "ok")} if chk else {}))
+                            for s, row in zip(r["sources"], (chk or {}).get("rows") or [{}] * len(r["sources"]))],
+                   boundaries=[dict(name=b["name"], heat_out_W=b["heat_out_W"]) for b in r["boundaries"]],
+                   notes=r.get("notes") or [], results=str(c.dir / "results.json"))
+        if chk:
+            out.update(ok=chk["ok"], unmatched_limits=chk["unmatched"])
+        print(json.dumps(_rounded(out), indent=1, default=float), flush=True)
+        _limits_exit(chk)
+        return
+    LOG["quiet"] = False                       # the report is the result: printed in full, also with --quiet
     err = "-" if r["energy_error_pct"] is None else f"{r['energy_error_pct']:+.2f} %"
     how = {"elmer": f"{'SPARTA' if r.get('engine') == 'own' else 'Elmer'} reaction heat",
            "boundary law": "boundary laws"}.get(r.get("energy_from"), "gradient estimate")
@@ -129,6 +170,80 @@ def cmd_report(proj, case):
     for b in r["boundaries"]:
         _log(f"  boundary '{b['name']}': {b['heat_out_W']:.3f} W out")
     _log(f"results -> {c.dir / 'results.json'}")
+    if chk:
+        for row in chk["rows"]:
+            if row["limit_C"] is not None:
+                print(f"  {'PASS' if row['ok'] else 'FAIL'} {row['ref']:>8}: Tmax {row['T_max_C']:.2f} C, "
+                      f"limit {row['limit_C']:g} C ({row['margin_K']:+.2f} K)", flush=True)
+        for p in chk["unmatched"]:
+            print(f"  ERROR limit '{p}' names no heat source", flush=True)
+        print("PASS: every source within its limit" if chk["ok"] else "FAIL", flush=True)
+    _limits_exit(chk)
+
+
+def _rounded(x, nd=4):
+    """Floats to nd decimals for the JSON report (44.384426500000002 -> 44.3844)."""
+    if isinstance(x, float):
+        return round(x, nd)
+    if isinstance(x, dict):
+        return {k: _rounded(v, nd) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_rounded(v, nd) for v in x]
+    return x
+
+
+def _limits_exit(chk):
+    """The exit code of a report with --limit: 0 within every limit, 3 over
+    one, 2 a limit that names no heat source."""
+    if chk and chk["unmatched"]:
+        sys.exit(2)
+    if chk and not chk["ok"]:
+        sys.exit(3)
+
+
+def cmd_sources(proj, words, power=None, preset=None):
+    """`kitherm sources PROJECT [list | add REFS | set REFS --power W | remove REFS]`."""
+    from . import cli_tools as T
+    act, spec = (words[0] if words else "list"), " ".join(words[1:])
+    if act not in ("list", "add", "set", "remove"):
+        sys.exit(f"sources: '{act}' is not one of list, add, set, remove")
+    if act != "list" and not spec:
+        sys.exit(f"sources {act}: name the references, e.g. Q1-Q8, Q*, U1,U2")
+    try:
+        if act == "add":
+            r = T.add_sources(proj, P.load_board(proj), spec, 1.0 if power is None else power, preset)
+            if r["added"]:
+                print(f"added {', '.join(r['added'])} ({1.0 if power is None else power:g} W each)")
+            if r["skipped"]:
+                print(f"already heat sources (use 'sources set'): {', '.join(r['skipped'])}")
+        elif act == "set":
+            if power is None:
+                sys.exit("sources set: give --power W")
+            r = T.set_sources(proj, spec, power)
+            if r["changed"]:
+                print(f"set {', '.join(r['changed'])} to {power:g} W")
+        elif act == "remove":
+            r = T.remove_sources(proj, spec)
+            if r["removed"]:
+                print(f"removed {', '.join(r['removed'])}")
+        else:
+            r = {}
+    except ValueError as e:
+        sys.exit(f"sources {act}: {e}")
+    if r.get("unmatched"):
+        print(f"no match: {', '.join(r['unmatched'])}", file=sys.stderr)
+    if act != "list":
+        if any(r.get(k) for k in ("added", "changed", "removed")):
+            P.save(proj, proj["_path"])
+        elif r.get("unmatched"):
+            sys.exit(1)
+    srcs = proj.get("sources") or []
+    print(f"{len(srcs)} heat source(s), {sum(P.source_power(s) for s in srcs):g} W in all" + (":" if srcs else ""))
+    for s in srcs:
+        b = s["body"]
+        print(f"  {s['ref']:>8}  {P.source_power(s):g} W  {s.get('preset', '')}  "
+              f"{float(b['w']):.2f} x {float(b['h']):.2f} x {float(b['t']):.2f} mm"
+              + ("  (3D part model)" if P.step_model(s) else ""))
 
 
 def cmd_adapt(proj, case, passes=None, again=False):
@@ -194,7 +309,7 @@ def cmd_report_pdf(proj, case):
     _log(f"report: {len(files)} file(s) in {files[0].parent if files else '-'}")
 
 
-def cmd_run(proj, case):
+def cmd_run(proj, case, as_json=False, limits=None):
     from . import model
     import json as _j
     info = P.output_dir(proj) / "model.json"
@@ -205,7 +320,7 @@ def cmd_run(proj, case):
     else:
         cmd_build(proj)
     cmd_solve(proj, case)
-    cmd_report(proj, case)
+    cmd_report(proj, case, as_json, limits)
 
 
 def cmd_airflow(proj, case=None, mesh_only=False, loop=False, frozen=False, buoyancy=False):
@@ -368,6 +483,9 @@ def main(argv=None):
         from .version import text
         print("kitherm " + text())
         return
+    if argv and argv[0] == "update":             # needs no NumPy: before any Python switch
+        from . import update
+        sys.exit(update.main(argv[1:]))
     if not (argv and argv[0] == "stamp"):
         from .pyenv import maybe_relaunch
         maybe_relaunch(argv)          # a Python without numpy: another python3 that has it, if there is one
@@ -379,16 +497,22 @@ def main(argv=None):
         from . import parts3d
         return parts3d.main(argv[1:])
     cmds = {"ui", "init", "check", "build", "solve", "report", "run", "adapt", "env", "parts", "clean", "blender-export",
-            "coupling", "sweep", "report-pdf", "network", "vias", "airflow", "setup"}
+            "coupling", "sweep", "report-pdf", "network", "vias", "airflow", "setup", "sources"}
     if not argv or argv[0] not in cmds:
         argv = ["ui"] + argv
     ap = argparse.ArgumentParser(prog="python -m kitherm")
     ap.add_argument("cmd", choices=sorted(cmds))
     ap.add_argument("path", nargs="?")
+    ap.add_argument("words", nargs="*", help="sources: list | add REFS | set REFS | remove REFS")
     ap.add_argument("--case")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--no-browser", action="store_true")
-    ap.add_argument("--json", action="store_true", help="env: the raw report as JSON")
+    ap.add_argument("--json", action="store_true", help="env, report, run: the report as JSON")
+    ap.add_argument("--limit", action="append",
+                    help='report, run: Tmax limits in C, e.g. "Q*=125,U1=100"; exit code 3 when over one')
+    ap.add_argument("-q", "--quiet", action="store_true", help="build, solve, run, ...: problems and summaries only")
+    ap.add_argument("--power", type=float, help="sources add / set: watts per source (add: 1 W by default)")
+    ap.add_argument("--type", dest="preset", help="sources add: the heat-source type (smd_package, bare_die, ...)")
     ap.add_argument("--python", help="setup: the Python (with NumPy and SciPy) to run KiTherm on from now on")
     ap.add_argument("--gmsh-nightly", action="store_true",
                     help="setup: fetch or update the Gmsh nightly (5.0 development builds; experimental) and switch it on")
@@ -405,6 +529,11 @@ def main(argv=None):
     ap.add_argument("--again", action="store_true",
                     help="adapt: start over from the coarse mesh instead of reusing the adapted mesh")
     a = ap.parse_args(argv)
+    if a.words and a.cmd != "sources":
+        ap.error(f"unexpected arguments: {' '.join(a.words)}")
+    LOG.update(quiet=a.quiet, stderr=a.json and a.cmd in ("report", "run"))
+    if a.quiet:
+        os.environ["KITHERM_QUIET"] = "1"         # model.py: Gmsh prints errors only (its own warnings go)
 
     if a.cmd not in ("env", "setup"):
         # required modules (numpy, Gmsh): without them, a page that says what to install, not the app
@@ -455,7 +584,9 @@ def main(argv=None):
         {"parts": lambda: cmd_parts(proj), "clean": lambda: cmd_clean(proj, a.all),
          "blender-export": lambda: cmd_blender_export(proj, a.case),
          "build": lambda: cmd_build(proj), "solve": lambda: cmd_solve(proj, a.case),
-         "report": lambda: cmd_report(proj, a.case), "run": lambda: cmd_run(proj, a.case),
+         "report": lambda: cmd_report(proj, a.case, a.json, a.limit),
+         "run": lambda: cmd_run(proj, a.case, a.json, a.limit),
+         "sources": lambda: cmd_sources(proj, a.words, a.power, a.preset),
          "adapt": lambda: cmd_adapt(proj, a.case, a.passes, a.again),
          "coupling": lambda: cmd_coupling(proj, a.case),
          "network": lambda: cmd_network(proj, a.case),

@@ -1,0 +1,107 @@
+# Release notes
+
+KiTherm's releases, newest first. Each release is a tag (`vX.Y.Z`) and a
+[GitHub release](https://github.com/samerps/KiTherm/releases) with the wheel
+and source archive attached. Install a release with
+`uv tool install "kitherm @ git+https://github.com/samerps/KiTherm@vX.Y.Z"`.
+
+KiTherm is in early development: results, project files and the command line
+may still change between releases.
+
+## Unreleased
+
+### Fixed
+
+- **Vias under a cold plate or heatsink:** a via's land on F.Cu or B.Cu is
+  kept even when it touches no other copper (only inner-layer lands are left
+  out). Without it the via met the plate through its drill-sized end only; on
+  the buck DC-DC example with a cold plate, Q2 read 2.1 K too hot. Meshes are
+  rebuilt (model version 19).
+- **Via tenting is read from the board:** each via's own setting, else the
+  board's. An untented via's land touches a cold plate directly (through any
+  interface layers), not through the mask. Before, every via was tented.
+- **Vias step:** the 2D-cell value beside the area formula follows a change
+  of plating or fill at once.
+
+## 0.3.0 (2026-12-10)
+
+The first tagged release. It covers everything since the first public commit
+(called 0.2.0, 30 November 2026), which had no tag.
+
+### New
+
+- **Updates:** KiTherm checks GitHub for a newer release (at most once a day;
+  Settings › Updates turns it off), shows it in the top bar, and a
+  `uv tool install` updates itself and restarts on the same board with one
+  click. `kitherm update [--check]` does the same from the command line.
+- **Command line for scripted runs:** heat sources by reference, Tmax limits
+  with exit codes, `--json` and `--quiet`
+  ([#31](https://github.com/samerps/KiTherm/pull/31)).
+- **Heat-source body from the package outline** (fab layer), with an outline
+  choice for each source ([#9](https://github.com/samerps/KiTherm/pull/9)).
+- **Coupling matrix:** radiation linearised at the case's temperatures
+  ([#8](https://github.com/samerps/KiTherm/pull/8)), and the matrix is
+  factored once, with every source solved as a right-hand side
+  ([#10](https://github.com/samerps/KiTherm/pull/10)).
+- **Gmsh nightly (5.0)** as an experimental setting, and a Meshing settings card
+  ([#12](https://github.com/samerps/KiTherm/pull/12)).
+- **Memory:** a warning instead of a stop, a low-memory solver, and a *Memory and
+  meshing* card in Settings ([#13](https://github.com/samerps/KiTherm/pull/13)).
+- **Step 1:** a large file dialog with folder shortcuts
+  ([#14](https://github.com/samerps/KiTherm/pull/14)).
+- **Airflow:** the air mesh is in the Mesh step from the first build, and the
+  obstacle list shows before a mesh exists
+  ([#18](https://github.com/samerps/KiTherm/pull/18)).
+- **New projects:** *Auto all sizes* mesh (per part) and 1 W heat sources by
+  default ([#30](https://github.com/samerps/KiTherm/pull/30)).
+
+### Faster
+
+- **KiCad copper import without booleans:** the LibreSolar BMS C1 board went from
+  about 1050 s to 35 s ([#7](https://github.com/samerps/KiTherm/pull/7)).
+- **Fast box attach** on footprints with many overlapping pads
+  ([#4](https://github.com/samerps/KiTherm/pull/4)).
+
+### Fixed
+
+- Region edges are moved off copper that would leave a sliver face
+  ([#5](https://github.com/samerps/KiTherm/pull/5)).
+- Hole loops of merged pad outlines are snapped onto the copper
+  ([#6](https://github.com/samerps/KiTherm/pull/6)).
+- Built-in solver: contact-strength Robin terms are lumped, which fixes a cold
+  plate through the solder mask
+  ([#23](https://github.com/samerps/KiTherm/pull/23)).
+- Through-hole parts: non-plated holes have no solder or copper, and plated holes
+  are joined to KiCad's bottom copper
+  ([#33](https://github.com/samerps/KiTherm/pull/33)).
+
+### Documentation
+
+- A documentation site at <https://samerps.github.io/KiTherm/> (MkDocs Material),
+  built from the repository's Markdown
+  ([#27](https://github.com/samerps/KiTherm/pull/27)).
+- Videos: the quick start, and heat sources, the die and 3D part models, with
+  their tools and the house voice
+  ([#25](https://github.com/samerps/KiTherm/pull/25),
+  [#26](https://github.com/samerps/KiTherm/pull/26),
+  [#32](https://github.com/samerps/KiTherm/pull/32)).
+- README: examples and case studies, a feature gallery, KiTherm at a glance, an
+  early-development notice, and a shorter front page
+  ([#1](https://github.com/samerps/KiTherm/pull/1),
+  [#2](https://github.com/samerps/KiTherm/pull/2),
+  [#3](https://github.com/samerps/KiTherm/pull/3),
+  [#15](https://github.com/samerps/KiTherm/pull/15),
+  [#20](https://github.com/samerps/KiTherm/pull/20),
+  [#21](https://github.com/samerps/KiTherm/pull/21),
+  [#28](https://github.com/samerps/KiTherm/pull/28)).
+- The h map: what contacts and grey faces mean on a cold plate
+  ([#24](https://github.com/samerps/KiTherm/pull/24)).
+- Case studies: the airflow stop criterion (1e-2 vs 1e-1)
+  ([#16](https://github.com/samerps/KiTherm/pull/16)) and mesh speed
+  feasibility ([#11](https://github.com/samerps/KiTherm/pull/11)).
+
+### Project
+
+- Tests and a package build run on every pull request, and pushing a `v*` tag
+  builds the release and publishes it on GitHub.
+- This file, and *Release notes* on the documentation site.

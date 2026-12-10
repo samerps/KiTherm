@@ -14,7 +14,7 @@ Install with [uv](https://docs.astral.sh/uv/). It's one line, and only KiTherm
 itself (about 2 MB):
 
 ```bash
-uv tool install "kitherm @ git+https://github.com/samerps/KiTherm"
+uv tool install "kitherm @ git+https://github.com/samerps/KiTherm@v0.3.0"
 ```
 
 KiTherm runs on a Python of yours, which needs NumPy and SciPy (macOS:
@@ -92,6 +92,15 @@ for the whole app, not one board:
     plain wheel over a view says so for a moment, and each view notes it in
     a corner. *Plain wheel* brings back zooming without Ctrl.
   All four are remembered in that browser.
+- **Updates:** KiTherm asks GitHub for its latest release at most once a
+  day; a newer one shows in the top bar (*v0.4.0 available*). Here are its
+  release notes and, for a `uv tool install`, *Update and restart*: KiTherm
+  saves the project, closes, installs the release with uv (keeping your
+  extras, such as `[all]`) and starts again on the same board, and the page
+  reloads (about 10 s plus the download). A git clone or a pip install gets
+  the command to run instead. *Check for new releases* turns the check off
+  (or `KT_NO_UPDATE_CHECK=1`); *Check now* asks at once. The log of the last
+  update is `~/.cache/kicad_thermal/update.log`.
 - **Experimental features,** off by default and hidden from the steps:
   - *Airflow simulation and saved h* (Boundary conditions › Airflow):
     without it, Airflow › Fan offers the quick method only;
@@ -835,7 +844,13 @@ for the whole app, not one board:
    the mask is read from the board file:
    - **Openings:** every pad on F.Mask / B.Mask, grown by its solder-mask
      margin, and every filled shape or zone drawn on a mask layer (how
-     exposed copper for a heatsink is made). Vias count as tented.
+     exposed copper for a heatsink is made), and every via that is not
+     tented: its land, grown by the pad-to-mask clearance, on each outer
+     side it reaches. A via's own `(tenting (front ..) (back ..))` wins,
+     then the board's (Board Setup), then KiCad 8's *vias on mask* plot
+     setting; with none, vias are tented. Under a cold plate an untented
+     via's land touches the plate directly (through the interface layers
+     only, if any); a tented one also through the mask.
    - **The split:** at solve time, each board-face triangle of `top_cu`,
      `top_bare`, `bottom_cu` and `bottom_bare` whose centre lies in an
      opening moves to `<group>_open`. The mesh is not rebuilt; opening edges
@@ -968,8 +983,12 @@ for the whole app, not one board:
      without it. On the 4-layer buck DC-DC board, 263 such rings were each a separate solid
      pierced by the via, and they took 445 s of the 727 s merge. Leaving
      them out halved the merge (336 s) and moved each Tmax by 0.02–0.08 K,
-     towards the adaptive-converged values. `KT_KEEP_ISOLATED_LANDS=1`
-     keeps them.
+     towards the adaptive-converged values. Only inner-layer lands are left
+     out: on F.Cu and B.Cu the land is the via's face to a cold plate, a
+     heatsink or the air. Dropped there too (before MODEL_VERSION 19), a via
+     touched a cold plate only through its drill-sized end, and on the buck
+     board under a cold plate Q2 read 2.1 K too hot. `KT_KEEP_ISOLATED_LANDS=1`
+     keeps the inner ones as well.
    - **Re-meshing is quick:** the merged geometry is cached in
      `thermal_sim/geometry.brep` (with `geometry.json`). A build that
      changes only element sizes reads it back instead of rebuilding and
@@ -1196,6 +1215,14 @@ app, and at the start of every mesh and solve log):
 python -m kitherm version
 ```
 
+Is there a newer release (exit code 1 if so), and install it (a
+`uv tool install` updates itself; otherwise the command to run is shown):
+
+```bash
+kitherm update --check
+kitherm update
+```
+
 Write a default project file next to the board:
 
 ```bash
@@ -1232,6 +1259,55 @@ Do all three (building the mesh only if needed):
 
 ```bash
 python -m kitherm run board.thermal.json --case baseline
+```
+
+**Heat sources from the command line** (`kitherm/cli_tools.py`). This does
+the same as *add by reference* in step 2. References can be:
+- comma- or space-separated (`U1,U2`);
+- wildcards (`Q*`, `R1?`);
+- ranges (`Q1-Q8` or `Q1-8`).
+
+`add` starts each source at 1 W unless you give `--power`. The type comes
+from the footprint unless you give `--type` (`smd_package`, `bare_die`, …),
+and the body from the outline or the 3D-model sizes. A reference that
+matches nothing is reported, and the command exits with 1 if nothing
+changed:
+
+```bash
+python -m kitherm sources board.thermal.json add Q1-Q8 --power 0.5
+```
+
+```bash
+python -m kitherm sources board.thermal.json set "Q*" --power 0.8
+```
+
+```bash
+python -m kitherm sources board.thermal.json remove Q7,Q8
+```
+
+```bash
+python -m kitherm sources board.thermal.json list
+```
+
+**Pass/fail against temperature limits**, for scripts and agents. `--limit`
+gives each source a Tmax limit in °C; for each source, the first pattern
+that matches applies, and the flag can be repeated.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | every limited source is within its limit |
+| 3 | a source is over its limit |
+| 2 | a limit names no heat source, or is not written `REF=TEMPERATURE` |
+| 1 | any other error, such as a case that hasn't been solved |
+
+- **`--json`:** prints the report as JSON on stdout (sources with Tmax,
+  rise, Rth, limit, margin and `ok`), and sends the log to stderr.
+- **`--quiet` (`-q`):** keeps only warnings, errors and the mesh and energy
+  summaries. It works for `build`, `solve` and `run` too. The browser's log
+  is unchanged.
+
+```bash
+python -m kitherm run board.thermal.json --quiet --json --limit "Q*=125,U1=100"
 ```
 
 Adaptive mesh: a coarse mesh first, then up to N passes that re-mesh where
