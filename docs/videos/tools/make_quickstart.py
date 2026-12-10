@@ -470,11 +470,16 @@ def scroll_spans(events, segs):
 
 def slide_list(events, segs, secs=None):
     """The story's SLIDES in this take: [(tv, L, name)]. Each holds the recording still just before its anchor
-    event for its spoken line's length (secs: {name: seconds} from lines.json) plus a beat, or `hold` seconds."""
+    event (or "end": after the recording) for its spoken line's length (secs: {name: seconds} from lines.json)
+    plus a beat, or `hold` seconds."""
     out, secs = [], secs or {}
     for s in getattr(STORY, "SLIDES", []):
-        e = _find(events, s["anchor"], 0.0)
-        tv = out_time(segs, e["t"]) if e else None
+        if s["anchor"] == "end":                       # after the recording, before the end card
+            o, a, b, sp = segs[-1]
+            tv = o + (b - a) / sp
+        else:
+            e = _find(events, s["anchor"], 0.0)
+            tv = out_time(segs, e["t"]) if e else None
         if tv is None:
             continue
         L = max(s.get("hold", 8.0), secs.get(s["name"], 0.0) + 1.5)

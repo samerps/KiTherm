@@ -48,15 +48,18 @@ CAPTIONS = [
 # Slides shown full screen while the recording holds still, just before their anchor event, for their line
 # (anchor ("slide", name) in LINES) plus a beat, or at least `hold` seconds. The image sits next to this file.
 SLIDES = [
+    {"name": "q2_vias", "anchor": ("beat", "board"), "image": "slide_q2_vias.png", "hold": 10},
     {"name": "via_model", "anchor": ("beat", "models"), "image": "slide_via_model.png", "hold": 10},
+    {"name": "cases", "anchor": "end", "image": "slide_cases.png", "hold": 10},
 ]
 
 # (caption anchor, ("slide", name), or "title" / "end"; the line spoken)
 LINES = [
     ("title", "Vias and thermal vias."),
-    (("beat", "board"), "Vias carry heat down through the board, from the hot parts on top to the planes and the cold plate "
-                        "below. In this video: how vias are modelled, and how much they matter. "
-                        "We use the buck DC-DC example, as in the quick start video."),
+    (("slide", "q2_vias"), "This is Q2, a power MOSFET making two watts, on a copper pad with eight vias under it. Vias "
+                           "carry heat down through the board, to the planes and the cold plate below. In this video: how "
+                           "vias are modelled, and how much they matter."),
+    (("beat", "board"), "We use the buck DC-DC example, as in the quick start video."),
     (("beat", "vias"), "In the Vias step, every via, and every plated hole in a footprint, becomes a solid, eight-sided prism "
                        "through the layers it connects."),
     (("view", "point Board vias"), "This board has two hundred and seventy-eight vias, all point three millimetres, top to bottom."),
@@ -95,6 +98,7 @@ LINES = [
                                   "runs down the vias to the planes and the cold plate."),
     (("click", "one colour scale"), "Both on one colour scale, to compare by eye."),
     (("beat", "slice_no_vias"), "{slice_no_vias_line}"),
+    (("slide", "cases"), "{summary_line}"),
 ]
 
 
@@ -204,4 +208,10 @@ def say(ev):
         d = fl["Q2"][2]
         out["filled_line"] = (f"A resin fill of eight watts per metre kelvin {'cools' if d < 0 else 'warms'} Q2 by "
                               f"only {_deg(d)}. The copper barrel carries the heat; the fill hardly adds to it.")
+    out["summary_line"] = ("All three cases side by side. Without vias, the parts run much hotter. A resin fill barely "
+                           "changes anything: the plated copper barrel already carries the heat.")
+    if nv and fl and nv.get("Q2") and fl.get("Q2"):
+        out["summary_line"] = (f"All three cases side by side. Without vias, Q2 runs {_deg(nv['Q2'][2])} hotter. "
+                               f"A resin fill changes it by only {_deg(fl['Q2'][2])}: "
+                               "the plated copper barrel already carries the heat.")
     return out
