@@ -2,8 +2,8 @@
 //
 //   node docs/videos/vias/grab_sections.js <server url> <out dir> [--range 25,61]
 //
-// Serve the app from the copy of KiTherm a take left (examples/buck_dcdc with the plated and no_vias cases solved).
-// Writes <out>/section_plated.png and <out>/section_no_vias.png: the map, z x 6, on the shared colour range.
+// Serve the app from the copy of KiTherm a take left (examples/buck_dcdc with the three cases solved).
+// Writes <out>/section_<case>.png for no_vias, plated and filled: the map, z x 6, on the shared colour range.
 const { chromium } = require("playwright");
 const fs = require("fs");
 const path = require("path");
@@ -27,7 +27,7 @@ fs.mkdirSync(out, { recursive: true });
   await page.click('#fbList a.f[data-f$="buck_dcdc.kicad_pcb"]');
   await page.waitForSelector("#boardInfo:not(.hidden)", { timeout: 60e3 }); await page.waitForTimeout(3000);
   await page.click('#steps button[data-step="7"]'); await page.waitForTimeout(3000);
-  for (const c of ["plated", "no_vias"]) {
+  for (const c of ["no_vias", "plated", "filled"]) {
     await page.selectOption("#caseSel", c); await page.waitForTimeout(3000);
     await page.waitForSelector("#resBody:not(.hidden)", { timeout: 120e3 });
     if (await page.locator("#sliceCtl.hidden").count()) await page.click('#viewSeg button[data-view="slice"]');

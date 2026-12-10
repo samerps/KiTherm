@@ -8,7 +8,7 @@ The third video, on the buck DC-DC example (`examples/buck_dcdc`). It covers how
 
 ## Status
 
-Draft 7 (half size, about 4:46, voiced) is from take 7, on main after PR 37's via fixes (outer-layer lands kept, via tenting read). It has three slides, held over the recording through the story's `SLIDES`: Q2 on its pad with its 8 vias at the start (`slides.py`), the via model (`slide_via_model.py`), and the three cases compared at the end (`slides.py`, with the sections from `grab_sections.js`). Both cross-sections use one colour scale (25 to 61 °C). Case 3 is copper-filled.
+Draft 8 (half size, about 4:46, voiced) is from take 7, on main after PR 37's via fixes (outer-layer lands kept, via tenting read). It has three slides, held over the recording through the story's `SLIDES`: Q2 on its pad with its 8 vias at the start (`slides.py`), the via model (`slide_via_model.py`), and the three cases compared at the end (no vias, plated, copper-filled) (`slides.py`, with the sections from `grab_sections.js`). Both cross-sections use one colour scale (25 to 61 °C). Case 3 is copper-filled.
 
 Not done yet:
 

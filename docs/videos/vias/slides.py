@@ -41,7 +41,7 @@ plt.rcParams.update({"font.family": "Inter Display"})
 NAVY, PANEL, EDGE, ORANGE, AMBER, SLATE, WHITE = "#0b1220", "#141d30", "#26324a", "#f97316", "#fbbf24", "#94a3b8", "#f8fafc"
 CU, CU_DARK, FR4, MOLD, SOLDER, PLATE = "#c97b2b", "#8a4b14", "#3f8f45", "#2a2f3a", "#9aa0aa", "#7d8796"
 CASE_COL = {"plated": "#338ced", "no_vias": "#e76624", "filled": "#00a888"}
-CASE_NAME = {"plated": "plated (as on the board)", "no_vias": "no vias", "filled": "copper-filled"}
+CASE_NAME = {"plated": "plated, as on the board", "no_vias": "no vias", "filled": "copper-filled"}
 # take 6 (KiTherm main 70bbf2f): T max per part, °C
 TAKE6 = {"plated": {"Q1": 35.85, "U1": 32.41, "Q2": 41.21, "L4": 35.23},
          "no_vias": {"Q1": 52.57, "U1": 42.36, "Q2": 60.92, "L4": 50.80},
@@ -181,10 +181,10 @@ def take_numbers(take: Path | None):
 
 
 def section_crops(sections: Path):
-    """The plated and no-vias sections (grab_sections.js: the map only, no cursor, on the shared scale)."""
+    """The three sections (grab_sections.js: the map only, no cursor, on the shared scale)."""
     from PIL import Image
     out = {}
-    for c in ("plated", "no_vias"):
+    for c in ("no_vias", "plated", "filled"):
         p = sections / f"section_{c}.png"
         if p.exists():
             im = Image.open(p).convert("RGB")
@@ -195,12 +195,17 @@ def section_crops(sections: Path):
 
 def slide_cases(out: Path, take: Path | None, sections: Path | None):
     num, ev = take_numbers(take)
-    fig = fig_base("THREE CASES, ONE BOARD", "The plated vias carry the heat")
+    cases = ["no_vias", "plated", "filled"]                 # from none, to as built, to the best
+    d_nv = num["no_vias"]["Q2"] - num["plated"]["Q2"]
+    d_fl = num["filled"]["Q2"] - num["plated"]["Q2"]
+    fig = fig_base("THREE CASES, ONE BOARD", "No vias, plated, copper-filled")
     card(fig, 0.045, 0.1, 0.44, 0.68)
     fig.text(0.065, 0.73, "T max per part, °C", color=WHITE, fontsize=26, weight="bold")
-    ax = fig.add_axes([0.085, 0.2, 0.38, 0.48], facecolor=PANEL)
+    sg = lambda d: f"{d:+.1f}".replace("-", "−")  # noqa: E731
+    fig.text(0.065, 0.69, f"Q2 against plated: no vias {sg(d_nv)} K, copper-filled {sg(d_fl)} K",
+             color=AMBER, fontsize=19, weight="bold")
+    ax = fig.add_axes([0.085, 0.2, 0.38, 0.44], facecolor=PANEL)
     parts = ["Q2", "Q1", "L4", "U1"]
-    cases = ["plated", "no_vias", "filled"]
     bw, gap = 0.26, 0.02
     for k, c in enumerate(cases):
         xs = np.arange(len(parts)) + (k - 1) * (bw + gap)
@@ -213,33 +218,30 @@ def slide_cases(out: Path, take: Path | None, sections: Path | None):
     ax.tick_params(axis="y", colors=SLATE, labelsize=15, length=0)
     ax.tick_params(axis="x", length=0)
     ax.grid(axis="y", color="#26324a", lw=1, zorder=0)
-    for s in ax.spines.values():
-        s.set_visible(False)
-    leg = ax.legend(loc="upper right", frameon=False, fontsize=16, labelcolor=WHITE, handlelength=1.1)
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+    ax.legend(loc="upper right", frameon=False, fontsize=16, labelcolor=WHITE, handlelength=1.1)
     fig.text(0.065, 0.13, "Cold plate under the board at 25 °C  ·  Q2 2 W, Q1, U1, L4 0.5 W each",
              color=SLATE, fontsize=16)
 
     card(fig, 0.51, 0.1, 0.445, 0.68)
-    fig.text(0.53, 0.73, "Through Q2, one colour scale (25 to 61 °C)", color=WHITE, fontsize=26, weight="bold")
+    fig.text(0.53, 0.73, "Through Q2: one colour scale, 25 to 61 °C", color=WHITE, fontsize=24, weight="bold")
+    fig.text(0.53, 0.695, "Drawn 6× thicker vertically, so the vias and layers show", color=SLATE, fontsize=17)
     crops = section_crops(sections) if sections else {}
-    d_nv = num["no_vias"]["Q2"] - num["plated"]["Q2"]
-    d_fl = num["filled"]["Q2"] - num["plated"]["Q2"]
-    for k, c in enumerate(("plated", "no_vias")):
-        x0, y0, ww = 0.53 + k * 0.215, 0.27, 0.2   # side by side
-        fig.patches.append(Rectangle((x0, y0 + 0.37), 0.009, 0.016, transform=fig.transFigure, fc=CASE_COL[c]))
-        fig.text(x0 + 0.015, y0 + 0.37, "plated" if c == "plated" else "no vias", color=WHITE, fontsize=21,
-                 weight="bold")
-        fig.text(x0, y0 + 0.32, f"Q2 {num[c]['Q2']:.1f} °C", color=WHITE, fontsize=30, weight="bold")
+    hh = 0.185
+    for k, c in enumerate(cases):
+        y0 = 0.487 - k * 0.19                        # the picture's bottom
+        ww = 0.15
         if c in crops:
             im = crops[c]
-            hh = ww / (im.width / im.height) * 1920 / 1080
-            a2 = fig.add_axes([x0, y0 + 0.3 - hh, ww, hh], zorder=2)
+            ww = hh * im.width / im.height * 1080 / 1920
+            a2 = fig.add_axes([0.53, y0, ww, hh], zorder=2)
             a2.imshow(np.asarray(im), aspect="auto"); a2.axis("off")
-            a2.text(0.555, 0.47, "Q2", color=WHITE, fontsize=15, weight="bold", ha="center", transform=a2.transAxes)
-    fig.text(0.53, 0.2, f"No vias: Q2 {d_nv:+.1f} K.  Copper fill: {d_fl:+.1f} K.".replace("-", "−"),
-             color=AMBER, fontsize=22, weight="bold")
-    fig.text(0.53, 0.14, "The plated barrels do most of the work; solid copper adds a few degrees.", color=SLATE,
-             fontsize=18)
+            a2.text(0.555, 0.47, "Q2", color=WHITE, fontsize=13, weight="bold", ha="center", transform=a2.transAxes)
+        xl = 0.53 + ww + 0.02
+        fig.patches.append(Rectangle((xl, y0 + hh * 0.62), 0.009, 0.016, transform=fig.transFigure, fc=CASE_COL[c]))
+        fig.text(xl + 0.015, y0 + hh * 0.62, CASE_NAME[c], color=WHITE, fontsize=19, weight="bold")
+        fig.text(xl, y0 + hh * 0.3, f"Q2 {num[c]['Q2']:.1f} °C", color=WHITE, fontsize=28, weight="bold")
     fig.savefig(out, dpi=100, facecolor=NAVY)
     print(out)
 
@@ -247,7 +249,7 @@ def slide_cases(out: Path, take: Path | None, sections: Path | None):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--take", help="a take dir (its events.json) for the numbers")
-    ap.add_argument("--sections", help="grab_sections.js's out dir (section_plated.png, section_no_vias.png)")
+    ap.add_argument("--sections", help="grab_sections.js's out dir (section_no_vias.png, _plated, _filled)")
     a = ap.parse_args()
     slide_q2(HERE / "slide_q2_vias.png")
     slide_cases(HERE / "slide_cases.png", Path(a.take) if a.take else None, Path(a.sections) if a.sections else None)
