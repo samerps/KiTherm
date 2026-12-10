@@ -10,7 +10,8 @@ before it reaches the site.
 
 | Pages | Source | Edit |
 |---|---|---|
-| Home | `README.md` | the README |
+| Home (the picture cards) | `manual/index.md`; the cards are made by `manual/tools/make_cards.py` into `manual/assets/cards/` | that page |
+| About KiTherm | `README.md` | the README |
 | Installation | `kitherm/docs/INSTALL.md` (also shown in the app) | that file |
 | What you need, Starting KiTherm, The steps, Reference | `kitherm/README.md`, split at its `## ` headings; *The steps* also at its numbered items | the README |
 | Own solver | `kitherm/docs/OWN_SOLVER.md` | that file |
@@ -37,7 +38,7 @@ under *Case studies and further reading* on each step it concerns.
 ## Adding a page
 
 1. Write it under `manual/`, in a folder of its own (e.g. `manual/guides/`);
-   `index.md`, `start/`, `steps/`, `reference/`, `examples/`,
+   `start/`, `steps/`, `reference/`, `examples/`,
    `case-studies/`, `background/` and `files/` belong to the generator.
 2. List it in `manual/SUMMARY.md`, which is the navigation.
 3. Preview it (below), and open a PR.
