@@ -156,7 +156,7 @@ def via_block_k(drill, plating, k_cu, k_d, phi, k_fill=0.0, k_via=None, kz=None)
 
 
 # Bump when the geometry code changes, so existing meshes are rebuilt.
-MODEL_VERSION = 18           # 12: box-source attach reaches the laminate where no copper lies under it; 13: finer mesh along pad edges; 14: box attach on pads merged in 2D (_pad_attach); 15: region edges moved off copper that would leave a sliver (_clear_region_edges); 16: hole loops of merged pad outlines snapped onto the copper; 17: KiCad copper faces rebuilt without booleans (_kicad_copper); 18: no copper or solder on non-plated holes, KiCad's bottom copper read on its laminate side (plated holes joined to it)
+MODEL_VERSION = 19          # 12: box-source attach reaches the laminate where no copper lies under it; 13: finer mesh along pad edges; 14: box attach on pads merged in 2D (_pad_attach); 15: region edges moved off copper that would leave a sliver (_clear_region_edges); 16: hole loops of merged pad outlines snapped onto the copper; 17: KiCad copper faces rebuilt without booleans (_kicad_copper); 18: no copper or solder on non-plated holes, KiCad's bottom copper read on its laminate side (plated holes joined to it); 19: isolated via lands kept on the outer layers
 
 
 def geometry_hash(proj: dict, board_file: Path) -> str:
@@ -379,7 +379,7 @@ def _kicad_copper(gmsh, step: Path, z_of: dict, copper_names: list, cx: float, c
     are left out, so the copper is solid there and the model's own via prisms
     overlap it as with the built-in reader (cylinders fitted into the holes
     failed to mesh on thin boards). Faces no larger than a via pad on a via
-    are isolated lands and are left out.
+    are isolated lands and are left out on the inner layers.
 
     Two scratch Gmsh models do the work, as an OCC boolean (and each
     remove) costs in proportion to the entities bound in the model, not just
@@ -651,7 +651,9 @@ def _kicad_copper_read(gmsh, step: Path, z_of: dict, copper_names: list, board, 
             if abs(q[2] - zb) > 1e-6 or abs(q[5] - zb) > 1e-6:
                 continue
             w, h, mx, my = q[3] - q[0], q[4] - q[1], (q[0] + q[3]) / 2, (q[1] + q[4]) / 2
-            if not keep_lands and any(w <= 2 * r + 2e-3 and h <= 2 * r + 2e-3 and abs(mx - x) < 2e-3
+            # isolated lands are dropped on inner layers only: on an outer layer a
+            # land is the via's face to a cold plate, a heatsink or the air
+            if not keep_lands and 0 < i < len(layers) - 1 and any(w <= 2 * r + 2e-3 and h <= 2 * r + 2e-3 and abs(mx - x) < 2e-3
                                       and abs(my - y) < 2e-3 for x, y, r in vias):
                 n_iso += 1
                 continue
@@ -1839,7 +1841,11 @@ def build(proj: dict, out_dir: Path | None = None, log=print, mesh_override: dic
             # carries no heat, and the board can be fabricated without it. Each
             # one is a separate small solid pierced by the via: on the 4-layer buck DC-DC board the
             # 263 isolated lands took 445 s of the 727 s fragment.
-            keep_all = bool(os.environ.get("KT_KEEP_ISOLATED_LANDS"))
+            # On an outer layer the land is kept: it is the via's face to a cold
+            # plate, a heatsink or the air (dropped, the via touched a cold plate
+            # only through its drill-sized end, 71 um up in the laminate: on the
+            # buck DC-DC board under a cold plate Q2 read 2.1 K too hot).
+            keep_all = bool(os.environ.get("KT_KEEP_ISOLATED_LANDS")) or c in (top_cu, bot_cu)
             n_iso = 0
             for pts, cxy, r in lands[c]:
                 if keep_all or _covered(pts, zones_c) or _land_touches(cxy, r, polys, small):

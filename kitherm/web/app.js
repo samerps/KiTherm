@@ -1222,7 +1222,9 @@ async function renderStep10() {
   $("#viaBlocks").onchange = (e) => { if (e.target.checked) g.via_mode = "blocks"; else delete g.via_mode; changed(); };
   $("#incVias").checked = g.include_vias !== false;
   $("#incVias").onchange = async (e) => { g.include_vias = e.target.checked; changed(); await fetchViaTypes(); refreshVias(); };
-  const setV = (key, v) => { m[key] = v; changed(); refreshVias(); };
+  // plating and fill change every via type's 2D cell: fetch the types again, or the
+  // table keeps showing the old cell's k beside the new area-formula value
+  const setV = async (key, v) => { m[key] = v; changed(); refreshVias(); await fetchViaTypes(); if (S.step === 10) refreshVias(); };
   $$("#viaSet [data-m]").forEach((i) => i.addEventListener("change", () => setV(i.dataset.m, parseFloat(i.value))));
   if (!S.viewV) S.viewV = "section";
   applyViewV();

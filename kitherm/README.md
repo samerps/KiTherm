@@ -844,7 +844,13 @@ for the whole app, not one board:
    the mask is read from the board file:
    - **Openings:** every pad on F.Mask / B.Mask, grown by its solder-mask
      margin, and every filled shape or zone drawn on a mask layer (how
-     exposed copper for a heatsink is made). Vias count as tented.
+     exposed copper for a heatsink is made), and every via that is not
+     tented: its land, grown by the pad-to-mask clearance, on each outer
+     side it reaches. A via's own `(tenting (front ..) (back ..))` wins,
+     then the board's (Board Setup), then KiCad 8's *vias on mask* plot
+     setting; with none, vias are tented. Under a cold plate an untented
+     via's land touches the plate directly (through the interface layers
+     only, if any); a tented one also through the mask.
    - **The split:** at solve time, each board-face triangle of `top_cu`,
      `top_bare`, `bottom_cu` and `bottom_bare` whose centre lies in an
      opening moves to `<group>_open`. The mesh is not rebuilt; opening edges
@@ -977,8 +983,12 @@ for the whole app, not one board:
      without it. On the 4-layer buck DC-DC board, 263 such rings were each a separate solid
      pierced by the via, and they took 445 s of the 727 s merge. Leaving
      them out halved the merge (336 s) and moved each Tmax by 0.02–0.08 K,
-     towards the adaptive-converged values. `KT_KEEP_ISOLATED_LANDS=1`
-     keeps them.
+     towards the adaptive-converged values. Only inner-layer lands are left
+     out: on F.Cu and B.Cu the land is the via's face to a cold plate, a
+     heatsink or the air. Dropped there too (before MODEL_VERSION 19), a via
+     touched a cold plate only through its drill-sized end, and on the buck
+     board under a cold plate Q2 read 2.1 K too hot. `KT_KEEP_ISOLATED_LANDS=1`
+     keeps the inner ones as well.
    - **Re-meshing is quick:** the merged geometry is cached in
      `thermal_sim/geometry.brep` (with `geometry.json`). A build that
      changes only element sizes reads it back instead of rebuilding and
