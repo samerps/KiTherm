@@ -1,0 +1,65 @@
+{
+ "nodes": 524721,
+ "tets": 2728735,
+ "tets_per_group": {
+  "src_L4": 617780,
+  "diel_dielectric_1": 413438,
+  "cu_F_Cu": 402842,
+  "diel_dielectric_2": 338336,
+  "cu_In1_Cu": 188952,
+  "src_Q1": 116478,
+  "src_Q2": 116378,
+  "diel_dielectric_3": 116243,
+  "cu_In2_Cu": 102270,
+  "via_1": 88488,
+  "cu_B_Cu": 86760,
+  "src_U1": 56415,
+  "att_Q2": 24501,
+  "att_Q1": 24301,
+  "att_L4": 17485,
+  "att_U1": 14138,
+  "via_3": 3104,
+  "via_2": 826
+ },
+ "via_groups": {
+  "via_1": {
+   "drill": 0.3,
+   "count": 282,
+   "tets": 88488,
+   "volume_mm3": 26.3711,
+   "cad_volume_mm3": 26.3711
+  },
+  "via_2": {
+   "drill": 1.2,
+   "count": 4,
+   "tets": 826,
+   "volume_mm3": 5.7453,
+   "cad_volume_mm3": 5.7453
+  },
+  "via_3": {
+   "drill": 3.2,
+   "count": 3,
+   "tets": 3104,
+   "volume_mm3": 30.6418,
+   "cad_volume_mm3": 30.6418
+  }
+ },
+ "via_share_pct": 3.39,
+ "tets_per_small_via": {
+  "min": 140,
+  "median": 162.0,
+  "max": 1294,
+  "under_q2_median": 1201.5,
+  "under_q2_count": 8
+ },
+ "via_1_edge_mm": {
+  "p5": 0.0257,
+  "median": 0.1118,
+  "p95": 0.366
+ },
+ "mesh": {
+  "fine": 0.1,
+  "copper": 0.5,
+  "max": 2.265
+ }
+}

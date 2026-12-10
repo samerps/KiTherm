@@ -1265,6 +1265,13 @@ image is quicker when Docker Hub is reachable.
     sides and loses 8.7 % of the via area, which made small bare dice ~2 % too
     hot.
   - Via conductivity: `k_cu * barrel area / drill area` (+ fill).
+  - Meshed as their own volumes, conformal (fragment order diel -> via -> cu:
+    a via's slice inside a copper layer becomes copper). Copper size field
+    (`cu_` + `via_`), 0.1 mm near sources. The buck DC-DC board, whole
+    (2.73 M tets, 462 s build, 4 cores): 289 prisms, 92 k tets (3.4 %),
+    median 162 tets per 0.3 mm via, ~1,200 under Q2; one element across
+    (8 triangles fanned from a centre node). `docs/via_mesh/` (make_images.py
+    slices model.msh by volume group).
 - **Speed.**
   - Union copper outlines in 2D, then extrude once: 3D fusing took ~20x
     longer.
