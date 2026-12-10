@@ -8,6 +8,13 @@ and source archive attached. Install a release with
 KiTherm is in early development: results, project files and the command line
 may still change between releases.
 
+## Unreleased
+
+### Project
+
+- *Run workflow* on the release workflow tags `main` with the version in
+  `kitherm/version.py` and publishes the release, so no tag push is needed.
+
 ## 0.3.0 (2026-12-10)
 
 The first tagged release. It covers everything since the first public commit
