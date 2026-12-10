@@ -4,11 +4,11 @@ The third video, on the buck DC-DC example (`examples/buck_dcdc`). It covers how
 
 - **plated:** the vias as on the board, plated with 25 µm of copper, not filled;
 - **no_vias:** vias turned off;
-- **filled:** the vias with a conductive fill of 8 W/mK.
+- **filled:** the vias with a conductive resin fill of 8 W/mK (not copper).
 
 ## Status
 
-Draft 2 (half size, 4:00, voiced, −16 LUFS) is from take 4 and is waiting for review. Not done yet:
+Draft 5 (half size, about 4:27, voiced) is from take 6, recorded after PR 37's via fixes (outer-layer lands kept, via tenting read), and is waiting for review. It adds a summary slide on the via model (`slide_via_model.py`, shown through the story's `SLIDES`) and one colour scale (25 to 61 °C) on both cross-sections. Not done yet:
 
 - the full-size render;
 - the thumbnail;
@@ -32,13 +32,13 @@ Draft 2 (half size, 4:00, voiced, −16 LUFS) is from take 4 and is waiting for 
    - Compare cases: plated against no_vias (with the difference on the map), then against filled;
    - a cross-section through Q2 at z × 6, first plated, then the same section with no vias.
 
-## Take 4's numbers
+## Take 6's numbers
 
 | Case | Q1 | U1 | Q2 | L4 |
 |---|---|---|---|---|
-| plated, T max | 38.34 °C | 32.64 °C | 44.75 °C | 37.91 °C |
-| no_vias, Δ | +14.2 K | +9.7 K | +16.2 K | +12.9 K |
-| filled, Δ | −0.13 K | −0.10 K | −0.16 K | −0.12 K |
+| plated, T max | 35.85 °C | 32.41 °C | 41.21 °C | 35.23 °C |
+| no_vias, Δ | +16.7 K | +10.0 K | +19.7 K | +15.6 K |
+| filled (resin, 8 W/mK), Δ | −0.21 K | −0.10 K | −0.26 K | −0.17 K |
 
 - **k_eff of the 0.3 mm vias:** 121.6 W/mK from the area formula; 125.6 from the 2D cell (+3.3 %); 127.2 with the fill (area formula).
 - **Energy balance:** 3.5 W in and out in each case.
@@ -46,7 +46,7 @@ Draft 2 (half size, 4:00, voiced, −16 LUFS) is from take 4 and is waiting for 
 
 ## Rebuilding it
 
-Recorded on KiTherm main at 91e4048 (build 28). Before each take:
+Recorded on KiTherm main at 70bbf2f (PR 37 merged). Before each take:
 
 - copy [`start.thermal.json`](start.thermal.json) to `examples/buck_dcdc/buck_dcdc.thermal.json`;
 - remove `examples/buck_dcdc/thermal_sim/`;
@@ -76,5 +76,4 @@ Add `--half` to `make_quickstart.py` for a quick draft. The captions, the spoken
 
 ## Open points
 
-- **Colour scales:** each cross-section in the results has its own automatic colour scale. A shared scale (for example 25 to 61 °C) would make the two pictures comparable by colour.
-- **A stale value in the app:** in the Vias step, after the fill is changed, the "2D" value shown beside the area formula's k stays the empty via's cell value until the via types are fetched again (for example, by changing the via model).
+- **Cursor:** in the plated cross-section the cursor rests over Q2 after typing the colour range.

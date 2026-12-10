@@ -31,7 +31,7 @@ CAPTIONS = [
     (("view", "point none modelled"), "Case 2: no vias", "None of the holes modelled"),
     (("wait", "mesh"), "Mesh", "Sped up here"),
     (("beat", "solve_no_vias"), "Solve", "Case name: no_vias"),
-    (("beat", "filled"), "Case 3: filled vias", "Back on, with a conductive fill of 8 W/mK"),
+    (("beat", "filled"), "Case 3: filled vias", "Back on, with a conductive resin fill of 8 W/mK (not copper)"),
     (("view", "point k_eff filled"), "Case 3: filled vias", "{k_filled}"),
     (("wait", "mesh"), "Mesh", "Sped up here"),
     (("beat", "solve_filled"), "Solve", "Case name: filled"),
@@ -202,6 +202,6 @@ def say(ev):
                                    + (f", and Q1 {_deg(q1[2])}." if q1 else "."))
     if fl and fl.get("Q2"):
         d = fl["Q2"][2]
-        out["filled_line"] = (f"Filling the vias {'cools' if d < 0 else 'warms'} Q2 by only {_deg(d)}. "
-                              "The copper barrel carries the heat; the fill hardly adds to it.")
+        out["filled_line"] = (f"A resin fill of eight watts per metre kelvin {'cools' if d < 0 else 'warms'} Q2 by "
+                              f"only {_deg(d)}. The copper barrel carries the heat; the fill hardly adds to it.")
     return out
