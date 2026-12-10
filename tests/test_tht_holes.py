@@ -15,6 +15,7 @@ holes. On the board's bottom side, as on the board that found both faults:
 
 The build tests need Gmsh (skipped without it); the KiCad-copper one also
 needs kicad-cli (KiCad 9+) and zstandard for the embedded model."""
+from typing import Optional
 import json
 import re
 import uuid
@@ -149,7 +150,7 @@ def _board(path: Path, step: Path, side: str):
     return path
 
 
-def _project(bf: Path, copper_source: str, fillet: float | None = 0.0):
+def _project(bf: Path, copper_source: str, fillet: Optional[float] = 0.0):
     from kitherm import parts3d
     from kitherm import project as P
     proj = P.default_project(bf)
