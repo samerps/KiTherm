@@ -435,6 +435,24 @@ does not change the board thickness. Checked in the browser and through
   (moulding between) and its leads hang 8.15 mm below a 1.6 mm board:
   `case_studies/to220_vertical/tools/join_tab.py` makes an edited model.
   On a drain pour joining them takes θJA 86.9 → 60.9 K/W.
+  KiCad's TO-247-3_Vertical: one solid, split `d2d1c7` too; its mounting
+  hole goes through the moulding in front of the tab, so `_die_inside`
+  samples the die box (5 × 5 × 2 points, `isInside` on the host) and, with
+  no `dy`, slides it in 0.25 mm steps (down first): a 6 × 6 mm die moves
+  1.50 mm down. Centre lead 2.74 mm below the tab; same `join_tab.py` idea
+  (`case_studies/power_packages/tools/`). Edited model's solids come back in
+  write order (s2 lead 3, s3 lead 1, s4/s5 clips, s6 tab + centre lead).
+- **Die on a pad, off-centre pad** (DPAK TO-252-2: separate solids body,
+  tab x −1.13..4.11, body x −3.11..3.11): the die centres on the pad's up
+  face clipped to the host bbox (x 0.99), dx / dy from there; the note says
+  "reaches … past the pad's edge" when it overhangs.
+- **Threaded Gmsh segfault on oval THT pads** (TO-247, KiCad copper):
+  polygon solder (`pad_polygon`, 30° steps) vs KiCad's true arcs left lens
+  faces of bare pad copper with zero-angle tips. Reproduced with 4 threads
+  on the saved geometry.brep alone (any size), never with 1 thread; no
+  single surface fails alone (bisected to a pad's faces). Fix: near-side
+  solder on thru_hole pads from a pad shrunk by `FILLET_INSET` per side.
+  The TO-220 study moved ≤ 0.11 K/W.
 - **kicad-cli in the KiCad image for `KICAD_CLI`:** the copper export gets
   host paths, so bind-mount the repo and /tmp at the same paths inside the
   rootfs (plus /proc, /dev) and call `chroot … kicad-cli`. A failed export

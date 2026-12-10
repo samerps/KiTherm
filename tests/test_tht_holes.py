@@ -235,3 +235,29 @@ def test_tht_fillet_and_hole_fill(tmp_path):
     k_empty = elmer.body_conductivity("via_pth_1", info, proj)
     assert k_empty == pytest.approx(model.via_k_eff(DRILL, 0.025, 398.0))
     assert k_fill == pytest.approx(model.via_k_eff(DRILL, 0.025, 398.0, 58.0))
+
+
+@pytest.mark.skipif(not _gmsh_ok(), reason="Gmsh not available")
+@pytest.mark.skipif(not _zstd_ok(), reason="zstandard not available (embedded 3D model)")
+def test_tht_near_side_solder_inside_the_pad(tmp_path, monkeypatch):
+    """The solder on a through-hole pad's own side stays FILLET_INSET inside
+    the pad: its polygon's chords touching KiCad's true arcs left crescents of
+    bare copper round it, which crashed Gmsh's threaded surface mesher (the
+    KiCad TO-247's oval pads, case_studies/power_packages)."""
+    import math
+    from kitherm import model
+    step = tmp_path / "to220_like.step"
+    _step(step)
+    bf = _board(tmp_path / "tht.kicad_pcb", step, "bottom")
+    att = {}
+    full = model.FILLET_INSET
+    for inset in (0.0, full):
+        monkeypatch.setattr(model, "FILLET_INSET", inset)
+        out = tmp_path / f"out_{inset}"
+        model.build(_project(bf, "builtin"), out_dir=out, log=lambda m: None)
+        att[inset] = json.loads((out / "model.json").read_text())["volumes"]["att_Q1"]["cad_volume_mm3"]
+
+    def gon(r):                                  # pad_polygon's 16-gon
+        return 8 * r * r * math.sin(2 * math.pi / 16)
+    ring = 2 * (gon(PAD / 2) - gon(PAD / 2 - full)) * 0.1    # two pads, 2 x 50 um of solder
+    assert att[0.0] - att[full] == pytest.approx(ring, rel=0.02)

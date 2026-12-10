@@ -1,115 +1,115 @@
 {
  "plain_whole": {
-  "T_max_C": 105.24,
-  "rise_K": 80.24,
-  "theta_JA": 80.24,
+  "T_max_C": 105.25,
+  "rise_K": 80.25,
+  "theta_JA": 80.25,
   "solids": {
    "TO-220-3_Vertical": {
-    "T_max_C": 105.24,
-    "T_mean_C": 103.93
+    "T_max_C": 105.25,
+    "T_mean_C": 103.95
    }
   },
-  "heat_from_part_W": 0.8483,
-  "heat_from_board_W": 0.1517,
-  "part_conv_W": 0.494,
-  "part_rad_W": 0.3543,
-  "energy_error_pct": -0.00123127399774825,
-  "elements": 51574,
-  "seconds": 4.3,
+  "heat_from_part_W": 0.8475,
+  "heat_from_board_W": 0.1525,
+  "part_conv_W": 0.4936,
+  "part_rad_W": 0.354,
+  "energy_error_pct": -0.001247619775646136,
+  "elements": 50827,
+  "seconds": 4.5,
   "board": "to220_plain",
   "setup": "whole",
   "extra": {},
   "power_W": 1.0
  },
  "plain_split": {
-  "T_max_C": 99.84,
-  "rise_K": 74.84,
-  "theta_JA": 74.84,
+  "T_max_C": 99.86,
+  "rise_K": 74.86,
+  "theta_JA": 74.86,
   "solids": {
    "TO-220-3_Vertical": {
-    "T_max_C": 99.84,
-    "T_mean_C": 99.46
+    "T_max_C": 99.86,
+    "T_mean_C": 99.49
    },
    "TO-220-3_Vertical: silver parts (4)": {
-    "T_max_C": 99.42,
-    "T_mean_C": 98.82
+    "T_max_C": 99.45,
+    "T_mean_C": 98.85
    }
   },
-  "heat_from_part_W": 0.8166,
-  "heat_from_board_W": 0.1833,
-  "part_conv_W": 0.4769,
-  "part_rad_W": 0.3398,
-  "energy_error_pct": -0.001748475539231631,
-  "elements": 51910,
-  "seconds": 4.5,
+  "heat_from_part_W": 0.8157,
+  "heat_from_board_W": 0.1843,
+  "part_conv_W": 0.4763,
+  "part_rad_W": 0.3394,
+  "energy_error_pct": -0.001775502541667695,
+  "elements": 51484,
+  "seconds": 4.7,
   "board": "to220_plain",
   "setup": "split",
   "extra": {},
   "power_W": 1.0
  },
  "plain_die": {
-  "T_max_C": 117.25,
-  "rise_K": 92.25,
-  "theta_JA": 92.25,
+  "T_max_C": 117.24,
+  "rise_K": 92.24,
+  "theta_JA": 92.24,
   "solids": {
    "TO-220-3_Vertical": {
-    "T_max_C": 117.25,
-    "T_mean_C": 107.93
+    "T_max_C": 117.24,
+    "T_mean_C": 107.92
    },
    "TO-220-3_Vertical: silver parts (4)": {
-    "T_max_C": 117.18,
+    "T_max_C": 117.17,
     "T_mean_C": 111.52
    },
    "die attach (added)": {
-    "T_max_C": 117.21,
-    "T_mean_C": 117.08
+    "T_max_C": 117.2,
+    "T_mean_C": 117.07
    },
    "die (added)": {
-    "T_max_C": 117.25,
-    "T_mean_C": 117.12
+    "T_max_C": 117.24,
+    "T_mean_C": 117.11
    }
   },
-  "heat_from_part_W": 0.8833,
-  "heat_from_board_W": 0.1167,
-  "part_conv_W": 0.5111,
-  "part_rad_W": 0.3722,
-  "energy_error_pct": -0.0016502242510929577,
-  "elements": 83177,
-  "seconds": 6.3,
+  "heat_from_part_W": 0.8826,
+  "heat_from_board_W": 0.1173,
+  "part_conv_W": 0.5108,
+  "part_rad_W": 0.3719,
+  "energy_error_pct": -0.0016541522015245391,
+  "elements": 82574,
+  "seconds": 6.5,
   "board": "to220_plain",
   "setup": "die",
   "extra": {},
   "power_W": 1.0
  },
  "plain_die_nofill": {
-  "T_max_C": 117.19,
-  "rise_K": 92.19,
-  "theta_JA": 92.19,
+  "T_max_C": 117.3,
+  "rise_K": 92.3,
+  "theta_JA": 92.3,
   "solids": {
    "TO-220-3_Vertical": {
-    "T_max_C": 117.19,
-    "T_mean_C": 107.86
+    "T_max_C": 117.3,
+    "T_mean_C": 108.0
    },
    "TO-220-3_Vertical: silver parts (4)": {
-    "T_max_C": 117.13,
-    "T_mean_C": 111.51
+    "T_max_C": 117.23,
+    "T_mean_C": 111.59
    },
    "die attach (added)": {
-    "T_max_C": 117.15,
-    "T_mean_C": 117.03
+    "T_max_C": 117.26,
+    "T_mean_C": 117.13
    },
    "die (added)": {
-    "T_max_C": 117.19,
-    "T_mean_C": 117.06
+    "T_max_C": 117.3,
+    "T_mean_C": 117.17
    }
   },
-  "heat_from_part_W": 0.8791,
-  "heat_from_board_W": 0.1209,
-  "part_conv_W": 0.5088,
-  "part_rad_W": 0.3703,
-  "energy_error_pct": -0.0017751255776521369,
-  "elements": 71132,
-  "seconds": 5.5,
+  "heat_from_part_W": 0.8795,
+  "heat_from_board_W": 0.1205,
+  "part_conv_W": 0.509,
+  "part_rad_W": 0.3705,
+  "energy_error_pct": -0.0017930192014570245,
+  "elements": 70417,
+  "seconds": 5.6,
   "board": "to220_plain",
   "setup": "die",
   "extra": {
@@ -128,66 +128,66 @@
     "T_mean_C": 101.87
    },
    "TO-220-3_Vertical: silver parts (4)": {
-    "T_max_C": 111.85,
+    "T_max_C": 111.84,
     "T_mean_C": 104.96
    },
    "die attach (added)": {
     "T_max_C": 111.87,
-    "T_mean_C": 111.75
+    "T_mean_C": 111.74
    },
    "die (added)": {
     "T_max_C": 111.91,
     "T_mean_C": 111.78
    }
   },
-  "heat_from_part_W": 0.7762,
-  "heat_from_board_W": 0.2238,
-  "part_conv_W": 0.45,
-  "part_rad_W": 0.3262,
-  "energy_error_pct": -0.003026278857209963,
-  "elements": 107726,
-  "seconds": 8.2,
+  "heat_from_part_W": 0.7757,
+  "heat_from_board_W": 0.2242,
+  "part_conv_W": 0.4498,
+  "part_rad_W": 0.326,
+  "energy_error_pct": -0.003033652564243816,
+  "elements": 106469,
+  "seconds": 8.1,
   "board": "to220_pour",
   "setup": "die",
   "extra": {},
   "power_W": 1.0
  },
  "plain_edited_die": {
-  "T_max_C": 111.93,
-  "rise_K": 86.93,
-  "theta_JA": 86.93,
+  "T_max_C": 111.92,
+  "rise_K": 86.92,
+  "theta_JA": 86.92,
   "solids": {
    "body (moulding)": {
-    "T_max_C": 111.93,
+    "T_max_C": 111.92,
     "T_mean_C": 105.93
    },
    "die attach (added)": {
-    "T_max_C": 111.88,
-    "T_mean_C": 111.76
+    "T_max_C": 111.87,
+    "T_mean_C": 111.74
    },
    "die (added)": {
-    "T_max_C": 111.93,
-    "T_mean_C": 111.79
+    "T_max_C": 111.92,
+    "T_mean_C": 111.78
    },
    "outer lead 1": {
-    "T_max_C": 81.53,
-    "T_mean_C": 80.63
+    "T_max_C": 81.85,
+    "T_mean_C": 80.9
    },
    "tab + centre lead": {
-    "T_max_C": 111.86,
-    "T_mean_C": 111.22
+    "T_max_C": 111.84,
+    "T_mean_C": 111.2
    },
    "outer lead 2": {
-    "T_max_C": 80.73,
-    "T_mean_C": 79.79
+    "T_max_C": 80.78,
+    "T_mean_C": 79.84
    }
   },
-  "heat_from_part_W": 0.8427,
-  "heat_from_board_W": 0.1572,
-  "part_conv_W": 0.4893,
-  "part_rad_W": 0.3534,
-  "energy_error_pct": -0.0016849064876534037,
-  "elements": 88577,
+  "heat_from_part_W": 0.8417,
+  "heat_from_board_W": 0.1583,
+  "part_conv_W": 0.4888,
+  "part_rad_W": 0.353,
+  "energy_error_pct": -0.0016723451363387376,
+  "elements": 88270,
   "seconds": 7.2,
   "board": "to220_plain_edited",
   "setup": "die",
@@ -195,122 +195,122 @@
   "power_W": 1.0
  },
  "pour_edited_die": {
-  "T_max_C": 85.85,
-  "rise_K": 60.85,
-  "theta_JA": 60.85,
+  "T_max_C": 85.88,
+  "rise_K": 60.88,
+  "theta_JA": 60.88,
   "solids": {
    "body (moulding)": {
-    "T_max_C": 85.85,
-    "T_mean_C": 81.72
+    "T_max_C": 85.88,
+    "T_mean_C": 81.74
    },
    "die attach (added)": {
-    "T_max_C": 85.81,
-    "T_mean_C": 85.65
+    "T_max_C": 85.83,
+    "T_mean_C": 85.68
    },
    "die (added)": {
-    "T_max_C": 85.85,
-    "T_mean_C": 85.69
+    "T_max_C": 85.88,
+    "T_mean_C": 85.72
    },
    "outer lead 1": {
-    "T_max_C": 67.54,
-    "T_mean_C": 67.02
+    "T_max_C": 67.42,
+    "T_mean_C": 66.94
    },
    "tab + centre lead": {
-    "T_max_C": 85.78,
-    "T_mean_C": 85.01
+    "T_max_C": 85.81,
+    "T_mean_C": 85.03
    },
    "outer lead 2": {
     "T_max_C": 66.91,
-    "T_mean_C": 66.39
+    "T_mean_C": 66.4
    }
   },
-  "heat_from_part_W": 0.5383,
-  "heat_from_board_W": 0.4617,
-  "part_conv_W": 0.3184,
-  "part_rad_W": 0.2199,
-  "energy_error_pct": -0.006655475691985657,
-  "elements": 113037,
-  "seconds": 8.7,
+  "heat_from_part_W": 0.5378,
+  "heat_from_board_W": 0.4622,
+  "part_conv_W": 0.3181,
+  "part_rad_W": 0.2197,
+  "energy_error_pct": -0.006674796419203766,
+  "elements": 112067,
+  "seconds": 8.0,
   "board": "to220_pour_edited",
   "setup": "die",
   "extra": {},
   "power_W": 1.0
  },
  "mesh_check_plain_edited_die_half_sizes": {
-  "T_max_C": 112.02,
-  "rise_K": 87.02,
-  "theta_JA": 87.02,
+  "T_max_C": 112.04,
+  "rise_K": 87.04,
+  "theta_JA": 87.04,
   "solids": {
    "body (moulding)": {
-    "T_max_C": 112.02,
-    "T_mean_C": 106.02
+    "T_max_C": 112.04,
+    "T_mean_C": 106.04
    },
    "die attach (added)": {
-    "T_max_C": 111.98,
-    "T_mean_C": 111.85
+    "T_max_C": 112.0,
+    "T_mean_C": 111.87
    },
    "die (added)": {
-    "T_max_C": 112.02,
-    "T_mean_C": 111.9
+    "T_max_C": 112.04,
+    "T_mean_C": 111.91
    },
    "outer lead 1": {
-    "T_max_C": 81.81,
-    "T_mean_C": 80.84
+    "T_max_C": 81.86,
+    "T_mean_C": 80.9
    },
    "tab + centre lead": {
-    "T_max_C": 111.95,
-    "T_mean_C": 111.31
+    "T_max_C": 111.97,
+    "T_mean_C": 111.33
    },
    "outer lead 2": {
-    "T_max_C": 80.8,
-    "T_mean_C": 79.84
+    "T_max_C": 80.83,
+    "T_mean_C": 79.88
    }
   },
-  "heat_from_part_W": 0.8441,
-  "heat_from_board_W": 0.1559,
-  "part_conv_W": 0.4901,
-  "part_rad_W": 0.354,
-  "energy_error_pct": -0.001297293878399497,
-  "elements": 234994,
-  "seconds": 15.8
+  "heat_from_part_W": 0.8432,
+  "heat_from_board_W": 0.1568,
+  "part_conv_W": 0.4895,
+  "part_rad_W": 0.3536,
+  "energy_error_pct": -0.0013137560606057974,
+  "elements": 236198,
+  "seconds": 13.5
  },
  "pour_edited_die_nofill": {
-  "T_max_C": 86.15,
-  "rise_K": 61.15,
-  "theta_JA": 61.15,
+  "T_max_C": 86.1,
+  "rise_K": 61.1,
+  "theta_JA": 61.1,
   "solids": {
    "body (moulding)": {
-    "T_max_C": 86.15,
-    "T_mean_C": 81.99
+    "T_max_C": 86.1,
+    "T_mean_C": 81.94
    },
    "die attach (added)": {
-    "T_max_C": 86.1,
-    "T_mean_C": 85.95
+    "T_max_C": 86.05,
+    "T_mean_C": 85.9
    },
    "die (added)": {
-    "T_max_C": 86.15,
-    "T_mean_C": 85.99
+    "T_max_C": 86.1,
+    "T_mean_C": 85.94
    },
    "outer lead 1": {
     "T_max_C": 67.49,
     "T_mean_C": 66.99
    },
    "tab + centre lead": {
-    "T_max_C": 86.07,
-    "T_mean_C": 85.3
+    "T_max_C": 86.03,
+    "T_mean_C": 85.26
    },
    "outer lead 2": {
-    "T_max_C": 66.92,
-    "T_mean_C": 66.39
+    "T_max_C": 66.83,
+    "T_mean_C": 66.3
    }
   },
-  "heat_from_part_W": 0.5374,
-  "heat_from_board_W": 0.4626,
-  "part_conv_W": 0.3179,
-  "part_rad_W": 0.2195,
-  "energy_error_pct": -0.006691844164552485,
-  "elements": 100202,
-  "seconds": 8.0,
+  "heat_from_part_W": 0.5361,
+  "heat_from_board_W": 0.4638,
+  "part_conv_W": 0.3172,
+  "part_rad_W": 0.219,
+  "energy_error_pct": -0.006796007308729202,
+  "elements": 99075,
+  "seconds": 6.8,
   "board": "to220_pour_edited",
   "setup": "die",
   "extra": {
@@ -320,42 +320,42 @@
   "power_W": 1.0
  },
  "pour_edited_die_nofillet": {
-  "T_max_C": 86.03,
-  "rise_K": 61.03,
-  "theta_JA": 61.03,
+  "T_max_C": 85.99,
+  "rise_K": 60.99,
+  "theta_JA": 60.99,
   "solids": {
    "body (moulding)": {
-    "T_max_C": 86.03,
-    "T_mean_C": 81.88
+    "T_max_C": 85.99,
+    "T_mean_C": 81.84
    },
    "die attach (added)": {
-    "T_max_C": 85.98,
-    "T_mean_C": 85.83
+    "T_max_C": 85.94,
+    "T_mean_C": 85.79
    },
    "die (added)": {
-    "T_max_C": 86.03,
-    "T_mean_C": 85.87
+    "T_max_C": 85.99,
+    "T_mean_C": 85.83
    },
    "outer lead 1": {
-    "T_max_C": 67.47,
-    "T_mean_C": 66.98
+    "T_max_C": 67.57,
+    "T_mean_C": 67.06
    },
    "tab + centre lead": {
-    "T_max_C": 85.95,
-    "T_mean_C": 85.18
+    "T_max_C": 85.92,
+    "T_mean_C": 85.15
    },
    "outer lead 2": {
-    "T_max_C": 66.96,
-    "T_mean_C": 66.44
+    "T_max_C": 66.95,
+    "T_mean_C": 66.43
    }
   },
-  "heat_from_part_W": 0.5362,
-  "heat_from_board_W": 0.4637,
-  "part_conv_W": 0.3172,
-  "part_rad_W": 0.219,
-  "energy_error_pct": -0.006724779070810261,
-  "elements": 100205,
-  "seconds": 7.8,
+  "heat_from_part_W": 0.5351,
+  "heat_from_board_W": 0.4648,
+  "part_conv_W": 0.3166,
+  "part_rad_W": 0.2186,
+  "energy_error_pct": -0.006820576714539062,
+  "elements": 99164,
+  "seconds": 7.0,
   "board": "to220_pour_edited",
   "setup": "die",
   "extra": {

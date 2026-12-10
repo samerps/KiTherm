@@ -170,6 +170,16 @@
    "source": "Datasheet θJA rating of TO-220 MOSFETs (Infineon IRFB7540: 62 K/W max, θJC 0.95 K/W max); no fully specified measurement found",
    "steps": [9, 10, 7],
    "date": "2026-12-10"
+  },
+  {
+   "id": "power-packages",
+   "title": "TO-247 and DPAK: more power packages",
+   "kind": "case study",
+   "file": "case_studies/power_packages/power_packages_slides.pdf",
+   "summary": "KiCad's TO-247-3_Vertical and TO-252-2 (DPAK) footprints and 3D models on the TO-220 study's 50 × 50 mm two-layer board, 1 W, still air and radiation. A die on the side of the TO-247's tab and on the DPAK's tab. With the tab joined to the centre lead on a drain pour the TO-247 reads 38.4 K/W against a 40 K/W rating; the DPAK reads 48.5 K/W on a one square inch pad against 50 K/W, and 126.6 K/W on its footprint alone against 110. Three fixes found on the way: a pad die centred on the covered part of the pad, a tab die kept out of the TO-247's mounting hole, and solder kept 50 µm inside through-hole pads (a Gmsh crash on oval pads).",
+   "source": "Datasheet θJA ratings: Vishay IRFP460A and Infineon IRFP4668 (TO-247, 40 K/W max), Infineon IRLR024N (D-Pak, 110 K/W max, 50 K/W max on a 1 in² FR-4 pad); boards not given",
+   "steps": [9, 7],
+   "date": "2026-12-10"
   }
  ]
 }

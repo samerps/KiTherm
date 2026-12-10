@@ -1821,7 +1821,9 @@ package body makes the heat with an effective k (20 W/mK). *Die inside*
 - **where:** on the top of the solid under the die centre that ends below the
   body's mid-height (the exposed pad or paddle, e.g. after *Split by
   colour*), else 0.1 mm above the body's bottom (or a height you set);
-  centred, with an optional offset;
+  centred on the part of that pad the body covers (a DPAK's tab reaches out
+  of one side of the moulding), else on the body, with an optional offset
+  from there; the placement says if the die reaches past the pad's edge;
 - **size:** width, length and thickness from the datasheet when it gives
   them; the default (45 % × 40 % of the body, 0.25 mm thick) is an estimate;
 - **die attach:** 25 µm by default, material from *Solders, attach &
@@ -1833,9 +1835,14 @@ package body makes the heat with an effective k (20 W/mK). *Die inside*
   the die reaching into the moulding. Split the tab off the body first
   (*Split by colour*); the largest such face is used. The width runs along
   the tab, the length up it and the thickness into the moulding; the default
-  is 60 % × 50 % of the covered face, 0.25 mm thick. Checked on KiCad's
-  TO-220-3_Vertical
-  ([case_studies/to220_vertical](../case_studies/to220_vertical)).
+  is 60 % × 50 % of the covered face, 0.25 mm thick. The die must lie inside
+  the moulding: KiCad's TO-247 has its mounting hole through the moulding in
+  front of the tab, so without an offset the die slides down (or up) the face
+  to the first place it fits, and says so; with an offset it stops with a
+  message. Checked on KiCad's TO-220-3_Vertical
+  ([case_studies/to220_vertical](../case_studies/to220_vertical)) and
+  TO-247-3_Vertical, and the pad placement on TO-252-2 (DPAK)
+  ([case_studies/power_packages](../case_studies/power_packages)).
 
 The die and its attach are the rows *die (added)* and *die attach (added)*
 in the Solids table (material, k, power, like any solid). They are stored
@@ -1852,10 +1859,12 @@ lead and a hole overlap, the lead takes the space, and the rest of the hole
 is the plating plus solder (*Through-hole pad fill*, Vias step). On the far
 side, each plated pad gets a solder fillet: a cone from a circle inside the
 pad to the drill's radius, 0.5 mm high by default (`body_model.fillet`, mm,
-0 = none). Leads in KiCad's library models are not trimmed (a TO-220's hang
-8 mm below the board) and a TO-220's tab is not joined to its centre lead;
-both matter, see
-[case_studies/to220_vertical](../case_studies/to220_vertical).
+0 = none). On the part's own side the solder stays 50 µm inside each plated
+pad. Leads in KiCad's library models are not trimmed (a TO-220's hang
+8 mm below the board) and the tab of KiCad's TO-220 and TO-247 is not joined
+to its centre lead; both matter, see
+[case_studies/to220_vertical](../case_studies/to220_vertical) and
+[case_studies/power_packages](../case_studies/power_packages).
 
 **Heat.** Each heat-making solid gets its own power as a uniform source over
 the solid's meshed volume, so Elmer integrates exactly the watts you set.

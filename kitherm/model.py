@@ -24,6 +24,7 @@ on the board (or region), y up.
 """
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import json
 import math
@@ -156,7 +157,7 @@ def via_block_k(drill, plating, k_cu, k_d, phi, k_fill=0.0, k_via=None, kz=None)
 
 
 # Bump when the geometry code changes, so existing meshes are rebuilt.
-MODEL_VERSION = 20          # 12: box-source attach reaches the laminate where no copper lies under it; 13: finer mesh along pad edges; 14: box attach on pads merged in 2D (_pad_attach); 15: region edges moved off copper that would leave a sliver (_clear_region_edges); 16: hole loops of merged pad outlines snapped onto the copper; 17: KiCad copper faces rebuilt without booleans (_kicad_copper); 18: no copper or solder on non-plated holes, KiCad's bottom copper read on its laminate side (plated holes joined to it); 19: isolated via lands kept on the outer layers; 20: components' plated holes in their own groups (via_pth_*, solder fill), solder fillets on the far side of through-hole STEP parts
+MODEL_VERSION = 20          # 12: box-source attach reaches the laminate where no copper lies under it; 13: finer mesh along pad edges; 14: box attach on pads merged in 2D (_pad_attach); 15: region edges moved off copper that would leave a sliver (_clear_region_edges); 16: hole loops of merged pad outlines snapped onto the copper; 17: KiCad copper faces rebuilt without booleans (_kicad_copper); 18: no copper or solder on non-plated holes, KiCad's bottom copper read on its laminate side (plated holes joined to it); 19: isolated via lands kept on the outer layers; 20: components' plated holes in their own groups (via_pth_*, solder fill), solder fillets on the far side of through-hole STEP parts, near-side solder 50 um inside through-hole pads
 
 
 def geometry_hash(proj: dict, board_file: Path) -> str:
@@ -1139,8 +1140,17 @@ def _solder(gmsh, fp, src, ref, side, sgn, z_base, ta, keep, groups, kinds, poly
     layer = top_cu if side == "top" else bot_cu
     # not on a non-plated hole (a TO-220's tab hole): no copper there to wet, so
     # the solder would float in the hole, touching nothing
+    # a plated through-hole pad's solder stays FILLET_INSET inside the pad:
+    # its outline here is a polygon, KiCad's copper has true arcs, and an
+    # oval pad's chords touching the arc left crescents of bare copper with
+    # zero-angle tips round the solder, which crashed Gmsh's surface mesher
+    # (TO-247's oval pads, 4 threads)
+    def outlines(p):
+        if p.type == "thru_hole" and p.shape != "custom" and min(p.w, p.h) > 2 * FILLET_INSET + p.drill:
+            return [kicad.pad_polygon(dataclasses.replace(p, w=p.w - 2 * FILLET_INSET, h=p.h - 2 * FILLET_INSET))]
+        return kicad.pad_polygons(p, custom)
     pad_list = [(pts, p, i) for i, p in enumerate(fp.pads) if layer in p.layers and kicad.pad_solderable(p)
-                for pts in kicad.pad_polygons(p, custom)]
+                for pts in outlines(p)]
     pads = [pts for pts, _, _ in pad_list]
     if not pads:
         log(f"warning: {src['ref']} has no pads on {layer}; its model sits on the board without solder")
@@ -1251,7 +1261,7 @@ def _solder(gmsh, fp, src, ref, side, sgn, z_base, ta, keep, groups, kinds, poly
 
 
 FILLET_DEFAULT = 0.5       # mm: the solder cone round a through-hole lead on the far side
-FILLET_INSET = 0.05        # mm: the cone's foot inside the pad's edge
+FILLET_INSET = 0.05        # mm: the cone's foot, and the near side's solder, inside a through-hole pad's edge
 
 
 def fillet_height(bm: dict) -> float:
