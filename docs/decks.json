@@ -42,6 +42,16 @@
    "date": "2026-11-18"
   },
   {
+   "id": "via-mesh",
+   "title": "How via prisms are meshed",
+   "kind": "educational",
+   "file": "docs/via_mesh/via_mesh_slides.pdf",
+   "summary": "Is a via really a volume in the mesh? Yes: each via is a solid 8-sided prism of the drill's area, meshed with its own tetrahedra and conformal with the FR4 and copper around it (copper wins where a via crosses a plane). Why flat sides and not a cylinder, the element size (the copper size, finer near heat sources, one element across a 0.3 mm via), and the whole 4-layer buck DC-DC board measured: 289 prisms, 92 k of 2.73 M tets (3.4 %), a median of 162 tets per 0.3 mm via and about 1,200 under Q2, with cuts through the mesh around Q2.",
+   "source": "The 4-layer buck DC-DC example's Gmsh mesh (KiTherm 0.3.0, whole board)",
+   "steps": [10, 5],
+   "date": "2026-12-10"
+  },
+  {
    "id": "gn005",
    "title": "GN005: GS66508P, PCB thermal resistance against thermal vias",
    "kind": "case study",
