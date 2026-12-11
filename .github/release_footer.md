@@ -9,5 +9,5 @@
   - [All release notes](https://samerps.github.io/KiTherm/release-notes/)
 - **Videos:**
   - [Quick start](https://youtu.be/mEjBIi8OUYw) (2:50): your first thermal simulation, on the buck DC-DC example
-  - [Heat sources, the die and 3D part models](https://github.com/samerps/KiTherm/blob/main/docs/videos/heatsources/kitherm_heatsources.mp4) (2:56)
-  - [Modelling vias](https://github.com/samerps/KiTherm/blob/main/docs/videos/vias/kitherm_vias.mp4) (4:46): plated, no vias and copper-filled vias compared
+  - [Heat sources, the die and 3D part models](https://youtu.be/zeEdL-ep4wY) (2:56)
+  - [Modelling vias](https://youtu.be/AF-ohvBx88g) (4:46): plated, no vias and copper-filled vias compared

@@ -1,6 +1,6 @@
 # Modelling vias
 
-[`kitherm_vias.mp4`](kitherm_vias.mp4) (4:46, 1920×1080) shows how KiTherm models vias and how much they matter, on the buck DC-DC example (`examples/buck_dcdc`). Subtitles of the voiceover are in [`kitherm_vias.srt`](kitherm_vias.srt); the thumbnail is [`kitherm_vias_thumbnail.png`](kitherm_vias_thumbnail.png).
+[`kitherm_vias.mp4`](kitherm_vias.mp4) (4:46, 1920×1080) shows how KiTherm models vias and how much they matter, on the buck DC-DC example (`examples/buck_dcdc`). Watch it on YouTube: https://youtu.be/AF-ohvBx88g. Subtitles of the voiceover are in [`kitherm_vias.srt`](kitherm_vias.srt); the thumbnail is [`kitherm_vias_thumbnail.png`](kitherm_vias_thumbnail.png).
 
 It's an AI-generated video, made with instructions from KiTherm's author. The voice is a synthetic voice (Piper, Cori).
 

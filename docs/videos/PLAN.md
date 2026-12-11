@@ -11,8 +11,8 @@ There are two formats:
 ## Done
 
 - [x] **Quick start** (2:50): the buck DC-DC board on a cold plate, with the basic minimum settings. [YouTube](https://youtu.be/mEjBIi8OUYw) · [`quickstart/`](quickstart/)
-- [x] **Heat sources, the die and 3D part models** (2:56): the heat source card, then Q2 and L4 from their STEP models (split by colour, suggested roles, a die inside Q2), compared with the quick start's boxes. [`heatsources/`](heatsources/)
-- [x] **Modelling vias** (4:46): one solid prism per via and two ways to find its k (area formula, 2D cell, Auto), plating and fill, then plated, no vias and copper-filled compared, with a cross-section through Q2. [`vias/`](vias/)
+- [x] **Heat sources, the die and 3D part models** (2:56): the heat source card, then Q2 and L4 from their STEP models (split by colour, suggested roles, a die inside Q2), compared with the quick start's boxes. [YouTube](https://youtu.be/zeEdL-ep4wY) · [`heatsources/`](heatsources/)
+- [x] **Modelling vias** (4:46): one solid prism per via and two ways to find its k (area formula, 2D cell, Auto), plating and fill, then plated, no vias and copper-filled compared, with a cross-section through Q2. [YouTube](https://youtu.be/AF-ohvBx88g) · [`vias/`](vias/)
 
 ## Next, in this order
 
