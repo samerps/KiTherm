@@ -246,6 +246,46 @@ def slide_cases(out: Path, take: Path | None, sections: Path | None):
     print(out)
 
 
+def thumbnail(out: Path, take: Path | None, sections: Path | None, W=1280, H=720):
+    """The YouTube thumbnail: the question in the heat gradient, and Q2's section in the three cases."""
+    import sys as _s
+    from PIL import Image, ImageDraw, ImageFont
+    _s.path.insert(0, str(ROOT / "docs/videos/tools"))
+    import brand as B
+    import make_promo as MP
+    from make_thumbnail import text as ttext
+    num, _ = take_numbers(take)
+    bg = Image.fromarray(MP.brand_bg(W, H, 2.0)).convert("RGBA")
+    wm = B.wordmark(56)
+    bg.alpha_composite(wm, (56, 40))
+    ttext(bg, (56, 170), "Do vias", ImageFont.truetype(B.F_XBOLD, 118), "heat")
+    ttext(bg, (56, 300), "matter?", ImageFont.truetype(B.F_XBOLD, 118), "heat")
+    f2 = ImageFont.truetype(B.F_BOLD, 44)
+    ttext(bg, (60, 470), "A 2 W MOSFET on 8 vias", f2, B.WHITE)
+    ttext(bg, (60, 535), "no vias · plated · copper-filled", ImageFont.truetype(B.F_MED, 32), B.SLATE)
+    ttext(bg, (60, 640), "3D thermal simulation for KiCad", ImageFont.truetype(B.F_SEMI, 28), B.AMBER, shadow=False)
+    if sections:
+        fl = ImageFont.truetype(B.F_BOLD, 26)
+        rh, rw, x0, y = 196, 380, W - 380 - 44, 30
+        for c in ("no_vias", "plated", "filled"):
+            im = Image.open(sections / f"section_{c}.png").convert("RGB")
+            w, h = im.size
+            im = im.crop((int(w * 0.25), int(h * 0.43), int(w * 0.93), int(h * 0.82))).resize((rw, rh), Image.LANCZOS)
+            panel = Image.new("RGBA", (rw + 8, rh + 8), (*bytes.fromhex(CASE_COL[c][1:]), 255))
+            bg.alpha_composite(panel, (x0 - 4, y - 4))
+            bg.paste(im, (x0, y))
+            name = {"no_vias": "no vias", "plated": "plated", "filled": "copper"}[c]
+            d = ImageDraw.Draw(bg)
+            fT = ImageFont.truetype(B.F_XBOLD, 46)
+            t1, t2 = f"{num[c]['Q2']:.0f} °C", name
+            r1 = d.textbbox((0, 0), t1, font=fT); r2 = d.textbbox((0, 0), t2, font=fl)
+            ttext(bg, (x0 - 28 - (r1[2] - r1[0]) - r1[0], y + rh / 2 - 50), t1, fT, B.WHITE)
+            d.text((x0 - 28 - (r2[2] - r2[0]) - r2[0], y + rh / 2 + 12), t2, font=fl, fill=CASE_COL[c])
+            y += rh + 34
+    bg.convert("RGB").save(out)
+    print(out)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--take", help="a take dir (its events.json) for the numbers")
@@ -253,3 +293,5 @@ if __name__ == "__main__":
     a = ap.parse_args()
     slide_q2(HERE / "slide_q2_vias.png")
     slide_cases(HERE / "slide_cases.png", Path(a.take) if a.take else None, Path(a.sections) if a.sections else None)
+    thumbnail(HERE / "kitherm_vias_thumbnail.png", Path(a.take) if a.take else None,
+              Path(a.sections) if a.sections else None)
