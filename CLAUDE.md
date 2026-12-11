@@ -4,7 +4,12 @@ KiCad → Gmsh → Elmer (or SPARTA) steady-state thermal simulation
 (`kitherm/`), set up step by step in the browser. The package was called
 `kicad_thermal`; `kicad_thermal/` is a shim for the old name.
 
-- **Docs:** `kitherm/README.md`.
+- **Docs:** `kitherm/README.md`. Documentation site
+  (<https://samerps.github.io/KiTherm/>): `mkdocs.yml`, `manual/`; most pages
+  are built from the repository's Markdown by `manual/gen_pages.py`, so edit
+  the READMEs, not generated pages. Authoring guide, media rules (short clips
+  as MP4 in `manual/assets/media/`, not GIF, not LFS):
+  `manual/contributing/writing-docs.md`.
 - **Measured notes, pitfalls and timings:**
   `.claude/skills/kitherm/SKILL.md`.
 - **Example projects:** `examples/*` (ready-to-run boards).
@@ -21,7 +26,8 @@ educational deck) gets an entry in `docs/decks.json` in the same change:
 9 Part models, 3 Materials & geometry, 10 Vias, 4 Boundary conditions,
 5 Mesh, 6 Solve, 7 Results) and `date`. It then appears in the tool's Case
 Studies & Educational page and at the bottom of those steps, under
-"Case studies and further reading". Open the
+"Case studies and further reading", and on the documentation site's *Case
+studies* page and those steps' pages (no extra step). Open the
 page and the steps to check it.
 
 ## Conventions
@@ -35,6 +41,13 @@ page and the steps to check it.
 - Improvements to work under review go onto that PR's branch; ask before
   opening a new PR (stacked or not).
 - Stamp before committing: `python -m kitherm stamp`.
+- **Blender renders:** Cycles render defaults (unless the user asks otherwise): **64 samples**, adaptive sampling with a **noise threshold of 0.1**, **denoising on the GPU** (OpenImageDenoise, `denoising_use_gpu`), and **Persistent Data** on (`render.use_persistent_data`).
+- **Videos:** they live in `docs/videos/` (the mp4s in Git LFS; the scripts in `docs/videos/tools/`). Every
+  voiced video uses the approved voice and pace in `docs/videos/voice.json`: Piper **en_GB-cori-high** (Cori,
+  public domain) in the **"firm"** delivery (length 0.85, noise 0.4, noise w 0.5, 250 Hz cut, 3.5 kHz lift,
+  light compression), the music bed 16 dB under the voice, the recording at 1.25× with quiet holds at 3×,
+  captions centred at the bottom, and the AI disclaimer on the title card. Send voice samples before
+  voicing a whole video.
 - **The repository is public.** Commits, PRs, docs and decks name no private
   boards. The 4-layer buck DC-DC board is public (`examples/buck_dcdc`;
   `buck_*` in scripts and results). Design files of other private boards,

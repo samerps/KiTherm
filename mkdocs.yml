@@ -1,0 +1,103 @@
+# KiTherm documentation site: https://samerps.github.io/KiTherm/
+# Source: manual/ (hand-written pages and manual/SUMMARY.md, the navigation),
+# plus pages built from the repository's Markdown by manual/gen_pages.py
+# (git-ignored; run it first).
+# Preview:  pip install -r manual/requirements.txt
+#           python manual/gen_pages.py && mkdocs serve
+# Authoring guide: manual/contributing/writing-docs.md
+site_name: KiTherm
+site_description: 3D steady-state thermal simulation for KiCad boards
+site_url: https://samerps.github.io/KiTherm/
+repo_url: https://github.com/samerps/KiTherm
+repo_name: samerps/KiTherm
+edit_uri: edit/main/manual/
+docs_dir: manual
+copyright: KiTherm is free software under the GNU GPL v3.0 or later.
+
+exclude_docs: |
+  gen_pages.py
+  requirements.txt
+  tools/
+  overrides/
+  SUMMARY.md
+
+theme:
+  name: material
+  custom_dir: manual/overrides
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.action.edit
+    - toc.follow
+  palette:
+    - media: "(prefers-color-scheme)"
+      toggle: {icon: material/brightness-auto, name: Switch to light mode}
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: deep orange
+      accent: amber
+      toggle: {icon: material/brightness-7, name: Switch to dark mode}
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: deep orange
+      accent: amber
+      toggle: {icon: material/brightness-4, name: Switch to system preference}
+  icon:
+    repo: fontawesome/brands/github
+
+extra_css:
+  - assets/stylesheets/extra.css
+
+plugins:
+  - search
+  - literate-nav:
+      nav_file: SUMMARY.md
+  - glightbox:
+      skip_classes: [no-lightbox]
+  # Must come after search; makes /print_page/, the whole site on one page
+  # (manual/tools/docs_pdf.py turns it into kitherm-docs.pdf).
+  - print-site:
+      add_to_navigation: false
+      add_cover_page: true
+      add_table_of_contents: true
+      print_page_title: KiTherm documentation
+      enumerate_headings: false
+      add_print_site_banner: false
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - mdx_truly_sane_lists:
+      nested_indent: 2
+      truly_sane: false
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.magiclink
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.keys
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn

@@ -14,7 +14,7 @@ Install with [uv](https://docs.astral.sh/uv/). It's one line, and only KiTherm
 itself (about 2 MB):
 
 ```bash
-uv tool install "kitherm @ git+https://github.com/samerps/KiTherm"
+uv tool install "kitherm @ git+https://github.com/samerps/KiTherm@v0.3.0"
 ```
 
 KiTherm runs on a Python of yours, which needs NumPy and SciPy (macOS:
@@ -60,8 +60,13 @@ kitherm path/to/board.kicad_pcb
 From a clone of the repository, `python3 -m kitherm` does the same. It uses
 that Python's NumPy and SciPy, and finds or fetches Gmsh and SPARTA.
 
+![The step list down the left of the page: Board to Results, then Help & reading and Settings](../docs/images/ui/steps_nav.png)
+
 A browser tab opens at `http://127.0.0.1:8765/`. The server listens on your
 own machine only.
+
+The steps run down the left of the page, in the order below; click one to
+open it.
 
 The page uses the full window width, and its text and controls grow with the
 window: about 14 px text at 1440 px wide, 18 px at 2560.
@@ -87,6 +92,15 @@ for the whole app, not one board:
     plain wheel over a view says so for a moment, and each view notes it in
     a corner. *Plain wheel* brings back zooming without Ctrl.
   All four are remembered in that browser.
+- **Updates:** KiTherm asks GitHub for its latest release at most once a
+  day; a newer one shows in the top bar (*v0.4.0 available*). Here are its
+  release notes and, for a `uv tool install`, *Update and restart*: KiTherm
+  saves the project, closes, installs the release with uv (keeping your
+  extras, such as `[all]`) and starts again on the same board, and the page
+  reloads (about 10 s plus the download). A git clone or a pip install gets
+  the command to run instead. *Check for new releases* turns the check off
+  (or `KT_NO_UPDATE_CHECK=1`); *Check now* asks at once. The log of the last
+  update is `~/.cache/kicad_thermal/update.log`.
 - **Experimental features,** off by default and hidden from the steps:
   - *Airflow simulation and saved h* (Boundary conditions › Airflow):
     without it, Airflow › Fan offers the quick method only;
@@ -133,6 +147,15 @@ for the whole app, not one board:
    board with components as boxes; it has an *explode layers* slider and a
    thickness exaggeration control. A *Components* table lists every part
    with its body width, length and height.
+
+   ![Step 1: the path box, Browse… (1) and Open (2), with cards summing up the board below](../docs/images/ui/board_open.png)
+
+   *Browse… (1) picks the file, Open (2) loads the path in the box; the cards below sum up the board.*
+
+   ![The Board step's 3D view of the buck DC-DC example, components as boxes](../docs/images/ui/board_3d.png)
+
+   *The 3D view (marked) of the buck DC-DC example; the heat sources are the orange boxes.*
+
    - **Thickness overrides:** any stack-up layer's thickness can be
      overridden for the model (the board file is not changed), with quick
      choices of 0.5, 1, 2 or 3 oz for copper, per layer or for all copper
@@ -199,7 +222,18 @@ for the whole app, not one board:
    coloured by type, on its attach layer. Click a part there, or on the 2D
    board, to add or remove it. *Use 3D-model sizes* copies the measured body
    sizes into existing heat sources. You can also type references such
-   as `Q*` or `U1,U2`. Set each one's power in W. Each source becomes a block
+   as `Q*` or `U1,U2`. Set each one's power in W (a new heat source
+   starts at 1 W).
+
+   ![Step 2: the board with the heat sources filled, and the reference box (1) with its Add button](../docs/images/ui/sources_pick.png)
+
+   *Click a part on the board, or type references in the box (1) and click Add (marked). Filled parts are heat sources.*
+
+   ![A heat source's card: Q2, its body box and its power in W (2)](../docs/images/ui/sources_card.png)
+
+   *Each heat source has a card: its type, body, attach and power in W (2).*
+
+   Each source becomes a block
    (the part body) on its side of the board, with the power spread evenly
    through its volume. For each block:
    - **Type:** bare die, SMD package, exposed-pad package, chip resistor or
@@ -235,6 +269,10 @@ for the whole app, not one board:
    - **Role:** *makes heat* (give it watts), *carries heat* (leads,
      terminals, core, moulding) or *left out*
    - **Material**, or type a conductivity
+
+   ![Step 3: U1 switched to its 3D model (1), its solids listed with role and material, and the part shown on its own](../docs/images/ui/parts_model.png)
+
+   *U1 with 3D model chosen (1): its solids on the left, with role and material; the part on its own on the right.*
 
    Roles and materials are suggested, with the reason shown, from:
    - **the part family**, from its footprint, model file, value and
@@ -280,6 +318,11 @@ for the whole app, not one board:
    without one) are listed with their gap. Then go to the next part with *Next part ▸*.
 4. **Materials and geometry.** A 3D stack-up block labels every layer with
    its thickness, material and conductivity, and updates as you edit them.
+
+   ![The 3D stack-up block of the buck DC-DC board, each layer labelled with its thickness, material and conductivity](../docs/images/ui/materials_stack.png)
+
+   *The stack-up block of the buck DC-DC board, with the via types listed under it.*
+
    - Conductivity of copper and of each dielectric layer.
    - Which copper features to include (zones, tracks), and whether
      to read custom pad shapes.
@@ -308,6 +351,11 @@ for the whole app, not one board:
 5. **Vias.** Every via, and every plated hole in a footprint (exposed-pad
    vias, connector pins, plated mounting holes), becomes a solid 8-sided
    prism through the layers it connects.
+
+   ![The via model choice: Auto (recommended), Area formula or 2D cell](../docs/images/ui/vias_model.png)
+
+   *The via model: Auto, the area formula, or a 2D cell per via type.*
+
    - Model vias on or off, the via plating thickness and the fill.
    - *How vias are modelled*: the k_eff formula with this board's numbers
      and a table of every hole the model builds, grouped by drill, span and
@@ -342,6 +390,10 @@ for the whole app, not one board:
 
    Presets: cold plate under the board, still air (natural convection plus
    radiation), and heatsink on the components.
+
+   ![Step 6: the presets (1), the natural convection condition with its ticked surfaces, Add boundary condition (2), and the surface diagram](../docs/images/ui/bc_presets.png)
+
+   *A preset (1) fills in the conditions; Add boundary condition (2) adds your own. The diagram on the right shows which surfaces each group covers.*
 
    **One ambient temperature.** *Ambient air* (`ambient_C`) is the only
    air temperature: every convection boundary uses it, for convection and
@@ -838,6 +890,10 @@ for the whole app, not one board:
 7. **Mesh.** Set the element sizes, then build the mesh. The log streams
    into the page.
 
+   ![Step 7: the element sizes, Auto all sizes (1) and Build mesh (2)](../docs/images/ui/mesh_sizes.png)
+
+   *Auto all sizes (1) fills in every size, Build mesh (2) builds the mesh.*
+
    | Size | Where it applies | Auto value |
    |---|---|---|
    | Heat-source sizes | *auto, per part* (what *Auto all sizes* picks) or *one size for all parts* | per part |
@@ -848,6 +904,11 @@ for the whole app, not one board:
    | Copper grading | copper keeps its size within the first distance from the heat sources and reaches the far size at the second | diagonal / 15 and diagonal / 3, at most 3 and 15 mm |
    | Elsewhere (max) | everything else | diagonal / 30, 0.3–3 mm |
 
+   - **New projects** start with what *Auto all sizes* picks, per part
+     (`project.default_project` uses `project.auto_mesh`). Before, a new
+     project had one size for all parts, with *near heat sources* at
+     diagonal / 300 (at most 0.1 mm) around every part. That was much finer
+     than a 5–10 mm part needs.
    - **Auto:** each size has an *auto* button, plus *Auto all sizes*; the
      reason for each value is shown under the table.
    - **Pad edges** (`model._pad_edge_fields`): along the edges of the outer
@@ -952,6 +1013,11 @@ for the whole app, not one board:
    plane); untick *show vias* to hide them. Each image takes a few seconds
    even for millions of elements, and is cached. *Export for Blender*
    writes the mesh for the Blender GPU viewer (see below).
+
+   ![The Mesh preview in 3D (painted): the buck DC-DC board's 2.7 million tetrahedra drawn as shells with their mesh edges](../docs/images/ui/mesh_preview.png)
+
+   *The 3D (painted) view (marked): the buck DC-DC mesh, 2.7 million tetrahedra.*
+
 8. **Solve.** Choose **What to run**, give the case a name and click *Run*.
    The mesh is built first if it is out of date. The options are:
    - **General solve:** the case with every heat source at its power. The
@@ -962,6 +1028,10 @@ for the whole app, not one board:
      give a resistance ladder per source and the coupling matrix as well.
    - **Parameter sweep:** the case, then one solve per value of one setting
      (choose the setting and 1–40 values here).
+
+   ![Step 8: What to run (1), the case name (2) and Run (3)](../docs/images/ui/solve_run.png)
+
+   *What to run (1), the case name (2), then Run (3).*
 
    The choice is saved in the project (`solver.study`), and the Run line
    shows how many solves it takes. When the run ends, the page opens the
@@ -983,6 +1053,14 @@ for the whole app, not one board:
    - top and bottom temperature maps
    - vertical cross-sections through any source
    - the path of the `.vtu` file, for ParaView
+
+   ![Step 9: the case (1), the summary cards, the heat sources table, the heat leaving through each boundary, and the top temperature map with its views (2)](../docs/images/ui/results_top.png)
+
+   *Pick the case (1); the views (2) switch between the top and bottom maps, cross-sections, 3D and the h map. The buck DC-DC board in still air: Q2 reaches 88.6 °C.*
+
+   ![The 3D temperature view of the buck DC-DC board, with its colour bar](../docs/images/ui/results_3d.png)
+
+   *The 3D view, with the colour bar on the right.*
 
    The colour scale follows the data, or untick *auto range* and type a
    min and max: values outside are clamped, the legend shows ◂ ▸ and the
@@ -1127,6 +1205,14 @@ app, and at the start of every mesh and solve log):
 python -m kitherm version
 ```
 
+Is there a newer release (exit code 1 if so), and install it (a
+`uv tool install` updates itself; otherwise the command to run is shown):
+
+```bash
+kitherm update --check
+kitherm update
+```
+
 Write a default project file next to the board:
 
 ```bash
@@ -1163,6 +1249,55 @@ Do all three (building the mesh only if needed):
 
 ```bash
 python -m kitherm run board.thermal.json --case baseline
+```
+
+**Heat sources from the command line** (`kitherm/cli_tools.py`). This does
+the same as *add by reference* in step 2. References can be:
+- comma- or space-separated (`U1,U2`);
+- wildcards (`Q*`, `R1?`);
+- ranges (`Q1-Q8` or `Q1-8`).
+
+`add` starts each source at 1 W unless you give `--power`. The type comes
+from the footprint unless you give `--type` (`smd_package`, `bare_die`, …),
+and the body from the outline or the 3D-model sizes. A reference that
+matches nothing is reported, and the command exits with 1 if nothing
+changed:
+
+```bash
+python -m kitherm sources board.thermal.json add Q1-Q8 --power 0.5
+```
+
+```bash
+python -m kitherm sources board.thermal.json set "Q*" --power 0.8
+```
+
+```bash
+python -m kitherm sources board.thermal.json remove Q7,Q8
+```
+
+```bash
+python -m kitherm sources board.thermal.json list
+```
+
+**Pass/fail against temperature limits**, for scripts and agents. `--limit`
+gives each source a Tmax limit in °C; for each source, the first pattern
+that matches applies, and the flag can be repeated.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | every limited source is within its limit |
+| 3 | a source is over its limit |
+| 2 | a limit names no heat source, or is not written `REF=TEMPERATURE` |
+| 1 | any other error, such as a case that hasn't been solved |
+
+- **`--json`:** prints the report as JSON on stdout (sources with Tmax,
+  rise, Rth, limit, margin and `ok`), and sends the log to stderr.
+- **`--quiet` (`-q`):** keeps only warnings, errors and the mesh and energy
+  summaries. It works for `build`, `solve` and `run` too. The browser's log
+  is unchanged.
+
+```bash
+python -m kitherm run board.thermal.json --quiet --json --limit "Q*=125,U1=100"
 ```
 
 Adaptive mesh: a coarse mesh first, then up to N passes that re-mesh where

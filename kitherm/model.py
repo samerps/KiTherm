@@ -156,7 +156,7 @@ def via_block_k(drill, plating, k_cu, k_d, phi, k_fill=0.0, k_via=None, kz=None)
 
 
 # Bump when the geometry code changes, so existing meshes are rebuilt.
-MODEL_VERSION = 17           # 12: box-source attach reaches the laminate where no copper lies under it; 13: finer mesh along pad edges; 14: box attach on pads merged in 2D (_pad_attach); 15: region edges moved off copper that would leave a sliver (_clear_region_edges); 16: hole loops of merged pad outlines snapped onto the copper; 17: KiCad copper faces rebuilt without booleans (_kicad_copper)
+MODEL_VERSION = 18           # 12: box-source attach reaches the laminate where no copper lies under it; 13: finer mesh along pad edges; 14: box attach on pads merged in 2D (_pad_attach); 15: region edges moved off copper that would leave a sliver (_clear_region_edges); 16: hole loops of merged pad outlines snapped onto the copper; 17: KiCad copper faces rebuilt without booleans (_kicad_copper); 18: no copper or solder on non-plated holes, KiCad's bottom copper read on its laminate side (plated holes joined to it)
 
 
 def geometry_hash(proj: dict, board_file: Path) -> str:
@@ -294,6 +294,8 @@ def _copper_polygons(board):
         yield kicad.track_polygon(*t[2:7]), f"{t[0]} track"
     for fp in board.footprints:
         for p in fp.pads:
+            if not kicad.pad_has_copper(p):
+                continue
             for poly in kicad.pad_polygons(p):
                 yield poly, f"{fp.ref} pad {p.number}"
     for v in board.vias:          # (16 points: the four extremes are exact)
@@ -631,10 +633,18 @@ def _kicad_copper_read(gmsh, step: Path, z_of: dict, copper_names: list, board, 
     keep_lands = bool(os.environ.get("KT_KEEP_ISOLATED_LANDS"))
     plan, planes_of, counts = {}, {}, {}
     for i, c in enumerate(layers):
-        zb, zt = planes[2 * i], planes[2 * i + 1]
+        zlo, zhi = planes[2 * i], planes[2 * i + 1]
+        # each layer is read in the plane that faces the laminate: there KiCad's
+        # copper has a hole of the drill's radius at every via and plated hole
+        # (where the barrel joins it), which is filled below. On the bottom
+        # layer's outer face a plated hole shows only its bore (the drill less
+        # the plating, 0.775 mm for a 0.8 mm hole) and no via at all, so read
+        # there (as it was), no hole was filled and every plated through-hole
+        # was cut off from the bottom copper.
+        zb = zhi if i == 0 and len(layers) > 1 else zlo
         z0, z1 = z_of[c]
-        if abs((zt - zb) - (z1 - z0)) > 2e-4:
-            log(f"note: {c} is {1000 * (zt - zb):.1f} um thick in the KiCad export and {1000 * (z1 - z0):.1f} um in the "
+        if abs((zhi - zlo) - (z1 - z0)) > 2e-4:
+            log(f"note: {c} is {1000 * (zhi - zlo):.1f} um thick in the KiCad export and {1000 * (z1 - z0):.1f} um in the "
                 "model's stack-up (a thickness override, or a differently read stack-up); using the model's")
         todo, n_iso, n_fill = [], 0, 0
         for f, q in fb.items():
@@ -1123,7 +1133,9 @@ def _solder(gmsh, fp, src, ref, side, sgn, z_base, ta, keep, groups, kinds, poly
     are kept clear of the solder: once cut, Gmsh cannot mesh them."""
     occ = gmsh.model.occ
     layer = top_cu if side == "top" else bot_cu
-    pad_list = [(pts, p, i) for i, p in enumerate(fp.pads) if layer in p.layers
+    # not on a non-plated hole (a TO-220's tab hole): no copper there to wet, so
+    # the solder would float in the hole, touching nothing
+    pad_list = [(pts, p, i) for i, p in enumerate(fp.pads) if layer in p.layers and kicad.pad_solderable(p)
                 for pts in kicad.pad_polygons(p, custom)]
     pads = [pts for pts, _, _ in pad_list]
     if not pads:
@@ -1610,7 +1622,7 @@ def build(proj: dict, out_dir: Path | None = None, log=print, mesh_override: dic
                 log(f"{src['ref']}: 3D model analysed in {time.time() - t0:.0f} s")
     gmsh.initialize()
     gmsh.option.setNumber("General.Terminal", 1)
-    gmsh.option.setNumber("General.Verbosity", 2)
+    gmsh.option.setNumber("General.Verbosity", 1 if os.environ.get("KITHERM_QUIET") else 2)
     gmsh.model.add("board")
     # faces closer than 1 um are treated as touching in the booleans, so
     # nearly coincident copper edges become shared faces, not overlaps
@@ -1818,7 +1830,7 @@ def build(proj: dict, out_dir: Path | None = None, log=print, mesh_override: dic
             small = []
             for fp in board.footprints:
                 for p in fp.pads:
-                    if c in p.layers and on_net(p.net):
+                    if c in p.layers and on_net(p.net) and kicad.pad_has_copper(p):
                         small += kicad.pad_polygons(p, geo.get("custom_pads", True))
             if geo.get("include_tracks", True):
                 small += [kicad.track_polygon(*t[2:]) for t in board.tracks if t[0] == c and on_net(t[1])]
@@ -1901,7 +1913,8 @@ def build(proj: dict, out_dir: Path | None = None, log=print, mesh_override: dic
             if ta > 0:
                 if src.get("contact") == "pads":
                     layer = top_cu if side == "top" else bot_cu
-                    pads = [pts for p in fp.pads if layer in p.layers for pts in kicad.pad_polygons(p, geo.get("custom_pads", True))]
+                    pads = [pts for p in fp.pads if layer in p.layers and kicad.pad_solderable(p)
+                            for pts in kicad.pad_polygons(p, geo.get("custom_pads", True))]
                     if not pads:
                         log(f"warning: {src['ref']} has no pads on {layer}; using full contact")
                         pads = [outline]
@@ -1937,7 +1950,7 @@ def build(proj: dict, out_dir: Path | None = None, log=print, mesh_override: dic
                 # per TOLL FET with KiCad's copper, are skipped for the others.
                 if src.get("contact") == "pads" and pads[0] is not outline:
                     fill_pads = [pts for p in fp.pads if layer in p.layers and not on_net(p.net)
-                                 for pts in kicad.pad_polygons(p, geo.get("custom_pads", True))]
+                                 and kicad.pad_solderable(p) for pts in kicad.pad_polygons(p, geo.get("custom_pads", True))]
                 else:
                     fill_pads = pads
                 lev = levels[-1] if side == "top" else levels[0]
@@ -2357,7 +2370,7 @@ def build(proj: dict, out_dir: Path | None = None, log=print, mesh_override: dic
         gmsh.option.setNumber("Mesh.MeshSizeMin", min(fine_, 0.5 * min(part_size.values())))
     gmsh.option.setNumber("Mesh.Algorithm", int(os.environ.get("KT_ALGO2D") or 6))
     gmsh.option.setNumber("General.NumThreads", gmsh_threads())
-    gmsh.option.setNumber("General.Verbosity", 3)
+    gmsh.option.setNumber("General.Verbosity", 1 if os.environ.get("KITHERM_QUIET") else 3)
     cu_txt = (f"{size_cu:g}..{size_cu_far:g} (graded {float(g_near):g}-{float(g_far):g} mm from the heat sources)"
               if heat_surfs and cu_vols else f"{size_cu:g}")
     if size_map is not None:

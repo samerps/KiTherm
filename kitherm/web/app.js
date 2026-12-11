@@ -209,6 +209,65 @@ function showGmshWhere(e) {
   el.style.whiteSpace = "pre-wrap";
 }
 
+// ------------------------------------------------------------------ updates
+// Settings › Updates and the top-bar notice (server: api_update, update.py)
+async function checkUpdate(force) {
+  let r;
+  try { r = await api("update", undefined, force ? { force: 1, seen: 1 } : { seen: 1 }); }
+  catch (e) { $("#updMsg").textContent = e.message; return; }
+  S.update = r;
+  renderUpdate();
+}
+function renderUpdate() {
+  const r = S.update; if (!r) return;
+  const lt = r.latest, inst = r.install || {};
+  const pill = $("#updPill");
+  pill.classList.toggle("hidden", !r.newer);
+  if (r.newer) pill.textContent = `${lt.tag} available`;
+  $("#updCheck").checked = !!r.enabled;
+  const when = r.checked ? new Date(r.checked * 1000).toLocaleString() : "never";
+  $("#updMsg").textContent = !r.enabled && !r.checked ? "off" : r.error && !lt ? `could not reach GitHub (checked ${when})`
+    : r.newer ? `${lt.tag} is out (you have ${r.current})` : lt ? `${r.current} is the latest release (checked ${when})` : "";
+  let h = "";
+  const last = r.last;
+  if (last && last.ok === false) h += `<p class="hint" style="color:var(--err)">The update to ${esc(last.tag)} failed (exit code ${esc(String(last.returncode))}); KiTherm ${esc(r.current)} is still installed. Log: <code>${esc(last.log)}</code></p>`;
+  else if (last && last.ok) h += `<p class="hint" style="color:var(--ok, #15803d)">Updated to ${esc(last.tag)}.</p>`;
+  if (r.newer) {
+    h += `<p><b>KiTherm ${esc(lt.tag)}</b>${lt.date ? ` (${esc(lt.date)})` : ""} · <a href="${esc(lt.url)}" target="_blank" rel="noopener">release notes on GitHub ›</a></p>`;
+    if (lt.notes) h += `<details><summary>What's new</summary><div class="notes">${esc(lt.notes)}</div></details>`;
+    const cmd = (inst.command_text || "").replace("vX.Y.Z", lt.tag);
+    h += inst.can_update
+      ? `<div class="row tight"><button type="button" id="updGo" class="primary">Update to ${esc(lt.tag)} and restart</button>
+         <span class="hint">saves the project, closes KiTherm, installs with uv and starts it again on this board; this page reloads</span></div>`
+      : `<p class="hint">KiTherm can't update this copy by itself (${esc(inst.why || "?")}). Run:<br><code class="cmd">${esc(cmd)}</code></p>`;
+  }
+  $("#updInfo").innerHTML = h;
+  const go = $("#updGo"); if (go) go.onclick = () => doUpdate(go);
+}
+async function doUpdate(btn) {
+  const lt = S.update?.latest; if (!lt) return;
+  if (!confirm(`Update KiTherm to ${lt.tag}?\n\nKiTherm closes, installs the new version and starts again on this board. This takes about a minute.`)) return;
+  btn.disabled = true;
+  clearTimeout(S.saveTimer);
+  await save();
+  const before = S.env?.version_text, path = S.path;
+  try { await api("update", { action: "install", project_path: S.path || null }); }
+  catch (e) { btn.disabled = false; alert("The update did not start: " + e.message); return; }
+  $("#updMsg").textContent = `Updating to ${lt.tag}… this page reloads when KiTherm is back.`;
+  document.body.style.cursor = "progress";
+  const t0 = Date.now();
+  await new Promise((ok) => setTimeout(ok, 3000));
+  while (Date.now() - t0 < 5 * 60 * 1000) {
+    try {
+      const e = await api("env");
+      if (e.version_text !== before || Date.now() - t0 > 20000) { location.href = location.pathname + (path ? "?open=" + encodeURIComponent(path) : ""); return; }
+    } catch (e) { /* not back yet */ }
+    await new Promise((ok) => setTimeout(ok, 2000));
+  }
+  document.body.style.cursor = "";
+  $("#updMsg").textContent = "KiTherm did not come back: start it again, and see ~/.cache/kicad_thermal/update.log.";
+}
+
 async function loadEnv() {
   try {
     S.env = await api("env");
@@ -676,7 +735,7 @@ function newSource(f, preset = "smd_package") {
   const p = S.data.presets[preset];
   const b = bodyOf(f);
   const measured = b.kind !== "estimate";       // from a 3D model or edited: use its thickness too
-  return { ref: f.ref, power: 0.5, preset, contact: p.contact,
+  return { ref: f.ref, power: 1, preset, contact: p.contact,
     body: { w: +b.w.toFixed(4), h: +b.h.toFixed(4), cx: +b.cx.toFixed(4), cy: +b.cy.toFixed(4), t: measured ? +b.t.toFixed(4) : p.body.t, k: p.body.k },
     attach: { ...p.attach } };
 }
@@ -2543,7 +2602,10 @@ async function load3dResult(refit = false) {
       colorBarMark($("#v3d7 .v3d-cbar[data-k='air']") ? "air" : "main", av);
     } else {
       const v = V.hitTemperature(viewers.v3d7._group, hit), hh = viewers.v3d7._group.userData.head.field === "h";
-      tip.textContent = hh ? (Number.isFinite(v) ? `h ${fmt(v, 1)} W/m²K` : "no convection boundary here") : `${fmt(v, 2)} °C`;
+      const hd = viewers.v3d7._group.userData.head;
+      tip.textContent = hh ? (Number.isFinite(v) ? `h ${fmt(v, 1)} W/m²K`
+        : (hd.fixed || []).length ? "no h: touches the plate directly (held at its temperature), or no boundary (insulated)"
+        : "no convection boundary here") : `${fmt(v, 2)} °C`;
       colorBarMark("main", v);
     }
     tip.style.left = x + 14 + "px"; tip.style.top = y + 14 + "px";
@@ -2569,9 +2631,16 @@ async function load3dResult(refit = false) {
         : `Airflow: the h each tile got from the airflow (the board ↔ air loop, ${h.rounds} rounds): its heat into the air over its area and its temperature above the inlet air; grey: no air. `) +
         (h.h_max > h.T_max * 1.01 ? `Scale to ${fmt(h.T_max, 0)} (95 % of the surface); the leading edge reaches ${fmt(h.h_max, 0)}. ` : "") +
         `Per face: ${fs.map(([k, v]) => `${esc(k)} ${fmt(v, 1)}`).join(", ")} W/m²K · hover for h · <a href="/decks/airflow-loop.pdf" target="_blank" rel="noopener">how it works ›</a>`;
-    } else
-    $("#r3dNote").innerHTML = `The heat-transfer coefficient h each surface got${S.result?.boundaries?.some((b) => b.h_mode === "natural") ? " (natural convection: from its own temperature)" : ""}; grey: no convection boundary. ` +
+    } else {
+    const ct = Object.entries(h.contact || {}), fx = h.fixed || [];
+    const hr = ([lo, hi]) => Math.abs(hi - lo) <= 0.01 * hi ? fmt(hi, 0) : `${fmt(lo, 0)}–${fmt(hi, 0)}`;
+    const contactNote = ct.length
+      ? `<b>${ct.map(([k]) => esc(k)).join(", ")}</b>: h there (${ct.map(([, r]) => hr(r)).join(", ")} W/m²K) is the contact conductance k/t of the layers between the board and the plate (solder mask, TIM), not convection to air (air: about 5–15 W/m²K still, 20–100 with a fan). ` +
+        (fx.length ? `Grey on that side: copper in the mask openings, touching the plate directly and held at its temperature, so it has no h. ` : "")
+      : "";
+    $("#r3dNote").innerHTML = contactNote + `The heat-transfer coefficient h each surface got${S.result?.boundaries?.some((b) => b.h_mode === "natural") ? " (natural convection: from its own temperature)" : ""}; grey: no convection boundary. ` +
       `Highest: ${gs.slice(0, 3).map(([k, v]) => `${esc(k)} ${fmt(v, 1)}`).join(", ")}; lowest: ${gs.slice(-2).map(([k, v]) => `${esc(k)} ${fmt(v, 1)}`).join(", ")} W/m²K · hover for h · <a href="/decks/natural-convection.pdf" target="_blank" rel="noopener">how h is worked out ›</a>`;
+    }
   } else {
     $("#lgUnit").textContent = "°C";
     $("#lgBar").style.background = `linear-gradient(90deg, ${[0, .14, .29, .43, .57, .71, .86, 1].map(cmap).join(",")})`;
@@ -2918,6 +2987,8 @@ function wire() {
       } catch (e) { alert("Saving the setting failed: " + e.message); }
     };
   }
+  $("#updNow").onclick = () => checkUpdate(true);
+  $("#updCheck").onchange = async (e) => { S.env = await api("settings", { update_check: e.target.checked }); checkUpdate(e.target.checked); };
   $("#elmerSave").onclick = async () => { S.env = await api("settings", { python: $("#pyPath").value, elmer_bin: $("#elmerBin").value, elmer_cmd: $("#elmerCmd").value, gmsh_python: $("#gmshPy").value, kicad_cli: $("#kicadCli").value, sparta_path: $("#spartaPath").value, model_dirs: $("#modelDirs").value }); loadEnv(); };
   $("#caseSel").onchange = (e) => loadResult(e.target.value);
   $("#refreshCases").onclick = renderStep7;
@@ -2933,7 +3004,7 @@ function wire() {
 }
 
 wire();
-loadEnv();
+loadEnv().then(() => checkUpdate(false));
 // a job may already be running (page reloaded): show it and allow stopping it
 api("job", undefined, { since: 0 }).then((r) => { if (r.running) { setRunning(true); S.jobSince = 0; if (!S.polling) S.polling = setInterval(pollJob, 700); } }).catch(() => {});
 setStep(1);

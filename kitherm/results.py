@@ -728,8 +728,19 @@ class Case:
                 # forced air: the leading-edge tiles' h is several times the
                 # rest; scale to the 95th percentile (higher values saturate)
                 hmax = max(float(np.percentile(fin, 95)), 1e-6)
+            # contacts (a plate or heatsink through the mask or a TIM): their
+            # h is the layers' conductance k/t, not convection; and faces
+            # held at a fixed temperature (copper on the plate) have no h
+            contact, fixed = {}, []
+            for b in self.meta.get("bcs") or []:
+                if b.get("via_interface") and b.get("h"):
+                    lo, hi = contact.get(b["name"], (b["h"], b["h"]))
+                    contact[b["name"]] = (min(lo, b["h"]), max(hi, b["h"]))
+                elif b["type"] == "fixed" and b["name"] not in fixed:
+                    fixed.append(b["name"])
             head = json.dumps(dict(nodes=int(len(pos)), triangles=int(len(idx)), T_min=0.0,
                                    T_max=hmax, h_max=float(fin.max()) if len(fin) else None, field="h", unit="W/m²K",
+                                   contact={k: list(v) for k, v in contact.items()}, fixed=fixed,
                                    groups={g: h for g, h in hg.items() if h is not None},
                                    faces={f_["name"]: f_["h_W_m2K"] for f_ in (res.get("airflow") or {}).get("faces", [])
                                           if f_.get("h_W_m2K") is not None},
