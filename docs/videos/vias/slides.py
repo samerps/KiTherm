@@ -247,7 +247,8 @@ def slide_cases(out: Path, take: Path | None, sections: Path | None):
 
 
 def thumbnail(out: Path, take: Path | None, sections: Path | None, W=1280, H=720):
-    """The YouTube thumbnail: the question in the heat gradient, and Q2's section in the three cases."""
+    """A results card (for a short or a post): the question in the heat gradient, and Q2's section in the three
+    cases. The YouTube thumbnail is make_thumbnail.py --pair (see README.md)."""
     import sys as _s
     from PIL import Image, ImageDraw, ImageFont
     _s.path.insert(0, str(ROOT / "docs/videos/tools"))
@@ -293,5 +294,5 @@ if __name__ == "__main__":
     a = ap.parse_args()
     slide_q2(HERE / "slide_q2_vias.png")
     slide_cases(HERE / "slide_cases.png", Path(a.take) if a.take else None, Path(a.sections) if a.sections else None)
-    thumbnail(HERE / "kitherm_vias_thumbnail.png", Path(a.take) if a.take else None,
+    thumbnail(HERE / "kitherm_vias_results_card.png", Path(a.take) if a.take else None,
               Path(a.sections) if a.sections else None)
