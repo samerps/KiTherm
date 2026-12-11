@@ -1472,6 +1472,15 @@ Output goes in `thermal_sim/` next to the project file:
   simplification that avoids meshing the thin barrel. Blind and buried vias
   span only their own layers.
 
+  Each prism is meshed as a volume of its own, conformal with the laminate
+  and copper around it (where it crosses a copper layer, that slice is
+  copper). It takes the copper mesh size, finer near heat sources: on the
+  buck DC-DC example a 0.3 mm via has about 160 tets (about 1,200 under
+  Q2), and the vias hold 3.4 % of the mesh
+  ([how via prisms are meshed](../docs/via_mesh)).
+
+  ![Vertical cut through the mesh under Q2 on the buck DC-DC board: the via prisms (red) between the copper layers (orange) in the FR4 (olive)](../docs/via_mesh/section_q2.png)
+
   **Validated** against a detailed plated barrel in unit cells
   ([case_studies/via_validation](../case_studies/via_validation)). Through the
   board it is within +0.7 … +2.5 % on a fine mesh, and −0.2 … −3.7 % at
