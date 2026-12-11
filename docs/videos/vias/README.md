@@ -14,7 +14,7 @@ Three slides are held over the recording through the story's `SLIDES`: Q2 on its
 
 ## YouTube description
 
-The chapter times are from `kitherm_vias.srt` (YouTube needs the first at 0:00 and each at least 10 s long).
+The chapter times are from `kitherm_vias.srt` (YouTube needs the first at 0:00 and each at least 10 s long). The hashtags are the quick start's.
 
 ```text
 Modelling vias in KiTherm: 3D thermal simulation for KiCad.
@@ -43,6 +43,8 @@ Documentation: https://samerps.github.io/KiTherm/
 Quick start video: https://youtu.be/mEjBIi8OUYw
 
 AI-generated video, made with instructions from KiTherm's author. Synthetic voice (Piper, Cori).
+
+#KiCad #PCB #ThermalSimulation #kitherm
 ```
 
 ## The story
