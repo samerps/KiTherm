@@ -107,6 +107,7 @@ def default_project(board_path: Path, board: kicad.Board | None = None) -> dict:
             "dielectric_k": diel,
             "via_plating": 0.025,
             "via_fill_k": 0.0,
+            "pth_fill_k": 58.0,       # components' plated holes: solder round the lead (SAC305); 0 = empty
             "finish": "hasl",         # exposed-copper finish (mask.FINISHES): its emissivity
             "mask_k": 0.25,           # solder mask conductivity; its thickness comes from the stack-up
         },
