@@ -14,6 +14,8 @@ Three slides are held over the recording through the story's `SLIDES`: Q2 on its
 
 ## YouTube description
 
+The chapter times are from `kitherm_vias.srt` (YouTube needs the first at 0:00 and each at least 10 s long).
+
 ```text
 Modelling vias in KiTherm: 3D thermal simulation for KiCad.
 
@@ -23,6 +25,18 @@ Three cases, for the 2 W MOSFET Q2:
 - plated vias (25 µm copper): 41.2 °C
 - no vias: +19.7 K
 - vias filled with copper: -5.6 K
+
+Chapters:
+0:00 Q2 and the vias under it
+0:18 The Vias step: the holes modelled
+1:01 How a via is modelled: one solid prism
+1:28 Area formula, 2D cell and Auto; plating and fill
+2:19 Case 1: plated vias
+2:34 Case 2: no vias
+2:56 Case 3: copper-filled vias
+3:23 Comparing the three cases
+4:09 Cross-section through Q2
+4:30 All three cases side by side
 
 KiTherm (free, open source): https://github.com/samerps/KiTherm
 Documentation: https://samerps.github.io/KiTherm/
