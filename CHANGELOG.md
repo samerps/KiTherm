@@ -8,6 +8,10 @@ and source archive attached. Install a release with
 KiTherm is in early development: results, project files and the command line
 may still change between releases.
 
+Documentation: <https://samerps.github.io/KiTherm/>. Videos: the
+[quick start](https://youtu.be/mEjBIi8OUYw) and more in
+[`docs/videos`](https://github.com/samerps/KiTherm/tree/main/docs/videos).
+
 ## Unreleased
 
 ### Added
@@ -49,6 +53,13 @@ may still change between releases.
   interface layers), not through the mask. Before, every via was tented.
 - **Vias step:** the 2D-cell value beside the area formula follows a change
   of plating or fill at once.
+
+### Project
+
+- *Run workflow* on the release workflow tags `main` with the version in
+  `kitherm/version.py` and publishes the release, so no tag push is needed.
+- Every GitHub release ends with links to the documentation and the videos
+  (`.github/release_footer.md`).
 
 ## 0.3.0 (2026-12-10)
 
