@@ -77,13 +77,13 @@ Add `--half` to `make_quickstart.py` for a quick draft. The captions, the spoken
 
 ## Thumbnail
 
-[`kitherm_vias_thumbnail.png`](kitherm_vias_thumbnail.png), in the style of the earlier videos: the opening slide's Q2 on its pad, an arrow, and the app's Vias step cross-section (the vias as solid prisms through the layers).
+[`kitherm_vias_thumbnail.png`](kitherm_vias_thumbnail.png), in the style of the earlier videos: the opening slide's Q2 on its pad, an arrow, and the real barrel → solid prism picture from the via-model slide.
 
 ```bash
-python docs/videos/tools/make_thumbnail.py q2_pad.png docs/videos/vias/kitherm_vias_thumbnail.png --pair vias_section.png --line "Modelling vias" --labels "Q2 on its thermal vias|In KiTherm: solid prisms" --tag "Tutorial · 3D thermal simulation for KiCad"
+python docs/videos/tools/make_thumbnail.py q2_pad.png docs/videos/vias/kitherm_vias_thumbnail.png --pair prisms.png --line "Modelling vias" --labels "|In KiTherm: solid prisms" --tag "Tutorial · 3D thermal simulation for KiCad"
 ```
 
-`q2_pad.png` is the left panel of `slide_q2_vias.png` (crop 110,300 to 910,890); `vias_section.png` is a screenshot of the Vias step's Cross-section view. `slides.py` also draws `kitherm_vias_results_card.png`, the three cases on one card, for a short or a post.
+`q2_pad.png` is the left panel of `slide_q2_vias.png` (crop 110,300 to 910,890); `prisms.png` is `slide_via_model.png` cropped to 100,330 to 950,845 and pasted at y 110 on an 850×680 canvas of (20,29,48). `slides.py` also draws `kitherm_vias_results_card.png`, the three cases on one card, for a short or a post.
 
 ## Open points
 
