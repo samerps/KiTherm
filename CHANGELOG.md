@@ -14,6 +14,46 @@ Documentation: <https://samerps.github.io/KiTherm/>. Videos: the
 
 ## Unreleased
 
+### Added
+
+- **Die inside, on a tab standing up** (Part models › Die inside › *Sits
+  on*): for a TO-220 or TO-247 mounted upright, the die stands against the
+  tab's face under the moulding, reaching into the body. Split the tab off
+  the body by colour first.
+- **Through-hole parts: solder in the holes and fillets.** A component's
+  plated hole is filled with solder round its lead (Vias step, *Through-hole
+  pad fill*, 58 W/mK for new projects; older projects keep it empty), and a
+  STEP part's plated pads get a solder fillet on the far side (0.5 mm,
+  `body_model.fillet`). Meshes are rebuilt (model version 20).
+- **Case study:** a TO-220 standing upright (`case_studies/to220_vertical`,
+  slide deck in Case Studies & Educational).
+- **Case study:** TO-247 standing upright and DPAK (`case_studies/power_packages`,
+  slide deck in Case Studies & Educational): 38.4 K/W against a 40 K/W
+  rating, and 48.5 K/W on a one square inch pad against 50 K/W.
+
+### Fixed
+
+- **A die on a pad is centred on the part of the pad the body covers**: on a
+  DPAK, whose tab reaches out of one side of the moulding, the die hung
+  0.37 mm past the tab's inner edge. Offsets count from there; centred pads
+  (QFN, HTSSOP) are unchanged.
+- **A die on a tab stays inside the moulding**: on KiCad's TO-247 the default
+  put it in the mounting hole, in air. It now slides along the tab to fit.
+- **Gmsh crash on oval through-hole pads** (KiCad's TO-247): the solder on a
+  through-hole pad's own side now stays 50 µm inside the pad, so no crescents
+  of bare copper are left between its polygon and KiCad's arcs.
+
+- **Vias under a cold plate or heatsink:** a via's land on F.Cu or B.Cu is
+  kept even when it touches no other copper (only inner-layer lands are left
+  out). Without it the via met the plate through its drill-sized end only; on
+  the buck DC-DC example with a cold plate, Q2 read 2.1 K too hot. Meshes are
+  rebuilt (model version 19).
+- **Via tenting is read from the board:** each via's own setting, else the
+  board's. An untented via's land touches a cold plate directly (through any
+  interface layers), not through the mask. Before, every via was tented.
+- **Vias step:** the 2D-cell value beside the area formula follows a change
+  of plating or fill at once.
+
 ### Project
 
 - *Run workflow* on the release workflow tags `main` with the version in

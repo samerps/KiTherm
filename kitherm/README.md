@@ -357,6 +357,10 @@ for the whole app, not one board:
    *The via model: Auto, the area formula, or a 2D cell per via type.*
 
    - Model vias on or off, the via plating thickness and the fill.
+   - *Through-hole pad fill*: a component's plated hole is soldered round
+     its lead, so it gets its own fill (SAC305, 58 W/mK, for new projects;
+     0 = empty, which is what projects made before it get). Its prisms are
+     the groups `via_pth_*`.
    - *How vias are modelled*: the k_eff formula with this board's numbers
      and a table of every hole the model builds, grouped by drill, span and
      what it is (board vias, vias in a footprint, plated pins, mounting
@@ -484,10 +488,14 @@ for the whole app, not one board:
    natural-convection deck has the same map for the 4-layer buck DC-DC board (5 W/m²K under the
    board to 44 on the 1 mm sides of U1), and the boundary card links to it.
 
+   ![The h map of the buck DC-DC board in still air, seen from above: about 5–10 W/m²K on the board faces, up to 44 on the small parts' sides](../docs/natural_convection/hmap_top.png)
+
    **Where the heat leaves** (Results, and the PDF report): every
    convection boundary is split into convection and radiation, in total and
    per surface group (area, mean temperature, h, ε). On LM1117 layout 6,
    radiation carries about 40 % of the heat.
+
+   ![Where the heat leaves: each boundary split into convection and radiation, and per surface group its area, temperature, h and ε](../docs/natural_convection/results_table.png)
 
    **Airflow around the board** (Boundary conditions › *Airflow around the
    board*: *Off · Still air · Fan*). The quick method is always there. The
@@ -507,6 +515,16 @@ for the whole app, not one board:
      - open air or a duct;
      - under *Advanced*, the box margins, the air mesh sizes and the tile
        size (Still air has the same *Advanced*).
+
+   ![Airflow around the board: Fan (1), the method (2) and the air speed (3)](../docs/images/ui/bc_fan.png)
+
+   *A fan: pick Fan (1), the method (2; the quick one is always there) and the speed (3). The line below gives the h the fan adds.*
+
+   ![Settings › Experimental features: Airflow simulation and saved h, Buoyancy, Adaptive mesh, Gmsh nightly, Dense via arrays](../docs/images/ui/settings_experimental.png)
+
+   *The airflow simulation, saved h and buoyancy are switched on here, in Settings.*
+
+   ![A fan at 2 m/s on the MHz inverter example with the airflow simulation: the air comes in from the left and slows in the wake of the tall parts](../docs/images/mhz_inverter_fan_air_speed.png)
 
    **Three methods** (`airflow.method`):
    - **Quick: forced + natural** (`quick`): every convection face gets the
@@ -675,6 +693,8 @@ for the whole app, not one board:
    - the faces the air shares with the board (teal) and the parts (orange);
    - a cut through the volume, which follows the section control.
 
+   ![The air mesh of the MHz inverter example: the box walls, the inlet arrows, and the faces shared with the board (teal) and the parts (orange)](../docs/images/mhz_inverter_mesh_air.png)
+
    Run then only solves: the flow (once per box and speed, cached) and the
    loop. *Run with airflow
    simulation* runs the loop (the `airflow-loop` job stage, then the report),
@@ -714,6 +734,8 @@ for the whole app, not one board:
      0.5 K, 2.5 K at worst). The heat balance is exact. The colours start at
      the inlet and the note says so. `kitherm/airview.py` makes the
      sections (`/api/air3d`).
+
+   ![Results › 3D with the air: a section of the still air above the MHz inverter example, coloured by its temperature, with the board on its own scale](../docs/images/mhz_inverter_still_air_temperature.png)
 
    **Particle animations** (phases 5 and 5b) were removed on 2026-11-23:
    they were confusing in use. The sections above and the h map show the
@@ -844,7 +866,13 @@ for the whole app, not one board:
    the mask is read from the board file:
    - **Openings:** every pad on F.Mask / B.Mask, grown by its solder-mask
      margin, and every filled shape or zone drawn on a mask layer (how
-     exposed copper for a heatsink is made). Vias count as tented.
+     exposed copper for a heatsink is made), and every via that is not
+     tented: its land, grown by the pad-to-mask clearance, on each outer
+     side it reaches. A via's own `(tenting (front ..) (back ..))` wins,
+     then the board's (Board Setup), then KiCad 8's *vias on mask* plot
+     setting; with none, vias are tented. Under a cold plate an untented
+     via's land touches the plate directly (through the interface layers
+     only, if any); a tented one also through the mask.
    - **The split:** at solve time, each board-face triangle of `top_cu`,
      `top_bare`, `bottom_cu` and `bottom_bare` whose centre lies in an
      opening moves to `<group>_open`. The mesh is not rebuilt; opening edges
@@ -977,8 +1005,12 @@ for the whole app, not one board:
      without it. On the 4-layer buck DC-DC board, 263 such rings were each a separate solid
      pierced by the via, and they took 445 s of the 727 s merge. Leaving
      them out halved the merge (336 s) and moved each Tmax by 0.02–0.08 K,
-     towards the adaptive-converged values. `KT_KEEP_ISOLATED_LANDS=1`
-     keeps them.
+     towards the adaptive-converged values. Only inner-layer lands are left
+     out: on F.Cu and B.Cu the land is the via's face to a cold plate, a
+     heatsink or the air. Dropped there too (before MODEL_VERSION 19), a via
+     touched a cold plate only through its drill-sized end, and on the buck
+     board under a cold plate Q2 read 2.1 K too hot. `KT_KEEP_ISOLATED_LANDS=1`
+     keeps the inner ones as well.
    - **Re-meshing is quick:** the merged geometry is cached in
      `thermal_sim/geometry.brep` (with `geometry.json`). A build that
      changes only element sizes reads it back instead of rebuilding and
@@ -1062,6 +1094,14 @@ for the whole app, not one board:
 
    *The 3D view, with the colour bar on the right.*
 
+   ![Results, Cross-section (1) through Q2 (2), along x (3): the heat spreading from Q2 down its vias into the board](../docs/images/ui/results_section.png)
+
+   *A cross-section: pick the view (1), the source to cut through (2) and the direction (3). The vias under Q2 show as warm columns.*
+
+   ![Results, h map: every surface coloured by the h it got; the small parts' sides get the most](../docs/images/ui/results_hmap.png)
+
+   *The h map: what each surface's convection got, here natural convection in still air (5 W/m²K under the board, 44 on U1's sides).*
+
    The colour scale follows the data, or untick *auto range* and type a
    min and max: values outside are clamped, the legend shows ◂ ▸ and the
    3D colour bar ▲ ▼. The
@@ -1077,6 +1117,10 @@ for the whole app, not one board:
    - **Post-processing:** line profiles, component temperatures, compare
      cases, heat paths and the report. Each one runs only when you click
      its *Run* button.
+
+   ![Analysis › Heat paths (1): the heat going down through each dielectric layer, by vias or resin, and where it leaves the board](../docs/images/ui/results_heatpaths.png)
+
+   *Heat paths on the buck DC-DC board: through the top dielectric almost all the heat goes down the vias (orange), lower down more through the resin (blue); the table lists where it leaves.*
 
    Results are kept with the case, and are marked when the case has been
    solved again since. The studies' solves reuse the mesh, because powers,
@@ -1358,6 +1402,8 @@ Output goes in `thermal_sim/` next to the project file:
   `scalars.dat`, `results.json` and `mesh/case_t0001.vtu`
 
 ## The model
+
+![The buck DC-DC board's layers pulled apart in the Board step's 3D view: F.Cu, In1.Cu, In2.Cu and B.Cu with the dielectrics between them, vias running through](../docs/images/pcb_stackup_exploded.png)
 
 - **Dielectrics.** One slab per dielectric layer, cut to the board outline
   (cut-outs included). Inner copper layers sit inside the dielectric below
@@ -1713,6 +1759,8 @@ it off and report the build log.
 A heat source is a box unless it is set up in the *Part models* step. Then it
 is built from the footprint's STEP model (`parts3d.py`).
 
+![U1 of the buck DC-DC example: its STEP model split into solids with a die added (left), and the same view cut open after the solve, with the heat flowing from the die (right)](../docs/images/step_model_ic.png)
+
 **Where the model comes from:**
 1. a STEP file you type in the step (any path)
 2. the footprint's model path; for a `.wrl` path, the `.step` file next to it
@@ -1773,12 +1821,28 @@ package body makes the heat with an effective k (20 W/mK). *Die inside*
 - **where:** on the top of the solid under the die centre that ends below the
   body's mid-height (the exposed pad or paddle, e.g. after *Split by
   colour*), else 0.1 mm above the body's bottom (or a height you set);
-  centred, with an optional offset;
+  centred on the part of that pad the body covers (a DPAK's tab reaches out
+  of one side of the moulding), else on the body, with an optional offset
+  from there; the placement says if the die reaches past the pad's edge;
 - **size:** width, length and thickness from the datasheet when it gives
   them; the default (45 % × 40 % of the body, 0.25 mm thick) is an estimate;
 - **die attach:** 25 µm by default, material from *Solders, attach &
   interface* (silver epoxy 11, standard die-attach epoxy 1.1, die-attach film
   0.3, solder, silver sinter).
+- **on a tab standing up** (*Sits on: the side of a tab standing up*, for a
+  TO-220 or TO-247 mounted upright): the die stands against the face of a
+  metal solid that the body covers, with the attach against that face and
+  the die reaching into the moulding. Split the tab off the body first
+  (*Split by colour*); the largest such face is used. The width runs along
+  the tab, the length up it and the thickness into the moulding; the default
+  is 60 % × 50 % of the covered face, 0.25 mm thick. The die must lie inside
+  the moulding: KiCad's TO-247 has its mounting hole through the moulding in
+  front of the tab, so without an offset the die slides down (or up) the face
+  to the first place it fits, and says so; with an offset it stops with a
+  message. Checked on KiCad's TO-220-3_Vertical
+  ([case_studies/to220_vertical](../case_studies/to220_vertical)) and
+  TO-247-3_Vertical, and the pad placement on TO-252-2 (DPAK)
+  ([case_studies/power_packages](../case_studies/power_packages)).
 
 The die and its attach are the rows *die (added)* and *die attach (added)*
 in the Solids table (material, k, power, like any solid). They are stored
@@ -1789,6 +1853,18 @@ board, KiCad's HTSSOP-28 model split by colour plus the study's die
 (2.0 × 3.6 × 0.25 mm, attach 25 µm at 1.1 W/mK) gives θJA 21.2 K/W
 against 21.0 K/W (+1.1 %) for the study's hand-built package (its pad is
 2.85 × 5.4 mm, KiCad's 3.4 × 9.5 mm; measured 25.5).
+
+**Through-hole parts.** Their leads go through the plated holes; where a
+lead and a hole overlap, the lead takes the space, and the rest of the hole
+is the plating plus solder (*Through-hole pad fill*, Vias step). On the far
+side, each plated pad gets a solder fillet: a cone from a circle inside the
+pad to the drill's radius, 0.5 mm high by default (`body_model.fillet`, mm,
+0 = none). On the part's own side the solder stays 50 µm inside each plated
+pad. Leads in KiCad's library models are not trimmed (a TO-220's hang
+8 mm below the board) and the tab of KiCad's TO-220 and TO-247 is not joined
+to its centre lead; both matter, see
+[case_studies/to220_vertical](../case_studies/to220_vertical) and
+[case_studies/power_packages](../case_studies/power_packages).
 
 **Heat.** Each heat-making solid gets its own power as a uniform source over
 the solid's meshed volume, so Elmer integrates exactly the watts you set.

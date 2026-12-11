@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "board": "to247_plain.kicad_pcb",
+  "output_dir": "thermal_sim/to247_plain_die",
+  "case": "baseline",
+  "materials": {
+    "copper_k": 398.0,
+    "dielectric_k": {
+      "dielectric 1": 0.3
+    },
+    "via_plating": 0.025,
+    "via_fill_k": 0.0,
+    "pth_fill_k": 58.0,
+    "finish": "hasl",
+    "mask_k": 0.25
+  },
+  "geometry": {
+    "copper_source": "kicad",
+    "nets": {
+      "mode": "all"
+    },
+    "include_tracks": true,
+    "include_zones": true,
+    "include_vias": true,
+    "custom_pads": true,
+    "region": null,
+    "solder_mask": "board"
+  },
+  "body_outline": "fab",
+  "sources": [
+    {
+      "ref": "Q1",
+      "power": 1.0,
+      "preset": "smd_package",
+      "contact": "pads",
+      "body": {
+        "w": 15.9,
+        "h": 5.03,
+        "cx": 5.45,
+        "cy": -0.185,
+        "t": 25.27,
+        "k": 20.0
+      },
+      "attach": {
+        "t": 0.05,
+        "k": 58.0
+      },
+      "body_model": {
+        "enabled": true,
+        "file": "",
+        "split": {
+          "1": [
+            "d2d1c7"
+          ],
+          "die": {
+            "on": "tab",
+            "w": 6.0,
+            "l": 6.0,
+            "t": 0.25
+          }
+        },
+        "key": "embed:TO-247-3_Vertical.step:24d82ba400bae2aa",
+        "path": "kicad-embed://TO-247-3_Vertical.step",
+        "solids": [
+          {
+            "id": "s1",
+            "name": "TO-247-3_Vertical",
+            "rgb": [
+              38,
+              37,
+              37
+            ],
+            "volume_mm3": 1312.994,
+            "role": "conductor",
+            "material": "Mold compound (package)",
+            "k": 0.8,
+            "power": 0
+          },
+          {
+            "id": "s1cd2d1c7",
+            "name": "TO-247-3_Vertical: silver parts (6)",
+            "rgb": [
+              210,
+              209,
+              199
+            ],
+            "volume_mm3": 276.0269,
+            "role": "conductor",
+            "material": "Copper alloy leadframe (C194)",
+            "k": 260.0,
+            "power": 0
+          },
+          {
+            "id": "die",
+            "name": "die (added)",
+            "rgb": [
+              70,
+              70,
+              90
+            ],
+            "volume_mm3": 9.0,
+            "role": "source",
+            "material": "Silicon",
+            "k": 149.0,
+            "power": 1.0
+          },
+          {
+            "id": "die_attach",
+            "name": "die attach (added)",
+            "rgb": [
+              200,
+              200,
+              205
+            ],
+            "volume_mm3": 0.9,
+            "role": "conductor",
+            "material": "SnPb solder",
+            "k": 50.0,
+            "power": 0
+          }
+        ]
+      }
+    }
+  ],
+  "boundaries": [
+    {
+      "name": "Natural convection + radiation",
+      "type": "convection",
+      "h_mode": "natural",
+      "h": 10,
+      "emissivity": 0.9,
+      "T": 25.0,
+      "surfaces": [
+        "top_cu",
+        "top_bare",
+        "bottom_cu",
+        "bottom_bare",
+        "edges",
+        "sources_top",
+        "sources_sides"
+      ]
+    }
+  ],
+  "ambient_C": 25.0,
+  "solver": {
+    "linear_tolerance": "auto"
+  },
+  "mesh": {
+    "fine": 0.2,
+    "copper": 0.5,
+    "max": 3.0
+  }
+}

@@ -331,7 +331,7 @@ does not change the board thickness. Checked in the browser and through
   - Holes of a drill's radius centred on a via or plated hole are left out,
     so the copper is solid there and our 8-gon via prisms overlap it as with
     the built-in reader.
-  - Faces no larger than a via pad on a via are isolated lands, dropped.
+  - Faces no larger than a via pad on a via are isolated lands, dropped on inner layers only (outer lands kept, MODEL_VERSION 19).
   - Faces that touch or overlap are fused in 2D (fuzzy, `FUSE_TOL`): KiCad's
     fusing left a pad and track overlapping.
 - **How the faces are rebuilt (MODEL_VERSION 17), in two scratch models:**
@@ -416,6 +416,48 @@ does not change the board thickness. Checked in the browser and through
   board"; the built-in reader hid it with a copper disc at the hole. Found on
   TO-220-2_Horizontal_TabUp diodes on a board's bottom side;
   `tests/test_tht_holes.py`.
+- **Through-hole fill and fillets (MODEL_VERSION 20).** Footprint plated
+  holes are their own groups `via_pth_*` (kind via, `pth: True`), k from
+  `via_k_eff(..., materials.pth_fill_k)` (default 58 in new projects, missing
+  = 0); via_cell types leave them out. `model._fillets` adds a cone per
+  plated pad on the far side of a STEP source (r pad/2 → drill/2,
+  `body_model.fillet`, default 0.5 mm, in the fingerprint) into `att_<REF>`.
+  TO-220 check: fill + fillet move θJA by 0.3 K/W (the lead fills the hole).
+  The cone's foot is `FILLET_INSET` (50 µm) inside the pad's edge: at exactly
+  half the pad's width it is tangent to the pad's straight edges, and Gmsh's
+  surface mesher segfaulted on a 2-layer board with four TO-220-2 horizontal
+  diodes (reproduced twice; builds with the inset).
+- **Die on a vertical tab** (`split.die.on = "tab"`, `parts3d._side_faces` /
+  `_die_on_tab`): vertical axis-aligned plane faces of non-host rows whose
+  outer side is inside the host, clipped to the host bbox; largest wins.
+  KiCad's TO-220-3_Vertical: split `d2d1c7`, tab face y 1.887 facing −y,
+  covered 10.24 × 7.88 mm. Its centre lead stops 1.26 mm below the tab
+  (moulding between) and its leads hang 8.15 mm below a 1.6 mm board:
+  `case_studies/to220_vertical/tools/join_tab.py` makes an edited model.
+  On a drain pour joining them takes θJA 86.9 → 60.9 K/W.
+  KiCad's TO-247-3_Vertical: one solid, split `d2d1c7` too; its mounting
+  hole goes through the moulding in front of the tab, so `_die_inside`
+  samples the die box (5 × 5 × 2 points, `isInside` on the host) and, with
+  no `dy`, slides it in 0.25 mm steps (down first): a 6 × 6 mm die moves
+  1.50 mm down. Centre lead 2.74 mm below the tab; same `join_tab.py` idea
+  (`case_studies/power_packages/tools/`). Edited model's solids come back in
+  write order (s2 lead 3, s3 lead 1, s4/s5 clips, s6 tab + centre lead).
+- **Die on a pad, off-centre pad** (DPAK TO-252-2: separate solids body,
+  tab x −1.13..4.11, body x −3.11..3.11): the die centres on the pad's up
+  face clipped to the host bbox (x 0.99), dx / dy from there; the note says
+  "reaches … past the pad's edge" when it overhangs.
+- **Threaded Gmsh segfault on oval THT pads** (TO-247, KiCad copper):
+  polygon solder (`pad_polygon`, 30° steps) vs KiCad's true arcs left lens
+  faces of bare pad copper with zero-angle tips. Reproduced with 4 threads
+  on the saved geometry.brep alone (any size), never with 1 thread; no
+  single surface fails alone (bisected to a pad's faces). Fix: near-side
+  solder on thru_hole pads from a pad shrunk by `FILLET_INSET` per side.
+  The TO-220 study moved ≤ 0.11 K/W.
+- **kicad-cli in the KiCad image for `KICAD_CLI`:** the copper export gets
+  host paths, so bind-mount the repo and /tmp at the same paths inside the
+  rootfs (plus /proc, /dev) and call `chroot … kicad-cli`. A failed export
+  falls back to the built-in reader, but the geometry cache is then keyed as
+  if kicad-cli worked: delete `thermal_sim/` after fixing the wrapper.
 - **About 1 nm offset:** KiCad's copper vertices sit about 1 nm off ours
   (1.849999 vs 1.85). The solder / attach outlines, from `pad_polygons`,
   then left a zero-width sliver against the pad: "Invalid boundary mesh
@@ -521,6 +563,15 @@ volumes). Runs on the same machine, single-threaded unless noted:
   on B.Cu. Each was a separate solid pierced by the via. `_land_touches`
   keeps a land only if it is inside a zone, touches a zone fill, a pad or a
   track; `KT_KEEP_ISOLATED_LANDS=1` keeps them all. MODEL_VERSION 10.
+  - **Outer layers keep them (MODEL_VERSION 19).** Under a cold plate a
+    via without its B.Cu land ends 71 µm up in the laminate and touches the
+    plate through its 0.07 mm² end (≈566 K/W through a 10 µm mask, vs ≈159
+    K/W for the plated barrel): 13 SW vias by Q2 ran at 33 °C at their
+    bottoms, Q2 read 2.1 K too hot, and copper fill looked useless.
+  - **Via tenting** (`mask.via_tenting`): per via `(tenting (front no)
+    (back no))`, else setup `(tenting ...)`, else KiCad 8 `viasonmask`;
+    untented vias get a land opening (size + 2 × pad_to_mask_clearance).
+    The buck board tents by default; 19 vias (the SW vias) are untented.
   - The 4-layer buck DC-DC board: Tmax +0.02..+0.08 K, towards the adaptive-converged values.
 - **Synthetic:** 3 slabs + N 8-gon via prisms: 36 / 72 / 144 vias take
   0.9 / 2.5 / 7.7 s (about N^1.6).

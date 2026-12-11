@@ -24,6 +24,7 @@ on the board (or region), y up.
 """
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import json
 import math
@@ -156,7 +157,7 @@ def via_block_k(drill, plating, k_cu, k_d, phi, k_fill=0.0, k_via=None, kz=None)
 
 
 # Bump when the geometry code changes, so existing meshes are rebuilt.
-MODEL_VERSION = 18           # 12: box-source attach reaches the laminate where no copper lies under it; 13: finer mesh along pad edges; 14: box attach on pads merged in 2D (_pad_attach); 15: region edges moved off copper that would leave a sliver (_clear_region_edges); 16: hole loops of merged pad outlines snapped onto the copper; 17: KiCad copper faces rebuilt without booleans (_kicad_copper); 18: no copper or solder on non-plated holes, KiCad's bottom copper read on its laminate side (plated holes joined to it)
+MODEL_VERSION = 20          # 12: box-source attach reaches the laminate where no copper lies under it; 13: finer mesh along pad edges; 14: box attach on pads merged in 2D (_pad_attach); 15: region edges moved off copper that would leave a sliver (_clear_region_edges); 16: hole loops of merged pad outlines snapped onto the copper; 17: KiCad copper faces rebuilt without booleans (_kicad_copper); 18: no copper or solder on non-plated holes, KiCad's bottom copper read on its laminate side (plated holes joined to it); 19: isolated via lands kept on the outer layers; 20: components' plated holes in their own groups (via_pth_*, solder fill), solder fillets on the far side of through-hole STEP parts, near-side solder 50 um inside through-hole pads
 
 
 def geometry_hash(proj: dict, board_file: Path) -> str:
@@ -198,6 +199,7 @@ def _fingerprint(proj: dict, board_file: Path, with_mesh: bool) -> str:
             s["body_model"] = dict(file=bm.get("file") or "", key=bm.get("key") or "", split=bm.get("split") or {},
                                    fill_gap=bm.get("fill_gap", 0.2) if bm.get("fill_gap") is not None else 0.2,
                                    heal=bm.get("heal") or 0, mesh_size=bm.get("mesh_size") or 0,
+                                   fillet=fillet_height(bm),
                                    kept=sorted(r["id"] for r in bm["solids"] if r.get("role") in ("source", "conductor")))
             if not with_mesh:
                 # a floating solid is kept only if it makes heat (_drop_floating)
@@ -379,7 +381,7 @@ def _kicad_copper(gmsh, step: Path, z_of: dict, copper_names: list, cx: float, c
     are left out, so the copper is solid there and the model's own via prisms
     overlap it as with the built-in reader (cylinders fitted into the holes
     failed to mesh on thin boards). Faces no larger than a via pad on a via
-    are isolated lands and are left out.
+    are isolated lands and are left out on the inner layers.
 
     Two scratch Gmsh models do the work, as an OCC boolean (and each
     remove) costs in proportion to the entities bound in the model, not just
@@ -651,7 +653,9 @@ def _kicad_copper_read(gmsh, step: Path, z_of: dict, copper_names: list, board, 
             if abs(q[2] - zb) > 1e-6 or abs(q[5] - zb) > 1e-6:
                 continue
             w, h, mx, my = q[3] - q[0], q[4] - q[1], (q[0] + q[3]) / 2, (q[1] + q[4]) / 2
-            if not keep_lands and any(w <= 2 * r + 2e-3 and h <= 2 * r + 2e-3 and abs(mx - x) < 2e-3
+            # isolated lands are dropped on inner layers only: on an outer layer a
+            # land is the via's face to a cold plate, a heatsink or the air
+            if not keep_lands and 0 < i < len(layers) - 1 and any(w <= 2 * r + 2e-3 and h <= 2 * r + 2e-3 and abs(mx - x) < 2e-3
                                       and abs(my - y) < 2e-3 for x, y, r in vias):
                 n_iso += 1
                 continue
@@ -904,6 +908,7 @@ def _step_source(gmsh, board, board_file, fp, src, groups, kinds, part_size, pol
                 gaps = None
         _solder(gmsh, fp, src, ref, side, sgn, z_base, ta, keep, groups, kinds, poly_surface, extrude,
                 top_cu, bot_cu, log, custom, gaps, local)
+    _fillets(gmsh, fp, src, ref, side, z_top, groups, kinds, local, log)
     lo, hi = [1e9] * 3, [-1e9] * 3
     for d in dts:
         b = gmsh.model.getBoundingBox(*d)
@@ -1135,8 +1140,17 @@ def _solder(gmsh, fp, src, ref, side, sgn, z_base, ta, keep, groups, kinds, poly
     layer = top_cu if side == "top" else bot_cu
     # not on a non-plated hole (a TO-220's tab hole): no copper there to wet, so
     # the solder would float in the hole, touching nothing
+    # a plated through-hole pad's solder stays FILLET_INSET inside the pad:
+    # its outline here is a polygon, KiCad's copper has true arcs, and an
+    # oval pad's chords touching the arc left crescents of bare copper with
+    # zero-angle tips round the solder, which crashed Gmsh's surface mesher
+    # (TO-247's oval pads, 4 threads)
+    def outlines(p):
+        if p.type == "thru_hole" and p.shape != "custom" and min(p.w, p.h) > 2 * FILLET_INSET + p.drill:
+            return [kicad.pad_polygon(dataclasses.replace(p, w=p.w - 2 * FILLET_INSET, h=p.h - 2 * FILLET_INSET))]
+        return kicad.pad_polygons(p, custom)
     pad_list = [(pts, p, i) for i, p in enumerate(fp.pads) if layer in p.layers and kicad.pad_solderable(p)
-                for pts in kicad.pad_polygons(p, custom)]
+                for pts in outlines(p)]
     pads = [pts for pts, _, _ in pad_list]
     if not pads:
         log(f"warning: {src['ref']} has no pads on {layer}; its model sits on the board without solder")
@@ -1244,6 +1258,49 @@ def _solder(gmsh, fp, src, ref, side, sgn, z_base, ta, keep, groups, kinds, poly
     if att:
         groups[f"att_{ref}"] = att
         kinds[f"att_{ref}"] = dict(kind="attach", ref=src["ref"])
+
+
+FILLET_DEFAULT = 0.5       # mm: the solder cone round a through-hole lead on the far side
+FILLET_INSET = 0.05        # mm: the cone's foot, and the near side's solder, inside a through-hole pad's edge
+
+
+def fillet_height(bm: dict) -> float:
+    """Height (mm) of the solder fillets on the far side of a STEP part's
+    through-hole pads: body_model["fillet"], 0 = none."""
+    v = (bm or {}).get("fillet")
+    return FILLET_DEFAULT if v is None else max(0.0, float(v))
+
+
+def _fillets(gmsh, fp, src, ref, side, z_top, groups, kinds, local, log):
+    """Solder fillets on the far side of a through-hole part: a cone on each
+    plated pad, from a circle inside the pad (its smaller half-size less
+    FILLET_INSET) up to the
+    drill's radius at fillet_height, round the lead that comes through the
+    hole (where they overlap the lead wins: it comes later in the fragment).
+    The solder inside the hole is the hole's own fill (materials.pth_fill_k)."""
+    occ = gmsh.model.occ
+    h = fillet_height(src.get("body_model"))
+    if h <= 0 or local is None:
+        return
+    z0, dz = (0.0, -h) if side == "top" else (z_top, h)
+    cones = []
+    for p in fp.pads:
+        if p.type != "thru_hole" or p.drill <= 0 or not kicad.pad_solderable(p):
+            continue
+        # 50 um inside the pad's edge: a circle tangent to a pad's straight
+        # edges (r = half its width) crashed Gmsh's surface mesher
+        r1 = 0.5 * min(p.w, p.h) - FILLET_INSET
+        r2 = 0.5 * p.drill
+        if r1 <= r2 + 0.02:
+            continue                         # no annular ring to wet
+        u, w = local(p.x, p.y)
+        cones.append((3, occ.addCone(u, w, z0, 0, 0, dz, r1, r2)))
+    if not cones:
+        return
+    occ.synchronize()
+    groups.setdefault(f"att_{ref}", []).extend(cones)
+    kinds.setdefault(f"att_{ref}", dict(kind="attach", ref=src["ref"]))
+    log(f"{src['ref']}: solder fillets {h:.2f} mm high on {len(cones)} through-hole pad(s) on the far side")
 
 
 def _lowest_above(gmsh, poly_surface, extrude, pts, z_base, sgn, reach, solids):
@@ -1728,6 +1785,7 @@ def build(proj: dict, out_dir: Path | None = None, log=print, mesh_override: dic
 
         # ---- vias and plated holes ------------------------------------------------
         via_groups: dict[float, list] = {}
+        pth_groups: dict = {}       # components' plated holes, same keys
         via_meta: list = []               # (board x, board y, drill, z0, z1) for previews
         n_via = 0
         lands: dict[str, list] = {c: [] for c in copper_names}
@@ -1739,20 +1797,21 @@ def build(proj: dict, out_dir: Path | None = None, log=print, mesh_override: dic
                 la, lb = v.layers
                 if la not in z_of or lb not in z_of:
                     la, lb = top_cu, bot_cu
-                holes_list.append((v.x, v.y, v.drill, la, lb))
+                holes_list.append((v.x, v.y, v.drill, la, lb, False))
                 span = sorted([copper_names.index(la), copper_names.index(lb)])
                 for c in copper_names[span[0]:span[1] + 1]:
                     lands[c].append((kicad.circle_points(v.x, v.y, v.size / 2, 16), (v.x, v.y), v.size / 2))
             for fp in board.footprints:
                 for p in fp.pads:
                     if p.type == "thru_hole" and p.drill > 0 and on_net(p.net):
-                        holes_list.append((p.x, p.y, p.drill, top_cu, bot_cu))
+                        # a component's plated hole: soldered (materials.pth_fill_k)
+                        holes_list.append((p.x, p.y, p.drill, top_cu, bot_cu, True))
             holes_list = [h for h in holes_list if h[2] > 0 and in_region([(h[0], h[1])])]
             n_blk = 0
             if geo.get("via_mode", "prisms") == "blocks":
                 # Experimental: each dense via array becomes one block (anisotropic
                 # conductivity, elmer.body_conductivity) instead of one prism per via
-                for blk, members in _via_blocks(holes_list).items():
+                for blk, members in _via_blocks([h for h in holes_list if not h[5]]).items():
                     d, la, lb = blk[:3]
                     za, zb = sorted([z_of[la], z_of[lb]])
                     z0, z1 = za[1], zb[0]
@@ -1777,7 +1836,7 @@ def build(proj: dict, out_dir: Path | None = None, log=print, mesh_override: dic
                     done = {(round(x, 6), round(y, 6)) for x, y, *_ in members}
                     holes_list = [h for h in holes_list if (round(h[0], 6), round(h[1], 6)) not in done]
                 log(f"via blocks: {n_blk} (dense arrays as one anisotropic block each)")
-            for x, y, d, la, lb in holes_list:
+            for x, y, d, la, lb, pth in holes_list:
                 za, zb = sorted([z_of[la], z_of[lb]])
                 z0, z1 = za[1], zb[0]          # dielectric between the outer lands
                 if z1 - z0 <= 1e-6:
@@ -1799,7 +1858,7 @@ def build(proj: dict, out_dir: Path | None = None, log=print, mesh_override: dic
                 # micro vias (through-only boards keep the names via_1, via_2, ...)
                 full = abs(z0 - z_of[bot_cu][1]) < 1e-6 and abs(z1 - z_of[top_cu][0]) < 1e-6
                 vkey = (round(d, 4),) if full else (round(d, 4), round(z0, 5), round(z1, 5))
-                via_groups.setdefault(vkey, []).extend(prism)
+                (pth_groups if pth else via_groups).setdefault(vkey, []).extend(prism)
                 n_via += 1
         full_span = (round(z_of[bot_cu][1], 5), round(z_of[top_cu][0], 5)) if copper_names else (0, 0)
         for i, (gk, ents) in enumerate(sorted(via_groups.items(), key=lambda kv: (kv[0][0], kv[0][1:] or full_span))):
@@ -1807,7 +1866,14 @@ def build(proj: dict, out_dir: Path | None = None, log=print, mesh_override: dic
             groups[f"via_{i + 1}"] = ents
             kinds[f"via_{i + 1}"] = dict(kind="via", drill=gk[0], count=len(ents), z0=z0g, z1=z1g,
                                          span="through" if len(gk) == 1 else "partial")
-        log(f"vias/plated holes: {n_via} in {len(via_groups)} drill size / span group(s)")
+        # components' plated holes (the lead's solder fills what the lead leaves)
+        for i, (gk, ents) in enumerate(sorted(pth_groups.items(), key=lambda kv: (kv[0][0], kv[0][1:] or full_span))):
+            z0g, z1g = gk[1:] or full_span
+            groups[f"via_pth_{i + 1}"] = ents
+            kinds[f"via_pth_{i + 1}"] = dict(kind="via", pth=True, drill=gk[0], count=len(ents), z0=z0g, z1=z1g,
+                                             span="through" if len(gk) == 1 else "partial")
+        log(f"vias/plated holes: {n_via} in {len(via_groups) + len(pth_groups)} drill size / span group(s)"
+            + (f" ({len(pth_groups)} of component holes)" if pth_groups else ""))
 
         # ---- copper ----------------------------------------------------------------
         cu_kicad = None
@@ -1839,7 +1905,11 @@ def build(proj: dict, out_dir: Path | None = None, log=print, mesh_override: dic
             # carries no heat, and the board can be fabricated without it. Each
             # one is a separate small solid pierced by the via: on the 4-layer buck DC-DC board the
             # 263 isolated lands took 445 s of the 727 s fragment.
-            keep_all = bool(os.environ.get("KT_KEEP_ISOLATED_LANDS"))
+            # On an outer layer the land is kept: it is the via's face to a cold
+            # plate, a heatsink or the air (dropped, the via touched a cold plate
+            # only through its drill-sized end, 71 um up in the laminate: on the
+            # buck DC-DC board under a cold plate Q2 read 2.1 K too hot).
+            keep_all = bool(os.environ.get("KT_KEEP_ISOLATED_LANDS")) or c in (top_cu, bot_cu)
             n_iso = 0
             for pts, cxy, r in lands[c]:
                 if keep_all or _covered(pts, zones_c) or _land_touches(cxy, r, polys, small):

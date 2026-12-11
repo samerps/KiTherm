@@ -259,11 +259,13 @@ function pmRenderDie(s, info) {
     h += fr("Inside", `<select data-die="host">${hosts.map((r) => `<option value="${esc(r.id)}" ${r.id === die.host ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select>`) +
       fr("Width", num("w", d.w, fmt(die.size[0], 3)) + " mm") + fr("Length", num("l", d.l, fmt(die.size[1], 3)) + " mm") +
       fr("Thickness", num("t", d.t, fmt(die.size[2], 3)) + " mm") +
-      fr("Sits on", `<select data-die="on"><option value="pad" ${d.on !== "height" ? "selected" : ""}>the exposed pad / paddle under it (auto)</option><option value="height" ${d.on === "height" ? "selected" : ""}>a height above the body's bottom</option></select>`) +
+      fr("Sits on", `<select data-die="on"><option value="pad" ${!d.on || d.on === "pad" ? "selected" : ""}>the exposed pad / paddle under it (auto)</option><option value="height" ${d.on === "height" ? "selected" : ""}>a height above the body's bottom</option><option value="tab" ${d.on === "tab" ? "selected" : ""}>the side of a tab standing up (TO-220, TO-247…)</option></select>`) +
       (d.on === "height" ? fr("Height", num("z", d.z, "0.1") + " mm above the body's bottom") : "") +
       (arow ? fr("Die attach", `<select id="pmDieAttMat">${pmMatOptions(arow.material)}</select>`) : "") +
       fr("Attach thickness", num("attach_t", d.attach_t !== undefined ? +(d.attach_t * 1000).toFixed(1) : "", "25", "1") + " µm") +
-      `<span class="vl">Centre offset</span><span class="vc"><label>x ${num("dx", d.dx, "0")}</label><label>y ${num("dy", d.dy, "0")}</label> mm</span>`;
+      (d.on === "tab" ? `<span class="vl">Centre offset</span><span class="vc"><label>along the tab ${num("dx", d.dx, "0")}</label><label>up ${num("dy", d.dy, "0")}</label> mm</span>`
+        : `<span class="vl">Centre offset</span><span class="vc"><label>x ${num("dx", d.dx, "0")}</label><label>y ${num("dy", d.dy, "0")}</label> mm</span>`);
+    if (d.on === "tab") h += `</div><p class="hint">On a tab standing up, the width runs along the tab, the length up it and the thickness into the moulding in front of it. The tab must be its own solid: split its colour off the body first.</p><div class="vform">`;
     h += `</div><p class="hint">Placed ${esc(die.place)}: ${fmt(die.size[0], 2)} × ${fmt(die.size[1], 2)} × ${fmt(die.size[2], 3)} mm on ${fmt(asz * 1000, 0)} µm of attach. The die and its attach are the rows <i>die (added)</i> and <i>die attach (added)</i> in the table below (material, k, power).</p>`;
   } else h += `</div>`;
   if (S.pmDieErr) h += `<p class="hint warnc">${esc(S.pmDieErr)}</p>`;
@@ -274,7 +276,7 @@ function pmRenderDie(s, info) {
     const keep = (o, ks) => Object.fromEntries(Object.entries(o).filter(([q]) => !ks.includes(q)));
     let out;
     if (k === "host") out = { ...keep(nd, ["w", "l", "t", "dx", "dy"]), host: inp.value };   // sizes follow the new host
-    else if (k === "on") out = { ...nd, on: inp.value };
+    else if (k === "on") out = { ...keep(nd, ["w", "l", "t", "dx", "dy"]), on: inp.value };   // sizes and offsets mean other things per placement
     else if (inp.value === "") out = keep(nd, [k]);
     else out = { ...nd, [k]: k === "attach_t" ? parseFloat(inp.value) / 1000 : parseFloat(inp.value) };
     pmSetDie(s, out);
