@@ -5,7 +5,8 @@ KiTherm's videos, and the scripts that make them.
 | Folder | What's in it |
 |---|---|
 | [`quickstart/`](quickstart/) | **Quick start** (2:50, [on YouTube](https://youtu.be/mEjBIi8OUYw)): your first thermal simulation with the basic minimum settings, on the buck DC-DC example. Voiced, with captions and subtitles. |
-| [`heatsources/`](heatsources/) | **Heat sources, the die and 3D part models** (2:56): the heat source card, then Q2 and L4 from their STEP models, with a die inside Q2, on the same buck DC-DC board. Voiced, with captions and subtitles. |
+| [`heatsources/`](heatsources/) | **Heat sources, the die and 3D part models** (2:56, [on YouTube](https://youtu.be/zeEdL-ep4wY)): the heat source card, then Q2 and L4 from their STEP models, with a die inside Q2, on the same buck DC-DC board. Voiced, with captions and subtitles. |
+| [`vias/`](vias/) | **Modelling vias** (4:46, [on YouTube](https://youtu.be/AF-ohvBx88g)): how vias are modelled (one solid prism each, its k from an area formula or a 2D cell), then plated, no vias and copper-filled vias compared on the same buck DC-DC board. Voiced, with captions and subtitles. |
 | [`PLAN.md`](PLAN.md) | **The video plan:** a checklist of the videos done and to do, in order. Tick them as they're published, and add new ones. |
 | [`tools/`](tools/) | The scripts: the app recorder, the compositor (captions, zooms, pacing, title and end cards), the voiceover and music, the promo trailer and Blender renders. |
 | [`voice.json`](voice.json) | **The approved voice and pacing for every video**: the voice, its delivery, the mix levels, the pace and the caption look. |

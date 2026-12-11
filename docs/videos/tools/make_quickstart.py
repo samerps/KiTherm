@@ -12,7 +12,7 @@ import bisect
 import json
 import subprocess
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -372,18 +372,53 @@ class Warp:
     stretch lasts longer than IDLE_MAX in the video."""
     segs: list          # [(tv_a, tv_b, speed, out_a)]
     total: float
+    # slides (the story's SLIDES): the recording holds still at tv for L seconds while a slide shows
+    freezes: list = field(default_factory=list)     # [(tv, L, name)], in order
 
-    def to_out(self, tv):
+    def _to_out(self, tv):
         for a, b, sp, o in self.segs:
             if tv <= b:
                 return o + (max(tv, a) - a) / sp
-        return self.total
+        return self.segs[-1][3] + (self.segs[-1][1] - self.segs[-1][0]) / self.segs[-1][2] if self.segs else 0.0
 
-    def to_tv(self, t):
+    def _to_tv(self, t):
         for a, b, sp, o in self.segs:
             if t <= o + (b - a) / sp:
                 return a + (t - o) * sp
         return self.segs[-1][1]
+
+    def to_out(self, tv):
+        """Video time of the recording's tv; an event at or after a slide's tv comes after the slide."""
+        return self._to_out(tv) + sum(L for f, L, _ in self.freezes if tv >= f)
+
+    def slide_at(self, t):
+        """(name, seconds into the slide, its length) if a slide shows at video time t, else None."""
+        shift = 0.0
+        for f, L, name in self.freezes:
+            s0 = self._to_out(f) + shift
+            if s0 <= t < s0 + L:
+                return name, t - s0, L
+            shift += L
+        return None
+
+    def slide_start(self, name):
+        shift = 0.0
+        for f, L, n in self.freezes:
+            if n == name:
+                return self._to_out(f) + shift
+            shift += L
+        return None
+
+    def to_tv(self, t):
+        shift = 0.0
+        for f, L, _ in self.freezes:
+            s0 = self._to_out(f) + shift
+            if t < s0:
+                break
+            if t < s0 + L:
+                return f
+            shift += L
+        return self._to_tv(t - shift)
 
 
 IDLE_SPEED, IDLE_MAX = VIDEO["pace"]["idle_speed"], VIDEO["pace"]["idle_max_s"]
@@ -433,7 +468,34 @@ def scroll_spans(events, segs):
     return sp
 
 
-def build_warp(events, segs, dur, voice=None, flat=False):
+def slide_list(events, segs, secs=None):
+    """The story's SLIDES in this take: [(tv, L, name)]. Each holds the recording still just before its anchor
+    event (or "end": after the recording) for its spoken line's length (secs: {name: seconds} from lines.json)
+    plus a beat, or `hold` seconds."""
+    out, secs = [], secs or {}
+    for s in getattr(STORY, "SLIDES", []):
+        if s["anchor"] == "end":                       # after the recording, before the end card
+            o, a, b, sp = segs[-1]
+            tv = o + (b - a) / sp
+        else:
+            e = _find(events, s["anchor"], 0.0)
+            tv = out_time(segs, e["t"]) if e else None
+        if tv is None:
+            continue
+        L = max(s.get("hold", 8.0), secs.get(s["name"], 0.0) + 1.5)
+        out.append((max(0.0, tv - 0.05), L, s["name"]))
+    return sorted(out)
+
+
+def build_warp(events, segs, dur, voice=None, flat=False, slides=None):
+    w = _build_warp(events, segs, dur, voice, flat)
+    if slides:
+        w.freezes = list(slides)
+        w.total += sum(L for _, L, _ in slides)
+    return w
+
+
+def _build_warp(events, segs, dur, voice=None, flat=False):
     if flat or voice is None:
         return Warp([(0.0, dur, SPEED, 0.0)], dur / SPEED)
     scrolls = scroll_spans(events, segs)
@@ -465,8 +527,29 @@ def load_voice(path):
         return None
     return [(d["tv"], d["secs"]) for d in json.loads(Path(path).read_text()) if d.get("tv") is not None]
 
+
+def load_slide_secs(path):
+    """{slide name: its spoken line's length} from lines.json (lines spoken over a slide carry "slide")."""
+    if not path:
+        return {}
+    return {d["slide"]: d["secs"] for d in json.loads(Path(path).read_text()) if d.get("slide")}
+
+
+_SLIDE_IMG = {}
+
+
+def slide_image(name, size):
+    """A slide's picture (the story's SLIDES "image", next to its story.py), at the video's size."""
+    key = (name, size)
+    if key not in _SLIDE_IMG:
+        s = next(x for x in STORY.SLIDES if x["name"] == name)
+        p = Path(STORY.__file__).parent / s["image"]
+        _SLIDE_IMG[key] = Image.open(p).convert("RGB").resize(size, Image.LANCZOS)
+    return _SLIDE_IMG[key]
+
 # ---------------------------------------------------------------- render
-def render(take: Path, out: Path, half=False, t_from=0.0, t_to=None, raw=False, meta=None, voice=None):
+def render(take: Path, out: Path, half=False, t_from=0.0, t_to=None, raw=False, meta=None, voice=None,
+           slide_secs=None):
     """raw: the recording only, at real pace (the cut checked at CP3). Otherwise the tutorial: a title card, the
     recording SPEED times faster with captions, and an end card."""
     ev = json.loads((take / "events.json").read_text())
@@ -480,7 +563,8 @@ def render(take: Path, out: Path, half=False, t_from=0.0, t_to=None, raw=False, 
     shots = camera_shots(events, segs)
     caps = [] if raw else caption_track(events, segs, {**results_meta(ev), **(meta or {})})
     t_title, t_endc = (0.0, 0.0) if raw else (T_TITLE, T_END)
-    warp = Warp([(0.0, dur, 1.0, 0.0)], dur) if raw else build_warp(events, segs, dur, voice)
+    warp = Warp([(0.0, dur, 1.0, 0.0)], dur) if raw else build_warp(events, segs, dur, voice,
+                                                                    slides=slide_list(events, segs, slide_secs))
     vid = warp.total
     total = t_title + vid + t_endc
     t_to = min(total, t_to if t_to else total)
@@ -515,6 +599,12 @@ def render(take: Path, out: Path, half=False, t_from=0.0, t_to=None, raw=False, 
                 fr = Image.blend(fr, rec(0.0), (t - (t_title - XF)) / XF)
         elif t < t_title + vid:
             fr = rec(warp.to_tv(t - t_title))
+            sl = warp.slide_at(t - t_title)
+            if sl:                                         # a slide over the held recording, faded in and out
+                name, u, L = sl
+                a = min(1.0, u / XF, (L - u) / XF)
+                img = slide_image(name, size)
+                fr = img if a >= 1 else Image.blend(fr, img, max(0.0, a))
         else:                                              # end card, faded in from the last frame
             fr = card("end", size, t)
             u = (t - t_title - vid) / XF
@@ -538,7 +628,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     load_story(a.story)
     render(Path(a.take), Path(a.out), a.half, a.t_from, a.t_to, a.raw, dict(m.split("=", 1) for m in a.meta),
-           load_voice(a.voice_lengths))
+           load_voice(a.voice_lengths), load_slide_secs(a.voice_lengths))
 
 
 if __name__ == "__main__":

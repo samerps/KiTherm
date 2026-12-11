@@ -47,6 +47,9 @@ def timeline(take: Path):
     for anchor, _ in QS.STORY.LINES:
         if anchor in ("title", "end"):
             out.append(anchor); continue
+        if anchor[0] == "slide":                       # spoken over a slide (the story's SLIDES)
+            out.append(tuple(anchor) if any(x[2] == anchor[1] for x in QS.slide_list(events, segs)) else None)
+            continue
         e = QS._find(events, anchor, after)
         if not e:
             out.append(None); continue
@@ -167,12 +170,22 @@ def main(argv=None):
     clips = synth([texts[i] for i in keep], out / "lines" / a.engine, a.engine, find_voice(a.voice) if a.engine == "piper" else None, a.ref, a.cbx_python, a.style)
     clip = dict(zip(keep, clips))
     # the pace: quiet holds between the lines play faster (the same warp make_quickstart.py builds from lines.json)
-    lines = [{"tv": anchors[i], "secs": len(clip[i]) / SR, "text": texts[i]} for i in keep
-             if anchors[i] not in ("title", "end")]
+    slide = lambda x: isinstance(x, tuple) and x[0] == "slide"  # noqa: E731
+    lines = [({"tv": None, "slide": anchors[i][1]} if slide(anchors[i]) else {"tv": anchors[i]})
+             | {"secs": len(clip[i]) / SR, "text": texts[i]} for i in keep if anchors[i] not in ("title", "end")]
     (out / "lines.json").write_text(json.dumps(lines, indent=1))
-    warp = QS.build_warp(events, segs, dur, QS.load_voice(out / "lines.json"))
+    warp = QS.build_warp(events, segs, dur, QS.load_voice(out / "lines.json"),
+                         slides=QS.slide_list(events, segs, QS.load_slide_secs(out / "lines.json")))
     total = QS.T_TITLE + warp.total + QS.T_END
-    at = lambda tv: 0.4 if tv == "title" else (QS.T_TITLE + warp.total + 0.4 if tv == "end" else QS.T_TITLE + warp.to_out(tv))  # noqa: E731
+
+    def at(tv):
+        if tv == "title":
+            return 0.4
+        if tv == "end":
+            return QS.T_TITLE + warp.total + 0.4
+        if slide(tv):
+            return QS.T_TITLE + warp.slide_start(tv[1]) + 0.5
+        return QS.T_TITLE + warp.to_out(tv)
     n = int(total * SR)
     voice = np.zeros(n, np.float32)
     srt, prev_end, report = [], 0.0, []
