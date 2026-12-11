@@ -305,6 +305,36 @@ The GPU runners repeat this comparison on the device before using the kernels.
 
 ## 5. Performance
 
+### 5.1 Container CPU (the reference)
+
+The 4-core cloud container, float64, everything included (rasterising, the natural-h loop of 4 linear solves). pyamg, except the 0.05 mm run (geometric multigrid).
+
+**Buck conduction (tier T1):**
+
+| h | z grid | cells | time | per million cells |
+|---|---|---|---|---|
+| 0.4 mm | stack-up | 0.31 M | 9 s | 27 s |
+| 0.2 mm | stack-up | 1.25 M | 46 s | 37 s |
+| 0.2 mm | refined | 1.90 M | 224 s | 118 s |
+| 0.1 mm | stack-up | 4.92 M | 287 s | 58 s |
+| 0.1 mm | refined | 10.8 M | 1111 s | 103 s |
+| 0.05 mm | stack-up | 19.5 M | 4040 s | 208 s |
+| KiTherm (Gmsh + SPARTA) | | 2.69 M tets | 471 s | |
+
+The cost per cell rises with size and with z refinement: thinner z cells make the operator more anisotropic, and pyamg's setup grows. At 0.2 mm the voxel run already beats KiTherm end to end by 10×, because the 331 s of geometry and meshing disappear.
+
+**Air flow (check B, 2 m/s):**
+
+| h | cells | steps | time | per step |
+|---|---|---|---|---|
+| 2 mm | 37 k | 2000 | 455 s | 0.23 s |
+| 1 mm | 101 k | 2000 | 1272 s | 0.63 s |
+| 0.5 mm | 325 k | 3500 | 9401 s | 2.7 s |
+
+About 6–8 µs per cell per step, almost all in the pressure Poisson solve (20–27 V-cycles per step). Air flow is the part a GPU must speed up: a buck board in air at 0.2 mm would be several million cells and hours on this CPU.
+
+### 5.2 GPUs
+
 *Pending:* the Mac probe (M0), the Mac conduction and air-flow runners, and the Colab notebook.
 
 ## 6. Recommendation
