@@ -269,7 +269,7 @@ All 16 cases of the sweep (error of R against the reference):
 | voxel 2 mm | 37 k | 50.45 °C | 2000 | 455 s |
 | voxel 1 mm | 101 k | 49.25 °C | 2000 | 1272 s |
 | voxel 0.5 mm | 325 k | 48.27 °C | 3500 | 9401 s |
-| voxel 1 mm, 0.1 mm air cells on every z face | 212 k | *running* | | |
+| voxel 1 mm, 0.1 mm air cells on every z face | 212 k | 49.07 °C | 1500 | 3803 s |
 
 The voxel grids' cells next to the solids (z, first air cell):
 
@@ -282,14 +282,14 @@ The voxel grids' cells next to the solids (z, first air cell):
 
 Notes:
 - A run counts as settled when block Tmax changes by less than 0.02 K between checks 500 steps apart. The energy equation is solved, steady, on the flow frozen at each check. Settling took 3.6, 2.2 and 2.1 flow-throughs of the 200 mm duct (0.36, 0.22 and 0.21 s of flow time). Tmax overshoots its final value before settling from below: by 0.03 K at 2 mm and by 0.08 K at 0.5 mm (48.35 °C at step 1500).
-- Each step's pressure Poisson solve takes 18, 19 and 27 AMG-CG iterations on the host (2, 1 and 0.5 mm). In float64 on the CPU a flow step costs 0.23, 0.63 and 2.6 s; with the energy solves, 0.23, 0.64 and 2.7 s. The 0.5 mm run peaked at 1.1 GB.
+- Each step's pressure Poisson solve takes 18, 19 and 27 AMG-CG iterations on the host (2, 1 and 0.5 mm; 43 with the 0.1 mm wall cells). In float64 on the CPU a flow step costs 0.23, 0.63 and 2.6 s; with the energy solves, 0.23, 0.64 and 2.7 s. The 0.5 mm run peaked at 1.1 GB.
 - Outlet heat equals the 0.5 W input to within 1e-10 W on every grid.
 - **Grid convergence: not shown.** The block cools by 1.21 K from 2 to 1 mm and by 0.98 K from 1 to 0.5 mm.
   - The three grids are not a systematic refinement, so no order or extrapolation can be taken from them. The y cells over the block go 2.5 → 1 → 0.5 mm. The z grid is identical at 2 and 1 mm, and the board-top air cells halve only in the last step. The air cells under the board and on the block top stay 0.49 mm on all three, and the far-field cells stay capped at 4 mm in x-y (about 2.6 mm in z).
   - Those fixed cells also mean that even a clean extrapolation of this sequence would tend to the fixed-wall-cell answer, not the continuum one.
   - The earlier first-order estimate of about 48.0 °C, from the two coarser grids, is withdrawn.
   - The board-top air cell (1 mm on the two coarser grids) is the coarsest cell on a heat-carrying face and a likely main cause of the falling Tmax. The laminar boundary layer on the block top is about 1.4 mm thick at its trailing edge (flat-plate estimate, Re about 1250 over 10 mm; the thermal layer about 1.6 mm; leading-edge separation ignored), so a 0.5 mm cell is about a third of it.
-  - The run at 1 mm with `--dz-wall 0.1` puts a 0.1 mm first air cell on every z face of board and block (the x-y cells at the block's sides stay 1 mm). It measures the z wall-cell part.
+  - The run at 1 mm with `--dz-wall 0.1` puts a 0.1 mm first air cell on every z face of board and block (the x-y cells at the block's sides stay 1 mm). It reads 49.07 °C, only 0.18 K below the plain 1 mm grid (49.25 °C), with the same 0.5 W at the outlet. **So the z wall cells are not the main cause.** Most of the 0.98 K fall from 1 to 0.5 mm comes from the in-plane cells: the 1 mm cells on the block's sides and over it in y, and the board-top cell beside the block. The next useful run is 0.5 mm in x-y with `--dz-wall 0.1` (about 0.7 M cells, roughly 8 h on this CPU), which belongs on a GPU.
 - **Against KiTherm:** KiTherm's own study says its 47.8 °C fit is not a firm reference. Uniform refinement mixes two opposite effects: cells on the part's faces raise Tmax, cells on the board around it lower it. KiTherm's meshes span 46.2–46.8 °C, and "the converged value may be higher still" (airflow_verification, check H; mesh uncertainty 3–7 % of the rise).
   - The 0.5 mm voxel result is 1.5 K above KiTherm's face-refined 46.78 °C (7 % of the rise) and 2.1 K above the nominal 46.16 °C.
   - KiTherm rises as its mesh is refined at the faces; the voxel result falls as its grid is refined. On current evidence the answer lies between about 46.8 and 48.3 °C.
@@ -330,8 +330,9 @@ The cost per cell rises with size and with z refinement: thinner z cells make th
 | 2 mm | 37 k | 2000 | 455 s | 0.23 s |
 | 1 mm | 101 k | 2000 | 1272 s | 0.63 s |
 | 0.5 mm | 325 k | 3500 | 9401 s | 2.7 s |
+| 1 mm, 0.1 mm wall cells | 212 k | 1500 | 3803 s | 2.5 s |
 
-About 6–8 µs per cell per step, almost all in the pressure Poisson solve (20–27 V-cycles per step). Air flow is the part a GPU must speed up: a buck board in air at 0.2 mm would be several million cells and hours on this CPU.
+About 6–12 µs per cell per step, almost all in the pressure Poisson solve (18–27 AMG-CG iterations per step, 43 once the thin wall cells make the grid anisotropic). Air flow is the part a GPU must speed up: a buck board in air at 0.2 mm would be several million cells and hours on this CPU.
 
 ### 5.2 GPUs
 

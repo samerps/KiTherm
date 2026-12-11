@@ -178,3 +178,10 @@ Tier T2 (the voxel solver's own h loop) is within 0.05 K of T1 at every h.
   - **The KiTherm reference:** its 47.8 °C fit is not a firm reference (KiTherm check H). Its finer meshes read 46.67 (uniform) and 46.78 °C (0.12 mm cells on the block's faces), and they rise with face refinement while the voxel falls. The report now gives the bracket of about 46.8–48.3 °C instead of a 2 % gap.
   - **Bug fixed in `voxel_gpu_mac.py` (Colab):** the notebook asks for backends `fused,eager,cpu`, but the script built the fused kernels only for `metal`. On Colab the "fused" runs would have used the eager path, and the eager and CPU runs would have gone down to 0.05 mm. The aliases are now accepted everywhere.
   - Smaller fixes: per-step cost with and without the energy solve, energy balance in W, the far-field cells (4 mm in x-y, about 2.6 mm in z), the boundary-layer estimate (about a third of the layer, a flat-plate estimate), the exact-1D test tolerance.
+
+## 2026-12-11: picked up again, check B wall-cell run, CPU timings
+
+- The 3 Dec session lost the `--dz-wall 0.1` run to a container restart (it had reached step 2000). Main merged into the branch (conflicts in `kitherm/build.json` and `docs/decks.json`; both deck entries kept).
+- **Check B, 1 mm with 0.1 mm air cells on every z face:** 49.07 °C (212 k cells, settled at 1500 steps, 3803 s, 2.5 s per step, 43 Poisson iterations per step; outlet 0.5 W). Plain 1 mm read 49.25 °C, so the z wall cells account for only 0.18 K. The fall to 48.27 °C at 0.5 mm comes mostly from the in-plane cells. Next useful run: 0.5 mm with `--dz-wall 0.1` (about 0.7 M cells, roughly 8 h on the CPU), left for a GPU.
+- REPORT §5.1: container CPU timings for buck conduction (0.31–19.5 M cells) and check B.
+- Mac and Colab run guide sent to Sam; §5.2 and §6 wait on those numbers.
