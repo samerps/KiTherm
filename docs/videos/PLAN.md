@@ -12,23 +12,21 @@ There are two formats:
 
 - [x] **Quick start** (2:50): the buck DC-DC board on a cold plate, with the basic minimum settings. [YouTube](https://youtu.be/mEjBIi8OUYw) · [`quickstart/`](quickstart/)
 - [x] **Heat sources, the die and 3D part models** (2:56): the heat source card, then Q2 and L4 from their STEP models (split by colour, suggested roles, a die inside Q2), compared with the quick start's boxes. [`heatsources/`](heatsources/)
+- [x] **Modelling vias** (4:46): one solid prism per via and two ways to find its k (area formula, 2D cell, Auto), plating and fill, then plated, no vias and copper-filled compared, with a cross-section through Q2. [`vias/`](vias/)
 
 ## Next, in this order
 
-1. [ ] **Vias and thermal vias** (short, `buck_dcdc`)
-   - *Auto* mode, the plating and fill, and thermal vias in pads with the calibrated k.
-   - A cross-section through a via field.
-2. [ ] **Natural convection, still air** (short, `buck_dcdc`)
+1. [ ] **Natural convection, still air** (short, `buck_dcdc`)
    - Change the quick start's cold plate to natural convection with radiation, on a horizontal board.
    - The h map from the correlations, and Q2's still-air temperature.
-3. [ ] **Heatsink on a part** (short, `buck_dcdc` or `mhz_inverter`)
+2. [ ] **Heatsink on a part** (short, `buck_dcdc` or `mhz_inverter`)
    - A fixed-temperature heatsink on the part's top, behind a TIM or gap pad.
    - Compared with no heatsink.
-4. [ ] **Geometry and stack-up** (short, `buck_dcdc`)
+3. [ ] **Geometry and stack-up** (short, `buck_dcdc`)
    - The stack-up from the board file, compared with edited thicknesses.
    - Layer materials and conductivities, and the copper features (pours, tracks, pads).
    - How the copper weight changes Tmax.
-5. [ ] **Larger boards: chosen nets, power nets and cropping** (walkthrough)
+4. [ ] **Larger boards: chosen nets, power nets and cropping** (walkthrough)
    - Board: a larger public board (LibreSolar BMS C1, CERN-OHL-W 2.0) or `mhz_inverter`.
    - Model only the chosen nets or the power nets, then crop the board to a region around the hot parts.
    - Compare the mesh size, the run times and Tmax with the whole board and all nets.

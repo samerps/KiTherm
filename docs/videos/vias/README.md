@@ -1,21 +1,35 @@
-# Vias and thermal vias (work in progress)
+# Modelling vias
 
-The third video, on the buck DC-DC example (`examples/buck_dcdc`). It covers how vias are modelled, the three via models, and how much vias matter, in three cases:
+[`kitherm_vias.mp4`](kitherm_vias.mp4) (4:46, 1920×1080) shows how KiTherm models vias and how much they matter, on the buck DC-DC example (`examples/buck_dcdc`). Subtitles of the voiceover are in [`kitherm_vias.srt`](kitherm_vias.srt); the thumbnail is [`kitherm_vias_thumbnail.png`](kitherm_vias_thumbnail.png).
+
+It's an AI-generated video, made with instructions from KiTherm's author. The voice is a synthetic voice (Piper, Cori).
+
+It compares three cases:
 
 - **plated:** the vias as on the board, plated with 25 µm of copper, not filled;
 - **no_vias:** vias turned off;
 - **filled:** the vias filled solid with copper (398 W/mK).
 
-## Status
+Three slides are held over the recording through the story's `SLIDES`: Q2 on its pad with its 8 vias at the start (`slides.py`), the via model, one solid prism per via with two ways to find its k (`slide_via_model.py`), and the three cases compared at the end, no vias, plated and copper-filled (`slides.py`, with the sections from `grab_sections.js`). Both cross-sections in the recording use one colour scale (25 to 61 °C).
 
-Draft 8 (half size, about 4:46, voiced) is from take 7, on main after PR 37's via fixes (outer-layer lands kept, via tenting read). It has three slides, held over the recording through the story's `SLIDES`: Q2 on its pad with its 8 vias at the start (`slides.py`), the via model (`slide_via_model.py`), and the three cases compared at the end (no vias, plated, copper-filled) (`slides.py`, with the sections from `grab_sections.js`). Both cross-sections use one colour scale (25 to 61 °C). Case 3 is copper-filled.
+## YouTube description
 
-Not done yet:
+```text
+Modelling vias in KiTherm: 3D thermal simulation for KiCad.
 
-- the full-size render;
-- the YouTube description;
-- a row in [`../README.md`](../README.md), and the item in [`../PLAN.md`](../PLAN.md) (tick it after the upload);
-- the mp4 and srt here (in LFS), once final.
+How vias are modelled, and how much they matter, on a 4-layer buck DC-DC board on a cold plate. Each via becomes one solid 8-sided prism with the drill's area; only its conductivity changes. KiTherm finds that conductivity from an area formula (fast) or a 2D axisymmetric cell (detailed), and Auto picks between them.
+
+Three cases, for the 2 W MOSFET Q2:
+- plated vias (25 µm copper): 41.2 °C
+- no vias: +19.7 K
+- vias filled with copper: -5.6 K
+
+KiTherm (free, open source): https://github.com/samerps/KiTherm
+Documentation: https://samerps.github.io/KiTherm/
+Quick start video: https://youtu.be/mEjBIi8OUYw
+
+AI-generated video, made with instructions from KiTherm's author. Synthetic voice (Piper, Cori).
+```
 
 ## The story
 
@@ -33,7 +47,7 @@ Not done yet:
    - Compare cases: plated against no_vias (with the difference on the map), then against filled;
    - a cross-section through Q2 at z × 6, first plated, then the same section with no vias.
 
-## Take 7's numbers
+## The numbers (take 7)
 
 | Case | Q1 | U1 | Q2 | L4 |
 |---|---|---|---|---|
@@ -85,6 +99,6 @@ python docs/videos/tools/make_thumbnail.py q2_pad.png docs/videos/vias/kitherm_v
 
 `q2_pad.png` is the left panel of `slide_q2_vias.png` (crop 110,300 to 910,890); `prisms.png` is `slide_via_model.png` cropped to 100,330 to 950,845 and pasted at y 110 on an 850×680 canvas of (20,29,48). `slides.py` also draws `kitherm_vias_results_card.png`, the three cases on one card, for a short or a post.
 
-## Open points
+## Known issue
 
-- **Cursor:** in the plated cross-section the cursor rests over Q2 after typing the colour range.
+- **Cursor:** in the plated cross-section the cursor rests over Q2 after typing the colour range. The closing slide's sections come from `grab_sections.js`, which has no cursor.
