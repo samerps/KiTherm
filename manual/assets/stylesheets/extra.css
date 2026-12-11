@@ -149,3 +149,27 @@
 .md-footer-meta__inner a:hover, .md-footer__link:hover { color: var(--kt-accent); }
 .md-footer-meta { background: var(--kt-side); }
 .md-footer-meta.md-typeset a, .md-footer-copyright, .md-footer-copyright__highlight { color: var(--md-default-fg-color--light); }
+
+/* The sidebar, wider and easier to scan (sample A, Sam's choice 10 Dec):
+   a rule and an orange small-capital title above each section; the open
+   page's own headings indented under an orange bar, smaller and grey. */
+@media screen and (min-width: 76.25em) {
+  .md-sidebar--primary { width: 16rem; }
+  .md-grid { max-width: 82rem; }
+}
+.md-nav { font-size: 0.78rem; }
+.md-nav--primary > .md-nav__list > .md-nav__item--section {
+  border-top: 1px solid var(--kt-rule); margin-top: 0.9rem; padding-top: 0.5rem;
+}
+.md-nav--primary > .md-nav__list > .md-nav__item--section > .md-nav__link,
+.md-nav--primary > .md-nav__list > .md-nav__item--section > label.md-nav__link {
+  font-size: 0.68rem; color: var(--kt-accent); margin-top: 0.2em; margin-bottom: 0.2em;
+}
+.md-nav__item .md-nav__link { margin-top: 0.35em; }
+/* the open page's own headings: indented, smaller, grey, with a rule */
+.md-nav--secondary { margin: 0.2em 0 0.6em 0.5rem; border-left: 2px solid var(--kt-accent) !important; }
+.md-nav--secondary .md-nav__link { font-size: 0.68rem; color: var(--md-default-fg-color--light); margin-top: 0.25em; }
+.md-nav--secondary .md-nav--secondary, .md-nav--secondary .md-nav { border-left: 0 !important; margin-left: 0.6rem; }
+.md-nav--secondary .md-nav .md-nav__link { font-size: 0.64rem; }
+
+@media screen and (min-width: 76.25em) { .md-sidebar--primary .md-nav--primary { width: auto !important; } .md-sidebar--primary .md-sidebar__inner { padding-right: 0 !important; } .md-sidebar--primary .md-sidebar__scrollwrap { padding-left: 0.6rem; padding-right: 0.6rem; } }
