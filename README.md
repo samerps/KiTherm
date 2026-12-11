@@ -120,6 +120,15 @@ kitherm path/to/board.kicad_pcb
 A browser tab opens. The project is saved next to the board as
 `<board>.thermal.json`, and the results go in `thermal_sim/` beside it.
 
+## Videos
+
+- [Quick start](https://youtu.be/mEjBIi8OUYw) (2:50): your first thermal
+  simulation, on the buck DC-DC example.
+- [Heat sources, the die and 3D part models](https://youtu.be/zeEdL-ep4wY)
+  (2:56): parts from their STEP models, with a die inside a MOSFET.
+- [Modelling vias](https://youtu.be/AF-ohvBx88g) (4:46): how vias are
+  modelled, and plated, no vias and copper-filled vias compared.
+
 ## Examples
 
 - [`examples/buck_dcdc`](examples/buck_dcdc): a 4-layer buck converter,

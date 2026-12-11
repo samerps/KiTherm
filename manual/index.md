@@ -20,6 +20,8 @@ direction: check anything critical by measurement or with an established tool.
 - [Installing KiTherm](start/install.md)
 - [Starting KiTherm](start/start.md)
 - [Quick start video (2:50)](https://youtu.be/mEjBIi8OUYw)
+- [Heat sources and 3D part models video (2:56)](https://youtu.be/zeEdL-ep4wY)
+- [Modelling vias video (4:46)](https://youtu.be/AF-ohvBx88g)
 
 </div>
 
