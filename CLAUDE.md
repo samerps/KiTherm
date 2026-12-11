@@ -7,7 +7,8 @@ KiCad → Gmsh → Elmer (or SPARTA) steady-state thermal simulation
 - **Docs:** `kitherm/README.md`. Documentation site
   (<https://samerps.github.io/KiTherm/>): `mkdocs.yml`, `manual/`; most pages
   are built from the repository's Markdown by `manual/gen_pages.py`, so edit
-  the READMEs, not generated pages. Authoring guide, media rules (short clips
+  the READMEs, not generated pages. Docs-site work (layout, screenshots,
+  cards, checking it): `.claude/skills/kitherm-docs/SKILL.md`. Authoring guide, media rules (short clips
   as MP4 in `manual/assets/media/`, not GIF, not LFS):
   `manual/contributing/writing-docs.md`.
 - **Measured notes, pitfalls and timings:**

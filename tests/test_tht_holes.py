@@ -15,6 +15,7 @@ holes. On the board's bottom side, as on the board that found both faults:
 
 The build tests need Gmsh (skipped without it); the KiCad-copper one also
 needs kicad-cli (KiCad 9+) and zstandard for the embedded model."""
+from typing import Optional
 import json
 import re
 import uuid
@@ -149,7 +150,7 @@ def _board(path: Path, step: Path, side: str):
     return path
 
 
-def _project(bf: Path, copper_source: str):
+def _project(bf: Path, copper_source: str, fillet: Optional[float] = 0.0):
     from kitherm import parts3d
     from kitherm import project as P
     proj = P.default_project(bf)
@@ -167,6 +168,8 @@ def _project(bf: Path, copper_source: str):
                    material="IC package body (effective)", k=20.0, power=2.0) for r in info["rows"]]
     src["contact"], src["attach"] = "pads", {"t": 0.05, "k": 58.0}
     src["body_model"] = dict(enabled=True, file="", split={}, key=info["key"], path=info["path"], solids=solids)
+    if fillet is not None:                 # None: the default fillet (model.FILLET_DEFAULT)
+        src["body_model"]["fillet"] = fillet
     proj["mesh"] = dict(fine=0.3, copper=0.5, max=2.0)
     return proj
 
@@ -199,3 +202,62 @@ def test_tht_part_on_bottom_builds(tmp_path, copper_source):
         pads_cu = 2 * 3.14159 * (PAD / 2) ** 2 * 0.035
         zone_cu = 6.5 * 9 * 0.035
         assert vols["cu_B_Cu"]["volume_mm3"] < zone_cu + pads_cu + 0.05
+
+
+@pytest.mark.skipif(not _gmsh_ok(), reason="Gmsh not available")
+@pytest.mark.skipif(not _zstd_ok(), reason="zstandard not available (embedded 3D model)")
+def test_tht_fillet_and_hole_fill(tmp_path):
+    """The default solder fillets on the far side (cones round the leads) and
+    the component holes in their own via_pth_* groups, filled with solder."""
+    from kitherm import elmer, model
+    step = tmp_path / "to220_like.step"
+    _step(step)
+    bf = _board(tmp_path / "tht.kicad_pcb", step, "bottom")
+    vols = {}
+    for f in (0.0, None):
+        proj = _project(bf, "builtin", fillet=f)
+        out = tmp_path / f"out_{f}"
+        info = model.build(proj, out_dir=out, log=lambda m: None)
+        assert info["elements"] > 0
+        vols[f] = json.loads((out / "model.json").read_text())["volumes"]
+    # two cones, 0.5 mm high, from inside the 1.8 mm pad to r 0.5 (the drill), less the lead in them
+    r1 = 0.9 - model.FILLET_INSET
+    cone = 3.14159 * model.FILLET_DEFAULT / 3 * (r1 ** 2 + r1 * 0.5 + 0.5 ** 2)
+    added = vols[None]["att_Q1"]["volume_mm3"] - vols[0.0]["att_Q1"]["volume_mm3"]
+    assert 1.2 * cone < added < 2 * cone + 1e-6, (added, cone)
+    pth = {k: v for k, v in vols[None].items() if v.get("pth")}
+    assert list(pth) == ["via_pth_1"] and pth["via_pth_1"]["count"] == 2
+    assert not any(k.startswith("via_") and not k.startswith("via_pth") for k in vols[None])  # the board has no vias
+    proj = _project(bf, "builtin")
+    info = {"volumes": vols[None]}
+    k_fill = elmer.body_conductivity("via_pth_1", info, proj)
+    proj["materials"]["pth_fill_k"] = 0.0
+    k_empty = elmer.body_conductivity("via_pth_1", info, proj)
+    assert k_empty == pytest.approx(model.via_k_eff(DRILL, 0.025, 398.0))
+    assert k_fill == pytest.approx(model.via_k_eff(DRILL, 0.025, 398.0, 58.0))
+
+
+@pytest.mark.skipif(not _gmsh_ok(), reason="Gmsh not available")
+@pytest.mark.skipif(not _zstd_ok(), reason="zstandard not available (embedded 3D model)")
+def test_tht_near_side_solder_inside_the_pad(tmp_path, monkeypatch):
+    """The solder on a through-hole pad's own side stays FILLET_INSET inside
+    the pad: its polygon's chords touching KiCad's true arcs left crescents of
+    bare copper round it, which crashed Gmsh's threaded surface mesher (the
+    KiCad TO-247's oval pads, case_studies/power_packages)."""
+    import math
+    from kitherm import model
+    step = tmp_path / "to220_like.step"
+    _step(step)
+    bf = _board(tmp_path / "tht.kicad_pcb", step, "bottom")
+    att = {}
+    full = model.FILLET_INSET
+    for inset in (0.0, full):
+        monkeypatch.setattr(model, "FILLET_INSET", inset)
+        out = tmp_path / f"out_{inset}"
+        model.build(_project(bf, "builtin"), out_dir=out, log=lambda m: None)
+        att[inset] = json.loads((out / "model.json").read_text())["volumes"]["att_Q1"]["cad_volume_mm3"]
+
+    def gon(r):                                  # pad_polygon's 16-gon
+        return 8 * r * r * math.sin(2 * math.pi / 16)
+    ring = 2 * (gon(PAD / 2) - gon(PAD / 2 - full)) * 0.1    # two pads, 2 x 50 um of solder
+    assert att[0.0] - att[full] == pytest.approx(ring, rel=0.02)

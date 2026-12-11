@@ -12,6 +12,11 @@ A 4-layer, 70.25 × 40 mm, 0.88 mm thick inverter board.
 kitherm examples/mhz_inverter/MHz_Inverter_Design_2.thermal.json
 ```
 
+| Still air (buoyancy) | Fan at 2 m/s |
+|---|---|
+| ![The MHz inverter in still air: the board's temperature and the warm air rising above it](../../docs/images/mhz_inverter_still_air_temperature.png) | ![The MHz inverter with a fan at 2 m/s: cooler board, the air carried to the right](../../docs/images/mhz_inverter_fan_air_temperature.png) |
+| ![The still air's speed: a plume rising from the parts](../../docs/images/mhz_inverter_still_air_speed.png) | ![The fan's air speed, with the wake behind the tall parts](../../docs/images/mhz_inverter_fan_air_speed.png) |
+
 ## The setup (`MHz_Inverter_Design_2.thermal.json`)
 
 - **Heat sources:** L1–L4, Q2 and U1, 0.5 W each. L1–L4 are 12 × 12 ×
@@ -65,6 +70,8 @@ STEP from kicad-cli is about 10 MB).
   the Mesh step asks for a rebuild, and the new air mesh has L5 at 13.5 mm.
 
 ## Airflow sweep: still air to 2 m/s, with buoyancy and obstacles
+
+![The air mesh around the MHz inverter: the box, the inlet and the parts in the air's way (L5 the tallest)](../../docs/images/mhz_inverter_mesh_air.png)
 
 **Setup:**
 - the user's project: L1–L4, Q2 and U1 at 0.5 W each (3 W); the board's

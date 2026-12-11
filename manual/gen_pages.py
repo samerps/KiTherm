@@ -11,7 +11,8 @@ rather than an MkDocs plugin, so any builder that reads mkdocs.yml (MkDocs,
 Zensical) can use its output. Each page's front matter carries `edit_url`,
 the source file on GitHub, which the edit button uses (manual/overrides/).
 
-  README.md                    -> index.md (the home page)
+  README.md                    -> start/about.md (the home page,
+                                  manual/index.md, is hand-written)
   kitherm/docs/INSTALL.md      -> start/install.md
   CHANGELOG.md                 -> release-notes.md
   kitherm/README.md            -> start/*.md, steps/*.md, reference/*.md
@@ -184,8 +185,8 @@ def read(rel: str) -> str:
     return (ROOT / rel).read_text(encoding="utf-8")
 
 
-# --- the home page
-add_page("index.md", "README.md", read("README.md"))
+# --- the repository's front page (the site's home page is manual/index.md)
+add_page("start/about.md", "README.md", read("README.md"))
 
 # --- installation guide
 add_page("start/install.md", "kitherm/docs/INSTALL.md", read("kitherm/docs/INSTALL.md"))
@@ -437,9 +438,8 @@ for page in pages:
     text = rewrite_links(page)
     text = map_prose(text, github_alerts)
     text = map_prose(text, blank_before_blocks)
-    hide = "hide:\n  - navigation\n" if page.path == "index.md" else ""
     front = (f"---\nedit_url: {REPO_URL}/edit/{BRANCH}/{page.source}\n"
-             f"source: {page.source}\n{hide}---\n\n")
+             f"source: {page.source}\n---\n\n")
     emit(page.path, front + text)
 
 for rel in sorted(copied):
@@ -483,6 +483,8 @@ with _Writer("reference/SUMMARY.md") as f:
 old = set(MANIFEST.read_text().split()) if MANIFEST.exists() else set()
 for rel in sorted(old - written):
     stale = OUT / rel
+    if stale.suffix == ".md" and stale.is_file() and not stale.read_text(encoding="utf-8").startswith("---\nedit_url:"):
+        continue        # a hand-written page that took over a generated one (e.g. index.md)
     if stale.is_file():
         stale.unlink()
         for parent in stale.parents:

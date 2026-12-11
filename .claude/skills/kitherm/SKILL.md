@@ -416,6 +416,48 @@ does not change the board thickness. Checked in the browser and through
   board"; the built-in reader hid it with a copper disc at the hole. Found on
   TO-220-2_Horizontal_TabUp diodes on a board's bottom side;
   `tests/test_tht_holes.py`.
+- **Through-hole fill and fillets (MODEL_VERSION 20).** Footprint plated
+  holes are their own groups `via_pth_*` (kind via, `pth: True`), k from
+  `via_k_eff(..., materials.pth_fill_k)` (default 58 in new projects, missing
+  = 0); via_cell types leave them out. `model._fillets` adds a cone per
+  plated pad on the far side of a STEP source (r pad/2 → drill/2,
+  `body_model.fillet`, default 0.5 mm, in the fingerprint) into `att_<REF>`.
+  TO-220 check: fill + fillet move θJA by 0.3 K/W (the lead fills the hole).
+  The cone's foot is `FILLET_INSET` (50 µm) inside the pad's edge: at exactly
+  half the pad's width it is tangent to the pad's straight edges, and Gmsh's
+  surface mesher segfaulted on a 2-layer board with four TO-220-2 horizontal
+  diodes (reproduced twice; builds with the inset).
+- **Die on a vertical tab** (`split.die.on = "tab"`, `parts3d._side_faces` /
+  `_die_on_tab`): vertical axis-aligned plane faces of non-host rows whose
+  outer side is inside the host, clipped to the host bbox; largest wins.
+  KiCad's TO-220-3_Vertical: split `d2d1c7`, tab face y 1.887 facing −y,
+  covered 10.24 × 7.88 mm. Its centre lead stops 1.26 mm below the tab
+  (moulding between) and its leads hang 8.15 mm below a 1.6 mm board:
+  `case_studies/to220_vertical/tools/join_tab.py` makes an edited model.
+  On a drain pour joining them takes θJA 86.9 → 60.9 K/W.
+  KiCad's TO-247-3_Vertical: one solid, split `d2d1c7` too; its mounting
+  hole goes through the moulding in front of the tab, so `_die_inside`
+  samples the die box (5 × 5 × 2 points, `isInside` on the host) and, with
+  no `dy`, slides it in 0.25 mm steps (down first): a 6 × 6 mm die moves
+  1.50 mm down. Centre lead 2.74 mm below the tab; same `join_tab.py` idea
+  (`case_studies/power_packages/tools/`). Edited model's solids come back in
+  write order (s2 lead 3, s3 lead 1, s4/s5 clips, s6 tab + centre lead).
+- **Die on a pad, off-centre pad** (DPAK TO-252-2: separate solids body,
+  tab x −1.13..4.11, body x −3.11..3.11): the die centres on the pad's up
+  face clipped to the host bbox (x 0.99), dx / dy from there; the note says
+  "reaches … past the pad's edge" when it overhangs.
+- **Threaded Gmsh segfault on oval THT pads** (TO-247, KiCad copper):
+  polygon solder (`pad_polygon`, 30° steps) vs KiCad's true arcs left lens
+  faces of bare pad copper with zero-angle tips. Reproduced with 4 threads
+  on the saved geometry.brep alone (any size), never with 1 thread; no
+  single surface fails alone (bisected to a pad's faces). Fix: near-side
+  solder on thru_hole pads from a pad shrunk by `FILLET_INSET` per side.
+  The TO-220 study moved ≤ 0.11 K/W.
+- **kicad-cli in the KiCad image for `KICAD_CLI`:** the copper export gets
+  host paths, so bind-mount the repo and /tmp at the same paths inside the
+  rootfs (plus /proc, /dev) and call `chroot … kicad-cli`. A failed export
+  falls back to the built-in reader, but the geometry cache is then keyed as
+  if kicad-cli worked: delete `thermal_sim/` after fixing the wrapper.
 - **About 1 nm offset:** KiCad's copper vertices sit about 1 nm off ours
   (1.849999 vs 1.85). The solder / attach outlines, from `pad_polygons`,
   then left a zero-width sliver against the pad: "Invalid boundary mesh
@@ -1265,6 +1307,13 @@ image is quicker when Docker Hub is reachable.
     sides and loses 8.7 % of the via area, which made small bare dice ~2 % too
     hot.
   - Via conductivity: `k_cu * barrel area / drill area` (+ fill).
+  - Meshed as their own volumes, conformal (fragment order diel -> via -> cu:
+    a via's slice inside a copper layer becomes copper). Copper size field
+    (`cu_` + `via_`), 0.1 mm near sources. The buck DC-DC board, whole
+    (2.73 M tets, 462 s build, 4 cores): 289 prisms, 92 k tets (3.4 %),
+    median 162 tets per 0.3 mm via, ~1,200 under Q2; one element across
+    (8 triangles fanned from a centre node). `docs/via_mesh/` (make_images.py
+    slices model.msh by volume group).
 - **Speed.**
   - Union copper outlines in 2D, then extrude once: 3D fusing took ~20x
     longer.

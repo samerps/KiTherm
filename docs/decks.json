@@ -42,6 +42,16 @@
    "date": "2026-11-18"
   },
   {
+   "id": "via-mesh",
+   "title": "How via prisms are meshed",
+   "kind": "educational",
+   "file": "docs/via_mesh/via_mesh_slides.pdf",
+   "summary": "Is a via really a volume in the mesh? Yes: each via is a solid 8-sided prism of the drill's area, meshed with its own tetrahedra and conformal with the FR4 and copper around it (copper wins where a via crosses a plane). Why flat sides and not a cylinder, the element size (the copper size, finer near heat sources, one element across a 0.3 mm via), and the whole 4-layer buck DC-DC board measured: 289 prisms, 92 k of 2.73 M tets (3.4 %), a median of 162 tets per 0.3 mm via and about 1,200 under Q2, with cuts through the mesh around Q2.",
+   "source": "The 4-layer buck DC-DC example's Gmsh mesh (KiTherm 0.3.0, whole board)",
+   "steps": [10, 5],
+   "date": "2026-12-10"
+  },
+  {
    "id": "gn005",
    "title": "GN005: GS66508P, PCB thermal resistance against thermal vias",
    "kind": "case study",
@@ -160,6 +170,26 @@
    "source": "The examples and case studies in this repository",
    "steps": [1, 2, 9, 3, 10, 4, 5, 6, 7],
    "date": "2026-12-03"
+  },
+  {
+   "id": "to220-vertical",
+   "title": "A TO-220 standing upright: through-hole parts",
+   "kind": "case study",
+   "file": "case_studies/to220_vertical/to220_vertical_slides.pdf",
+   "summary": "KiCad's own TO-220-3_Vertical footprint and 3D model standing on a 50 × 50 mm two-layer board, 1 W, still air and radiation. How the tool builds a through-hole part (leads through the plated holes, solder round the lead in the hole, a solder fillet on the far side) and the new Die inside option for a die on a tab standing up. Nine setups, from the default suggestion (the whole model makes the heat, 80 K/W) to a die on the tab with the tab joined to the centre lead on a drain pour (60.9 K/W against the datasheet's 62 K/W rating). KiCad's model leaves 1.26 mm of moulding between the tab and the centre lead: joining them takes θJA from 86.9 to 60.9 K/W on the pour board. Solder in the hole and fillets change θJA by under 0.5 %.",
+   "source": "Datasheet θJA rating of TO-220 MOSFETs (Infineon IRFB7540: 62 K/W max, θJC 0.95 K/W max); no fully specified measurement found",
+   "steps": [9, 10, 7],
+   "date": "2026-12-10"
+  },
+  {
+   "id": "power-packages",
+   "title": "TO-247 and DPAK: more power packages",
+   "kind": "case study",
+   "file": "case_studies/power_packages/power_packages_slides.pdf",
+   "summary": "KiCad's TO-247-3_Vertical and TO-252-2 (DPAK) footprints and 3D models on the TO-220 study's 50 × 50 mm two-layer board, 1 W, still air and radiation. A die on the side of the TO-247's tab and on the DPAK's tab. With the tab joined to the centre lead on a drain pour the TO-247 reads 38.4 K/W against a 40 K/W rating; the DPAK reads 48.5 K/W on a one square inch pad against 50 K/W, and 126.6 K/W on its footprint alone against 110. Three fixes found on the way: a pad die centred on the covered part of the pad, a tab die kept out of the TO-247's mounting hole, and solder kept 50 µm inside through-hole pads (a Gmsh crash on oval pads).",
+   "source": "Datasheet θJA ratings: Vishay IRFP460A and Infineon IRFP4668 (TO-247, 40 K/W max), Infineon IRLR024N (D-Pak, 110 K/W max, 50 K/W max on a 1 in² FR-4 pad); boards not given",
+   "steps": [9, 7],
+   "date": "2026-12-10"
   }
  ]
 }

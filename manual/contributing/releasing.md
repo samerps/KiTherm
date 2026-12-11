@@ -37,7 +37,10 @@ changes with every commit.
     The *tests* workflow runs the tests and builds the package on the pull
     request.
 2. **Squash-merge** the pull request.
-3. **Tag the merge commit** on `main` and push the tag:
+3. **Start the release:** on GitHub, *Actions › release › Run workflow*,
+   branch `main`, *Run workflow*. It tags the latest commit of `main`
+   `vX.Y.Z` (the version in `kitherm/version.py`) and refuses a tag that
+   already exists. Or tag it yourself and push the tag:
 
     ```bash
     git checkout main && git pull
@@ -45,11 +48,16 @@ changes with every commit.
     git push origin vX.Y.Z
     ```
 
+    (Claude's cloud sessions can't push tags; they use the button, or ask.)
+
 4. The *release* workflow (`.github/workflows/release.yml`) then:
-    - checks that the tag matches `__version__` (it stops if not);
+    - checks that the tag matches `__version__` and that `CHANGELOG.md` has
+      its section (it stops if not);
     - runs the tests and builds the wheel and source archive;
     - creates the GitHub release named after the tag, with the version's
-      section of `CHANGELOG.md` as its text and both files attached.
+      section of `CHANGELOG.md` as its text, then the install line and
+      `.github/release_footer.md` (links to the documentation and the
+      videos: add a new video there), and both files attached.
 
 5. **Installed copies find it:** KiTherm asks GitHub for the *latest*
    release (`update.py`; drafts and pre-releases don't count) at most once a

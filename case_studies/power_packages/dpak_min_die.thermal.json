@@ -1,0 +1,192 @@
+{
+  "version": 1,
+  "board": "dpak_min.kicad_pcb",
+  "output_dir": "thermal_sim/dpak_min_die",
+  "case": "baseline",
+  "materials": {
+    "copper_k": 398.0,
+    "dielectric_k": {
+      "dielectric 1": 0.3
+    },
+    "via_plating": 0.025,
+    "via_fill_k": 0.0,
+    "pth_fill_k": 58.0,
+    "finish": "hasl",
+    "mask_k": 0.25
+  },
+  "geometry": {
+    "copper_source": "kicad",
+    "nets": {
+      "mode": "all"
+    },
+    "include_tracks": true,
+    "include_zones": true,
+    "include_vias": true,
+    "custom_pads": true,
+    "region": null,
+    "solder_mask": "board"
+  },
+  "body_outline": "fab",
+  "sources": [
+    {
+      "ref": "Q1",
+      "power": 1.0,
+      "preset": "smd_package",
+      "contact": "pads",
+      "body": {
+        "w": 9.9,
+        "h": 6.5,
+        "cx": -0.84,
+        "cy": 0.0,
+        "t": 2.32,
+        "k": 20.0
+      },
+      "attach": {
+        "t": 0.05,
+        "k": 58.0
+      },
+      "body_model": {
+        "enabled": true,
+        "file": "",
+        "split": {
+          "die": {
+            "on": "pad",
+            "w": 3.0,
+            "l": 3.0,
+            "t": 0.25
+          }
+        },
+        "key": "embed:TO-252-2.step:b824ff68b005360b",
+        "path": "kicad-embed://TO-252-2.step",
+        "solids": [
+          {
+            "id": "s1",
+            "name": "body (moulding)",
+            "rgb": [
+              38,
+              37,
+              37
+            ],
+            "volume_mm3": 80.8021,
+            "role": "conductor",
+            "material": "Mold compound (package)",
+            "k": 0.8,
+            "power": 0
+          },
+          {
+            "id": "s2",
+            "name": "tab",
+            "rgb": [
+              210,
+              209,
+              199
+            ],
+            "volume_mm3": 11.7018,
+            "role": "conductor",
+            "material": "Copper alloy leadframe (C194)",
+            "k": 260.0,
+            "power": 0
+          },
+          {
+            "id": "s3",
+            "name": "lead 1",
+            "rgb": [
+              210,
+              209,
+              199
+            ],
+            "volume_mm3": 1.6019,
+            "role": "conductor",
+            "material": "Copper alloy leadframe (C194)",
+            "k": 260.0,
+            "power": 0
+          },
+          {
+            "id": "s4",
+            "name": "lead 2 (cut)",
+            "rgb": [
+              210,
+              209,
+              199
+            ],
+            "volume_mm3": 0.6775,
+            "role": "conductor",
+            "material": "Copper alloy leadframe (C194)",
+            "k": 260.0,
+            "power": 0
+          },
+          {
+            "id": "s5",
+            "name": "lead 3",
+            "rgb": [
+              210,
+              209,
+              199
+            ],
+            "volume_mm3": 1.6019,
+            "role": "conductor",
+            "material": "Copper alloy leadframe (C194)",
+            "k": 260.0,
+            "power": 0
+          },
+          {
+            "id": "die",
+            "name": "die (added)",
+            "rgb": [
+              70,
+              70,
+              90
+            ],
+            "volume_mm3": 2.25,
+            "role": "source",
+            "material": "Silicon",
+            "k": 149.0,
+            "power": 1.0
+          },
+          {
+            "id": "die_attach",
+            "name": "die attach (added)",
+            "rgb": [
+              200,
+              200,
+              205
+            ],
+            "volume_mm3": 0.225,
+            "role": "conductor",
+            "material": "SnPb solder",
+            "k": 50.0,
+            "power": 0
+          }
+        ]
+      }
+    }
+  ],
+  "boundaries": [
+    {
+      "name": "Natural convection + radiation",
+      "type": "convection",
+      "h_mode": "natural",
+      "h": 10,
+      "emissivity": 0.9,
+      "T": 25.0,
+      "surfaces": [
+        "top_cu",
+        "top_bare",
+        "bottom_cu",
+        "bottom_bare",
+        "edges",
+        "sources_top",
+        "sources_sides"
+      ]
+    }
+  ],
+  "ambient_C": 25.0,
+  "solver": {
+    "linear_tolerance": "auto"
+  },
+  "mesh": {
+    "fine": 0.2,
+    "copper": 0.5,
+    "max": 3.0
+  }
+}

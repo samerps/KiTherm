@@ -1206,6 +1206,7 @@ async function renderStep10() {
   const row = (label, key, val, unit, hint) => `<tr><td>${label}</td><td><input type="number" step="any" data-m="${key}" value="${val}"> ${unit}</td><td><span class="hint">${hint}</span></td></tr>`;
   $("#viaSet").innerHTML = row("Via plating thickness", "via_plating", m.via_plating, "mm", "typ. 0.018–0.025") +
     row("Via fill conductivity", "via_fill_k", m.via_fill_k, "W/mK", "0 = empty, ~0.3 epoxy, ~3–9 conductive fill") +
+    row("Through-hole pad fill", "pth_fill_k", m.pth_fill_k ?? 0, "W/mK", "components' plated holes: the solder round the lead (58 SAC305, 50 SnPb; 0 = empty plating only)") +
     `<tr><td>Copper conductivity</td><td>${fmt(m.copper_k, 0)} W/mK</td><td><span class="hint">from Materials &amp; geometry</span></td></tr>`;
   const mode = m.via_model || "auto";
   $("#viaModelBox").innerHTML = `<div class="vmcards">` + VIA_MODELS.map(([v, l, tag, d]) =>

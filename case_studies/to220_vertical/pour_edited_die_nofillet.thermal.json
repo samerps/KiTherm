@@ -1,0 +1,179 @@
+{
+  "version": 1,
+  "board": "to220_pour_edited.kicad_pcb",
+  "output_dir": "thermal_sim/pour_edited_die_nofillet",
+  "case": "baseline",
+  "materials": {
+    "copper_k": 398.0,
+    "dielectric_k": {
+      "dielectric 1": 0.3
+    },
+    "via_plating": 0.025,
+    "via_fill_k": 0.0,
+    "pth_fill_k": 58.0,
+    "finish": "hasl",
+    "mask_k": 0.25
+  },
+  "geometry": {
+    "copper_source": "kicad",
+    "nets": {
+      "mode": "all"
+    },
+    "include_tracks": true,
+    "include_zones": true,
+    "include_vias": true,
+    "custom_pads": true,
+    "region": null,
+    "solder_mask": "board"
+  },
+  "body_outline": "fab",
+  "sources": [
+    {
+      "ref": "Q1",
+      "power": 1.0,
+      "preset": "smd_package",
+      "contact": "pads",
+      "body": {
+        "w": 10.25,
+        "h": 4.455,
+        "cx": 2.54,
+        "cy": -0.9325,
+        "t": 18.775,
+        "k": 20.0
+      },
+      "attach": {
+        "t": 0.05,
+        "k": 58.0
+      },
+      "body_model": {
+        "enabled": true,
+        "file": "",
+        "split": {
+          "die": {
+            "on": "tab",
+            "w": 4.0,
+            "l": 4.0,
+            "t": 0.25
+          }
+        },
+        "key": "embed:TO-220-3_Vertical_edited.step:22bb9c0e0cb7f4b4",
+        "path": "kicad-embed://TO-220-3_Vertical_edited.step",
+        "solids": [
+          {
+            "id": "s1",
+            "name": "body (moulding)",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 288.6277,
+            "role": "conductor",
+            "material": "Mold compound (package)",
+            "k": 0.8,
+            "power": 0
+          },
+          {
+            "id": "s2",
+            "name": "outer lead 1",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 4.4288,
+            "role": "conductor",
+            "material": "Copper alloy leadframe (C194)",
+            "k": 260.0,
+            "power": 0
+          },
+          {
+            "id": "s3",
+            "name": "outer lead 2",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 4.4288,
+            "role": "conductor",
+            "material": "Copper alloy leadframe (C194)",
+            "k": 260.0,
+            "power": 0
+          },
+          {
+            "id": "s4",
+            "name": "tab + centre lead",
+            "rgb": [
+              0,
+              0,
+              255
+            ],
+            "volume_mm3": 178.2652,
+            "role": "conductor",
+            "material": "Copper alloy leadframe (C194)",
+            "k": 260.0,
+            "power": 0
+          },
+          {
+            "id": "die",
+            "name": "die (added)",
+            "rgb": [
+              70,
+              70,
+              90
+            ],
+            "volume_mm3": 4.0,
+            "role": "source",
+            "material": "Silicon",
+            "k": 149.0,
+            "power": 1.0
+          },
+          {
+            "id": "die_attach",
+            "name": "die attach (added)",
+            "rgb": [
+              200,
+              200,
+              205
+            ],
+            "volume_mm3": 0.4,
+            "role": "conductor",
+            "material": "SnPb solder",
+            "k": 50.0,
+            "power": 0
+          }
+        ],
+        "fillet": 0.0
+      }
+    }
+  ],
+  "boundaries": [
+    {
+      "name": "Natural convection + radiation",
+      "type": "convection",
+      "h_mode": "natural",
+      "h": 10,
+      "emissivity": 0.9,
+      "T": 25.0,
+      "surfaces": [
+        "top_cu",
+        "top_bare",
+        "bottom_cu",
+        "bottom_bare",
+        "edges",
+        "sources_top",
+        "sources_sides"
+      ]
+    }
+  ],
+  "ambient_C": 25.0,
+  "solver": {
+    "linear_tolerance": "auto"
+  },
+  "mesh": {
+    "fine": 0.2,
+    "copper": 0.5,
+    "max": 3.0
+  }
+}

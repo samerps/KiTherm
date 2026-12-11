@@ -1,13 +1,19 @@
-# Pushing a tag vX.Y.Z publishes KiTherm X.Y.Z as a GitHub release: it checks
-# that the tag matches kitherm/version.py, runs the tests and the build
-# (tests.yml), and creates the release with that version's section of
-# CHANGELOG.md as its text and the wheel and source archive attached.
+# Publishes KiTherm X.Y.Z as a GitHub release, started either way:
+#   - Actions › release › Run workflow (on main): tags the commit vX.Y.Z, with
+#     X.Y.Z read from kitherm/version.py, then releases it;
+#   - or pushing a tag vX.Y.Z yourself.
+# It checks that the tag matches kitherm/version.py (and, from the button, that
+# the tag doesn't exist yet), runs the tests and the build (tests.yml), and
+# creates the release with that version's section of CHANGELOG.md as its text
+# and the wheel and source archive attached, plus .github/release_footer.md
+# (links to the documentation and the videos).
 # Not published to PyPI. How to make a release: manual/contributing/releasing.md
 name: release
 
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -17,17 +23,33 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # the tags, to refuse one that exists
       - id: v
-        name: The tag matches kitherm/version.py and CHANGELOG.md has its section
+        name: The version, its tag and its CHANGELOG.md section
         run: |
           version=$(python -c "import re; print(re.search(r'__version__ = \"(.+?)\"', open('kitherm/version.py').read())[1])")
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::tag $GITHUB_REF_NAME does not match __version__ $version in kitherm/version.py"; exit 1
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+              echo "::error::run the release from main (this run is on $GITHUB_REF_NAME)"; exit 1
+            fi
+            tag="v$version"
+            if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+              echo "::error::$tag already exists: raise __version__ in kitherm/version.py (and add its CHANGELOG.md section) first"; exit 1
+            fi
+          else
+            tag="$GITHUB_REF_NAME"
+            if [ "v$version" != "$tag" ]; then
+              echo "::error::tag $tag does not match __version__ $version in kitherm/version.py"; exit 1
+            fi
           fi
           grep -q "^## $version " CHANGELOG.md || { echo "::error::CHANGELOG.md has no '## $version' section"; exit 1; }
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Releasing $tag from $GITHUB_SHA"
 
   tests:
     needs: check
@@ -38,6 +60,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      TAG: ${{ needs.check.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -45,8 +70,6 @@ jobs:
           name: dist
           path: dist/
       - name: Release notes from CHANGELOG.md
-        env:
-          VERSION: ${{ needs.check.outputs.version }}
         run: |
           awk -v v="$VERSION" '
             $0 ~ "^## " v " " {on=1; next}
@@ -54,9 +77,18 @@ jobs:
             on {print}
           ' CHANGELOG.md > notes.md
           printf '\nInstall:\n\n```bash\nuv tool install "kitherm @ git+https://github.com/%s@%s"\n```\n' \
-            "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" >> notes.md
+            "$GITHUB_REPOSITORY" "$TAG" >> notes.md
+          # links to the documentation and the videos, the same for every release (edit that file)
+          cat .github/release_footer.md >> notes.md
+          # GitHub shows every newline of a release's text as a line break: join the wrapped lines
+          python .github/scripts/unwrap_md.py notes.md notes.md
           cat notes.md
-      - name: Create the GitHub release
+      - name: Create the GitHub release (and, from Run workflow, its tag on this commit)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --title "KiTherm ${{ needs.check.outputs.version }}" --notes-file notes.md --verify-tag
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            gh release create "$TAG" dist/* --title "KiTherm $VERSION" --notes-file notes.md --target "$GITHUB_SHA"
+          else
+            gh release create "$TAG" dist/* --title "KiTherm $VERSION" --notes-file notes.md --verify-tag
+          fi

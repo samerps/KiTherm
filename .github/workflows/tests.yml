@@ -13,7 +13,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: tests-${{ github.ref }}
+  # github.workflow is the caller's name when release.yml calls this, so a release
+  # never cancels (or is cancelled by) the tests of the same push to main
+  group: tests-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -34,7 +36,11 @@ jobs:
           python-version: ${{ matrix.python-version }}
           activate-environment: true
       - name: System libraries for Gmsh's wheel
-        run: sudo apt-get update -q && sudo apt-get install -y -q libglu1-mesa libxcursor1 libxinerama1 libxft2
+        # `|| true`: a third-party repo on the runner image (packages.microsoft.com) can
+        # fail to refresh; Ubuntu's own lists, which these packages come from, still do
+        run: |
+          sudo apt-get update -q || true
+          sudo apt-get install -y -q libglu1-mesa libxcursor1 libxinerama1 libxft2
       - name: Install NumPy, SciPy, Gmsh and pytest
         run: uv pip install numpy scipy "gmsh>=4.11,<5" pytest
       - name: Tests
