@@ -208,7 +208,7 @@ class MAC:
         if getattr(solve, "on_device", False):                     # GPU Poisson: stays on the device
             ph = solve(self.pop, -div, None)
         else:
-            rhs = -div.detach().to("cpu", torch.float64).numpy()    # A phi = -div  ->  u -= grad phi  (phi = dp dt)
+            rhs = -div.detach().to("cpu").to(torch.float64).numpy()    # A phi = -div  ->  u -= grad phi  (phi = dp dt)
             phi = solve(self.pop, rhs, None)
             ph = _t(phi, self.dev, self.dt_)
         self.subtract_grad(ph)

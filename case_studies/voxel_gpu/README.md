@@ -50,10 +50,10 @@ It runs in about 1–3 minutes. It prints a block between `=== VOXEL_GPU SUMMARY
 
 ## Running the conduction and air-flow runs on the Mac
 
-They need this branch's checkout, because they use KiTherm's board reader. Clone it into a new folder, so your own KiTherm copy is not touched:
+They need this branch's checkout, because they use KiTherm's board reader. Clone it into a new folder, so your own KiTherm copy is not touched. `GIT_LFS_SKIP_SMUDGE=1` skips the videos (Git LFS); without it, a Mac with no `git-lfs` stops the checkout before it writes the `kitherm` folder:
 
 ```bash
-git clone --branch claude/voxel-gpu --depth 1 https://github.com/samerps/KiTherm kitherm-voxel
+GIT_LFS_SKIP_SMUDGE=1 git clone --branch claude/voxel-gpu --depth 1 https://github.com/samerps/KiTherm kitherm-voxel
 ```
 
 ```bash

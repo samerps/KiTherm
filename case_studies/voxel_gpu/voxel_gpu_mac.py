@@ -4,7 +4,7 @@
 Runs from a checkout of the KiTherm branch `claude/voxel-gpu`. Clone it into a
 new folder so your own KiTherm copy is not touched:
 
-    git clone --branch claude/voxel-gpu --depth 1 https://github.com/samerps/KiTherm kitherm-voxel
+    GIT_LFS_SKIP_SMUDGE=1 git clone --branch claude/voxel-gpu --depth 1 https://github.com/samerps/KiTherm kitherm-voxel
     cd kitherm-voxel/case_studies/voxel_gpu
     python3 -m venv ~/voxel-venv && source ~/voxel-venv/bin/activate     # skip if you made it for the probe
     pip install torch numpy scipy matplotlib

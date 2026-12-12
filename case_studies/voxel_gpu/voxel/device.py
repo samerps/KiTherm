@@ -107,7 +107,7 @@ class TorchGMG:
     def vcycle(self, b, lev=0):
         L = self.levels[lev]
         if lev == len(self.levels) - 1:               # coarsest: direct, on the host
-            bb = b.detach().to("cpu", torch.float64).numpy().ravel()
+            bb = b.detach().to("cpu").to(torch.float64).numpy().ravel()
             x = np.zeros(bb.size)
             x[self.host.cidx] = self.host.coarse.solve(bb[self.host.cidx])
             return to_dev(x.reshape(b.shape), self.dtype, self.dev)
@@ -185,7 +185,7 @@ def solve_refined(op, b, device="cpu", tol=1e-9, inner_tol=1e-4, max_outer=10, k
             torch.cuda.synchronize()
         t_dev += time.perf_counter() - ts
         iters += it
-        x += d.to("cpu", torch.float64).numpy() * scale
+        x += d.to("cpu").to(torch.float64).numpy() * scale
     return x, {"outer": len(hist) - 1, "inner_iters": iters, "rel_history": hist, "rel_residual": hist[-1],
                "setup_s": t1 - t0, "device_solve_s": t_dev, "total_s": time.perf_counter() - t0,
                "levels": len(M.levels), "device": device}

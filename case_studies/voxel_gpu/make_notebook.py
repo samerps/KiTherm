@@ -74,7 +74,8 @@ except Exception as e:
 # 2. Install: the study's branch (public) and pyamg
 if not os.path.isdir("/content/kitherm-voxel"):
     subprocess.run(["git", "clone", "--depth", "1", "--branch", JOB["branch"],
-                    "https://github.com/samerps/KiTherm", "/content/kitherm-voxel"], check=True)
+                    "https://github.com/samerps/KiTherm", "/content/kitherm-voxel"], check=True,
+                   env=dict(os.environ, GIT_LFS_SKIP_SMUDGE="1"))   # skip the LFS videos
 print(subprocess.run(["git", "-C", "/content/kitherm-voxel", "log", "--oneline", "-1"], capture_output=True, text=True).stdout)
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "pyamg"], check=True)
 try:
