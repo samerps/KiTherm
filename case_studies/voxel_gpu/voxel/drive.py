@@ -24,12 +24,18 @@ SIGMA = SU.SIGMA
 
 
 _AMG = None
+_NATIVE = {}
 
 
 def _solve(op, b, x0, solver, tol):
     global _AMG
     if callable(solver):
         return solver(op, b, x0, tol)
+    if solver in ("native", "native-shim"):           # GPU without PyTorch (Metal); shim = CPU test build
+        from . import native
+        key = "metal" if solver == "native" else "shim"
+        be = _NATIVE.get(key) or _NATIVE.setdefault(key, native.make_backend(key))
+        return native.solve_refined_native(op, b, backend=be, x0=x0, tol=tol, pre=2, post=2)
     if solver == "gmg":
         from .device import solve_refined
         return solve_refined(op, b, "cpu", x0=x0, tol=tol, pre=2, post=2)

@@ -125,3 +125,27 @@ def test_msl_kernels_match_eager_twins(host_libs):
     out.update({k + "_odd": v for k, v in mk.self_test(M).items()})
     bad = {k: v for k, v in out.items() if not v < 1e-4}
     assert not bad, bad
+
+
+def test_native_solver_matches_direct():
+    """The PyTorch-free GPU solver (voxel/native.py), run on its CPU test build."""
+    if not shutil.which("g++"):
+        pytest.skip("no C++ compiler")
+    from voxel.fv import Operator
+    from voxel.native import solve_refined_native
+    from voxel.solve import direct_solve
+    rng = np.random.default_rng(1)
+    nz, ny, nx = 9, 37, 50
+    act = np.ones((nz, ny, nx), bool)
+    act[3:5, 10:20, 5:12] = False
+    Gx = rng.uniform(0.5, 2, (nz, ny, nx - 1)) * (act[:, :, 1:] & act[:, :, :-1])
+    Gy = rng.uniform(0.5, 2, (nz, ny - 1, nx)) * (act[:, 1:, :] & act[:, :-1, :])
+    Gz = rng.uniform(5, 50, (nz - 1, ny, nx)) * (act[1:] & act[:-1])
+    Gb = np.zeros((nz, ny, nx))
+    Gb[-1], Gb[0] = 0.3, 0.1
+    op = Operator(Gx, Gy, Gz, Gb, act)
+    b = rng.uniform(0, 1, (nz, ny, nx)) * act
+    xr, _ = direct_solve(op, b)
+    x, info = solve_refined_native(op, b, backend="shim", tol=1e-10, min_xy=6, pre=2, post=2)
+    assert info["rel_residual"] < 1e-10
+    assert np.abs(x - xr)[act].max() < 1e-9 * np.abs(xr).max()
