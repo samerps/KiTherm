@@ -275,7 +275,7 @@ export function fadeMat(color, rel = 1, opts = {}) {
 
 // ------------------------------------------------------------------ board scene
 /** opts: zScale (thickness exaggeration), explode (mm gap between layers),
- *  showParts, layers (Set of copper layer names to show, or null = all),
+ *  showParts, partFilter (f => bool: which of the other parts to show), layers (Set of copper layer names to show, or null = all),
  *  sources (Map ref -> {color, label, body:{t}, attach:{t}, contact, preset}),
  *  dimOthers (bool), sourceRefs for labels. */
 export function boardScene(board, opts = {}) {
@@ -392,7 +392,7 @@ export function boardScene(board, opts = {}) {
         const yl = bottom ? y0 - 0.3 : y0 + real(tb) + 0.3;
         const b = boxFrom(s.outline);
         if (opts.sourceLabels) labels.push({ pos: new THREE.Vector3(b.cx - cx, yl, b.cy - cy), html: `<b>${f.ref}</b> ${s.label}`, cls: "src" });
-      } else if ((f.body_h ?? f.height) > 0 && opts.showParts !== false) {
+      } else if ((f.body_h ?? f.height) > 0 && opts.showParts !== false && (!opts.partFilter || opts.partFilter(f))) {
         const h = Math.max((f.body_h ?? f.height) * (opts.partScale ?? 1), 0.02);
         const y0 = bottom ? -h : top;
         const m = partBox(f.body_box || f.box, y0, h, other, cx, cy);
