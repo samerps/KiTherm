@@ -33,7 +33,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(HERE.parents[1]))
+# the KiTherm checkout this script sits in (it holds the kitherm package)
+REPO = next((p for p in HERE.parents if (p / "kitherm" / "__init__.py").is_file()), HERE.parents[1])
+sys.path.insert(0, str(REPO))
 
 import numpy as np
 import torch
@@ -173,7 +175,7 @@ def main():
                                                              device=dev, dtype=torch.float32, kernels=kernels,
                                                              poisson=poisson, log=lambda *x: None))
         from kitherm import project as P
-        base = P.load(str(HERE.parents[1] / "examples/buck_dcdc/buck_dcdc.thermal.json"))
+        base = P.load(str(REPO / "examples/buck_dcdc/buck_dcdc.thermal.json"))
         forced = dict(base, airflow={"enabled": True, "speed_m_s": 2.0, "inlet": "-x", "method": "simulation",
                                      "turbulence": "laminar", "obstacles": {"enabled": False}})
         still = dict(base, airflow={"enabled": True, "speed_m_s": 0.0, "inlet": "-x", "method": "simulation",

@@ -29,7 +29,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(HERE.parents[1]))          # the KiTherm checkout (kitherm package)
+# the KiTherm checkout this script sits in (it holds the kitherm package)
+REPO = next((p for p in HERE.parents if (p / "kitherm" / "__init__.py").is_file()), HERE.parents[1])
+sys.path.insert(0, str(REPO))
 
 import numpy as np
 import torch
@@ -91,7 +93,7 @@ def main():
     ap.add_argument("--h", default="0.4,0.2,0.1,0.05", help="in-plane cell sizes, mm")
     ap.add_argument("--backends", default="metal,mps,cpu")
     ap.add_argument("--cpu-max-h", type=float, default=0.2, help="smallest h for the mps-eager and cpu runs")
-    ap.add_argument("--project", default=str(HERE.parents[1] / "examples/buck_dcdc/buck_dcdc.thermal.json"))
+    ap.add_argument("--project", default=str(REPO / "examples/buck_dcdc/buck_dcdc.thermal.json"))
     a = ap.parse_args()
     hs = [float(v) for v in a.h.split(",") if v.strip()]
     backends = [v.strip() for v in a.backends.split(",") if v.strip()]

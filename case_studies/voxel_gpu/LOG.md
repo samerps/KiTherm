@@ -185,3 +185,9 @@ Tier T2 (the voxel solver's own h loop) is within 0.05 K of T1 at every h.
 - **Check B, 1 mm with 0.1 mm air cells on every z face:** 49.07 °C (212 k cells, settled at 1500 steps, 3803 s, 2.5 s per step, 43 Poisson iterations per step; outlet 0.5 W). Plain 1 mm read 49.25 °C, so the z wall cells account for only 0.18 K. The fall to 48.27 °C at 0.5 mm comes mostly from the in-plane cells. Next useful run: 0.5 mm with `--dz-wall 0.1` (about 0.7 M cells, roughly 8 h on the CPU), left for a GPU.
 - REPORT §5.1: container CPU timings for buck conduction (0.31–19.5 M cells) and check B.
 - Mac and Colab run guide sent to Sam; §5.2 and §6 wait on those numbers.
+
+## 2026-12-12: first Mac runs (Apple M4, 10 GPU cores, 16 GB, macOS 27.2, PyTorch 2.15)
+
+- **Probe (M0):** passed. Metal kernels via `torch.mps.compile_shader` work and match to 2e-7. The fused 7-point stencil reaches 46–78 GB/s (eager PyTorch only 13–15 GB/s); triad 93 GB/s; kernel launch 1.6 µs against 3.1–3.5 µs per eager op; a host sync costs about 160 µs. MLX 0.32.5 works too, at about the same speed as the Metal kernels.
+- **Flow runner:** the kernel self-test passed, but every run failed with `RuntimeError: Undefined type Double`: float64 NumPy arrays were sent to MPS with `torch.as_tensor(..., dtype=float32, device="mps")`. Fixed with `voxel/tdev.py` (cast in NumPy, then move) at every host-to-device copy.
+- The buck section then failed with `No module named 'kitherm'`. The runners now find the checkout by walking up to the folder that holds `kitherm/__init__.py`.

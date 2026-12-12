@@ -29,6 +29,8 @@ from dataclasses import dataclass, field
 import numpy as np
 import torch
 
+from .tdev import to_dev
+
 from .fv import Operator
 from .grid import Grid
 
@@ -46,7 +48,7 @@ class FlowBC:
 
 
 def _t(a, dev, dt):
-    return torch.as_tensor(np.ascontiguousarray(a), dtype=dt, device=dev)
+    return to_dev(a, dt, dev)
 
 
 class MAC:
@@ -406,7 +408,7 @@ class MAC:
                     cw[i] += nq[i] / (H[i] / 2) / H[i]
             fixed = ~openq
         T = lambda x: _t(x, self.dev, self.dt_)
-        return T(cl), T(cu), T(cw), torch.as_tensor(fixed, device=self.dev)
+        return T(cl), T(cu), T(cw), to_dev(fixed, None, self.dev)
 
     def _zsolve(self, q, comp, dt):
         cl, cu, cw, fixed = self._zcoef[comp]
@@ -442,7 +444,7 @@ class MAC:
 
     def set_nu(self, nu_cells):
         """Set nu + nu_t per cell (LVEL); rebuilds the implicit-z coefficients and kernel buffers."""
-        self.nu_c = torch.as_tensor(nu_cells, dtype=self.dt_, device=self.dev).clone()
+        self.nu_c = to_dev(nu_cells, self.dt_, self.dev).clone()
         self._nuq = {}
         if self.implicit_z:
             self._zcoef = {c: self._build_zdiff(c) for c in ("u", "v", "w")}

@@ -11,6 +11,8 @@ import argparse, json, time
 import numpy as np
 import torch
 
+from .tdev import to_dev
+
 from . import airdomain as AD
 from .conjugate import steady_energy
 from .flow import MAC, FlowBC
@@ -195,7 +197,7 @@ def run_buoyant(proj, h=0.8e-3, window_s=0.1, relax=0.5, max_windows=40, tol_T=0
     t_sim, n, hist, last = 0.0, 0, [], None
     t_flow = t_energy = 0.0
     for win in range(max_windows):
-        th_t = torch.as_tensor(theta * dom["fluid"], dtype=dtype, device=device)    # buoyancy from the air only
+        th_t = to_dev(theta * dom["fluid"], dtype, device)    # buoyancy from the air only
         t_end = t_sim + window_s
         while t_sim < t_end:
             dt = min(m.max_dt(cfl=cfl), t_end - t_sim + 1e-12)

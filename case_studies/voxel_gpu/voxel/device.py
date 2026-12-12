@@ -26,19 +26,21 @@ import time
 import numpy as np
 import torch
 
+from .tdev import to_dev
+
 from .mg import GMG
 
 
 class DevLevel:
     def __init__(self, L, dev, dtype):
-        t = lambda a: torch.as_tensor(np.ascontiguousarray(a), dtype=dtype, device=dev)
+        t = lambda a: to_dev(a, dtype, dev)
         op = L.op
         self.shape = op.diag.shape
         self.diag, self.Gx, self.Gy, self.Gz = t(op.diag), t(op.Gx), t(op.Gy), t(op.Gz)
         self.m, self.cp = t(L.zl.m), t(L.zl.cp)
-        self.active = torch.as_tensor(L.active, device=dev)
+        self.active = to_dev(L.active, None, dev)
         self.act_f = t(L.active.astype(float))
-        col = torch.as_tensor(L.color, device=dev)
+        col = to_dev(L.color, None, dev)
         self.color = (col, ~col)
 
 
@@ -108,7 +110,7 @@ class TorchGMG:
             bb = b.detach().to("cpu", torch.float64).numpy().ravel()
             x = np.zeros(bb.size)
             x[self.host.cidx] = self.host.coarse.solve(bb[self.host.cidx])
-            return torch.as_tensor(x.reshape(b.shape), dtype=self.dtype, device=self.dev)
+            return to_dev(x.reshape(b.shape), self.dtype, self.dev)
         x = torch.zeros_like(b)
         for _ in range(self.pre):
             x = self.smooth(L, x, b, (0, 1))
@@ -174,7 +176,7 @@ def solve_refined(op, b, device="cpu", tol=1e-9, inner_tol=1e-4, max_outer=10, k
         if rel <= tol:
             break
         scale = float(np.abs(r).max()) or 1.0             # keep float32 well inside its range
-        rd = torch.as_tensor(r / scale, dtype=torch.float32, device=device)
+        rd = to_dev(r / scale, torch.float32, device)
         ts = time.perf_counter()
         d, it, _ = M.pcg(rd, tol=inner_tol)
         if device == "mps":
