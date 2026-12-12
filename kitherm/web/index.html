@@ -12,11 +12,14 @@
     d.style.setProperty("--ui-scale", String(parseFloat(z) || 1));
   })();
 </script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="top">
-  <div class="brand">KiTherm <span class="sub">3D thermal simulation for KiCad boards</span>
+  <div class="brand"><img class="logo lt" src="kitherm-icon.svg" alt=""><img class="logo dk" src="kitherm-icon-dark.svg" alt=""><span class="name">Ki<span class="therm">Therm</span></span> <span class="sub">3D thermal simulation for KiCad boards</span>
     <span class="ver" id="verInfo" title="version · build number (commit) · build date"></span>
     <a href="#" id="updPill" class="pill upd hidden" data-go="11" title="A newer KiTherm release is out: Settings › Updates"></a></div>
   <div class="proj"><span id="projName">no board open</span> <span id="saveState" class="pill muted"></span>

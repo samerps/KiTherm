@@ -58,6 +58,9 @@ theme:
       primary: black
       accent: deep orange
       toggle: {icon: material/brightness-4, name: Switch to system preference}
+  # the logo (manual/overrides/partials/logo.html picks the light or dark ink)
+  logo: assets/logo/kitherm-icon.svg
+  favicon: assets/logo/favicon.svg
   icon:
     repo: fontawesome/brands/github
 

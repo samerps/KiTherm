@@ -49,5 +49,5 @@ packages = ["kitherm", "kitherm.blender", "kicad_thermal"]   # kicad_thermal: th
 version = {attr = "kitherm.version.__version__"}
 
 [tool.setuptools.package-data]
-kitherm = ["web/*.html", "web/*.js", "web/*.css", "web/vendor/*", "requirements.txt", "README.md",
+kitherm = ["web/*.html", "web/*.js", "web/*.css", "web/*.svg", "web/*.ico", "web/*.png", "web/vendor/*", "requirements.txt", "README.md",
            "build.json", "docs/*.md"]
