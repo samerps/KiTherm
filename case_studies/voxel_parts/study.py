@@ -43,7 +43,8 @@ TARGETS = {"to247_pour_edited_die": 38.4, "dpak_1in2_die": 48.5, "to220_pour_edi
 GRIDS = {
     "uniform": {"cell_mm": 0.2},                                   # phase 2's default: 0.2 mm everywhere
     "local": {"cell_mm": 0.8, "cell_part_mm": 0.1},               # fine under the part, graded to 0.8 mm
-    "local_fine": {"cell_mm": 0.8, "cell_part_mm": 0.05},
+    "uniform_fine": {"cell_mm": 0.1},
+    "local_fine": {"cell_mm": 0.8, "cell_part_mm": 0.05, "dz_part_mm": 0.05, "dz_part_max_mm": 0.5},
     "local_coarse": {"cell_mm": 1.0, "cell_part_mm": 0.2},
     "local_dz": {"cell_mm": 0.8, "cell_part_mm": 0.1, "dz_part_max_mm": 0.5},   # + part cells growing in z
 }
@@ -63,6 +64,11 @@ def run(name, grid, out):
     p["method"] = "voxel"
     p["voxel"] = dict(GRIDS[grid])
     p["case"] = f"voxel_{grid}"
+    for sd in p.get("sources", []):            # the studies keep their STEP files in tools/ too: read those
+        bm = sd.get("body_model") or {}       # (the same file, no zstandard needed for the board's copy)
+        emb = (bm.get("path") or "").replace("kicad-embed://", "")
+        if emb and not bm.get("file") and (src.parent / "tools" / emb).exists():
+            bm["file"] = str(src.parent / "tools" / emb)
     tmp = src.with_name(f"_voxel_{stem}_{grid}.thermal.json")
     tmp.write_text(json.dumps(p, indent=1))
     t0 = time.time()
@@ -114,7 +120,7 @@ def mesh_ref(study, stem):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("names", nargs="*")
-    ap.add_argument("--grid", action="append")
+    ap.add_argument("--grid", action="append", choices=list(GRIDS))
     a = ap.parse_args()
     out = HERE / "results" / machine()
     out.mkdir(parents=True, exist_ok=True)

@@ -24,8 +24,9 @@ Mac, and what each next phase starts from.
 |---|---|
 | `__init__.py` | `VoxelUnavailable`, `available()`, `unsupported(proj)` (refusals), `notes(proj)` (differences shown with the results) |
 | `grid.py` | rectilinear grids: face lines in x, y, z (metres) |
+| `raster.local_lines`, `raster._refine_zones` | local refinement: `cell_part_mm` cells under each heat source (+ `margin_mm`), its pad edges as grid lines, growing by `grading` per cell up to `cell_mm`; `raster._span`: part cells growing in z away from flat faces up to `dz_part_max_mm` |
 | `raster.py` | the project onto the grid: KiTherm's own board reader, copper fractions and sub-row face conductances (`G_over`), vias as k_eff columns (`via_conductivities`: the mesh method's k per via group), parts as boxes or STEP solids (`partgrid.py`), z planes on the stack-up |
-| `partgrid.py` | a part's STEP model (tessellated) into cells: per-solid fill, roles and materials from the Part models step |
+| `partgrid.py` | a part's STEP model (tessellated) into cells: s x s sub-cells per cell, the later solid winning where solids overlap (the mesh method's fragment order; the added die and attach last), mixed cells blending their materials like the copper, the die's heat by sub-cell share; roles and materials from the Part models step |
 | `fv.py` | cell-centred finite volumes: `Model`, `Faces` (with per-face `dirs`), `boundary_faces`, `assemble` (fixed / conv / flux), `energy_balance` |
 | `surfaces.py` | boundary faces into KiTherm's surface groups (`top_cu`, `bottom_bare`, `edges`, `src_<ref>_top`, ...), the mask split (`*_open`), and the boundary parts from `elmer.bc_parts` |
 | `mg.py` | geometric multigrid set-up on the host: 2 x 2 aggregation in x-y, Galerkin coarse levels, coarsest level factorised (SciPy) |
@@ -96,10 +97,13 @@ included).
   `masked: none`, per-via tenting, `geometry.solder_mask: none`, the
   vertical board. The KiCad copper source (`copper_source: "kicad"`) is
   still read by the built-in reader (`notes()` says so).
-- **Phases 4-5, STEP parts and local refinement**: `partgrid.py` and
-  `raster.build(dz_body=...)`; the study's Q2 STEP check (REPORT 5.6) is the
-  starting point. Per-solid results come from `Raster.sources[ref]["solids"]`
-  (`results()` reports them; their names are solid indices for now).
+- **Phases 4-5, STEP parts and local refinement**: done in
+  `partgrid.fill_part` (overlap order, mixed cells) and
+  `raster.local_lines` / `_span` (graded grids); checked in
+  `case_studies/voxel_parts` against the TO-247, DPAK and TO-220 studies,
+  a thermal-relief spokes board, a QFN-32 thermal pad board and the buck
+  with four STEP parts. Per-solid results come from
+  `Raster.sources[ref]["solids"]` and carry the solids' names.
 - **Phase 6, air flow**: the steady SIMPLEC solver, LVEL, obstacles and
   buoyancy are still in `case_studies/voxel_gpu/voxel/` (`steady.py`,
   `op7.py`, `airdomain.py`), written against PyTorch; they move here as MSL
