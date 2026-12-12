@@ -277,7 +277,8 @@ export function fadeMat(color, rel = 1, opts = {}) {
 /** opts: zScale (thickness exaggeration), explode (mm gap between layers),
  *  showParts, partFilter (f => bool: which of the other parts to show), layers (Set of copper layer names to show, or null = all),
  *  sources (Map ref -> {color, label, body:{t}, attach:{t}, contact, preset}),
- *  dimOthers (bool), sourceRefs for labels. */
+ *  dimOthers (bool), sourceRefs for labels, obstacles (Map ref -> height mm: the
+ *  airflow's parts in the air's way, drawn as in Results even with showParts false). */
 export function boardScene(board, opts = {}) {
   const [bx0, by0, bx1, by1] = board.bbox;
   const diag = Math.hypot(bx1 - bx0, by1 - by0);
@@ -392,6 +393,17 @@ export function boardScene(board, opts = {}) {
         const yl = bottom ? y0 - 0.3 : y0 + real(tb) + 0.3;
         const b = boxFrom(s.outline);
         if (opts.sourceLabels) labels.push({ pos: new THREE.Vector3(b.cx - cx, yl, b.cy - cy), html: `<b>${f.ref}</b> ${s.label}`, cls: "src" });
+      } else if (opts.obstacles && opts.obstacles.has(f.ref)) {
+        const h = Math.max((opts.obstacles.get(f.ref) || f.body_h || f.height || 0) * (opts.partScale ?? 1), 0.02);
+        const y0 = bottom ? -h : top;
+        const mats = obstacleMaterials(0.55);
+        const m = partBox(f.body_box || f.box, y0, h, mats.fill, cx, cy);
+        m.userData = { ref: f.ref, obstacleFill: 0.55 };
+        group.add(m);
+        const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), mats.edge);
+        e.position.copy(m.position); e.rotation.copy(m.rotation); e.scale.copy(m.scale);
+        e.userData = { obstacleEdge: true };
+        group.add(e);
       } else if ((f.body_h ?? f.height) > 0 && opts.showParts !== false && (!opts.partFilter || opts.partFilter(f))) {
         const h = Math.max((f.body_h ?? f.height) * (opts.partScale ?? 1), 0.02);
         const y0 = bottom ? -h : top;

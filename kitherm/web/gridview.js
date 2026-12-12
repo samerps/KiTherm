@@ -233,14 +233,14 @@ async function gvIso(rebuild, refit = rebuild) {
   if (rebuild || !GV.iso || GV.iso.vw !== vw) {
     const T = V.THREE;
     const board = V.boardScene(withBodies(S.data.board), { netKeep: netKeep(), zScale: 1, explode: 0, showParts: true, partFilter: (f) => (GV.extraRefs || []).includes(f.ref),
-      sources: sourceMap(V), dimOthers: true, sourceLabels: true, stepParts: pmBoardParts() });
+      sources: sourceMap(V), dimOthers: true, sourceLabels: true, stepParts: pmBoardParts(), obstacles: GV.obst?.map });
     // the board see-through so the planes show inside it; heat sources solid, the other parts
     // light (the opacity slider still applies); parts give up their pick ref so a click
     // reaches the plane behind them
     const srcRefs = new Set(S.proj.sources.map((x) => x.ref));
     const partOf = (o) => { for (let q = o; q; q = q.parent) if (q.userData && q.userData.ref) return q.userData.ref; return null; };
     const kinds = [];
-    board.traverse((o) => { if (o.material) kinds.push([o, partOf(o)]); });
+    board.traverse((o) => { if (o.material && !o.userData.obstacleFill && !o.userData.obstacleEdge) kinds.push([o, partOf(o)]); });   // obstacles keep the Results look
     for (const [o, ref] of kinds) {
       const fade = ref ? (srcRefs.has(ref) ? 1.25 : 0.95) : 0.45;
       for (const m of [].concat(o.material)) { m.userData.fade = fade; m.depthWrite = fade >= 1; }
@@ -261,10 +261,29 @@ async function gvIso(rebuild, refit = rebuild) {
     gvIsoPlanes(false);
     vw.show(root, { refit: refit || !vw._shown, view: new T.Vector3(1.0, 0.9, 1.3) }); vw._shown = true;
     pmEnsureBoardParts(() => gvIso(true));
+    gvObstacles();
   } else gvIsoPlanes();
 }
 // heat sources always; other parts only when listed in GV.extraRefs (the airflow
 // obstacles fill it, PR 49), then gvIso(true, false) rebuilds the view
+// with the airflow simulated, the parts in the air's way (the air run's own list: height,
+// exclusions and minimum height applied; server api_airbox) join the heat sources in 3D
+async function gvObstacles() {
+  const a = S.proj.airflow || {};
+  const on = !!a.enabled && (a.obstacles || {}).enabled !== false;
+  const key = on ? JSON.stringify([S.path, a.obstacles || {}, S.proj.sources.map((x) => x.ref)]) : "";
+  if ((GV.obst?.key || "") === key) return;
+  let map = null;
+  if (on) {
+    try {
+      const r = await api("airbox", { project: S.proj, project_path: S.path });
+      map = new Map((r.obstacles || []).map((o) => [o.ref, +o.height_mm]));
+    } catch (e) { map = null; }
+  }
+  GV.obst = { key, map };
+  GV.extraRefs = map ? [...map.keys()] : [];
+  if (GV.iso) gvIso(true, false);
+}
 // three.js frame (view3d.js): X = KiCad x - cx, Z = KiCad y - cy, Y = height above the board's underside
 function gvIsoPlanes(draw = true) {
   const I = GV.iso, G = GV.G;
