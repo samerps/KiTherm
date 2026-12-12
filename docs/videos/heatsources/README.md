@@ -1,6 +1,6 @@
 # Heat sources, the die and 3D part models
 
-[`kitherm_heatsources.mp4`](kitherm_heatsources.mp4) (2:56, 1920×1080) models parts from their real 3D STEP models instead of boxes: a MOSFET with a die inside its package, and an inductor. Watch it on YouTube: https://youtu.be/zeEdL-ep4wY. Subtitles of the voiceover are in [`kitherm_heatsources.srt`](kitherm_heatsources.srt).
+The [heat sources video on YouTube](https://youtu.be/zeEdL-ep4wY) (2:56, 1920×1080) models parts from their real 3D STEP models instead of boxes: a MOSFET with a die inside its package, and an inductor. The mp4 isn't kept in the repository; [Rebuilding it](#rebuilding-it) makes it again. Subtitles of the voiceover are in [`kitherm_heatsources.srt`](kitherm_heatsources.srt).
 
 It's an AI-generated video, made with instructions from KiTherm's author. The voice is a synthetic voice (Piper, Cori).
 

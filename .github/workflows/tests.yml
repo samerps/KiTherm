@@ -28,7 +28,6 @@ jobs:
         python-version: ["3.9", "3.13"]
     steps:
       - uses: actions/checkout@v4
-        # No LFS: the tests use no LFS files (only the videos in docs/videos/ are in LFS).
       # uv rather than setup-python: setup-python has no Python 3.9 for
       # the current Ubuntu runners, and uv brings any version.
       - uses: astral-sh/setup-uv@v6

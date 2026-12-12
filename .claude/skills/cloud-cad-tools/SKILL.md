@@ -225,9 +225,10 @@ This repository's site: `mkdocs.yml`, `manual/`, `.github/workflows/docs.yml`
 - **literate-nav's `SUMMARY.md` files get link-checked as pages** (strict
   build fails on `steps/`-style links). Fix: `SUMMARY.md` in `exclude_docs`;
   literate-nav still reads them.
-- **Git LFS files aren't served by Pages,** and an LFS checkout spends
-  bandwidth quota. Fix: no LFS in the docs workflow; the generator links LFS
-  pointers to GitHub; short docs clips are ordinary files.
+- **Git LFS files aren't served by Pages,** an LFS checkout spends
+  bandwidth quota, and a clone without git-lfs installed fails. Fix (Dec
+  2026): no LFS at all; the long videos are on YouTube only, short docs
+  clips are ordinary files.
 - **GIF vs MP4:** a 6 s 640 px loop was 229 KB as H.264 MP4 and 3.3 MB as a
   480 px GIF. Use `<video autoplay loop muted playsinline>`.
 - **Raw-HTML paths are relative to the page URL** (`page/` is a folder

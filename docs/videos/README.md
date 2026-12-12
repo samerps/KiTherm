@@ -11,7 +11,18 @@ KiTherm's videos, and the scripts that make them.
 | [`tools/`](tools/) | The scripts: the app recorder, the compositor (captions, zooms, pacing, title and end cards), the voiceover and music, the promo trailer and Blender renders. |
 | [`voice.json`](voice.json) | **The approved voice and pacing for every video**: the voice, its delivery, the mix levels, the pace and the caption look. |
 
-The mp4 files are stored with Git LFS. Run `git lfs install` once before cloning, or `git lfs pull` afterwards, to get the video itself rather than a pointer file.
+**The finished videos are on YouTube, not in the repository.** Up to December 2026 they were committed with Git LFS; they were taken out so that a clone needs no Git LFS. Everything that makes them is kept here: each video's recorder, `story.py` (captions, spoken lines, cards), subtitles (`.srt`), slides and start-up files, and the shared tools. Rendered `.mp4` files under `docs/videos/` are ignored by Git (`.gitignore`); keep takes and renders outside the repository or upload them.
+
+### What a rebuild needs from outside the repository
+
+- **The app on the commit it was recorded on** (named in each video's README), the buck DC-DC example and a solver (the built-in SPARTA is enough).
+- **Node.js with Playwright** for the recorders, **Python** with numpy, scipy and Pillow, and **ffmpeg**.
+- **The voice:** `pip install piper-tts` and the `en_GB-cori-high` `.onnx` and `.onnx.json` from Hugging Face (URLs in `voice.json`) in `~/.cache/kitherm/voices/`. Some cloud environments block huggingface.co; use one that allows it, or copy the two files in.
+- **The Inter font** (`fonts-inter`, read from `/usr/share/fonts/opentype/inter`) for the cards and captions.
+- **KiCad's 3D model library** for the heat sources and vias videos (Q2's STEP model): set `KICAD10_3DMODEL_DIR` to a copy when KiCad isn't installed.
+- The music bed is synthesised by the scripts, so it needs nothing else.
+
+A rebuild is a new take, not a byte-identical copy: the clicks, timings and mesh counts land slightly differently, and the numbers in the captions are read from the take's own results.
 
 ## The house voice and style (`voice.json`)
 

@@ -25,3 +25,7 @@ manual/background/
 manual/files/
 manual/release-notes.md
 site/
+
+# rendered videos: published on YouTube, rebuilt from docs/videos/ (see its README);
+# short docs clips in manual/assets/media/ stay in Git
+docs/videos/**/*.mp4
