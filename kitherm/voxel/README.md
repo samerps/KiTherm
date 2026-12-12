@@ -31,7 +31,8 @@ Mac, and what each next phase starts from.
 | `mg.py` | geometric multigrid set-up on the host: 2 x 2 aggregation in x-y, Galerkin coarse levels, coarsest level factorised (SciPy) |
 | `linalg.py` | `ZLine` (the z-column pivots the GPU smoother uses), `direct_solve` (reference, tests only) |
 | `msl.py` | every GPU kernel, in Metal Shading Language: `MSL_MG` (7-point apply, zebra z-line Gauss-Seidel, restriction, prolongation), `MSL_CG` (vector ops, two-pass dots, CG scalars on the device) |
-| `native.py` | the GPU solve: `MetalBackend` (PyObjC, shared-storage buffers viewed as NumPy), `ShimBackend` (tests), `backend()` (cached; `KITHERM_VOXEL_BACKEND`), `NativeGMG`, `solve_refined_native` (float32 MG-CG on the device + float64 defect correction on the host) |
+| `metal.py` | Metal from plain Python: ctypes onto macOS's Metal and Objective-C runtime libraries (`objc_msgSend` cast per method signature), shared-storage buffers, autorelease pools; no PyObjC, nothing to install |
+| `native.py` | the GPU solve: `MetalBackend` (on `metal.py`, shared-storage buffers viewed as NumPy), `ShimBackend` (tests), `backend()` (cached; `KITHERM_VOXEL_BACKEND`), `NativeGMG`, `solve_refined_native` (float32 MG-CG on the device + float64 defect correction on the host) |
 | `msl_host.py` | compiles the MSL as C++ for the shim |
 | `solve.py` | `solve_project` (natural-convection and radiation loops, KiTherm's rules), `results` (results.json in the mesh method's shape), `run(proj, case)` |
 | `case.py` | the case folder (`case.json`, `results.json`, `voxel.npz`, `grid.vtr`) and `VoxelCase`, which answers the server's view calls: `surface3d`, `surface_view`, `slice_view`, `probe`, `probe_surface`, `analyse` |
@@ -57,7 +58,7 @@ Mac, and what each next phase starts from.
 ```
 git clone https://github.com/samerps/KiTherm && cd KiTherm      # GIT_LFS_SKIP_SMUDGE=1 if git-lfs is missing
 python3 -m venv ~/voxel-venv && source ~/voxel-venv/bin/activate
-pip install -e . pyobjc-framework-Metal
+pip install -e .                                                 # numpy + scipy; Metal needs nothing extra
 python -m kitherm run examples/buck_dcdc/buck_dcdc.thermal.json --method voxel --case voxel
 python -m pytest tests/test_voxel_method.py -q                   # the shim tests; Metal is checked by the run above
 ```

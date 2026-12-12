@@ -1792,9 +1792,9 @@ the parts** (0.1 mm).
 
 What it needs and what it does not do yet:
 
-- **An Apple Silicon Mac** (Metal) and PyObjC's Metal bindings:
-  `python -m pip install pyobjc-framework-Metal`. The solve runs only on
-  the GPU; CUDA is planned. On other computers the run stops and says so.
+- **An Apple Silicon Mac** (Metal). Nothing to install: KiTherm talks to
+  macOS's own Metal library directly. The solve runs only on the GPU; CUDA
+  is planned. On other computers the run stops and says so.
 - **Not yet:** the airflow simulation, a cropped region, the coupling,
   network and sweep studies, and the adaptive mesh. A project that uses one
   of them is stopped with a message (the method never simplifies a project

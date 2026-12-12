@@ -4,7 +4,7 @@ float32 multigrid-preconditioned CG on the device, float64 defect correction
 on the host. Every device step is one of the kernels in kitherm.voxel.msl,
 dispatched through a small backend:
 
-    MetalBackend  Apple GPUs through PyObjC (pyobjc-framework-Metal): one
+    MetalBackend  Apple GPUs through kitherm.voxel.metal (ctypes, no PyObjC): one
                   MTLBuffer per array in shared storage, so NumPy reads and
                   writes it in place (unified memory, no copies); dispatches
                   are queued into one command buffer and only committed when
@@ -58,72 +58,38 @@ class ShimBackend:
 
 
 class MetalBackend:
-    """Apple GPUs through PyObjC. Buffers are MTLBuffers in shared storage; view() is a
-    NumPy array over the same memory. dispatch() queues into the open command buffer;
-    sync() commits it and waits."""
+    """Apple GPUs through kitherm.voxel.metal (ctypes onto macOS's own Metal and
+    Objective-C libraries: nothing to install). Buffers are MTLBuffers in shared
+    storage; view() is a NumPy array over the same memory. dispatch() queues into
+    the open command buffer; sync() commits it and waits."""
     name = "metal"
 
     def __init__(self):
-        import Metal                                   # pyobjc-framework-Metal
-        self.M = Metal
-        self.dev = Metal.MTLCreateSystemDefaultDevice()
-        if self.dev is None:
-            raise RuntimeError("no Metal device")
-        self.queue = self.dev.newCommandQueue()
-        opts = Metal.MTLCompileOptions.new()
+        from .metal import Metal, MetalError
         try:
-            opts.setFastMathEnabled_(False)            # IEEE division and sums, as the shim
-        except Exception:                              # noqa: BLE001  (renamed in newer SDKs)
-            pass
-        lib, err = self.dev.newLibraryWithSource_options_error_(MSL_ALL, opts, None)
-        if lib is None:
-            raise RuntimeError(f"Metal compile failed: {err}")
-        self.pipes = {}
-        for name in lib.functionNames():
-            fn = lib.newFunctionWithName_(name)
-            pso, err = self.dev.newComputePipelineStateWithFunction_error_(fn, None)
-            if pso is None:
-                raise RuntimeError(f"pipeline {name}: {err}")
-            self.pipes[str(name)] = pso
-        self._views = {}
-        self._cmd = self._enc = None
+            self.M = Metal()
+            self.pipes = self.M.compile(MSL_ALL, fast_math=False)      # IEEE division and sums, as the shim
+        except MetalError as e:
+            raise RuntimeError(str(e)) from None
+        self.device_name = self.M.name
         self.n_dispatch = 0
         self.n_sync = 0
 
     def buffer(self, shape, dtype=np.float32):
-        n = int(np.prod(shape)) * np.dtype(dtype).itemsize
-        buf = self.dev.newBufferWithLength_options_(max(n, 4), self.M.MTLResourceStorageModeShared)
-        mv = buf.contents().as_buffer(max(n, 4))
-        self._views[id(buf)] = np.frombuffer(mv, dtype=dtype, count=int(np.prod(shape))).reshape(shape)
+        buf = self.M.buffer(int(np.prod(shape)) * np.dtype(dtype).itemsize)
+        buf.view = buf.array(dtype, shape)
         return buf
 
     def view(self, buf):
-        return self._views[id(buf)]
+        return buf.view
 
     def dispatch(self, name, args, threads):
-        if self._enc is None:
-            self._cmd = self.queue.commandBuffer()
-            self._enc = self._cmd.computeCommandEncoder()      # serial: dispatches run in order
-        pso = self.pipes[name]
-        enc = self._enc
-        enc.setComputePipelineState_(pso)
-        for i, a in enumerate(args):
-            enc.setBuffer_offset_atIndex_(a, 0, i)
-        tg = min(int(pso.maxTotalThreadsPerThreadgroup()), 256)
-        enc.dispatchThreads_threadsPerThreadgroup_((int(threads), 1, 1), (tg, 1, 1))
+        self.M.dispatch(self.pipes[name], args, threads)
         self.n_dispatch += 1
 
     def sync(self):
-        if self._enc is None:
-            return
-        self._enc.endEncoding()
-        self._cmd.commit()
-        self._cmd.waitUntilCompleted()
-        err = self._cmd.error()
-        self._cmd = self._enc = None
+        self.M.sync()
         self.n_sync += 1
-        if err is not None:
-            raise RuntimeError(f"Metal command buffer failed: {err}")
 
 
 def make_backend(name="metal"):
@@ -150,14 +116,6 @@ def backend(name=None):
         if platform.system() != "Darwin":
             raise VoxelUnavailable("The voxel method runs on the GPU, and only Apple GPUs (Metal) are supported "
                                    "so far (CUDA is planned). Use the mesh method on this computer.")
-        try:
-            import Metal  # noqa: F401
-        except ImportError:
-            import sys
-            raise VoxelUnavailable("The voxel method needs PyObjC's Metal bindings in the Python KiTherm runs on: "
-                                   f"{sys.executable} -m pip install pyobjc-framework-Metal "
-                                   "(a Homebrew Python refuses that: run KiTherm from a virtual environment that has it, "
-                                   "or for a uv tool install reinstall with the [all] or [voxel] extra)") from None
         try:
             B = MetalBackend()
         except RuntimeError as e:

@@ -21,7 +21,7 @@ Documentation: <https://samerps.github.io/KiTherm/>. Videos: the
   *Settings › Experimental › Voxel method (GPU)*, then pick *Board ›
   Method › Voxel grid (GPU)*, or run `kitherm run ... --method voxel`. No
   mesh to build; results open in the usual Results step, plus `grid.vtr`
-  for ParaView. Apple Silicon Macs (Metal, no PyTorch) for now; the
+  for ParaView. Apple Silicon Macs (Metal, nothing extra to install) for now; the
   airflow simulation, cropped regions and the studies stay mesh-only so
   far. Existing projects stay on the mesh method.
 - **A logo**: a thermometer wired like a part on a board (pads, traces and

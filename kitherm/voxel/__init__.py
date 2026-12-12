@@ -15,7 +15,8 @@ How it works (case_studies/voxel_gpu has the study behind it):
     fv.py         cell-centred finite volumes: the 7-point operator
     mg.py         geometric multigrid set-up (host)
     msl.py        the GPU kernels, in Metal Shading Language
-    native.py     the GPU solve: Metal through PyObjC, no PyTorch
+    metal.py      Metal from plain Python (ctypes onto macOS's own libraries)
+    native.py     the GPU solve on that, no PyTorch, no PyObjC
     solve.py      natural convection and radiation loops (KiTherm's rules)
     case.py       the case folder: results.json, voxel.npz, grid.vtr, and the
                   views the app's Results step asks for

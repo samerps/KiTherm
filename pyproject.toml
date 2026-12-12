@@ -28,10 +28,7 @@ all = [
     "gmsh>=4.11,<5",
     "sparta-solver>=0.3.9,<0.4; (sys_platform == 'darwin' and (platform_machine == 'arm64' or platform_machine == 'x86_64')) or (sys_platform == 'win32' and (platform_machine == 'AMD64' or platform_machine == 'x86_64')) or (sys_platform == 'linux' and (platform_machine == 'x86_64' or platform_machine == 'aarch64'))",
     "matplotlib",
-    "pyobjc-framework-Metal; sys_platform == 'darwin'",
 ]
-# the voxel method's GPU solve on Apple GPUs (Metal through PyObjC; kitherm/voxel)
-voxel = ["pyobjc-framework-Metal; sys_platform == 'darwin'"]
 # PNG / PDF report of a case and its analyses (Results step > Analysis); optional
 report = ["matplotlib"]
 # Gmsh's Python module in KiTherm's environment instead of found or fetched
