@@ -1,4 +1,9 @@
-# KiTherm
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/logo/kitherm-logo-horizontal-dark.svg">
+  <img src="docs/logo/kitherm-logo-horizontal.svg" alt="KiTherm" width="420" class="no-lightbox">
+</picture>
+</p>
 
 > [!WARNING]
 > **Early development.** KiTherm is a work in progress and is not yet a

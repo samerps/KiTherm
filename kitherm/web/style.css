@@ -43,6 +43,16 @@ h3 { margin: 1rem 0 0.5rem; font-size: var(--fs-h3); font-weight: 650; color: va
 .top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;
   padding: 0.625rem 1.125rem; background: var(--panel); border-bottom: 1px solid var(--line); }
 .brand { font-weight: 700; font-size: 1rem; }
+/* the logo: the light-ink icon, or the dark one under the dark theme */
+.brand .logo { height: 1.75em; width: auto; vertical-align: middle; margin: -0.3em 0.4em -0.2em 0; }
+.brand .logo.dk { display: none; }
+:root[data-theme="dark"] .brand .logo.lt { display: none; }
+:root[data-theme="dark"] .brand .logo.dk { display: inline; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .brand .logo.lt { display: none; }
+  :root:not([data-theme="light"]) .brand .logo.dk { display: inline; }
+}
+.brand .therm { color: #fe5e06; }   /* the logo's orange */
 .brand .sub { font-weight: 400; color: var(--muted); font-size: var(--fs-s); margin-left: 0.375rem; }
 .proj { font-size: var(--fs-s); color: var(--muted); overflow-wrap: anywhere; }
 .layout { display: grid; grid-template-columns: 13.5rem 1fr; min-height: calc(100vh - 3.125rem); }
