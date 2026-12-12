@@ -371,7 +371,30 @@ About 6–12 µs per cell per step, almost all in the pressure Poisson solve (18
 - Per flow step the M4 is 20–40× faster than the 4-core container. Check B ran more steps on the M4 (checks every 1500 steps, and its float32 Tmax needed more checks to settle within 0.02 K), so its wall-clock gain is 2.4× at 1 mm and 14× at 0.5 mm.
 - **Laminar forced air over the buck board does not become steady** at 0.8 mm: the flow keeps changing by 8–9 % between checks with no trend (probably shedding behind the tall parts). KiTherm's steady laminar solver cannot show this. The LVEL runs settle. `run_forced` now takes `max_ft` and reports `settled`.
 - **Still air** (windows of 0.1 s of flow, energy relaxed between them): the parts rose from 95 to 103.5 °C (Q2) over six windows and then swung by 1–1.5 K. Q2 lands 0.5–2 K under KiTherm's 104.44 °C; Q1, L4 and U1 sit 3.5–5.5 K under (KiTherm 97.11, 95.23, 87.90). Half of each window is the steady energy solve on one CPU core (about 2.5 min per window): it belongs on the GPU. A time average over the swinging windows is the next step.
-- Air flow has no same-machine KiTherm time yet (KiTherm's 17.6 and 34 min are from the cloud container). Against KiTherm's laminar forced-air result (Q2 74.46 °C) only the unsettled laminar voxel run is like for like; the LVEL runs need a KiTherm LVEL run.
+
+**Same Mac, every case, both methods** (`results/mac_m4/kitherm_air_20261212.json`; KiTherm's air runs reuse the 122 s board mesh, added back for "from scratch"):
+
+| Case | KiTherm from scratch | KiTherm, mesh ready | Voxel GPU | Faster |
+|---|---|---|---|---|
+| Conduction (natural convection) | ≈200 s | 67 s | 15.9 s (0.2 mm) | voxel ≈12× |
+| 2 m/s laminar | ≈520 s | 398 s | 738 s, not settled | KiTherm 1.4× |
+| 2 m/s LVEL | ≈535 s | 413 s | 982 s | KiTherm 1.8× |
+| 2 m/s LVEL wake | no result (flow stalled at 1.9 %, stopped at 148 s) | | 1222 s | only voxel finished |
+| Still air | ≈746 s | 624 s | > 3300 s, not settled | KiTherm ≥ 4× |
+
+Temperatures, KiTherm / voxel (°C):
+
+| Case | Q2 | Q1 | L4 | U1 |
+|---|---|---|---|---|
+| Conduction | 88.7 / 90.6 | 81.5 / 81.4 | 79.1 / 79.4 | 73.3 / 74.4 |
+| 2 m/s laminar (voxel not settled) | 74.4 / 77.8 | 67.1 / 67.6 | 64.3 / 63.9 | 59.4 / 60.9 |
+| 2 m/s LVEL | 69.6 / 73.9 | 62.3 / 63.8 | 59.6 / 60.0 | 54.5 / 57.2 |
+| 2 m/s LVEL wake | – / 74.9 | – / 64.9 | – / 61.1 | – / 58.3 |
+| Still air (voxel range) | 104.4 / 102.5–103.9 | 97.1 / 92.2–93.6 | 95.2 / 89.6–91.0 | 87.9 / 83.4–84.5 |
+
+- KiTherm solves for the steady flow directly (a few pseudo-time steps per round); the voxel solver marches the air through physical time, about 20,000 steps per case. That, not the hardware, is why KiTherm wins every air case it finishes.
+- Q2 and U1 read hotter in the voxel model in every case but still air, conduction included, so most of that offset sits in the board model, not in the air.
+- Neither model is checked against a measured board here; a gap does not say which is right.
 
 ### 5.3 CUDA (Colab)
 
