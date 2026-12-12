@@ -104,9 +104,9 @@ class Buffer:
     def array(self, dtype, shape):
         n = int(np.prod(shape)) * np.dtype(dtype).itemsize
         raw = (ctypes.c_char * n).from_address(self.addr)
-        a = np.frombuffer(raw, dtype=dtype).reshape(shape)
-        a._buf = self                         # noqa: SLF001  the memory lives as long as the array
-        return a
+        # the array does not keep the buffer alive: hold the Buffer while using it
+        # (MetalBackend keeps both together; the solver copies results out)
+        return np.frombuffer(raw, dtype=dtype).reshape(shape)
 
     def __del__(self):
         try:
