@@ -742,3 +742,4 @@ body:not(.voxel) .voxelonly { display: none !important; }
 .gvlegend span i { display: inline-block; width: 1em; height: .8em; border: 1px solid #0003; margin-right: .3em; vertical-align: -1px; }
 #gridStats table td { padding: 1px 8px 1px 0; }
 .vform > .meshonly, .vform > .voxelonly { display: contents; }
+#v3dGrid.viewer:not(.expanded) { aspect-ratio: auto; width: 100%; height: clamp(27rem, 52vh, 60rem) !important; }

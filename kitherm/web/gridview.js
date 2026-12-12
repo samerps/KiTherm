@@ -315,7 +315,8 @@ function gvWire() {
     const u = T.iu(mx), v = T.iv(my);
     // follows the amount: a mouse notch (~100 px) about 1.2x, a trackpad pinch's many small events smoothly
     const d = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
-    T.vw.z = Math.min(400, Math.max(0.5, T.vw.z * Math.min(2, Math.max(0.5, Math.exp(-d * 0.002)))));
+    const pinch = e.ctrlKey && e.deltaMode === 0 && Math.abs(e.deltaY) < 50;     // a trackpad pinch: small deltas, ctrlKey set
+    T.vw.z = Math.min(400, Math.max(0.5, T.vw.z * Math.min(2, Math.max(0.5, Math.exp(-d * (pinch ? 0.01 : 0.002))))));
     const T2 = gvXform();
     T.vw.cu += u - T2.iu(mx); T.vw.cv += v - T2.iv(my);
     gvDraw();
