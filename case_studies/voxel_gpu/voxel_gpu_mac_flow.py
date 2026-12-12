@@ -184,13 +184,13 @@ def main():
             for h in ((0.8, 0.4) if a.full else (0.8,)):
                 run(f"buck_forced_h{h}", lambda h=h: drive_air.run_forced(
                     forced, h * 1e-3, device=dev, dtype=torch.float32, kernels=kernels, poisson=poisson,
-                    energy_checks=False, check_ft=0.25, log=lambda *x: print("   ", *x, flush=True)))
+                    energy_checks=False, check_ft=0.25, max_ft=3.0, log=lambda *x: print("   ", *x, flush=True)))
         if want("buck_lvel"):
             for mode in ("lvel-wake", "lvel"):
                 lv = dict(forced, airflow=dict(forced["airflow"], turbulence=mode))
                 run(f"buck_forced_{mode}_h0.8", lambda lv=lv: drive_air.run_forced(
                     lv, 0.8e-3, device=dev, dtype=torch.float32, kernels=kernels, poisson=poisson,
-                    energy_checks=False, check_ft=0.25, log=lambda *x: print("   ", *x, flush=True)))
+                    energy_checks=False, check_ft=0.25, max_ft=3.0, log=lambda *x: print("   ", *x, flush=True)))
         if want("buck_still"):
             for h in ((0.8, 0.4) if a.full else (0.8,)):
                 run(f"buck_still_h{h}", lambda h=h: drive_air.run_buoyant(

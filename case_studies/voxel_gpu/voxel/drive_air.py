@@ -113,10 +113,12 @@ def report_sources(dom, theta):
 
 def run_forced(proj, h=0.8e-3, flow_throughs=3.0, check_ft=0.25, tol_T=0.05, log=print, device="cpu",
                dtype=torch.float64, max_steps=200000, kernels=False, poisson="host", energy_checks=True,
-               tol_u=2e-3, min_ft=2.0):
+               tol_u=2e-3, min_ft=2.0, max_ft=None):
     """energy_checks: solve the energy at every check and stop when Tmax settles;
     else stop when the velocity field changes by < tol_u (relative) between checks
-    after min_ft flow-throughs, then solve the energy once."""
+    after min_ft flow-throughs, then solve the energy once. max_ft: stop there
+    even if the flow has not settled (laminar flow past tall parts can shed
+    vortices and never settle); the result's `settled` says which."""
     t0 = time.perf_counter()
     dom = AD.build(proj, h=h, log=lambda *a: None)
     g = dom["grid"]
@@ -134,6 +136,7 @@ def run_forced(proj, h=0.8e-3, flow_throughs=3.0, check_ft=0.25, tol_T=0.05, log
     next_check = check_ft * T_ft
     t_flow = t_energy = 0.0
     theta = None
+    settled = False
     while n < max_steps:
         dt = m.max_dt()
         ts = time.perf_counter(); m.step(dt, psolve); turb.update(n + 1); t_flow += time.perf_counter() - ts
@@ -148,6 +151,9 @@ def run_forced(proj, h=0.8e-3, flow_throughs=3.0, check_ft=0.25, tol_T=0.05, log
                 hist.append(dict(t_ft=t_sim / T_ft, steps=n, change=ch))
                 log(f"  t {t_sim/T_ft:.2f} flow-throughs, {n} steps, dt {dt:.2e}, velocity change {ch:.2e}, flow {t_flow:.0f} s")
                 if ch < tol_u and t_sim >= min_ft * T_ft:
+                    settled = True
+                    break
+                if max_ft is not None and t_sim >= max_ft * T_ft:
                     break
                 continue
             if t_sim < 1.0 * T_ft:
@@ -163,6 +169,9 @@ def run_forced(proj, h=0.8e-3, flow_throughs=3.0, check_ft=0.25, tol_T=0.05, log
                 + f"; energy in {einfo['q_in']:.3f} W, out {einfo['q_adv_out']+einfo['q_rad']:.3f} W "
                 f"(radiation {einfo['q_rad']:.3f}); flow {t_flow:.0f} s, energy {t_energy:.0f} s")
             if last is not None and max(abs(srcs[k] - last[k]) for k in srcs) < tol_T and t_sim >= flow_throughs * T_ft:
+                settled = True
+                break
+            if max_ft is not None and t_sim >= max_ft * T_ft:
                 break
             last = srcs
     if not hist or hist[-1]["steps"] != n or "sources" not in hist[-1]:      # a final energy solve on the last flow
@@ -172,7 +181,7 @@ def run_forced(proj, h=0.8e-3, flow_throughs=3.0, check_ft=0.25, tol_T=0.05, log
         t_energy += time.perf_counter() - te
         last = report_sources(dom, theta)
         hist.append(dict(t_ft=t_sim / T_ft, steps=n, sources=last))
-    return dict(h_mm=h * 1e3, U=dom["U"], cells=g.size, fluid=int(dom["fluid"].sum()), steps=n, turbulence=turb.mode,
+    return dict(h_mm=h * 1e3, U=dom["U"], cells=g.size, fluid=int(dom["fluid"].sum()), steps=n, turbulence=turb.mode, settled=settled,
                 nut_max=float(turb.nut.max()) if turb.nut is not None else 0.0, sim_time_s=t_sim, flow_throughs=t_sim / T_ft, sources=last, energy=einfo, history=hist,
                 poisson_iters=pst["iters"], build_s=t1 - t0, setup_s=t2 - t1, flow_s=t_flow, energy_s=t_energy,
                 total_s=time.perf_counter() - t0)

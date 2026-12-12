@@ -293,7 +293,7 @@ Notes:
 - **Against KiTherm:** KiTherm's own study says its 47.8 °C fit is not a firm reference. Uniform refinement mixes two opposite effects: cells on the part's faces raise Tmax, cells on the board around it lower it. KiTherm's meshes span 46.2–46.8 °C, and "the converged value may be higher still" (airflow_verification, check H; mesh uncertainty 3–7 % of the rise).
   - The 0.5 mm voxel result is 1.5 K above KiTherm's face-refined 46.78 °C (7 % of the rise) and 2.1 K above the nominal 46.16 °C.
   - KiTherm rises as its mesh is refined at the faces; the voxel result falls as its grid is refined. On current evidence the answer lies between about 46.8 and 48.3 °C.
-- **Buck board in forced air** (KiTherm loop: Q2 74.46, Q1 67.15, L4 64.30, U1 59.41 °C, 17.6 min), with LVEL, and in still air (Q2 104.44 °C, 34 min): *pending GPU runs.*
+- **Buck board in forced air** (KiTherm loop: Q2 74.46, Q1 67.15, L4 64.30, U1 59.41 °C, 17.6 min), with LVEL, and in still air (Q2 104.44 °C, 34 min): run on the Apple M4, see §5.2.
 
 ### 4.5 Kernels
 
@@ -355,6 +355,23 @@ About 6–12 µs per cell per step, almost all in the pressure Poisson solve (18
 - The gain comes from the fused kernels: eager PyTorch on the GPU is no faster than the CPU.
 - 0.1 mm costs 7.6× the 0.2 mm time for 4× the cells: the float32 multigrid-CG needs 2,420 inner iterations against 1,035. Below 0.2 mm the cost grows faster than the answer moves (Q2 +0.3 K from 0.2 to 0.05 mm).
 - The Q2 offset against KiTherm (about +2 K) is the same at every grid size (§4.3).
+
+**Air flow on the M4** (float32, Metal kernels; `results/mac_m4/`):
+
+| Case | Cells | Steps | M4 time | Per step | Result |
+|---|---|---|---|---|---|
+| Channel (exact parabola) | 64 k | 1630 | 34 s (eager 71 s) | 20 ms | within 0.25 % |
+| Check B, 1 mm | 101 k | 18,000 | 524 s | 29 ms (CPU 630 ms) | 49.21 °C |
+| Check B, 0.5 mm | 325 k | 9,000 | 658 s (CPU 9401 s) | 66 ms (CPU 2.7 s) | 48.33 °C |
+| Buck 2 m/s laminar, 0.8 mm | 0.50 M | 18,420 | 12.3 min | 36 ms | Q2 77.8 °C, **not settled** (8–9 % flow change per check, capped at 3 flow-throughs) |
+| Buck 2 m/s LVEL wake | 0.50 M | 27,410 | 20.4 min | 36 ms | Q2 74.9, Q1 64.9, L4 61.1, U1 58.3 °C, settled at 2.5 flow-throughs |
+| Buck 2 m/s LVEL | 0.50 M | 21,885 | 16.4 min | 34 ms | Q2 73.9, Q1 63.8, L4 60.0, U1 57.2 °C, settled at 2 flow-throughs |
+| Buck still air, 0.8 mm | 0.50 M | 24,813 | stopped at ~55 min | | Q2 102.5–103.9 °C over windows 5–10, **not settled** |
+
+- Per flow step the M4 is 20–40× faster than the 4-core container. Check B ran more steps on the M4 (checks every 1500 steps, and its float32 Tmax needed more checks to settle within 0.02 K), so its wall-clock gain is 2.4× at 1 mm and 14× at 0.5 mm.
+- **Laminar forced air over the buck board does not become steady** at 0.8 mm: the flow keeps changing by 8–9 % between checks with no trend (probably shedding behind the tall parts). KiTherm's steady laminar solver cannot show this. The LVEL runs settle. `run_forced` now takes `max_ft` and reports `settled`.
+- **Still air** (windows of 0.1 s of flow, energy relaxed between them): the parts rose from 95 to 103.5 °C (Q2) over six windows and then swung by 1–1.5 K. Q2 lands 0.5–2 K under KiTherm's 104.44 °C; Q1, L4 and U1 sit 3.5–5.5 K under (KiTherm 97.11, 95.23, 87.90). Half of each window is the steady energy solve on one CPU core (about 2.5 min per window): it belongs on the GPU. A time average over the swinging windows is the next step.
+- Air flow has no same-machine KiTherm time yet (KiTherm's 17.6 and 34 min are from the cloud container). Against KiTherm's laminar forced-air result (Q2 74.46 °C) only the unsettled laminar voxel run is like for like; the LVEL runs need a KiTherm LVEL run.
 
 ### 5.3 CUDA (Colab)
 
