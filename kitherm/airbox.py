@@ -79,6 +79,14 @@ SETTLE_ADVICE_LVEL = ("No results were written. Even with the LVEL turbulence mo
                       "Airflow › Parts in the air's way), or the quick method.")
 
 
+def air_bcs(bcs: list) -> list:
+    """The boundary parts the air replaces: the convection ones. A fixed temperature behind interface
+    layers or the solder mask is solved as a convection part (project.effective_bc, elmer.bc_parts:
+    via_interface) but is still a cold plate or heatsink: it keeps its faces, as a bare fixed
+    temperature does."""
+    return [b for b in bcs if b["type"] == "convection" and not b.get("via_interface")]
+
+
 def settle_advice(turb: str | None) -> str:
     """The advice for a flow that did not settle, by the turbulence model it ran with."""
     return SETTLE_ADVICE_LVEL if turb in ("lvel", "lvel-wake") else SETTLE_ADVICE
@@ -1415,7 +1423,7 @@ def run_frozen(proj: dict, case: str, log=print) -> dict:
     case_dir = elmer.solve(proj, case, log=log, engine=engine)
     info = json.loads((case_dir / "model.json").read_text())
     cm = json.loads((case_dir / "case.json").read_text())
-    conv = [b for b in cm["bcs"] if b["type"] == "convection"]
+    conv = air_bcs(cm["bcs"])
     groups = sorted({g for b in conv for g in b["groups"]})
     eps_of = {g: float(b.get("emissivity") or 0.0) for b in conv for g in b["groups"]}
     bt = tile_case_mesh(case_dir, meta, float(fr.get("tile_mm") or st["tile_mm"]), groups)
@@ -1545,8 +1553,8 @@ def _run_board_loop(proj: dict, case: str = "airflow", log=print, max_rounds=12)
         A.write_mesh(mt, d / "mesh")
     info = json.loads((case_dir / "model.json").read_text())
     cm = json.loads((case_dir / "case.json").read_text())
-    fixed = {g for b in cm["bcs"] if b["type"] == "fixed" for g in b["groups"]}
-    conv = [b for b in cm["bcs"] if b["type"] == "convection"]
+    fixed = {g for b in cm["bcs"] if b["type"] == "fixed" or b.get("via_interface") for g in b["groups"]}
+    conv = air_bcs(cm["bcs"])
     groups = sorted({g for b in conv for g in b["groups"]})
     if fixed & {g for g in cm["boundaries"] if g.startswith(("top", "bottom", "edges", "src_"))} - set(groups):
         log("note: fixed-temperature boundaries keep their faces; only the convection faces get the air")

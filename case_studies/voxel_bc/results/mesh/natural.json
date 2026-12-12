@@ -1,0 +1,49 @@
+{
+ "case": "natural",
+ "method": "mesh",
+ "what": "natural convection + radiation everywhere (the example)",
+ "wall_s": 108.7,
+ "T_ref_C": 25.0,
+ "energy_error_pct": -0.0006866121084771391,
+ "power_in_W": 3.5,
+ "heat_out_W": 3.4999759685762033,
+ "sources": {
+  "Q2": {
+   "T_max_C": 88.48586490000002,
+   "T_mean_C": 86.16625833419721,
+   "rise_K": 63.485864900000024
+  },
+  "Q1": {
+   "T_max_C": 81.38673140000003,
+   "T_mean_C": 73.71880937974403,
+   "rise_K": 56.38673140000003
+  },
+  "L4": {
+   "T_max_C": 78.98009460000003,
+   "T_mean_C": 74.1869336806885,
+   "rise_K": 53.98009460000003
+  },
+  "U1": {
+   "T_max_C": 73.32503350000002,
+   "T_mean_C": 72.78436176064008,
+   "rise_K": 48.32503350000002
+  }
+ },
+ "boundaries": {
+  "Natural convection + radiation": {
+   "heat_out_W": 3.4999759685762033,
+   "parts": {
+    "exposed": 1.1460910972914942,
+    "exposed copper": 0.1276948124696647,
+    "masked": 2.2261900588150447
+   }
+  }
+ },
+ "grid": null,
+ "cells": null,
+ "gpu": null,
+ "timing": null,
+ "problems": [],
+ "left_out": [],
+ "region": null
+}

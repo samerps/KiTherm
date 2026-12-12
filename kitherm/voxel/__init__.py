@@ -73,16 +73,8 @@ def unsupported(proj: dict) -> list[str]:
     out = []
     air = proj.get("airflow") or {}
     if air.get("enabled"):
-        held = sorted({b.get("type") for b in proj.get("boundaries") or [] if b.get("type") in ("fixed", "flux")})
-        if held:
-            out.append("Voxel method: a " + " or ".join({"fixed": "fixed-temperature", "flux": "heat-flux"}[t] for t in held)
-                       + " boundary together with the airflow simulation is not in the voxel method yet; "
-                       "turn Airflow off, remove that boundary, or use the mesh method")
         if air.get("walls") not in (None, "slip", "wall"):
             out.append(f"Voxel method: air box walls '{air.get('walls')}' are not known (slip or wall)")
-    if (proj.get("geometry") or {}).get("region"):
-        out.append("Voxel method: a cropped region is not supported yet; simulate the whole board "
-                   "or use the mesh method")
     st = (((proj.get("solver") or {}).get("study") or {}).get("type")) or "general"
     if st != "general":
         out.append(f"Voxel method: only the general study runs on the voxel grid so far (not '{st}'); "

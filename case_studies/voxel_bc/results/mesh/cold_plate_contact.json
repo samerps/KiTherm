@@ -1,0 +1,56 @@
+{
+ "case": "cold_plate_contact",
+ "method": "mesh",
+ "what": "cold plate, grease + contact conductance 5000 W/m2K",
+ "wall_s": 68.9,
+ "T_ref_C": 25.0,
+ "energy_error_pct": 0.0018966155397569043,
+ "power_in_W": 3.5,
+ "heat_out_W": 3.5000663815438915,
+ "sources": {
+  "Q2": {
+   "T_max_C": 46.06805360000004,
+   "T_mean_C": 43.83072804687225,
+   "rise_K": 21.06805360000004
+  },
+  "Q1": {
+   "T_max_C": 39.75021410000005,
+   "T_mean_C": 32.670232709282686,
+   "rise_K": 14.75021410000005
+  },
+  "L4": {
+   "T_max_C": 38.875742900000034,
+   "T_mean_C": 36.36666486037824,
+   "rise_K": 13.875742900000034
+  },
+  "U1": {
+   "T_max_C": 33.330992700000024,
+   "T_mean_C": 32.53257400745199,
+   "rise_K": 8.330992700000024
+  }
+ },
+ "boundaries": {
+  "Cold plate under the board": {
+   "heat_out_W": 3.305679029754981,
+   "parts": {
+    "exposed": 0.4966085744260986,
+    "masked": 2.8090704553288823
+   }
+  },
+  "Natural convection + radiation": {
+   "heat_out_W": 0.19438735178891015,
+   "parts": {
+    "exposed": 0.15359591423060523,
+    "exposed copper": 0.0014105965441251517,
+    "masked": 0.039380841014179775
+   }
+  }
+ },
+ "grid": null,
+ "cells": null,
+ "gpu": null,
+ "timing": null,
+ "problems": [],
+ "left_out": [],
+ "region": null
+}

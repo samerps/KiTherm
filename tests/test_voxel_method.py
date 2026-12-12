@@ -69,9 +69,13 @@ def test_unsupported_features_are_refused(tmp_path):
     air = {"enabled": True, "method": "simulation", "speed_m_s": 1.0, "inlet": "-x"}
     proj = _project(tmp_path, airflow=air)
     assert P.validate(proj) == []                       # the air is in the voxel method (kitherm.voxel.air)
-    proj = _project(tmp_path / "a", airflow=air, boundaries=[
-        {"name": "plate", "type": "fixed", "T": 40.0, "surfaces": ["bottom"]}])
-    assert any("fixed-temperature boundary together with the airflow" in e for e in P.validate(proj))
+    proj = _project(tmp_path / "a", airflow=air, boundaries=[      # fixed + air: phase 3 (tests/test_voxel_bc.py)
+        {"name": "plate", "type": "fixed", "T": 40.0, "surfaces": ["bottom_cu", "bottom_bare"]},
+        {"name": "air", "type": "convection", "h": 10, "surfaces": ["top_cu", "top_bare"]}])
+    assert P.validate(proj) == []
+    proj = _project(tmp_path / "r", geometry=dict(json.loads((ROOT / "examples/buck_dcdc/buck_dcdc.thermal.json")
+                                                             .read_text())["geometry"], region=[130, 100, 150, 120]))
+    assert P.validate(proj) == []                       # a cropped region is on the voxel grid too
     proj = _project(tmp_path / "b", method="cubes")
     assert any("unknown method" in e for e in P.validate(proj))
 

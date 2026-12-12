@@ -234,7 +234,7 @@
           <h3>Region to simulate</h3>
           <label class="chk"><input type="radio" name="region" value="all" id="regAll"> Whole board</label>
           <label class="chk"><input type="radio" name="region" value="crop" id="regCrop"> Only a rectangle (faster for large boards)</label>
-          <p class="hint warnc voxelonly">The voxel method solves the whole board (a rectangle is not supported yet).</p>
+          <p class="hint voxelonly">The voxel grid covers only the rectangle; its cut sides are board edges for the boundary conditions, as with the mesh method.</p>
           <div id="regionBox" class="hidden">
             <div class="vform region">
               <span class="vl">Corner 1</span><span class="vc"><label>x <input type="number" step="0.1" id="rx0"></label><label>y <input type="number" step="0.1" id="ry0"></label> mm</span>

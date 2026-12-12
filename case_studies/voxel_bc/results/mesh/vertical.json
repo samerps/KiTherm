@@ -1,0 +1,49 @@
+{
+ "case": "vertical",
+ "method": "mesh",
+ "what": "natural convection + radiation, the board standing up",
+ "wall_s": 112.8,
+ "T_ref_C": 25.0,
+ "energy_error_pct": -0.0008279206234109081,
+ "power_in_W": 3.5,
+ "heat_out_W": 3.4999710227781806,
+ "sources": {
+  "Q2": {
+   "T_max_C": 93.5671084,
+   "T_mean_C": 91.1670141265168,
+   "rise_K": 68.5671084
+  },
+  "Q1": {
+   "T_max_C": 86.33766110000005,
+   "T_mean_C": 78.27995460291322,
+   "rise_K": 61.33766110000005
+  },
+  "L4": {
+   "T_max_C": 84.07488950000004,
+   "T_mean_C": 79.32378875623387,
+   "rise_K": 59.07488950000004
+  },
+  "U1": {
+   "T_max_C": 77.90252810000004,
+   "T_mean_C": 77.28473225286261,
+   "rise_K": 52.90252810000004
+  }
+ },
+ "boundaries": {
+  "Natural convection + radiation": {
+   "heat_out_W": 3.4999710227781806,
+   "parts": {
+    "exposed": 0.9849154185282356,
+    "exposed copper": 0.12539500912892462,
+    "masked": 2.389660595121021
+   }
+  }
+ },
+ "grid": null,
+ "cells": null,
+ "gpu": null,
+ "timing": null,
+ "problems": [],
+ "left_out": [],
+ "region": null
+}
