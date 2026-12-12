@@ -442,18 +442,20 @@ Buck with no tracks, zones or vias (pads kept), natural convection and radiation
 
 ## 6. Recommendation
 
-**Move KiTherm's solve onto the voxel grid**, keeping the Gmsh path as the reference check until the open points below are closed.
+**Offer the voxel method alongside the mesh method** (decided with Sam, 12 Dec): the user picks mesh or voxel for each project at setup, and both stay supported. The voxel method runs on the GPU only (Metal now, CUDA later), without PyTorch.
 
 - **Conduction:** about 12× faster from project file to result on the same Mac, with no geometry or mesher, so a design change costs seconds. It agrees with KiTherm within the grid uncertainty of both (§5.5).
 - **Air flow:** with the steady solver, 5–17× faster than KiTherm on every case, in one conjugate domain (no tile loop, no air mesh), and it finishes the LVEL wake case KiTherm stalls on.
 - **Thin layers** are represented exactly; vias as columns within about 1 % (§4.2).
 
-Before it replaces the Gmsh path:
+Before the voxel method covers every project feature:
 - close or explain the air-case gap (air grid refinement);
 - voxelise STEP part models (boxes only today);
 - graded cells near fine-pitch parts and thermal-relief spokes (staircasing, features under 2 cells);
 - CUDA timings (Colab notebook ready);
-- wire the app to the voxel path.
+- solder mask settings and thermal interface layers checked against the mesh method;
+- measured boards (AN-1520);
+- the method choice in the app.
 
 What it gives up, as before:
 

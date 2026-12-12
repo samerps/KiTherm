@@ -196,15 +196,15 @@ The <b>steady solver</b> (SIMPLEC-type, implicit upwind momentum with QUICK corr
 <li><b>Not yet in the repository:</b> the steady solver was built and run on the Mac; it comes in with the next commit, after which the full kernel tests run in the cloud.</li>
 <li><b>CUDA</b> not yet measured (Colab notebook ready). <b>Neither code is checked against a measured board here.</b></li></ul>""", "Caveats")
 
-    slide("Recommendation: move KiTherm's solve onto the voxel grid", """<div class="cols"><div><ul class="big" style="margin-top:0"><style>ul.big li{font-size:19px;margin:8px 0}</style>
+    slide("Recommendation: offer the voxel method alongside the mesh method", """<div class="cols"><div><ul class="big" style="margin-top:0"><style>ul.big li{font-size:19px;margin:8px 0}</style>
 <li><b>Conduction:</b> about 12× faster from project file to result, no mesher, seconds per design change; agrees with KiTherm within grid uncertainty.</li>
 <li><b>Air flow:</b> with the steady solver, 5–17× faster than KiTherm on every case, in one conjugate domain with no tile loop and no air mesh, and it finishes cases KiTherm stalls on.</li>
 <li><b>Thin layers exact</b>; vias as columns within about 1 %.</li></ul></div>
-<div><p style="font-size:19px;margin-top:0"><b>Before it replaces the Gmsh path:</b></p><ul class="big" style="margin-top:0">
+<div><p style="font-size:19px;margin-top:0"><b>The user picks mesh or voxel for each project at setup.</b> Before the voxel method covers everything:</p><ul class="big" style="margin-top:0">
 <li>Close or explain the air-case gap (air grid refinement).</li>
 <li>STEP part models voxelised (boxes only today).</li>
 <li>Fine features: graded cells near fine-pitch parts and thermal-relief spokes.</li>
-<li>CUDA timings, and the app wired to the voxel path, with Gmsh kept as the reference check.</li></ul></div></div>""", "Recommendation")
+<li>Solder mask settings and thermal interface layers checked; measured boards (AN-1520).</li><li>CUDA timings, and the method choice in the app.</li></ul></div></div>""", "Recommendation")
 
     css = (HERE.parent / "via_validation" / "slides.py").read_text().split('CSS = """', 1)[1].split('"""', 1)[0]
     html = f"<!doctype html><html><head><meta charset='utf-8'><style>{css}</style></head><body>{''.join(slides)}</body></html>"
