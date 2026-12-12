@@ -27,7 +27,9 @@ from . import kicad, project as P
 
 WEB = Path(__file__).resolve().parent / "web"
 REPO = Path(__file__).resolve().parents[1]
-DECKS = REPO / "docs" / "decks.json"      # Case Studies & Educational: the PDF decks shown in the tool
+DECKS = REPO / "docs" / "decks.json"      # Help & reading › Case studies: the PDF decks shown in the tool
+DECK_THUMBS = REPO / "docs" / "deck_thumbs"  # <id>.jpg, a preview slide (manual/tools/deck_thumbs.py)
+DOCS_SITE = "https://samerps.github.io/KiTherm/"
 
 
 # an installed copy (uv tool install / pip) has no docs/ or examples/: the deck
@@ -58,6 +60,13 @@ def deck_url_remote(d: dict) -> str:
     return f"https://github.com/{GITHUB_REPO}/blob/main/{d['file']}"
 
 
+def _deck_links(d: dict, remote: bool) -> dict:
+    """The deck's preview picture and its page on the documentation site."""
+    has_thumb = remote or (DECK_THUMBS / f"{d['id']}.jpg").is_file()
+    return dict(thumb=f"/decks/{d['id']}.jpg" if has_thumb else None,
+                docs_url=DOCS_SITE + d["docs"] if d.get("docs") else None)
+
+
 def deck_catalog() -> list[dict]:
     """The decks of docs/decks.json, each with whether its PDF is here (a pip
     install may not have examples/), its size and page count. Without the
@@ -68,7 +77,8 @@ def deck_catalog() -> list[dict]:
     except (OSError, ValueError, KeyError):
         decks = None
     if decks is None:
-        return [dict(d, present=True, remote=True, size=None, pages=None, url=f"/decks/{d['id']}.pdf")
+        return [dict(d, present=True, remote=True, size=None, pages=None, url=f"/decks/{d['id']}.pdf",
+                     **_deck_links(d, True))
                 for d in _remote_decks() if d.get("id") and d.get("file")]
     out = []
     for d in decks:
@@ -79,7 +89,7 @@ def deck_catalog() -> list[dict]:
             data = f.read_bytes()
             pages = len(re.findall(rb"/Type\s*/Page(?!s)", data)) or None
         out.append(dict(d, present=ok, size=f.stat().st_size if ok else None, pages=pages,
-                        url=f"/decks/{d['id']}.pdf" if ok else None))
+                        url=f"/decks/{d['id']}.pdf" if ok else None, **_deck_links(d, False)))
     return out
 PKG_PARENT = Path(__file__).resolve().parents[1]
 
@@ -538,6 +548,18 @@ class Handler(BaseHTTPRequestHandler):
         q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
         if u.path.startswith("/api/"):
             return self._api("GET", u.path[5:], q, {})
+        if u.path.startswith("/decks/") and u.path.endswith(".jpg"):   # a deck's preview picture
+            did = u.path[len("/decks/"):].removesuffix(".jpg")
+            d = next((x for x in deck_catalog() if x["id"] == did and x.get("thumb")), None)
+            if d is None:
+                return self._send(404, {"error": "not found"})
+            if d.get("remote"):
+                self.send_response(302)
+                self.send_header("Location", f"https://raw.githubusercontent.com/{GITHUB_REPO}/main/docs/deck_thumbs/{did}.jpg")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            return self._send(200, (DECK_THUMBS / f"{did}.jpg").read_bytes(), "image/jpeg")
         if u.path.startswith("/decks/"):           # only files listed in docs/decks.json
             did = u.path[len("/decks/"):].removesuffix(".pdf")
             d = next((x for x in deck_catalog() if x["id"] == did and x["present"]), None)
@@ -976,7 +998,7 @@ class Handler(BaseHTTPRequestHandler):
         return dict(stats=kicad.net_stats(board), **P.source_nets(proj, board))
 
     def api_decks(self, q, body):
-        """Case Studies & Educational: the PDF slide decks (docs/decks.json)."""
+        """Case studies: the PDF slide decks (docs/decks.json)."""
         return dict(decks=deck_catalog())
 
     def api_mask(self, q, body):

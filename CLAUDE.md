@@ -17,19 +17,22 @@ KiCad → Gmsh → Elmer (or SPARTA) steady-state thermal simulation
 - **Studies against published data:** `case_studies/*` (each folder has its own
   README / REPORT).
 
-## Standing rule: slide decks go into Case Studies & Educational
+## Standing rule: slide decks go into Case studies
 
 Every PDF slide deck added to the repo (a case study, a validation or an
 educational deck) gets an entry in `docs/decks.json` in the same change:
-`id`, `title`, `kind` (`"educational"` or `"case study"`), `file`
+`id`, `title`, `blurb` (one short sentence for the card), `group`
+(`Overview`, `Vias`, `Packages`, `Cooling` or `Solver and mesh`), `docs`
+(its page on the documentation site, e.g. `case-studies/<folder>/`, when it
+has one), `kind` (`"educational"` or `"case study"`), `file`
 (repo-relative), `summary`, `source` (the reference it checks against),
 `steps` (the internal step ids it concerns: 1 Board, 2 Heat sources,
 9 Part models, 3 Materials & geometry, 10 Vias, 4 Boundary conditions,
-5 Mesh, 6 Solve, 7 Results) and `date`. It then appears in the tool's Case
-Studies & Educational page and at the bottom of those steps, under
-"Case studies and further reading", and on the documentation site's *Case
-studies* page and those steps' pages (no extra step). Open the
-page and the steps to check it.
+5 Mesh, 6 Solve, 7 Results) and `date`; and a preview picture,
+`python manual/tools/deck_thumbs.py` (docs/deck_thumbs/<id>.jpg). It then
+appears in the tool's *Case studies* page (Help & reading in the left
+column) and on the documentation site's *Case studies* page. Steps don't
+list decks (Sam, Dec 2026). Open the page to check it.
 
 ## Conventions
 

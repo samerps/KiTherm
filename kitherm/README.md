@@ -78,8 +78,9 @@ Short hints and live status lines stay in view. *Show explanations*
 (Settings › Appearance, or ⓘ in the top bar) shows them all in place
 instead. It is remembered in that browser.
 
-Under the steps, **Help & reading** opens *Case Studies & Educational* and
-the *Installation guide* in a new tab (they used to be in the top bar).
+Under the steps, **Help & reading** opens the *Documentation* (this manual,
+online), *Case studies* (with its topics listed under it) and the
+*Installation guide*, each in a new tab.
 
 **Settings** (the ⚙ entry below them, open with or without a board) is
 for the whole app, not one board:
@@ -818,14 +819,16 @@ for the whole app, not one board:
    `margins`, `mesh`, `tile_mm`). The case also gets `airflow.json` (the loop
    summary) and `air/<key>/loop_<case>.json` (per tile).
 
-   **Case Studies & Educational.** The slide decks (PDF) that explain the
+   **Case studies.** The slide decks (PDF) that explain the
    physics and check the tool against published data are listed in
-   `docs/decks.json` and open from the left column (*Case Studies &
-   Educational*, `decks.html`); each step shows the decks that concern it
-   at its bottom, under *Case studies and further
-   reading*. The server serves only the PDFs listed there
-   (`/decks/<id>.pdf`). A new deck needs an entry with its kind, summary,
-   source and steps.
+   `docs/decks.json` and open from the left column (*Case studies*,
+   `decks.html`): a card per deck with a preview picture, one line, and
+   links to its page in the documentation (when it has one) and to the
+   slides, grouped by topic (Overview, Vias, Packages, Cooling, Solver and
+   mesh). The server serves only the PDFs and previews listed there
+   (`/decks/<id>.pdf`, `/decks/<id>.jpg`). A new deck needs an entry with
+   its kind, group, blurb, summary, source and steps, and a preview
+   (`python manual/tools/deck_thumbs.py`).
 
    **Interface layers** (fixed temperature only; `interface`: a list of
    `{name, t (mm), k (W/mK)}`, plus an optional contact conductance

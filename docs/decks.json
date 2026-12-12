@@ -1,9 +1,11 @@
 {
- "_about": "Catalog of the PDF slide decks shown in the tool (Case Studies & Educational, and as 'Related reading' in the steps listed). Every new deck gets an entry here in the same change (CLAUDE.md). steps: internal step ids (1 Board, 2 Heat sources, 9 Part models, 3 Materials & geometry, 10 Vias, 4 Boundary conditions, 5 Mesh, 6 Solve, 7 Results).",
+ "_about": "Catalog of the PDF slide decks shown in the tool (Help & reading › Case studies, opened from the left column) and on the documentation site's Case studies page. Every new deck gets an entry here in the same change (CLAUDE.md). blurb: one short sentence for the card. group: Overview, Vias, Packages, Cooling or Solver and mesh. docs (optional): the deck's page on the documentation site, relative to https://samerps.github.io/KiTherm/. Thumbnail: docs/deck_thumbs/<id>.jpg (python manual/tools/deck_thumbs.py). steps: internal step ids (1 Board, 2 Heat sources, 9 Part models, 3 Materials & geometry, 10 Vias, 4 Boundary conditions, 5 Mesh, 6 Solve, 7 Results).",
  "decks": [
   {
    "id": "natural-convection",
    "title": "Natural convection and the heat split",
+   "blurb": "How still air cools a board, and the h the tool gives every surface.",
+   "group": "Cooling",
    "kind": "educational",
    "file": "docs/natural_convection/natural_convection_slides.pdf",
    "summary": "What the heat-transfer coefficient h is, how still air cools a board (up-facing, down-facing, vertical), why h grows with the temperature rise and shrinks with size, and radiation. Then the tool's natural-convection h per surface, a board map of the h every surface gets (the 4-layer buck DC-DC board: 5 under the board to 44 W/m²K on small part sides), and the convection / radiation split.",
@@ -14,6 +16,8 @@
   {
    "id": "airflow-loop",
    "title": "Cooling a board with a fan: the board \u2194 air loop",
+   "blurb": "A fan on the board: the board-air loop, checked against TI AN-1520 with airflow.",
+   "group": "Cooling",
    "kind": "educational",
    "file": "docs/airflow/airflow_loop_slides.pdf",
    "summary": "Review of airflow phases 1-6. Why one h is a guess with a fan, and how the airflow loop works it out tile by tile: the detailed board and a simple air model exchange temperature and heat per tile until they agree. Checked against a heated plate, one coupled air + board run, three starting h, tile size, buoyancy, mesh and surface cells; the own solver (SPARTA) runs each round in about a second. Then the air box around a real board (the 4-layer buck DC-DC board), energy-conserving air, the full loop on the board (the 4-layer buck DC-DC board with a 2 m/s fan), TI AN-1520's measured θJA at 200 / 400 LFPM, matched within 1.1 % (a single textbook h does as well on that flat board; on the 4-layer buck DC-DC board, with a tall part upstream, it makes the parts 3-4 K too cool), and the Forced-air card, air box and results in the tool, with three methods (quick textbook h, airflow simulation, saved h) and a tall-part check to choose between them, the air mesh in the Mesh step and sections of the air in Results, what happens as the fan slows to 0 m/s (forced-only methods against natural and mixed convection; the quick method is now mixed), tall parts that make no heat as obstacles in the air, (the particle animations of phases 5 and 5b were removed: confusing in use), and buoyancy for still air and slow fans: the flow solved every round with the warm air rising, checked on the block against one coupled buoyant run, the 4-layer buck DC-DC board flat from still air to 2 m/s and standing (still air, a fan blowing up), and still air against the natural-convection correlations, which read cool on small boards. Then the flow without Elmer: our own flow solver with SPARTA (Elmer's equations, a block-preconditioned iterative solve), faster than Elmer on the 4-layer buck DC-DC board (392 s against 504 s) with the parts within 0.16 K and TI AN-1520 within 1 % of measured; tall parts that shed eddies have no steady laminar flow, so such a run now stops with a clear message instead of giving unsettled numbers (2-3 K cool), and time-averaging and the LVEL turbulence model were tried: LVEL settles them but reads cool (5 % on AN-1520), so it is an explicit opt-in. Illustrated: why a laminar steady solver finds no single flow behind a part that sheds eddies, what LVEL does (an eddy viscosity from the wall distance and speed) and why it reads cool, the wake-only cut-off c and its trade-off, and the verdict: our solver has Elmer's physics, is faster and more honest about failure, and should become the default once buoyancy passes. Buoyancy with our flow matches Elmer (the 4-layer buck DC-DC board in still air within 0.12 K, 2.4x faster; the block's fan and still-air checks within 0.1 K). A guidance slide says which turbulence setting to use when: laminar whenever it settles, LVEL only for shedding wakes as a cool lower bound, wake-only for sensitivity studies, and bracketing boards whose flow won't settle. A sweep of the 4-layer buck DC-DC board with its obstacles from still air to 2 m/s (laminar, LVEL, quick, and the same without obstacles) shows laminar settles only at slow fans (0.25 m/s and below; 0.5 m/s with buoyancy), the obstacles cost most in slow air (+3 K at 0.1-0.25 m/s, +0.6 K at 2 m/s), LVEL's cool bias grows with the fan (-0.3 K at 0.1 m/s to -4.2 K at 2 m/s), and our solver matches Elmer within 0.3 K at every speed without obstacles. The same sweep on a user's setup (four parts at 0.5 W, Q1/Q2 from STEP, the board's mask) confirms it: laminar settles only at 0.25 m/s and below (0.5 m/s with buoyancy), the obstacles add +2.2 K at slow fans and +0.5 K at 2 m/s, and LVEL reads -0.4 to -2.5 K against laminar. A second board, the MHz inverter (six parts at 0.5 W, a 13.5 mm inductor L5 in the middle), still air to 2 m/s with LVEL: a fan at 2 m/s takes Q2 from 72.8 to 48.1 °C, L5 shelters the inductors behind it (the quick method has them the wrong way round), laminar has no steady flow at 0.1 m/s, and forced LVEL at 2 m/s needed local pseudo-time steps to settle. Ends with every check in one table, the issues found, what is left and the decisions to make.",
@@ -24,6 +28,9 @@
   {
    "id": "via-validation",
    "title": "Via model validation",
+   "blurb": "The solid via prism against a detailed plated barrel: within about +1 to +2.5 %.",
+   "group": "Vias",
+   "docs": "case-studies/via_validation/",
    "kind": "case study",
    "file": "case_studies/via_validation/via_validation_slides.pdf",
    "summary": "How accurate the via model is: a detailed plated barrel against the tool's solid k_eff prism in unit cells, the app-note formulas, and the board-level re-runs of every study with vias. Through the board the prism is within about +1 ... +2.5 % (fine mesh).",
@@ -34,6 +41,9 @@
   {
    "id": "via-axisym",
    "title": "2D axisymmetric via cells",
+   "blurb": "Calibrating each via type on a detailed r-z cell, and where it pays off.",
+   "group": "Vias",
+   "docs": "case-studies/via_validation/",
    "kind": "case study",
    "file": "case_studies/via_validation/axisym_slides.pdf",
    "summary": "Calibrating each via type's prism conductivity on a detailed r-z cell: where it beats the area formula (laser microvias, wicked, thinned or back-drilled vias) and where it gains nothing (ordinary through vias); via blocks for large boards.",
@@ -44,6 +54,9 @@
   {
    "id": "via-mesh",
    "title": "How via prisms are meshed",
+   "blurb": "Each via is its own meshed 8-sided prism; the buck board measured.",
+   "group": "Vias",
+   "docs": "background/via_mesh/",
    "kind": "educational",
    "file": "docs/via_mesh/via_mesh_slides.pdf",
    "summary": "Is a via really a volume in the mesh? Yes: each via is a solid 8-sided prism of the drill's area, meshed with its own tetrahedra and conformal with the FR4 and copper around it (copper wins where a via crosses a plane). Why flat sides and not a cylinder, the element size (the copper size, finer near heat sources, one element across a 0.3 mm via), and the whole 4-layer buck DC-DC board measured: 289 prisms, 92 k of 2.73 M tets (3.4 %), a median of 162 tets per 0.3 mm via and about 1,200 under Q2, with cuts through the mesh around Q2.",
@@ -54,6 +67,9 @@
   {
    "id": "gn005",
    "title": "GN005: GS66508P, PCB thermal resistance against thermal vias",
+   "blurb": "GaN Systems GN005: PCB thermal resistance against the number of thermal vias.",
+   "group": "Vias",
+   "docs": "case-studies/gn005_gs66508p/",
    "kind": "case study",
    "file": "case_studies/gn005_gs66508p/GN005_Thermal_Vias_slides.pdf",
    "summary": "GaN Systems' Figure 6: a GS66508P at 10 W on a 2-layer 2 oz board, R_PCB against the number of thermal vias under the pad. Same trend; the absolute value matches with about half the plating.",
@@ -64,6 +80,9 @@
   {
    "id": "thinpak",
    "title": "Infineon ThinPAK 8x8: Rth against via matrix (measured)",
+   "blurb": "Infineon ThinPAK 8x8: measured Rth against the via matrix.",
+   "group": "Vias",
+   "docs": "case-studies/infineon_thinpak8x8/",
    "kind": "case study",
    "file": "case_studies/infineon_thinpak8x8/ThinPAK8x8_Via_Study_slides.pdf",
    "summary": "Ten measured thermal-via variants under a ThinPAK 8x8 CoolMOS. The dense variants land within or close to the measured error bars; no single via conductance fits the sparse ones.",
@@ -74,6 +93,9 @@
   {
    "id": "an50019",
    "title": "Nexperia AN50019: LFPAK on four substrates, cold plate and still air (measured)",
+   "blurb": "Nexperia LFPAK on four substrates, cold plate and still air (measured).",
+   "group": "Packages",
+   "docs": "case-studies/nexperia_an50019/",
    "kind": "case study",
    "file": "case_studies/nexperia_an50019/Nexperia_AN50019_LFPAK_slides.pdf",
    "summary": "LFPAK33 / 56 / 88 on FR4 1-, 2- and 4-layer and IMS, measured Rth(j-amb) on a cold plate and in still air. Still air within +0.4 ... +18 % on all twelve boards; the via layout under the tab is the main unknown.",
@@ -84,6 +106,9 @@
   {
    "id": "epc2619",
    "title": "EPC2619 half-bridge on the EPC90153 board",
+   "blurb": "EPC2619 half-bridge on the EPC90153 board against EPC's numbers.",
+   "group": "Packages",
+   "docs": "background/epc2619_halfbridge/",
    "kind": "case study",
    "file": "docs/epc2619_halfbridge/EPC2619_EPC90153_slides.pdf",
    "summary": "Board-side thermal trends of two eGaN FETs: board area (within about 8 % of EPC's curve), copper weight (within about 5 %) and via layouts (EPC's order, half to two thirds of the effect), on 4- and 6-layer stack-ups.",
@@ -94,6 +119,9 @@
   {
    "id": "an1520",
    "title": "TI AN-1520: LM2652 exposed-pad TSSOP on six measured boards",
+   "blurb": "TI LM2652 exposed-pad TSSOP on six measured boards.",
+   "group": "Packages",
+   "docs": "case-studies/ti_an1520_htssop/",
    "kind": "case study",
    "file": "case_studies/ti_an1520_htssop/TI_AN1520_LM2652_slides.pdf",
    "summary": "KiCad's HTSSOP-28 STEP model with a die added, on TI's six test boards. With per-surface emissivity, the ideal and modified JEDEC boards are within 2 % of TI's measurements; the cross-hatched boards stay 11-17 % low. Lessons for package models, emissivity and natural convection.",
@@ -104,6 +132,9 @@
   {
    "id": "own-solver",
    "title": "Our own heat solver (SPARTA) and the end of ElmerGrid",
+   "blurb": "SPARTA, the built-in solver: within a few mK of Elmer, 4-40x faster.",
+   "group": "Solver and mesh",
+   "docs": "reference/own-solver/",
    "kind": "case study",
    "file": "docs/own_solver/own_solver_slides.pdf",
    "summary": "In the app: Solve › Solver › SPARTA. An exploration: our own finite-element assembly (P1 tets, every boundary type, Newton radiation) with SPARTA, a sparse direct solver, for the linear system; and a built-in mesh converter that replaces ElmerGrid. Checked against Elmer on the same meshes: two boards and a matrix of boundary-condition cases agree to a few millikelvins (3D surface and cross-section fields side by side), 4-40x faster per case.",
@@ -114,6 +145,8 @@
   {
    "id": "analytic-verification",
    "title": "Analytic verification: does the solver get the textbook answer?",
+   "blurb": "Conduction-only boards against the exact Fourier-series answer and FEMM.",
+   "group": "Overview",
    "kind": "case study",
    "file": "case_studies/analytic_verification/analytic_verification_slides.pdf",
    "summary": "A 50 x 50 mm board, bottom face at 25 C, everything else insulated: 1D, centred, moved and strip sources on bare FR-4 and a buried spreader, against the exact Fourier-series solution, and the strips against FEMM 5.0. 1D is exact; 26 uniform-flux cases converge to the series (within -1.4 % at elements / 4; the default mesh reads 2-6 % low on 2-5 mm sources). Real copper pads converge slowly (default mesh 4-13 % low). Three tool issues found on the way.",
@@ -124,6 +157,9 @@
   {
    "id": "coupling-radiation",
    "title": "Coupling matrix with radiation: linearised at the case",
+   "blurb": "The coupling matrix with radiation, linearised at the operating case.",
+   "group": "Cooling",
+   "docs": "case-studies/coupling_radiation/",
    "kind": "case study",
    "file": "case_studies/coupling_radiation/coupling_radiation_slides.pdf",
    "summary": "The coupling matrix's unit solves (one source at 1 W, the others off) now keep the radiation h each face had in the case, h_rad = eps sigma (T*^2 + Ta^2)(T* + Ta), as they already kept the natural-convection h. The what-if then reproduces the case at its own powers: within 0.0001 K with SPARTA and 0.003 K with Elmer on a two-pad check board, against 1.4-2.3 K before, and against 8.7 K before on the public LibreSolar BMS C1 power stage (8 TOLL MOSFETs at 1 W, natural convection, eps 0.9).",
@@ -134,6 +170,9 @@
   {
    "id": "mesh-speed",
    "title": "Mesh speed: where the time goes, and what could make it faster",
+   "blurb": "Where meshing time goes, and what could make it faster.",
+   "group": "Solver and mesh",
+   "docs": "case-studies/mesh_speed/",
    "kind": "case study",
    "file": "case_studies/mesh_speed/mesh_speed_slides.pdf",
    "summary": "Every stage of a KiTherm build timed on the public buck DC-DC board (fresh 279 s: the OCC fragment is half; cached rebuild 106 s: Gmsh's 3D recovery and refinement 55 %; adaptive passes: 1D curve meshing against the PostView field) and on the MHz inverter, with Amdahl bounds for the whole job. GPU meshers (gDel3D, gQM3D, a Metal port) cannot pay: the Delaunay step they replace is 1-5 % of a build, and gQM3D lacks a size field and region tags. Measured CPU options, each checked to 0.02 K per part: two one-line Gmsh options (-20 s per adaptive pass, -7 s per build) and the unreleased Gmsh 5.0 nightly (rebuild 106 -> 49 s, fresh 279 -> 170 s). A 2.5D layer-by-layer build: the global overlay fails; per-layer arrangements cost 12.7 s.",
@@ -144,6 +183,9 @@
   {
    "id": "gmsh5-nightly",
    "title": "Gmsh 5 nightly and multi-core meshing",
+   "blurb": "Gmsh 5 nightly and multi-core meshing (HXT) measured.",
+   "group": "Solver and mesh",
+   "docs": "case-studies/gmsh5_nightly/",
    "kind": "case study",
    "file": "case_studies/gmsh5_nightly/gmsh5_nightly_slides.pdf",
    "summary": "Gmsh 4.15.2 against the unreleased Gmsh 5.0 nightly on the LibreSolar BMS C1 power stage (9.2 M tets): the mesh 2135 s -> 1300 s (-39 %) with the same MOSFET temperatures (0.01 K), but no gain on the smaller buck board. Which build stages use the cores (only the surface mesh uses them all; the fragment and the Delaunay volume mesh run on one), and Delaunay against the multi-core HXT volume mesher (3x faster on BMS C1 with Gmsh 4, slower on the buck board, temperatures within 0.03 K).",
@@ -154,6 +196,8 @@
   {
    "id": "flow-tolerance",
    "title": "Airflow stop criterion: 1e-2 vs 1e-1",
+   "blurb": "The airflow stop criterion: 1e-2 against 1e-1.",
+   "group": "Cooling",
    "kind": "case study",
    "file": "case_studies/flow_tolerance/flow_tolerance_slides.pdf",
    "summary": "Could our own airflow solver (flow.py + SPARTA) stop at a 10 % velocity change per step instead of 1 %? On the 4-layer buck DC-DC board: laminar forced air at 2 m/s agrees within 0.03 K but runs only 13 % faster; with LVEL turbulence and obstacles the parts read 2.2-2.9 K too cool; in still air the board-air loop no longer converges and the run is 59 % slower; and a laminar flow that sheds eddies (no steady flow) is accepted instead of stopped. The stop stays at 1e-2.",
@@ -164,6 +208,9 @@
   {
    "id": "kitherm-summary",
    "title": "KiTherm at a glance",
+   "blurb": "The whole tool on a few slides: what each step does.",
+   "group": "Overview",
+   "docs": "background/summary/",
    "kind": "educational",
    "file": "docs/summary/kitherm_summary.pdf",
    "summary": "One slide with the tool's main features: importing the KiCad board (copper, vias and stack-up), heat sources and 3D STEP part models with a die, natural convection, cold plates and the airflow simulation (fan and still air with buoyancy), the board and air mesh (Gmsh), the solvers (SPARTA built in, Elmer FEM optional), the analyses (coupling matrix and what-if, thermal network, parameter sweep, line profiles, the temperature under every part, case comparison, heat paths), the check against 22 measured boards, and export, cloud runs and install.",
@@ -174,6 +221,9 @@
   {
    "id": "to220-vertical",
    "title": "A TO-220 standing upright: through-hole parts",
+   "blurb": "A TO-220 standing upright: through-hole parts against the datasheet.",
+   "group": "Packages",
+   "docs": "case-studies/to220_vertical/",
    "kind": "case study",
    "file": "case_studies/to220_vertical/to220_vertical_slides.pdf",
    "summary": "KiCad's own TO-220-3_Vertical footprint and 3D model standing on a 50 × 50 mm two-layer board, 1 W, still air and radiation. How the tool builds a through-hole part (leads through the plated holes, solder round the lead in the hole, a solder fillet on the far side) and the new Die inside option for a die on a tab standing up. Nine setups, from the default suggestion (the whole model makes the heat, 80 K/W) to a die on the tab with the tab joined to the centre lead on a drain pour (60.9 K/W against the datasheet's 62 K/W rating). KiCad's model leaves 1.26 mm of moulding between the tab and the centre lead: joining them takes θJA from 86.9 to 60.9 K/W on the pour board. Solder in the hole and fillets change θJA by under 0.5 %.",
@@ -184,6 +234,9 @@
   {
    "id": "power-packages",
    "title": "TO-247 and DPAK: more power packages",
+   "blurb": "TO-247 and DPAK against their datasheet thermal resistances.",
+   "group": "Packages",
+   "docs": "case-studies/power_packages/",
    "kind": "case study",
    "file": "case_studies/power_packages/power_packages_slides.pdf",
    "summary": "KiCad's TO-247-3_Vertical and TO-252-2 (DPAK) footprints and 3D models on the TO-220 study's 50 × 50 mm two-layer board, 1 W, still air and radiation. A die on the side of the TO-247's tab and on the DPAK's tab. With the tab joined to the centre lead on a drain pour the TO-247 reads 38.4 K/W against a 40 K/W rating; the DPAK reads 48.5 K/W on a one square inch pad against 50 K/W, and 126.6 K/W on its footprint alone against 110. Three fixes found on the way: a pad die centred on the covered part of the pad, a tab die kept out of the TO-247's mounting hole, and solder kept 50 µm inside through-hole pads (a Gmsh crash on oval pads).",
