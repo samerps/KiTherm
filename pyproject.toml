@@ -15,8 +15,12 @@ requires-python = ">=3.9"
 # itself to the Python that has NumPy and SciPy (pyenv.py: your choice in
 # Settings > Tool locations, else the python3 on PATH / Homebrew's). Gmsh and
 # SPARTA are found anywhere on the computer, or fetched into KiTherm's cache
-# when missing (fetch.py, `kitherm setup`). kitherm[all] installs everything
-# into KiTherm's own environment instead.
+# when missing (fetch.py, `kitherm setup`). SPARTA comes with KiTherm: each
+# release carries its pinned wheels and source, and KiTherm fetches the one
+# for this computer by itself the first time it finds none (it is not a
+# dependency here, which would put NumPy and SciPy into the uv tool's
+# environment). kitherm[all] installs everything into KiTherm's own
+# environment instead.
 dependencies = []
 
 [project.optional-dependencies]
@@ -33,7 +37,7 @@ all = [
 report = ["matplotlib"]
 # Gmsh's Python module in KiTherm's environment instead of found or fetched
 gmsh = ["gmsh>=4.11,<5"]
-# SPARTA (AGPL-3.0, from PyPI, not bundled) in KiTherm's environment; forces it
+# SPARTA (AGPL-3.0, from PyPI) in KiTherm's environment; forces it
 # on any platform (built from source where it has no wheel)
 sparta = ["sparta-solver>=0.3.9,<0.4"]
 
@@ -50,4 +54,4 @@ version = {attr = "kitherm.version.__version__"}
 
 [tool.setuptools.package-data]
 kitherm = ["web/*.html", "web/*.js", "web/*.css", "web/vendor/*", "requirements.txt", "README.md",
-           "build.json", "docs/*.md"]
+           "build.json", "docs/*.md", "licenses/*/*"]

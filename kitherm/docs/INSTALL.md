@@ -10,7 +10,7 @@ and solves it with its built-in solver (**SciPy + SPARTA**), or with
 | NumPy, in that Python | all the number crunching | yes |
 | SciPy, in that Python | the built-in solver, the default | yes |
 | Gmsh (its Python module) | geometry and meshing (found anywhere on the computer, else fetched by KiTherm) | yes |
-| SPARTA (Python, AGPL-3.0) | makes the built-in solver fast (found in any Python, else fetched by KiTherm; without it, SciPy's direct solver) | recommended |
+| SPARTA (Python, AGPL-3.0) | makes the built-in solver fast; comes with KiTherm (found in any Python, else fetched by KiTherm by itself; without it, SciPy's direct solver) | comes with KiTherm |
 | Elmer FEM (`ElmerSolver`) | the other solver (Solve step › Solver: Elmer) | optional |
 | KiCad 3D model libraries | part sizes and STEP part models | recommended |
 | zstandard (Python) | 3D models embedded in a board file (built into Python 3.14+; without it those parts keep their estimated size) | optional |
@@ -88,11 +88,20 @@ kitherm env
 
   Where each was found is remembered in `~/.cache/kicad_thermal/found.json`;
   `kitherm setup` searches again.
-- **Missing Gmsh or SPARTA?** `kitherm setup` downloads the pinned wheel from
-  PyPI (Gmsh 4.15.2, SPARTA 0.3.9), checks its sha256, and unpacks it into
-  `~/.cache/kicad_thermal/fetched/`. Nothing is installed into Python. The
-  start page has a *Fetch Gmsh* button, and *Settings › Tool locations* a
-  *Fetch SPARTA* one.
+- **SPARTA comes with KiTherm.** When none of the places above has it,
+  KiTherm fetches the SPARTA that comes with it by itself, the first time it
+  starts: the pinned wheel for your computer (SPARTA 0.3.9) from this
+  KiTherm release's assets on GitHub, else from PyPI, checked against the
+  sha256 KiTherm pins, and unpacked into `~/.cache/kicad_thermal/fetched/`
+  with SPARTA's licence and notices. Nothing is installed into Python. An
+  update to a KiTherm that pins a newer SPARTA fetches that one the same
+  way. `KT_SPARTA_AUTOFETCH=0` (or `"sparta_autofetch": false` in
+  settings.json) turns this off.
+- **Missing Gmsh?** `kitherm setup` downloads the pinned wheel from PyPI
+  (Gmsh 4.15.2), checks its sha256, and unpacks it into
+  `~/.cache/kicad_thermal/fetched/` (and fetches SPARTA too, if it is still
+  missing). The start page has a *Fetch Gmsh* button, and *Settings › Tool
+  locations* a *Fetch SPARTA* one.
   - **Linux ARM:** there is no Gmsh download, so use `apt install
     python3-gmsh`.
   - **`KT_FIND_EXISTING=0`** uses only your settings, the Python KiTherm runs
@@ -225,13 +234,20 @@ image instead of Docker), see `.claude/skills/cloud-cad-tools`.
 The Solve step's **Solver** is *SPARTA* unless you pick Elmer: the tool's own finite-element
 code builds the heat equation from the mesh, and [SPARTA](https://github.com/FennisRobert/SPARTA),
 a sparse direct solver, solves it (no Elmer needed; validation in
-`docs/own_solver/`). It needs SciPy; SPARTA itself is optional (without it
-SciPy's slower direct solver is used). **SPARTA is AGPL-3.0.**
+`docs/own_solver/`). It needs SciPy. SPARTA comes with KiTherm; without it
+SciPy's slower direct solver is used.
+
+**SPARTA is free software under the GNU AGPL v3 or later** (KiTherm is
+GPL-3.0-or-later), by Robert Fennis and Milan Rother, used unmodified. Its
+licence and notices are in `kitherm/licenses/sparta/` and next to the fetched
+copy; its source, `sparta_solver-0.3.9.tar.gz`, is attached to every KiTherm
+release, and is also on PyPI and in SPARTA's repository at `v0.3.9`.
 
 KiTherm uses a SPARTA you already have, either in the Python it runs on or
 pip-installed in another Python on your PATH (abi3, so the Python version
-doesn't matter). Otherwise `kitherm setup`, or *Fetch SPARTA* in Settings ›
-Tool locations, fetches 0.3.9 from PyPI. The manual routes below still work
+doesn't matter). Otherwise it fetches the one that comes with it by itself
+(from the KiTherm release, else PyPI); `kitherm setup`, or *Fetch SPARTA* in
+Settings › Tool locations, does the same. The manual routes below still work
 and come first.
 
 SPARTA's downloads are Python wheels, the same files on its

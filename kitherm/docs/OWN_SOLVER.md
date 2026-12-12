@@ -127,10 +127,13 @@ iterative fallback (AMG-preconditioned CG) is needed.
 
 ## Costs and risks
 
-- **Licence: SPARTA is AGPL-3.0.** Using it as an optional pip dependency is
-  the lightest option; bundling it, or serving the tool over a network,
-  carries AGPL obligations. Decide before making it the default. The SciPy
-  fallback keeps the tool usable without it.
+- **Licence: SPARTA is AGPL-3.0-or-later.** It comes with KiTherm (Dec 2026):
+  each release carries its wheels, its source and its licence and notices
+  (`kitherm/licenses/sparta/`), and KiTherm fetches it when the computer has
+  none. AGPL-3.0 and KiTherm's GPL-3.0 may be combined (§13 of both). Used
+  unmodified, and served on 127.0.0.1 only, so the AGPL's network clause asks
+  nothing more; modifying SPARTA, or serving KiTherm to others over a network,
+  would. The SciPy fallback keeps the tool usable without it.
 - SPARTA is young (0.3.x, two authors). Keep Elmer as the reference and
   fallback for a while, and `fem_check.py` as a test.
 - Results are complex128 internally: roughly double a real factorization.

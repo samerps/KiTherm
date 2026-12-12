@@ -1144,6 +1144,11 @@ def serve(path=None, port=8765, open_browser=True):
     if path and start.is_file():
         url += "?open=" + urllib.parse.quote(str(start))
     print(f"KiTherm UI at {url}  (Ctrl+C to stop)", flush=True)
+    try:                         # SPARTA comes with KiTherm: fetched now if it's not on this computer
+        from . import fetch
+        fetch.ensure_in_background("sparta")
+    except Exception as e:          # noqa: BLE001  (the solver falls back to SciPy)
+        print(f"SPARTA: {e}", flush=True)
     if open_browser:
         threading.Timer(0.5, lambda: webbrowser.open(url)).start()
     try:

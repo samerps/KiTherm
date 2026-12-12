@@ -10,6 +10,7 @@ also contains, or depends on, the following.
 | [three.js](https://threejs.org) and its OrbitControls | `kitherm/web/vendor/` | MIT ([`THREE_LICENSE`](kitherm/web/vendor/THREE_LICENSE)) |
 | KiCad library 3D model `TO-252-2.step` and footprint `TO-252-2.kicad_mod` (also embedded in the LM1117 boards) | `case_studies/lm1117_to252/tools/` | CC-BY-SA 4.0 with the KiCad library exception ([gitlab.com/kicad/libraries](https://gitlab.com/kicad/libraries)) |
 | KiCad library 3D model and footprint for HTSSOP-28-1EP | `case_studies/ti_an1520_htssop/tools/` | CC-BY-SA 4.0 with the KiCad library exception ([note](case_studies/ti_an1520_htssop/tools/KICAD_LIBRARY_LICENSE.md)) |
+| [SPARTA](https://github.com/FennisRobert/SPARTA) 0.3.9 (`sparta-solver`), unmodified: its licence and notices; the wheels and their source as release assets, fetched by KiTherm when your computer has no SPARTA | `kitherm/licenses/sparta/`; the release assets (`sparta_solver-*`, `SPARTA-*`) | AGPL-3.0-or-later ([`LICENSE`](kitherm/licenses/sparta/LICENSE), [notices](kitherm/licenses/sparta/THIRD-PARTY-NOTICES), [source and details](kitherm/licenses/sparta/README.md)) |
 | `LM2652_HTSSOP28_die.step`, derived from the HTSSOP-28 model by `make_package.py` (also embedded in the AN-1520 boards) | `case_studies/ti_an1520_htssop/tools/` | CC-BY-SA 4.0 with the KiCad library exception, as its source |
 
 The example boards' other 3D models are referenced by KiCad's path variables
@@ -24,7 +25,6 @@ manufacturers' and are published with the board by its author.
 | Package | Licence | How |
 |---|---|---|
 | [Gmsh](https://gmsh.info) | GPL-2.0-or-later | the mesh; yours, or fetched from PyPI by `kitherm setup` |
-| [SPARTA](https://github.com/FennisRobert/SPARTA) (`sparta-solver`) | AGPL-3.0-or-later | the fast solver; yours, or fetched from PyPI by `kitherm setup`; not bundled |
 | NumPy, SciPy, zstandard | BSD | from your Python |
 | matplotlib (optional) | PSF-based (matplotlib licence) | the PDF report |
 | [Elmer FEM](https://www.elmerfem.org) (optional) | GPL | a separate program |
