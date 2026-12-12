@@ -334,9 +334,31 @@ The cost per cell rises with size and with z refinement: thinner z cells make th
 
 About 6–12 µs per cell per step, almost all in the pressure Poisson solve (18–27 AMG-CG iterations per step, 43 once the thin wall cells make the grid anisotropic). Air flow is the part a GPU must speed up: a buck board in air at 0.2 mm would be several million cells and hours on this CPU.
 
-### 5.2 GPUs
+### 5.2 Apple M4 (10-core GPU, 16 GB, PyTorch 2.15 on MPS)
 
-*Pending:* the Mac probe (M0), the Mac conduction and air-flow runners, and the Colab notebook.
+**Probe (M0):** `torch.mps.compile_shader` works. The fused MSL stencil runs at 46–78 GB/s (eager PyTorch 13–15 GB/s), the z-line Thomas solve at 56–99 GB/s, against a triad of 93 GB/s. A kernel launch costs 1.6 µs, an eager op 3.1–3.5 µs, a host sync about 160 µs. MLX 0.32 reaches about the same speed as the Metal kernels. Apple GPUs have no float64: every host-device copy casts in NumPy (`voxel/tdev.py`), and the defect correction stays on the host.
+
+**Same machine, buck board, full case** (natural-convection loop and radiation, from the project file to the part temperatures):
+
+| Method | Cells / elements | Time | Q2 °C |
+|---|---|---|---|
+| KiTherm (geometry + Gmsh + SPARTA) | 2.69 M tets | 202 s, 195 s (≈122 s geometry and mesh, ≈80 s solve) | 88.65 |
+| KiTherm, solve only on the existing mesh | 2.69 M tets | 67 s (without the report) | 88.65 |
+| voxel 0.4 mm, Metal kernels | 0.31 M | 5.0 s, 4.5 s | 90.59 |
+| voxel 0.2 mm, Metal kernels | 1.25 M | 15.9 s, 15.8 s | 90.59 |
+| voxel 0.2 mm, eager PyTorch on MPS | 1.25 M | 52.2 s | 90.59 |
+| voxel 0.2 mm, M4 CPU (pyamg) | 1.25 M | 52.8 s | 90.59 |
+| voxel 0.1 mm, Metal kernels | 4.92 M | 121 s | 90.75 |
+| voxel 0.05 mm, Metal kernels | 19.5 M | 802 s | 90.91 |
+
+- At 0.2 mm the voxel path is about 12× faster than a KiTherm build and about 4× faster than a KiTherm re-solve on an existing mesh. GPU and CPU agree to three decimals on all four parts.
+- The gain comes from the fused kernels: eager PyTorch on the GPU is no faster than the CPU.
+- 0.1 mm costs 7.6× the 0.2 mm time for 4× the cells: the float32 multigrid-CG needs 2,420 inner iterations against 1,035. Below 0.2 mm the cost grows faster than the answer moves (Q2 +0.3 K from 0.2 to 0.05 mm).
+- The Q2 offset against KiTherm (about +2 K) is the same at every grid size (§4.3).
+
+### 5.3 CUDA (Colab)
+
+*Pending:* the Colab notebook.
 
 ## 6. Recommendation
 
