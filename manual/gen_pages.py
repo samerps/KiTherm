@@ -186,7 +186,10 @@ def read(rel: str) -> str:
 
 
 # --- the repository's front page (the site's home page is manual/index.md)
-add_page("start/about.md", "README.md", read("README.md"))
+# (it opens with the logo, not a "# " heading: the page gets its own title)
+_readme = read("README.md")
+add_page("start/about.md", "README.md",
+         _readme if re.match(r"#\s", _readme) else "# About KiTherm\n\n" + _readme)
 
 # --- installation guide
 add_page("start/install.md", "kitherm/docs/INSTALL.md", read("kitherm/docs/INSTALL.md"))
