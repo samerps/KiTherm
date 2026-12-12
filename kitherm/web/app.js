@@ -717,7 +717,8 @@ function attachPanZoom(el, svg) {
     ev.preventDefault();
     // follows the amount: a mouse notch (~100 px) about 1.2x, a trackpad pinch's many small events smoothly
     const d = ev.deltaY * (ev.deltaMode === 1 ? 16 : ev.deltaMode === 2 ? 400 : 1);
-    const [px, py] = toSvg(ev); const k = Math.min(2, Math.max(0.5, Math.exp(d * 0.002))); const vb = el._vb;
+    const pinch = ev.ctrlKey && ev.deltaMode === 0 && Math.abs(ev.deltaY) < 50;   // a trackpad pinch: small deltas, ctrlKey set
+    const [px, py] = toSvg(ev); const k = Math.min(2, Math.max(0.5, Math.exp(d * (pinch ? 0.01 : 0.002)))); const vb = el._vb;
     el._vb = [px - (px - vb[0]) * k, py - (py - vb[1]) * k, vb[2] * k, vb[3] * k];
     svg.setAttribute("viewBox", el._vb.join(" "));
   }, { passive: false });
