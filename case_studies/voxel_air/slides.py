@@ -137,13 +137,24 @@ slide("In the app", f"""<div class="cols" style="grid-template-columns:1fr 1fr">
 <div>{img('app_results.png', 'width:92%')}<p class="cap">Results › Airflow: how the flow stopped, heat into the air, outlet rise, the parts at each check.</p></div></div>""",
       "App", "Screenshots from a cloud run on the CPU test backend (3mm air cells).")
 
+# ---- checks: air grid and box
+CK = json.loads((HERE / "results/mac_m4/checks_20261212.json").read_text())
+sg = lambda v: f"{v:+.2f}".replace("-", "−")
+slide("0.8mm air cells and the default box are enough on this board", table(["Change from the 0.8mm run, K", *SRC, "Time"],
+    [["LVEL 2m/s, 0.4mm air cells"] + [sg(CK["lvel_0p4"]["delta_vs_0p8_K"][r]) for r in SRC] + [f"{CK['lvel_0p4']['wall_s']:.0f}s"],
+     ["Still air, 0.4mm air cells"] + [sg(CK["still_0p4"]["delta_vs_0p8_K"][r]) for r in SRC] + [f"{CK['still_0p4']['wall_s']:.0f}s"],
+     ["Still air, box twice as far out"] + [sg(CK["still_bigbox"]["delta_vs_default_box_K"][r]) for r in SRC] + [f"{CK['still_bigbox']['wall_s']:.0f}s"]])
+    + """<ul class="big"><li>Halving the air cells in the board's plane moves the parts by at most 0.5K.</li>
+<li>The still-air box's open sides (a still room outside) do not reach the parts.</li>
+<li>The finer grid refines x and y only; z keeps its layers.</li></ul>""", "Checks", "Same Mac. The study's 0.3m/s case on 0.4mm cells moved 0.1K.")
+
 # ---- 7 caveats and next
 slide("Open caveats", """<div class="cols"><div><ul class="big">
 <li>Q2 reads 1.3 to 3.2K above the mesh method (half of it the part-cell conduction gap).</li>
-<li>Laminar 2m/s never settles past tall parts; LVEL settles but reads cool.</li>
-<li>Still air uses an open-side rule (still room outside); its effect is not measured.</li>
+<li>LVEL settles the wakes but reads cool.</li>
+<li>Laminar 2m/s past tall parts: means ± range, not one steady flow.</li>
 <li>Laminar with obstacles may have stopped on a slow swing (mean 73.4 ± 0.6K); a longer run would show whether it holds.</li></ul></div>
-<div><ul class="big"><li>Only the 0.3m/s case was run on a 0.4mm air grid (0.1K change).</li>
+<div><ul class="big"><li>Grid checks refined the air in x and y only, not in z.</li>
 <li>Buoyancy with a fan checked on the flat board at 0.3m/s only.</li>
 <li>Buoyancy also makes the box taller, so on/off differ in more than buoyancy.</li>
 <li>Fixed-temperature and heat-flux boundaries with air: phase 3.</li></ul></div></div>""", "Caveats",

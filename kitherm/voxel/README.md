@@ -119,9 +119,13 @@ Caveats still open (the study's, REPORT 5.4-5.5):
 2. Laminar 2 m/s past the buck's tall parts never settles (shedding): it
    ends *swaying*, mean ± range. "Unsettled" can also be a step-size
    artefact (try a smaller cfl).
-3. Still air uses the open-side rule above; its effect on the temperatures
-   has not been measured against the mesh method's closed box.
-4. Only the 0.3 m/s case was checked on a 0.4 mm air grid (0.1 K change).
+3. Still air uses the open-side rule above. A box about twice as far out
+   on every side moved the buck's parts by 0.01 K (case_studies/voxel_air),
+   so the sides are far enough; it was not compared with the mesh method's
+   closed box.
+4. Air cells: 0.4 mm instead of 0.8 mm in the board's plane moved the
+   buck's parts by at most 0.5 K (LVEL 2 m/s, still air, 0.3 m/s); z was
+   not refined in those checks.
 5. Buoyancy with a fan was checked on the flat board at 0.3 m/s only.
 6. Before the trend check, the M4 still-air run (case_studies/voxel_air)
    stopped while Q2 still crept 0.03 K per check.

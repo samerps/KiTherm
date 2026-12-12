@@ -56,6 +56,22 @@ seen.
   rose for 6 checks, then dipped once; the last two 8-check means were
   0.18 K apart); a longer run would show whether 73.4 holds.
 
+## Grid and box checks
+
+`results/mac_m4/checks_20261212.json` (same Mac):
+
+| Check | Q2 | Q1 | L4 | U1 | Time |
+|---|---|---|---|---|---|
+| LVEL, 0.4 mm air cells (1.41 M cells) | −0.34 | −0.10 | −0.51 | −0.23 K | 104 s |
+| Still air, 0.4 mm air cells (1.71 M) | +0.13 | +0.35 | +0.10 | +0.14 K | 275 s |
+| Still air, box about twice as far out on every side | 0.00 | −0.01 | −0.01 | −0.01 K | 237 s |
+
+Changes from the 0.8 mm runs. Halving the air cells in the board's plane
+moves the parts by at most 0.5 K; the still-air box's open sides (a still
+room outside) do not reach the parts. `--cell 0.4` refines x and y only (z
+keeps its layers, the far cells stay about 4 mm), so this is an in-plane
+check, not a full grid study.
+
 ## Files
 
 - `run_cases.py`: the cases; writes `results/<machine>/<case>.json`.
