@@ -230,7 +230,7 @@ async function gvIso(rebuild, refit = rebuild) {
   const vw = await viewer("v3dGrid", { onPick: (ref) => { if (String(ref).startsWith("gvplane:")) { GV.ax = ref.slice(8); gvMoved(); } } });
   if (rebuild || !GV.iso || GV.iso.vw !== vw) {
     const T = V.THREE;
-    const board = V.boardScene(withBodies(S.data.board), { netKeep: netKeep(), zScale: 1, explode: 0, showParts: true,
+    const board = V.boardScene(withBodies(S.data.board), { netKeep: netKeep(), zScale: 1, explode: 0, showParts: false,
       sources: sourceMap(V), dimOthers: true, sourceLabels: true, stepParts: pmBoardParts() });
     // the board see-through so the planes show inside it; heat sources solid, the other parts
     // light (the opacity slider still applies); parts give up their pick ref so a click
