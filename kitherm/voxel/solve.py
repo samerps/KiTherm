@@ -10,6 +10,8 @@ The loops follow the mesh method (elmer._natural_iterations + fem.solve_system):
 Each face: conductance A / (rhalf + 1 / (h + h_rad)) to its reference, where h
 is the boundary part's (mask resistance in series already, elmer.bc_parts).
 """
+from __future__ import annotations
+
 import time
 
 import numpy as np
