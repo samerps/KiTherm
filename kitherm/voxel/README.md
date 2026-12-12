@@ -63,7 +63,9 @@ Mac, and what each next phase starts from.
   the general study, *Run on the GPU*), the airflow card (still air and
   fan: the voxel card, `renderAirCardVoxel`, no quick or saved-h method), Materials (copper source and region greyed), the Results
   cards (*Grid*, *Solver*) and Blender button; `web/gridview.js`: the
-  Voxel grid step (cell sizes, grid size, the three linked planes);
+  Voxel grid step (cell sizes, grid size, one plane view with x / y / z
+  buttons, KT_ZOOM zoom, and an isometric `createViewer` view with the
+  three planes);
   `web/analysis_ui.js`: post-processing replaced by a note on voxel cases.
 - Settings: `elmer.FEATURES["voxel_method"]`. A voxel project's air needs
   no other experimental switch (the mesh method's `airflow_simulation` and

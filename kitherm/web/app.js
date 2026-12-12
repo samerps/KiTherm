@@ -715,7 +715,9 @@ function attachPanZoom(el, svg) {
   svg.addEventListener("wheel", (ev) => {
     if (!window.KT_ZOOM.allowed(ev)) { window.KT_ZOOM.nudge(el); return; }   // the page scrolls
     ev.preventDefault();
-    const [px, py] = toSvg(ev); const k = ev.deltaY > 0 ? 1.2 : 1 / 1.2; const vb = el._vb;
+    // follows the amount: a mouse notch (~100 px) about 1.2x, a trackpad pinch's many small events smoothly
+    const d = ev.deltaY * (ev.deltaMode === 1 ? 16 : ev.deltaMode === 2 ? 400 : 1);
+    const [px, py] = toSvg(ev); const k = Math.min(2, Math.max(0.5, Math.exp(d * 0.002))); const vb = el._vb;
     el._vb = [px - (px - vb[0]) * k, py - (py - vb[1]) * k, vb[2] * k, vb[3] * k];
     svg.setAttribute("viewBox", el._vb.join(" "));
   }, { passive: false });

@@ -1797,11 +1797,14 @@ project file): the **cell size** in the board's plane (0.2 mm), the
 largest **dielectric cell** height (0.2 mm), and the cell height **inside
 the parts** (0.1 mm). It shows the grid's size, its memory, the GPU, the
 via conductivities, and the grid itself, like openEMS shows its mesh:
-a z plane seen from above and two sections (at an x and a y), each cell
-painted with what fills it (laminate, copper, via, solder, part) and the
-cell faces drawn over it. Sliders move the three planes, *go to* jumps to
-a copper layer or a part, a click on one view moves the other two planes
-there, the wheel zooms. The grid is made the same way the solve makes it
+one plane at a time (buttons switch between a z plane seen from above and
+the sections at y and at x), each cell painted with what fills it
+(laminate, copper, via, solder, part) and the cell faces drawn over it,
+beside an isometric 3D view of the board that shows where the three
+planes are. The slider moves the plane on show, *go to* jumps to a copper
+layer or a part, a click on the plane moves the other two planes there,
+and a click on a plane in 3D shows it. Zoom as in the other viewers
+(Ctrl/⌘ + scroll, or pinch; Settings › Appearance), drag to pan. The grid is made the same way the solve makes it
 (about a second for the buck board at 0.2 mm), so what you see is what is
 solved.
 

@@ -381,21 +381,19 @@
       <div class="box viewbox gridview voxelonly">
         <div class="row tight"><h3 class="grow">Grid planes</h3><span class="hint" id="gvHover"></span></div>
         <div class="row tight wrap gvctl">
-          <label><span class="gvsw gvz"></span>z plane <input type="range" id="gvK" min="0" max="1" step="1"></label><span class="hint gvlbl" id="gvKl"></span>
-          <span class="grow"></span><label>go to <select id="gvJump"></select></label>
+          <div class="seg" id="gvAx"><button data-ax="z" class="on"><span class="gvsw gvz"></span>z plane (from above)</button><button data-ax="y"><span class="gvsw gvy"></span>section at y</button><button data-ax="x"><span class="gvsw gvx"></span>section at x</button></div>
+          <input type="range" id="gvPos" min="0" max="1" step="1" aria-label="plane position"><span class="hint gvlbl" id="gvPosL"></span>
+          <span class="grow"></span>
+          <label>go to <select id="gvJump"></select></label>
+          <label>height × <select id="gvEx"><option value="0">auto</option><option value="1">1</option><option value="2">2</option><option value="5">5</option><option value="10">10</option></select></label>
         </div>
-        <canvas id="gvTop" class="gvcan"></canvas>
-        <div class="row tight wrap gvctl">
-          <label><span class="gvsw gvy"></span>section at y <input type="range" id="gvJ" min="0" max="1" step="1"></label><span class="hint gvlbl" id="gvJl"></span>
-          <span class="grow"></span><label>height × <select id="gvEx"><option value="0">auto</option><option value="1">1</option><option value="2">2</option><option value="5">5</option><option value="10">10</option></select></label>
+        <div class="gvgrid">
+          <div class="gvplane" id="gvWrap"><canvas id="gvCan" class="gvcan"></canvas></div>
+          <div class="v3dwrap"><div class="v3d viewer" id="v3dGrid"></div></div>
         </div>
-        <canvas id="gvY" class="gvcan sec"></canvas>
-        <div class="row tight wrap gvctl">
-          <label><span class="gvsw gvx"></span>section at x <input type="range" id="gvI" min="0" max="1" step="1"></label><span class="hint gvlbl" id="gvIl"></span>
-        </div>
-        <canvas id="gvX" class="gvcan sec"></canvas>
+        <p class="hint" id="gvAll" data-keep></p>
         <div class="gvlegend" id="gvLegend"></div>
-        <p class="hint">The grid as the solver sees it, made from the settings on this page and the earlier steps: each cell is painted with what fills it, the lines are the cell faces. The coloured bands show where the other two planes cut this one. Click a view to move the other planes there; scroll to zoom, drag to pan, double-click to fit. The sections are stretched in height (height ×) so the thin layers show.</p>
+        <p class="hint">Left: one plane of the grid as the solver sees it, made from the settings on this page and the earlier steps: each cell painted with what fills it, the lines are the cell faces; the coloured bands show where the other two planes cut it. Switch the plane with the buttons; the slider moves it, and a click on the plane moves the other two planes there. Drag to pan, Ctrl + scroll (or pinch) to zoom, double-click to fit. The sections are stretched in height (height ×) so the thin layers show. Right: the board in 3D, see-through, with every component (the heat sources in colour and named; the other parts grey, as boxes: they are not in the grid, as with the mesh method) and the three planes in their colours (the one on show stronger); drag to turn it, click a plane to show it.</p>
       </div>
       <div class="two meshonly">
         <div class="col">

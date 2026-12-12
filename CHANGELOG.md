@@ -22,8 +22,9 @@ Documentation: <https://samerps.github.io/KiTherm/>. Videos: the
   Method › Voxel grid (GPU)*, or run `kitherm run ... --method voxel`. No
   mesh to build; results open in the usual Results step, plus `grid.vtr`
   for ParaView. The steps adapt to the method: step 7 becomes *Voxel grid*
-  (cell sizes and an openEMS-style view of the grid: a z plane and two
-  sections with every cell's material and the cell faces), and mesh-only
+  (cell sizes and an openEMS-style view of the grid: a z plane or a
+  section with every cell's material and the cell faces, beside a 3D view
+  showing where the planes are), and mesh-only
   settings are hidden. Vias get the same conductivity as with the mesh.
   Apple Silicon Macs (Metal, nothing extra to install) for now; cropped
   regions, the studies and the post-processing tools stay mesh-only so
