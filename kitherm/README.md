@@ -263,9 +263,11 @@ for the whole app, not one board:
 3. **Part models.** For the parts that matter, use the real STEP model
    instead of a box, solid by solid (see [Real 3D part models](#real-3d-part-models)).
    Pick a part on the left and choose *3D model*. Its solids are listed and
-   shown on their own, coloured by role or with the model's colours. An
-   explode slider pulls them apart, and *On the board* shows the part in
-   place. For each solid, choose:
+   shown on their own, each in its own colour (the table's swatches show
+   the same colours) or with the model's colours. The
+   explode slider lifts them apart as a stack, ordered by height (lead
+   frame, attach, die, then the moulding on top), and *On the board* shows
+   the part in place. For each solid, choose:
    - **Role:** *makes heat* (give it watts), *carries heat* (leads,
      terminals, core, moulding) or *left out*
    - **Material**, or type a conductivity

@@ -7,6 +7,30 @@ S.pmBlobs = {};          // cache name -> {rows: [{id, pos, idx}], bbox}
 S.pmInfo = {};           // ref -> last part_info answer
 S.pmView = "part"; S.pmColour = "role";
 
+// ---- solid colours: one per group of the solids table, the same in the
+// table's swatch and in 3D. "role": a distinct colour per group, in table
+// order (solids left out stay faint grey); "model": the STEP model's colours.
+const PM_DISTINCT = ["#4e9be6", "#e6c34e", "#d45fa0", "#5ec86a", "#9b7be6", "#e67f4e", "#4ec2e6", "#c8c8c8",
+  "#e6574e", "#a3d65c", "#6f7fe6", "#e6a0c8"];
+function pmHex(rgb) { return "#" + rgb.map((v) => Math.round(v).toString(16).padStart(2, "0")).join(""); }
+function pmSolidColours(rows, mode = S.pmColour) {
+  const out = {};
+  let k = 0;
+  for (const g of pmGroups(rows)) {
+    const r = g.members[0];
+    const c = mode === "model" ? pmHex(r.rgb || [150, 150, 150])
+      : r.role === "ignore" ? "#94a3b8" : PM_DISTINCT[k++ % PM_DISTINCT.length];
+    for (const m of g.members) out[m.id] = c;
+  }
+  return out;
+}
+// explode layers: the solids of one table group move together
+function pmLayers(rows) {
+  const out = {};
+  pmGroups(rows).forEach((g, i) => { for (const m of g.members) out[m.id] = i; });
+  return out;
+}
+
 function pmSources() { return S.proj.sources; }
 function pmCur() { return pmSources().find((s) => s.ref === S.pmRef) || null; }
 function pmTotal(bm) { return (bm?.solids || []).filter((r) => r.role === "source").reduce((a, r) => a + (+r.power || 0), 0); }
@@ -62,8 +86,9 @@ function pmBoardParts() {
     if (!blob) continue;
     moved = pmBodyFromModel(s, info) || moved;
     const role = Object.fromEntries(s.body_model.solids.map((r) => [r.id, r.role]));
+    const cols = pmSolidColours(s.body_model.solids);
     m.set(s.ref, { T: info.place, sgn: info.side === "bottom" ? -1 : 1, lift: +s.attach.t || 0,
-      rows: blob.rows.map((b) => ({ ...b, rgb: info.rows.find((r) => r.id === b.id)?.rgb || [150, 150, 150], role: role[b.id] || "ignore" })) });
+      rows: blob.rows.map((b) => ({ ...b, rgb: info.rows.find((r) => r.id === b.id)?.rgb || [150, 150, 150], role: role[b.id] || "ignore", hex: cols[b.id] })) });
   }
   if (moved) changed();       // saves; the next draw finds nothing to change
   return m;
@@ -365,6 +390,7 @@ function pmRenderTable(s, info) {
       <td><select data-f="material" ${r.role === "ignore" ? "disabled" : ""}>${pmMatOptions(r.material)}</select></td>
       <td><input type="number" step="0.1" min="0" data-f="k" value="${r.k}" ${r.role === "ignore" ? "disabled" : ""} style="width:5em"></td>
       <td><input type="number" step="0.01" min="0" data-f="power" value="${+(n.reduce((a, x) => a + (+x.power || 0), 0)).toFixed(4)}" ${r.role !== "source" ? "disabled" : ""} style="width:5em" ${n.length > 1 ? 'title="total of the group, shared by volume"' : ""}></td>`;
+  const cols = pmSolidColours(rows);
   const order = [];          // visible rows, for shift-click ranges: [{ids}]
   let html = `<tr><th><input type="checkbox" id="pmAll" title="select all"></th><th></th><th>Solid</th><th>Volume mm³</th><th>Role</th><th>Material</th><th>k W/mK</th><th>W</th></tr>`;
   for (const g of pmGroups(rows)) {
@@ -376,7 +402,7 @@ function pmRenderTable(s, info) {
     order.push(ids);
     html += `<tr data-g="${esc(g.key)}" data-ids="${esc(ids.join(","))}" class="${sel ? "sel" : ""} ${r.role} ${many ? "grp" : ""}">
       <td><input type="checkbox" class="pmck" ${chk ? "checked" : ""} ${part ? 'data-part="1"' : ""}></td>
-      <td><span class="sw" style="background:rgb(${r.rgb})"></span></td>
+      <td><span class="sw" style="background:${cols[r.id]}"></span></td>
       <td class="nm" title="${esc(ids.join(", ") + (w ? " — " + warn[ids.find((id) => warn[id])] : ""))}">${many ? `<button class="pmtog" title="show / hide the ${g.members.length} solids">${open ? "▾" : "▸"}</button> ` : ""}${w ? `<span class="pmwarn">⚠</span> ` : ""}${esc(many ? g.stem : r.name)}${many ? ` <span class="pmcount">×${g.members.length}</span>` : ""}</td>
       <td>${fmt(g.members.reduce((a, x) => a + (+x.volume_mm3 || 0), 0), 3)}</td>${editors(r, g.members)}</tr>`;
     if (many && open) for (const m of g.members) {
@@ -496,7 +522,7 @@ async function pmDraw(refit = false) {
   const roles = Object.fromEntries(s.body_model.solids.map((r) => [r.id, r.role]));
   const rows = blob.rows.map((b) => ({ ...b, rgb: info.rows.find((r) => r.id === b.id)?.rgb || [150, 150, 150], name: info.rows.find((r) => r.id === b.id)?.name }));
   if (S.pmView === "part") {
-    const g = V.partScene(rows, { roles, colour: S.pmColour, explode: parseFloat($("#pmExplode").value) || 0, selected: S.pmSel,
+    const g = V.partScene(rows, { roles, colours: pmSolidColours(s.body_model.solids), layers: pmLayers(s.body_model.solids), explode: parseFloat($("#pmExplode").value) || 0, selected: S.pmSel,
       marks: pmPadMarks(s, info), toModel: pmToModel(info.place), local: info.local });
     vw.show(g, { refit: refit || vw._pmMode !== "part" });
   } else {
@@ -514,7 +540,7 @@ function pmRecolour() {
   const vw = viewers.v3dPart; if (!vw) return;
   const s = pmCur(); if (!s) return;
   const roles = Object.fromEntries(s.body_model.solids.map((r) => [r.id, r.role]));
-  if (S.pmView === "part" && vw.content?.userData.update) { vw.content.userData.update({ roles, colour: S.pmColour, selected: S.pmSel }); vw.refresh(); }
+  if (S.pmView === "part" && vw.content?.userData.update) { vw.content.userData.update({ roles, colours: pmSolidColours(s.body_model.solids), layers: pmLayers(s.body_model.solids), selected: S.pmSel }); vw.refresh(); }
   else pmDraw(false);
 }
 
