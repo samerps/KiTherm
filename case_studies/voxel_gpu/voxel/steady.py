@@ -374,13 +374,14 @@ class Settle:
 
 
 def run_steady(proj, h=0.8e-3, device="mps", dtype=torch.float32, kernels=True, cfl=None, sweeps=2, scheme="quick",
-               check=20, max_it=1000, relax=None, tau_its=(5, 10, 20, 40, 80, 160, 320), log=print, settle=None, dz_wall=None, **kw):
+               check=20, max_it=1000, relax=None, tau_its=(5, 10, 20, 40, 80, 160, 320), log=print, settle=None, dz_wall=None, dz_body=None, **kw):
     """The board in forced or still air: the steady flow, with the energy solved at every check
     (and, with buoyancy, fed back to the flow). Returns the sources' temperatures, `status`
     ("settled", "swaying" or "not settled") and `settled`."""
     from .drive_air import Turbulence, report_sources
     t0 = time.perf_counter()
-    dom = AD.build(proj, h=h, log=lambda *a: None, obstacles=True, dz_wall=dz_wall)
+    dom = AD.build(proj, h=h, log=lambda *a: None, obstacles=True, dz_wall=dz_wall,
+                   **(dict(dz_body=dz_body) if dz_body else {}))
     g, buoy = dom["grid"], dom["buoyancy"]
     t_build = time.perf_counter() - t0
     # still air is driven by its own temperature: smaller steps and a relaxed feedback, or it only wobbles

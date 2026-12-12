@@ -50,7 +50,7 @@ def row_intervals(polys, ys, max_work=2e7):
     Returns arrays (row, a, b), the union over polygons, merged per row."""
     R, A, B = [], [], []
     for loops in polys:
-        E = _edges(loops)
+        E = loops if isinstance(loops, np.ndarray) else _edges(loops)      # an (n, 4) array is edges already
         if not len(E):
             continue
         y_lo, y_hi = min(E[:, 1].min(), E[:, 3].min()), max(E[:, 1].max(), E[:, 3].max())
@@ -140,7 +140,8 @@ def coverage(polys, xf, yf, s=4, walls=False):
     Lx = cell_lengths(r, a, b, xf, ny * s)
     if walls:
         Wx = wall_count(r, a, b, xf, ny * s).reshape(ny, s, nx).sum(axis=1) * (np.diff(yf) / s)[:, None]
-    swapped = [[np.asarray(lp)[:, ::-1] for lp in loops] for loops in polys]
+    swapped = [loops[:, [1, 0, 3, 2]] if isinstance(loops, np.ndarray) else [np.asarray(lp)[:, ::-1] for lp in loops]
+               for loops in polys]
     r, a, b = row_intervals(swapped, xs)
     Ly = cell_lengths(r, a, b, yf, nx * s)
     if walls:
@@ -280,7 +281,13 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
     # ---- sources: body boxes and attach (KiTherm box model)
     srcs = []
     z_top = levels[-1]["z1"]
+    parts = []
     for src in proj.get("sources", []):
+        if P.step_model(src):                           # a real part, from its STEP model
+            from . import partgrid
+            parts.append(partgrid.read_part(proj, board, src, cx, cy, z_top))
+            parts[-1]["zb"] = z_top * 1e-3 if parts[-1]["side"] == "top" else 0.0
+            continue
         fp = board.footprint(src["ref"])
         if fp is None:
             raise ValueError(f"source {src['ref']} not on the board")
@@ -300,7 +307,8 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
     # ---- grid: x-y lines (board bbox, source body boxes), uniform h between them
     must_x = [-W / 2, W / 2] + [v for sdat in srcs for v in (sdat["outline"][:, 0].min(), sdat["outline"][:, 0].max())]
     must_y = [-H / 2, H / 2] + [v for sdat in srcs for v in (sdat["outline"][:, 1].min(), sdat["outline"][:, 1].max())]
-    must_x += [v for v in xy_lines if False]
+    must_x += [v for p in parts for v in p["lines"][0]]
+    must_y += [v for p in parts for v in p["lines"][1]]
     xf = _lines(must_x, h); yf = _lines(must_y, h)
     if air is not None:                 # the air box: graded cells out to its faces
         xf = _extend_axis(xf, air["x0"], air["x1"], air.get("ratio", 1.15), air.get("far", 4e-3))
@@ -312,10 +320,12 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
         n = nz_cu if L["type"] == "copper" else max(1, int(np.ceil(t / dz_diel - 1e-9)))
         zl.append((t, n)); lev_cells.append(n)
     zf = G.layered(zl)
+    for p in parts:                     # planes at every flat face of a real part
+        p["planes"] = partgrid.merge_levels([z for z in p["levels"] if (z > p["zb"] + 1e-7) == (p["side"] == "top")])
     tops = [sd for sd in srcs if sd["side"] == "top"]
     bots = [sd for sd in srcs if sd["side"] != "top"]
-    zf = _extend_z(zf, tops, n_attach, dz_body, up=True)
-    zf = _extend_z(zf, bots, n_attach, dz_body, up=False)
+    zf = _extend_z(zf, tops, n_attach, dz_body, up=True, more=[z - z_top * 1e-3 for p in parts if p["side"] == "top" for z in p["planes"]])
+    zf = _extend_z(zf, bots, n_attach, dz_body, up=False, more=[-z for p in parts if p["side"] != "top" for z in p["planes"]])
     if air is not None:
         zf = _extend_axis(zf, air["zb"], air["zt"], air.get("ratio", 1.15), air.get("far", 4e-3),
                           h0=air.get("dz_wall", None))
@@ -443,6 +453,14 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
                                   z_body=(zs0 + z_shift, zs1 + z_shift))
         tags[f"src_{sd['ref']}"] = body
         tags[f"att_{sd['ref']}"] = att
+    for p in parts:
+        own, att = partgrid.fill_part(p, g, zc, xf, yf, s, kx, ky, kz, q, fill, coverage)
+        body = np.any(list(own.values()), axis=0)
+        ks_ = np.nonzero(body.any((1, 2)))[0]
+        sources[p["ref"]] = dict(body=body, attach=att, power=sum(sd["power"] for sd in p["solids"]), side=p["side"],
+                                 z_body=(float(g.zf[ks_[0]]), float(g.zf[ks_[-1] + 1])), solids=own)
+        tags[f"src_{p['ref']}"] = body
+        tags[f"att_{p['ref']}"] = att
     t4 = time.perf_counter()
     act = (kx > 0) | (ky > 0) | (kz > 0)
     fill[~act] = 0.0
@@ -490,9 +508,9 @@ def _extend_axis(f, lo, hi, ratio, far, h0=None):
     return xs
 
 
-def _extend_z(zf, srcs, n_attach, dz_body, up=True):
+def _extend_z(zf, srcs, n_attach, dz_body, up=True, more=()):
     """Add z planes for attach tops and body tops above (or below) the board."""
-    if not srcs:
+    if not srcs and not len(more):
         return zf
     base = zf[-1] if up else zf[0]
     sgn = 1 if up else -1
@@ -500,7 +518,12 @@ def _extend_z(zf, srcs, n_attach, dz_body, up=True):
     for sd in srcs:
         planes.add(round(sd["ta"], 9))
         planes.add(round(sd["ta"] + sd["tb"], 9))
-    planes = sorted(p for p in planes if p > 0)
+    planes |= {round(float(z), 9) for z in more}
+    keep = []
+    for p in sorted(p for p in planes if p > 0):        # planes within 5 um are one
+        if not keep or p - keep[-1] > 5e-6:
+            keep.append(p)
+    planes = keep
     pts, last = [], 0.0
     for p in planes:
         span = p - last

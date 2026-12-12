@@ -51,7 +51,9 @@ You chose **PyTorch with fused kernels**. The hot loops are written once in the 
 **Geometry comes from KiTherm's own built-in reader:**
 - zones (`kicad.unfracture`), tracks (`track_polygon`), pads (`pad_polygons`, custom pads included), via lands, the board outline;
 - vias from `via_cell.board_levels_holes` (the dielectric span between the outer lands), with `model.via_k_eff`;
-- heat sources as KiTherm's box model (`Footprint.box_board`, attach on the pads, power by volume).
+- heat sources as KiTherm's box model (`Footprint.box_board`, attach on the pads, power by volume), or as a real part from its STEP model.
+
+**STEP parts (`voxel/partgrid.py`):** KiTherm's triangle surface of each solid (colour split and added die included) is sliced at the mid-height of every cell layer, and the copper's scanline gives each solid's share of a cell. The solid with the largest share takes the cell when the solids fill at least half of it. Grid planes lie on every flat face of the part; solder follows KiTherm's rules for STEP parts.
 
 **Conductivity of a mixed copper layer:**
 - **Through the layer (z):** area-parallel.
@@ -431,6 +433,37 @@ Buck with no tracks, zones or vias (pads kept), natural convection and radiation
 - KiTherm's uniform mesh reads low (as the adaptive study in the kitherm skill found, about 3 % of the rise), and the voxel model's thick board cells read high. What remains, 4.3 K on a 275 K rise (1.6 %), is within how far each code still moves with its grid (KiTherm's error indicator is still about 14 % near the parts; voxel Q2 rises with in-plane refinement).
 - In air the gap is larger (Q2 +5 K at 0.3 m/s). The 0.8 mm air grid is the next suspect; a 0.4 mm run is under way.
 
+### 5.6 Q2 as a real part, native solver, thinner cells in air (Apple M4)
+
+Run on the Mac on 12 Dec (`results/mac_m4/step_part_native_air_20261212.json`).
+
+**Q2 from its STEP model** (`voxel_gpu_part.py`): moulding, lead frame and pads from KiCad's `TDSON-8-1.step`, plus KiTherm's default die (2.65 × 2.06 × 0.25 mm, not the real one) and 25 µm die attach. Q1, L4 and U1 are boxes. Conduction, natural convection and radiation; Tmax in °C:
+
+| Run | Q2 die | Q1 | L4 | U1 | Total |
+|---|---|---|---|---|---|
+| KiTherm adaptive, 3 passes, converged (2.18 M tets) | 88.96 | 80.47 | 78.86 | 73.61 | 478 s |
+| voxel 0.4 mm, 0.1 mm tall in the parts | 90.08 | 80.83 | 79.04 | 74.72 | 8 s |
+| voxel 0.2 mm, 0.1 mm tall | 89.87 | 80.70 | 79.15 | 74.25 | 34 s |
+| voxel 0.2 mm, 0.05 mm tall | 89.86 | 80.69 | 79.14 | 74.25 | 59 s |
+| voxel 0.1 mm, 0.1 mm tall | 89.75 | 80.82 | 79.16 | 74.16 | 283 s |
+
+- At 0.2 mm the die is 0.9 °C hotter than KiTherm's (pass mark 1 °C). KiTherm expects further passes to add about 0.07 °C.
+- KiTherm's 478 s covers four meshes and solves; its last mesh and solve took 137 s.
+- The solids' volumes at 0.2 mm are within about 1 % of the model; the 25 µm die attach is 3 % over.
+
+**Native Metal solver** (`voxel/native.py`) against the PyTorch path, all parts as boxes: temperatures agree within 2e-10 °C; 3.1 s against 3.7 s at 0.4 mm, 11.9 against 13.6–13.8 s at 0.2 mm, and 32.4 against 36.3 s at 0.2 mm with 0.1 mm tall part cells.
+
+**Air with 0.1 mm tall cells in the parts** (0.8 mm grid, boxes; `--dz-part 0.1`). "Default" is the copper-corrected run with 0.5 mm tall cells (`steady_runs_20261212.json`), which replaces the voxel figures in §5.4:
+
+| Q2 °C | Default | 0.1 mm tall | KiTherm | Time |
+|---|---|---|---|---|
+| 2 m/s LVEL | 72.48 | 71.76 | 69.57 | 80 s |
+| 2 m/s laminar | 75.68 ± 0.32 | 75.58 ± 1.25 (swaying) | 74.43 | 155 s |
+| 0.3 m/s, buoyancy | 97.02 | 97.08 | 93.85 | 102 s |
+| Still air | 106.30 | 106.41 | 104.43 | 124 s |
+
+Only the LVEL case gains from thinner part cells; the rest of the air gap is open. KiTherm's board mesh was not refined for its air runs.
+
 ### Caveats
 
 1. Still air uses a new open-side rule (outside = still room, fixed pressure): the earlier rule diverged in the steady solver. Its effect on the temperatures is not measured.
@@ -450,7 +483,7 @@ Buck with no tracks, zones or vias (pads kept), natural convection and radiation
 
 Before the voxel method covers every project feature:
 - close or explain the air-case gap (air grid refinement);
-- voxelise STEP part models (boxes only today);
+- STEP part models on more parts (Q2 done, §5.6), and in the air solver;
 - graded cells near fine-pitch parts and thermal-relief spokes (staircasing, features under 2 cells);
 - CUDA timings (Colab notebook ready);
 - solder mask settings and thermal interface layers checked against the mesh method;
@@ -461,5 +494,5 @@ What it gives up, as before:
 
 - **Staircasing** of curved and rotated outlines, and features narrower than about 2 cells: thermal-relief spokes, fine-pitch pads. In-plane cells must come down towards 0.1 mm near small parts.
 - **Vias become columns:** within about 1 % (§4.2).
-- **STEP part models** need a separate voxelisation; boxes only so far.
+- **STEP part models** are voxelised too; tested on one part so far (§5.6).
 - **A tensor grid spreads fine cells in bands** across the board and air: about 50× more unknowns than KiTherm's adaptive tets in the air.

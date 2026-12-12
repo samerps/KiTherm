@@ -188,3 +188,42 @@ def test_native_solver_matches_direct():
     x, info = solve_refined_native(op, b, backend="shim", tol=1e-10, min_xy=6, pre=2, post=2)
     assert info["rel_residual"] < 1e-10
     assert np.abs(x - xr)[act].max() < 1e-9 * np.abs(xr).max()
+
+
+def _box_tris(lo, hi, turn=0.0):
+    """A closed box as 12 triangles, turned about z by `turn` degrees."""
+    c = np.array([[x, y, z] for z in (lo[2], hi[2]) for y in (lo[1], hi[1]) for x in (lo[0], hi[0])], float)
+    a = np.radians(turn)
+    c[:, :2] = c[:, :2] @ np.array([[np.cos(a), np.sin(a)], [-np.sin(a), np.cos(a)]])
+    quads = [(0, 1, 3, 2), (4, 5, 7, 6), (0, 1, 5, 4), (2, 3, 7, 6), (0, 2, 6, 4), (1, 3, 7, 5)]
+    return c[[t for q in quads for t in ((q[0], q[1], q[2]), (q[0], q[2], q[3]))]]
+
+
+@pytest.mark.parametrize("turn", [0.0, 30.0])
+def test_step_part_on_the_grid(turn):
+    """voxel/partgrid.py: a moulding with a die-shaped hole, the die in it and the solder under a pad."""
+    from types import SimpleNamespace
+    from voxel import partgrid as G
+    from voxel.raster import coverage
+    h = 0.05e-3
+    xf = np.arange(-60, 61) * h
+    zc = (np.arange(12) + 0.5) * 0.1e-3 + 1e-3                                 # 0.1 mm layers on a board 1 mm thick
+    d = np.full(120, h)
+    g = SimpleNamespace(dx=d, dy=d, volumes=lambda: np.full((12, 120, 120), h * h * 0.1e-3))
+    body, die = ((-2e-3, -1.5e-3, 1.1e-3), (2e-3, 1.5e-3, 2.0e-3)), ((-1e-3, -0.5e-3, 1.4e-3), (1e-3, 0.5e-3, 1.6e-3))
+    tb, td = _box_tris(*body, turn), _box_tris(*die, turn)
+    solids = [dict(id="s1", name="moulding", k=0.8, power=0.0, tri=np.concatenate([tb, td])),   # the die cut out
+              dict(id="die", name="die", k=149.0, power=2.0, tri=td)]
+    pad = np.array([[-1e-3, -1e-3], [1e-3, -1e-3], [1e-3, 1e-3], [-1e-3, 1e-3]])
+    part = dict(ref="Q1", side="top", solids=solids, solder=[(pad, 0.1e-3)], ks=58.0, zb=1e-3, box=(tb.min((0, 1)), tb.max((0, 1))))
+    kx, ky, kz, q, fill = (np.zeros((12, 120, 120)) for _ in range(5))
+    own, att = G.fill_part(part, g, zc, xf, xf, 4, kx, ky, kz, q, fill, coverage)
+    vol = lambda m: m.sum() * h * h * 0.1e-3
+    v_die = 2e-3 * 1e-3 * 0.2e-3
+    assert abs(vol(own["die"]) / v_die - 1) < 0.02
+    assert abs(vol(own["s1"]) / (4e-3 * 3e-3 * 0.9e-3 - v_die) - 1) < 0.02
+    assert abs(vol(att) / (2e-3 * 2e-3 * 0.1e-3) - 1) < 1e-9
+    assert not (own["die"] & own["s1"]).any() and not (att & own["s1"]).any()
+    assert abs(q.sum() - 2.0) < 1e-12 and (q[~own["die"]] == 0).all()
+    assert (kz[own["die"]] == 149.0).all() and (kz[own["s1"]] == 0.8).all() and (kz[att] == 58.0).all()
+    assert np.allclose(G.flat_levels(solids[0]["tri"]), [1.1e-3, 1.4e-3, 1.6e-3, 2.0e-3])

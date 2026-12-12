@@ -193,6 +193,10 @@ def report(r, theta, ta):
         t = theta[body] + ta
         out["sources"][ref] = dict(power_W=s["power"], T_max_C=float(t.max()),
                                    T_mean_C=float((theta[body] * vol[body]).sum() / vol[body].sum() + ta))
+        if s.get("solids"):                  # a real part: every solid on its own
+            out["sources"][ref]["solids"] = {
+                i: dict(T_max_C=float(theta[c].max() + ta), T_mean_C=float((theta[c] * vol[c]).sum() / vol[c].sum() + ta),
+                        volume_mm3=float(vol[c].sum() * 1e9)) for i, c in s["solids"].items() if c.any()}
     out["T_max_C"] = float(theta[m.active].max() + ta)
     return out
 
