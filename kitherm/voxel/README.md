@@ -98,10 +98,11 @@ float32 round-off, LVEL to 4e-7, the energy to 1e-8 K).
   method's SPARTA flow.
 - Energy: every `check_every` iterations (20) on the current flow; with
   buoyancy the air temperature drives the flow (Boussinesq), relaxed 0.5.
-- Stops: *settled* (the parts' temperatures within 0.1 K over 4 checks and
-  the momentum residual below 3e-3), *swaying* (an unsteady wake: the
-  residual stalls and the mean over 8 checks stops moving; the results are
-  the means, `band_K` the half range), otherwise `FlowNotSettled` after
+- Stops: *settled* (the parts' temperatures within 0.1 K over 4 checks,
+  their trend under 0.1 K over the next 10 checks, and the momentum
+  residual below 3e-3), *swaying* (an unsteady wake: the residual stalls,
+  the mean over 8 checks stops moving and the temperatures go up and down,
+  not one way; the results are the means, `band_K` the half range), otherwise `FlowNotSettled` after
   `max_iterations` (1000), with no results.
 - Settings (project `"voxel"`): `air_cell_mm` 0.8 (in-plane cells near the
   board; they grow to 4 mm, ratio 1.15), `air_dz_part_mm` 0.5,
@@ -122,7 +123,9 @@ Caveats still open (the study's, REPORT 5.4-5.5):
    has not been measured against the mesh method's closed box.
 4. Only the 0.3 m/s case was checked on a 0.4 mm air grid (0.1 K change).
 5. Buoyancy with a fan was checked on the flat board at 0.3 m/s only.
-6. Turning buoyancy on also makes the box taller (KiTherm's rule), so the
+6. Before the trend check, the M4 still-air run (case_studies/voxel_air)
+   stopped while Q2 still crept 0.03 K per check.
+7. Turning buoyancy on also makes the box taller (KiTherm's rule), so the
    two runs differ in more than buoyancy.
 
 ## Running it on a Mac

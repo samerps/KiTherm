@@ -245,6 +245,19 @@
    "date": "2026-12-12"
   },
   {
+   "id": "voxel-air",
+   "title": "Still air and fans with the voxel method, on the GPU",
+   "blurb": "The voxel method now simulates the air too: 23 to 68s a case on one Mac.",
+   "group": "Cooling",
+   "docs": "case-studies/voxel_air/",
+   "kind": "case study",
+   "file": "case_studies/voxel_air/voxel_air_slides.pdf",
+   "summary": "Board, parts and a box of air on one voxel grid, flow (SIMPLEC, laminar or LVEL, buoyancy, obstacles) and temperatures solved together with Metal kernels in the app (no PyTorch). Seven air cases on the buck DC-DC board on an Apple M4: 23 to 68s each, the feasibility study's answers within 0.5K, 20-30% faster than its PyTorch solver and about 12x faster than the mesh method. Q2 still reads 1.5 to 3.1K above the mesh method; the open caveats are listed.",
+   "source": "The feasibility study's PyTorch air solver (case_studies/voxel_gpu) and KiTherm's mesh method (Gmsh, SPARTA, board-air loop) on the same Mac",
+   "steps": [4, 6, 7],
+   "date": "2026-12-12"
+  },
+  {
    "id": "to220-vertical",
    "title": "A TO-220 standing upright: through-hole parts",
    "blurb": "A TO-220 standing upright: through-hole parts against the datasheet.",
