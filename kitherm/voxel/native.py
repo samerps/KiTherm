@@ -156,7 +156,8 @@ def backend(name=None):
             import sys
             raise VoxelUnavailable("The voxel method needs PyObjC's Metal bindings in the Python KiTherm runs on: "
                                    f"{sys.executable} -m pip install pyobjc-framework-Metal "
-                                   "(or, for a uv tool install, reinstall with the [all] or [voxel] extra)") from None
+                                   "(a Homebrew Python refuses that: run KiTherm from a virtual environment that has it, "
+                                   "or for a uv tool install reinstall with the [all] or [voxel] extra)") from None
         try:
             B = MetalBackend()
         except RuntimeError as e:
