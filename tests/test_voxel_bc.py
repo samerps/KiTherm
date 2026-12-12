@@ -210,3 +210,39 @@ def test_cold_plate_with_airflow(tmp_path, monkeypatch):
     assert not set(b["air"]["groups"]) & set(b["Cold plate"]["groups"])
     t = {s["ref"]: s["T_max_C"] for s in res["sources"]}
     assert 25 < t["Q2"] < 60, t
+
+
+def test_air_mask_only_on_solid_air_faces(tmp_path):
+    """The solder mask's t/k goes in series only on faces between a solid cell and air, never between
+    two solid cells (a group such as top_bare holds +z faces, copper walls and hole walls together)."""
+    from kitherm import project as P
+    from kitherm.voxel import airdomain as AD
+    proj = _project(tmp_path, [dict(NATURAL, surfaces=ALL)])
+    d = json.loads(Path(proj["_path"]).read_text())
+    d["voxel"].update(air_cell_mm=3.0, air_dz_part_mm=0.5)
+    d["airflow"] = {"enabled": True, "method": "simulation", "speed_m_s": 2.0, "inlet": "-x", "obstacles": {"enabled": False}}
+    Path(proj["_path"]).write_text(json.dumps(d))
+    proj = P.load(proj["_path"])
+    dom = AD.build(proj, h=3e-3, log=lambda *a: None, obstacles=False, dz_body=0.5e-3)
+    assert {gn for gn, f, rm in dom["masked"]} >= {"top_bare", "top_cu"}
+    assert any(f.dir == "mixed" for gn, f, rm in dom["masked"])
+    g, solid = dom["grid"], dom["solid"]
+    G0, _ = AD.conductances(g, dom["k"], [], dom["G_over"], solid)
+    G1, n = AD.conductances(g, dom["k"], dom["masked"], dom["G_over"], solid)
+    assert n > 0
+    n_ch = 0
+    for ax in range(3):
+        ch = np.nonzero(~np.isclose(G0[ax], G1[ax], rtol=1e-12, atol=0))
+        n_ch += len(ch[0])
+        assert np.all(G1[ax][ch] < G0[ax][ch])
+        a = 2 - ax                                     # array axis of x / y / z
+        hi = list(ch); hi[a] = hi[a] + 1
+        s_lo, s_hi = solid[ch], solid[tuple(hi)]
+        assert np.all(s_lo != s_hi), f"axis {ax}: the mask on {int((s_lo == s_hi).sum())} solid-solid faces"
+    # every masked face with a solid-air conductance changed once, nothing else (a copper layer's side wall
+    # carries no in-plane conductance to air: its copper conducts through the sub-row G_over instead)
+    n_open = 0
+    for gn, f, rm in dom["masked"]:
+        for ax, sel, idx in AD._face_index(f, g, ~solid):
+            n_open += int((G0[ax][idx] > 0).sum())
+    assert n_ch == n_open and n_open > 0.9 * n
