@@ -18,6 +18,7 @@ How it works (case_studies/voxel_gpu has the study behind it):
     metal.py      Metal from plain Python (ctypes onto macOS's own libraries)
     native.py     the GPU solve on that, no PyTorch, no PyObjC
     solve.py      natural convection and radiation loops (KiTherm's rules)
+    gridview.py   the grid for the app's Voxel grid step (lines, cell classes)
     case.py       the case folder: results.json, voxel.npz, grid.vtr, and the
                   views the app's Results step asks for
 
@@ -41,9 +42,34 @@ def available() -> tuple[bool, str]:
     return True, ""
 
 
+_GPU: dict = {}
+
+
+def gpu_info() -> dict:
+    """{available, device, why} for the app, without compiling the kernels (cached)."""
+    if _GPU:
+        return _GPU
+    import os
+    import platform
+    if os.environ.get("KITHERM_VOXEL_BACKEND") == "shim":
+        _GPU.update(available=True, device="CPU shim (tests only)", why="")
+    elif platform.system() != "Darwin":
+        _GPU.update(available=False, device=None, why="only Apple GPUs (Metal) are supported so far (CUDA is planned)")
+    else:
+        try:
+            from .metal import Metal
+            _GPU.update(available=True, device=Metal().name, why="")
+        except Exception as e:          # noqa: BLE001
+            _GPU.update(available=False, device=None, why=f"the Metal GPU could not be used: {e}")
+    return _GPU
+
+
 def unsupported(proj: dict) -> list[str]:
     """Project features the voxel method does not handle yet: each one stops
-    the run with a message (never a quiet simplification). Empty = OK."""
+    the run with a message (never a quiet simplification). Empty = OK.
+    Mesh-only settings (element sizes, adaptive mesh, solver engine and
+    tolerance, via blocks, part mesh sizes) have no meaning on the grid and
+    are not used; the app hides them for a voxel project."""
     out = []
     if (proj.get("airflow") or {}).get("enabled"):
         out.append("Voxel method: the airflow simulation is not in the voxel method yet; "
@@ -55,8 +81,6 @@ def unsupported(proj: dict) -> list[str]:
     if st != "general":
         out.append(f"Voxel method: only the general study runs on the voxel grid so far (not '{st}'); "
                    "pick the general study (Solve step) or use the mesh method")
-    if ((proj.get("solver") or {}).get("adapt") or {}).get("enabled"):
-        out.append("Voxel method: the adaptive mesh belongs to the mesh method; turn it off for a voxel project")
     return out
 
 

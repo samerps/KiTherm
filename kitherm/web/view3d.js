@@ -954,7 +954,7 @@ export function stackScene(layers, extra, { toScale = false, vias = [] } = {}) {
     labels.push({ pos: new THREE.Vector3(-1.5, -0.9 - i * 0.75, D / 2), cls: "stk",
       html: `<b>${v.label || v.kind + " via"}</b> ${v.from}–${v.to} · ⌀${v.drill.toFixed(2)} mm · ${v.n}× · k<sub>eff</sub> <b>${Math.round(v.k)}</b> W/mK` });
     if (i === vias.length - 1) labels.push({ pos: new THREE.Vector3(-1.5, -0.9 - (i + 1) * 0.75, D / 2), cls: "stk",
-      html: `cut as built (${Math.round(v.plating * 1000)} µm plating, ${v.fill > 0 ? `fill ${v.fill} W/mK` : "empty"}); modelled as solid 8-sided prisms` });
+      html: `cut as built (${Math.round(v.plating * 1000)} µm plating, ${v.fill > 0 ? `fill ${v.fill} W/mK` : "empty"}); ${typeof isVoxel === "function" && isVoxel() ? "filling their share of each grid cell (voxel method)" : "modelled as solid 8-sided prisms"}` });
   });
   if (extra) {
     const x0 = -2.2, x1 = 2.2;

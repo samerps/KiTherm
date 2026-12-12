@@ -108,3 +108,37 @@ def test_buck_board_on_the_voxel_grid(tmp_path, monkeypatch):
     assert np.isfinite(p[0]) and np.isnan(p[1])
     T, z = c.probe_surface("top", [[c.cx, c.cy]])
     assert np.isfinite(T[0]) and z[0] > 1.5
+
+
+def test_grid_view_and_via_conductivities(tmp_path):
+    """The Grid step's data (kitherm.voxel.gridview) and the via k on the grid,
+    which follows the mesh method: materials.via_k by drill first, plated
+    component holes with pth_fill_k, else the area formula (via_model auto)."""
+    import base64
+    from kitherm.model import via_k_eff
+    from kitherm.voxel import gridview
+    proj = _project(tmp_path, voxel={"cell_mm": 1.0})
+    G = gridview.describe(proj)
+    st = G["stats"]
+    assert st["cells"] == st["nx"] * st["ny"] * st["nz"] and 0 < st["active"] < st["cells"]
+    assert len(G["xf"]) == st["nx"] + 1 and len(G["zf"]) == st["nz"] + 1
+    assert [l["name"] for l in G["levels"] if l["type"] == "copper"] == ["B.Cu", "In2.Cu", "In1.Cu", "F.Cu"]
+    assert {p["ref"] for p in G["parts"]} == {"Q1", "Q2", "L4", "U1"}
+    top = next(l for l in G["levels"] if l["name"] == "F.Cu")
+    pl = gridview.plane(proj, "z", top["k0"])
+    a = np.frombuffer(base64.b64decode(pl["data"]), np.uint8).reshape(pl["rows"], pl["cols"])
+    assert a.shape == (st["ny"], st["nx"]) and (a == 2).mean() > 0.3          # mostly copper on F.Cu
+    q2 = next(p for p in G["parts"] if p["ref"] == "Q2")
+    sec = gridview.plane(proj, "y", (q2["j"][0] + q2["j"][1]) // 2)
+    s = np.frombuffer(base64.b64decode(sec["data"]), np.uint8).reshape(sec["rows"], sec["cols"])
+    assert s.shape == (st["nz"], st["nx"]) and {1, 2, 3, 4, 5} <= set(np.unique(s).tolist())
+    vt = {(r["drill"], r["pth"]): r for r in G["via_types"]}
+    mat = proj["materials"]
+    assert vt[(0.3, False)]["model"] == "area formula"
+    assert abs(vt[(0.3, False)]["k"] - via_k_eff(0.3, mat["via_plating"], mat["copper_k"], mat.get("via_fill_k", 0))) < 1e-3
+    # explicit k for 0.3 mm holes, and solder in the components' plated holes
+    proj2 = _project(tmp_path / "b", voxel={"cell_mm": 1.0})
+    proj2["materials"].update(via_k={"0.3": 200.0}, pth_fill_k=58.0)
+    vt2 = {(r["drill"], r["pth"]): r for r in gridview.describe(proj2)["via_types"]}
+    assert vt2[(0.3, False)]["k"] == 200.0 and vt2[(0.3, False)]["model"] == "materials.via_k"
+    assert abs(vt2[(1.2, True)]["k"] - via_k_eff(1.2, mat["via_plating"], mat["copper_k"], 58.0)) < 1e-3

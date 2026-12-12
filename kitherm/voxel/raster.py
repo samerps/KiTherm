@@ -352,24 +352,27 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
 
     # ---- vias (in the dielectric between their outer lands)
     from .. import via_cell
-    _, holes = via_cell.board_levels_holes(proj)
-    plating = float(mat.get("via_plating", 0.025)); kfill_v = float(mat.get("via_fill_k", 0.0))
+    vlev, holes = via_cell.board_levels_holes(proj, with_pth=True)
     groups = {}
-    for x, y, d, z0, z1 in holes:
-        groups.setdefault((round(d, 4), round(z0, 4), round(z1, 4)), []).append((x, y))
+    for x, y, d, z0, z1, pth in holes:
+        groups.setdefault((round(d, 4), round(z0, 5), round(z1, 5), pth), []).append((x, y))
+    via_k, via_rows = via_conductivities(proj, vlev, groups, log=log)
+    via_cell_mask = np.zeros(g.shape, bool)
     n_via = 0
     cu_cells = np.zeros(nz, bool)
     for L in lv:
         if L["type"] == "copper":
             cu_cells[L["k0"]:L["k1"]] = True
     via_maps = []
-    for (d, z0, z1), pts in groups.items():
-        kv = KM.via_k_eff(d, plating, k_cu, kfill_v)
+    for key, pts in groups.items():
+        d, z0, z1, _ = key
+        kv = via_k[key]
         polys = [[_poly_m(kicad.circle_points(x, y, d / 2, 16), cx, cy)] for x, y in pts]
         Lx, Ly = coverage(polys, xf, yf, s)
         phi = np.clip(Lx / g.dx[None, :], 0, 1).reshape(ny, s, nx).mean(axis=1)
         ks = np.nonzero((zc > z0 * 1e-3) & (zc < z1 * 1e-3))[0]
         via_maps.append((phi, kv, ks))
+        via_cell_mask[ks] |= phi > 0          # cells holding any share of a via (the Grid view)
         for k in ks:
             if cu_cells[k]:
                 continue                     # copper layers: after the copper (below)
@@ -474,9 +477,44 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
                 via_groups=len(groups), z_shift=z_shift,
                 frame=dict(cx_mm=cx, cy_mm=cy, W=W, H=H))
     info["inside_board"] = inside_board
+    info["via_cells"] = via_cell_mask
+    info["via_types"] = via_rows
     info["walls"] = walls
     return Raster(m, lv, frac=frac, sources=sources, frame=info,
                   timings=dict(read_grid=t1 - t0, vias=t2 - t1, copper=t3 - t2, sources=t4 - t3, total=t4 - t0))
+
+
+def via_conductivities(proj, levels, groups, log=print):
+    """({(drill, z0, z1, pth): k}, rows): each via group's k as the mesh
+    method gives its via prisms (elmer.body_conductivity, via_cell.resolve):
+    materials.via_k {drill: k} first; a component's plated hole: the area
+    formula with materials.pth_fill_k (the lead's solder); otherwise the 2D
+    via cell where materials.via_model asks for one (auto: blind, micro and
+    buried vias and types with options; cached in <out>/via_cells), else the
+    area formula. rows: one summary per group, as results "via_types"."""
+    from .. import via_cell, model as KM, project as P
+    mat = proj.get("materials") or {}
+    mode = mat.get("via_model") or "auto"
+    explicit = {float(k): float(v) for k, v in (mat.get("via_k") or {}).items()}
+    plating = float(mat.get("via_plating", 0.025)); k_cu = float(mat.get("copper_k", 385.0))
+    out, rows = {}, []
+    for key, pts in sorted(groups.items()):
+        d, z0, z1, pth = key
+        expl = next((k for dd, k in explicit.items() if abs(dd - d) < 1e-4), None)
+        if expl is not None:
+            k, how = expl, "materials.via_k"
+        elif pth:
+            k, how = KM.via_k_eff(d, plating, k_cu, float(mat.get("pth_fill_k", 0.0) or 0.0)), "plated hole (pth_fill_k)"
+        else:
+            vt = via_cell.via_types(levels, [(x, y, d, z0, z1) for x, y in pts], proj)[0]
+            if via_cell.use_cell(vt, mode):
+                r = via_cell.compute(vt, P.output_dir(proj) / "via_cells", log=log, engine="own")
+                k, how = float(r["k_cal"]), "2D cell"
+            else:
+                k, how = via_cell.k_area(vt), "area formula"
+        out[key] = float(k)
+        rows.append(dict(drill=d, z0=z0, z1=z1, pth=bool(pth), count=len(pts), k=round(float(k), 3), model=how))
+    return out, rows
 
 
 def _lines(must, h, tol=None):

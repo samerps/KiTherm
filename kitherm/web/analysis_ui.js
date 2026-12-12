@@ -27,6 +27,12 @@ async function anaLoad() {
   if (!c) return;
   if (AN.case !== c) { AN.lines = []; AN.pending = null; AN.hlPart = null; AN.drawing = false; }
   AN.case = c;
+  if (S.result && S.result.case === c && S.result.method === "voxel") {      // post-processing reads the mesh: not for voxel cases yet
+    AN.data = null; AN.open = null; AN.compare = null;
+    $("#anaBtns").innerHTML = `<div class="anagroup"><span class="hint">Post-processing</span><span class="hint" data-keep>Line profiles, component temperatures, compare cases, heat paths and the report work on mesh cases only for now; this case was solved on the voxel grid. Its maps, sections, 3D view and h map above all work.</span></div>`;
+    renderAnaCard();
+    return;
+  }
   try { AN.data = await api("analysis", { project_path: S.path, case: c, kind: "load" }); }
   catch (e) { $("#anaCard").innerHTML = `<p class="hint">${esc(e.message)}</p>`; return; }
   if (AN.compare && AN.compare.case !== c) { AN.compare = null; S.diffMaps = null; }

@@ -24,7 +24,7 @@ Mac, and what each next phase starts from.
 |---|---|
 | `__init__.py` | `VoxelUnavailable`, `available()`, `unsupported(proj)` (refusals), `notes(proj)` (differences shown with the results) |
 | `grid.py` | rectilinear grids: face lines in x, y, z (metres) |
-| `raster.py` | the project onto the grid: KiTherm's own board reader, copper fractions and sub-row face conductances (`G_over`), vias as k_eff columns, parts as boxes or STEP solids (`partgrid.py`), z planes on the stack-up |
+| `raster.py` | the project onto the grid: KiTherm's own board reader, copper fractions and sub-row face conductances (`G_over`), vias as k_eff columns (`via_conductivities`: the mesh method's k per via group), parts as boxes or STEP solids (`partgrid.py`), z planes on the stack-up |
 | `partgrid.py` | a part's STEP model (tessellated) into cells: per-solid fill, roles and materials from the Part models step |
 | `fv.py` | cell-centred finite volumes: `Model`, `Faces` (with per-face `dirs`), `boundary_faces`, `assemble` (fixed / conv / flux), `energy_balance` |
 | `surfaces.py` | boundary faces into KiTherm's surface groups (`top_cu`, `bottom_bare`, `edges`, `src_<ref>_top`, ...), the mask split (`*_open`), and the boundary parts from `elmer.bc_parts` |
@@ -35,6 +35,7 @@ Mac, and what each next phase starts from.
 | `native.py` | the GPU solve: `MetalBackend` (on `metal.py`, shared-storage buffers viewed as NumPy), `ShimBackend` (tests), `backend()` (cached; `KITHERM_VOXEL_BACKEND`), `NativeGMG`, `solve_refined_native` (float32 MG-CG on the device + float64 defect correction on the host) |
 | `msl_host.py` | compiles the MSL as C++ for the shim |
 | `solve.py` | `solve_project` (natural-convection and radiation loops, KiTherm's rules), `results` (results.json in the mesh method's shape), `run(proj, case)` |
+| `gridview.py` | the app's Voxel grid step: `describe(proj)` (grid lines, levels, parts, sizes, via k) and `plane(proj, ax, index)` (cell classes on one plane), from the same `raster.build` the solve uses, cached by project content |
 | `case.py` | the case folder (`case.json`, `results.json`, `voxel.npz`, `grid.vtr`) and `VoxelCase`, which answers the server's view calls: `surface3d`, `surface_view`, `slice_view`, `probe`, `probe_surface`, `analyse` |
 
 ## How it is wired in
@@ -47,10 +48,17 @@ Mac, and what each next phase starts from.
   `results.open_case`, which returns a `VoxelCase` when `voxel.npz` exists.
 - App: `server.api_run` sends voxel projects to `solve` + `report` (no
   mesh stage); `server.get_case` and `api_result` read `voxel.npz`;
-  `analysis.solve_stamp` too. `web/app.js`: `renderMethod()` (Board ›
-  Method card, cell sizes), `offInUse` (the project uses the voxel method
-  while the switch is off), the Mesh step's note, the Results cards
-  (*Grid*, *Solver: Voxel (GPU, Metal)*).
+  `analysis.solve_stamp` too; `api_voxel_grid` (the Grid step) and
+  `environment()["voxel"]` (`voxel.gpu_info()`: the GPU's name).
+- `web/app.js`: `isVoxel()`, `applyMethod()` (the `voxel` class on
+  `<body>`: `.meshonly` controls hide, `.voxelonly` ones show; step 7
+  is named *Voxel grid*), `renderMethod()` (Board › Method card),
+  `offInUse`, the Solve step (no engine / tolerance / adaptive rows, only
+  the general study, *Run on the GPU*), the airflow card (still air and
+  fan greyed), Materials (copper source and region greyed), the Results
+  cards (*Grid*, *Solver*) and Blender button; `web/gridview.js`: the
+  Voxel grid step (cell sizes, grid size, the three linked planes);
+  `web/analysis_ui.js`: post-processing replaced by a note on voxel cases.
 - Settings: `elmer.FEATURES["voxel_method"]`.
 
 ## Running it on a Mac

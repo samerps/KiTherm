@@ -62,6 +62,13 @@ def solve_project(proj, solver=None, tol=1e-9, log=print, frozen_h=None, rad_tol
                  log=log)
     t1 = time.perf_counter()
     log(f"voxel grid: {r.model.grid.describe()}; {int(r.model.active.sum()):,} active ({t1 - t0:.1f} s)")
+    vt = r.frame.get("via_types") or []
+    if vt:
+        by = {}
+        for row in vt:
+            by[row["model"]] = by.get(row["model"], 0) + row["count"]
+        log("vias: " + ", ".join(f"{n} by {m}" for m, n in by.items())
+            + f" (via model: {(proj.get('materials') or {}).get('via_model') or 'auto'})")
     groups = SU.classify(r)
     groups, split, op_mask = SU.split_mask(groups, proj, r.frame, log=log)
     info = SU.board_info(r, proj)
@@ -264,7 +271,7 @@ def results(proj, case, res, r, theta, recs, prts, extra=None):
                sources=sources, boundaries=bcs, surfaces=by_group, bodies=bodies,
                cells=res["cells"], active_cells=res["active"], grid=res["grid"], voxel=res["settings"],
                timing=res["timing"], linear_solves=res["linear_solves"],
-               gpu=(res["solves"] or [{}])[-1].get("backend"))
+               gpu=(res["solves"] or [{}])[-1].get("backend"), via_types=r.frame.get("via_types") or [])
     out["vtu"] = str(P_.output_dir(proj) / case / "grid.vtr")      # the ParaView file the Results step names
     out.update(extra or {})
     return out

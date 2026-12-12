@@ -115,6 +115,11 @@ def _meshing_env() -> dict:
                 env_algo3d=bool(os.environ.get("KT_ALGO3D")), env_threads=bool(os.environ.get("KT_THREADS")))
 
 
+def _voxel_gpu():
+    from .voxel import gpu_info
+    return gpu_info()
+
+
 def environment():
     from . import elmer
     from .gmsh_loader import describe
@@ -134,7 +139,7 @@ def environment():
                 can_fetch=dict(sparta=__import__("kitherm.fetch", fromlist=["can_fetch"]).can_fetch("sparta")[0]),
                 numpy=np_ok,
                 matplotlib=mpl_ok,
-                own=elmer.own_status(),
+                own=elmer.own_status(), voxel=_voxel_gpu(),
                 defaults=dict(solver=elmer.default_engine(), flow_engine=__import__("kitherm.airbox", fromlist=["default_flow_engine"]).default_flow_engine()),
                 elmer=elmer.find_elmer(), settings=elmer.load_settings(), features=elmer.features(), gmsh_nightly=_nightly_env(),
                 cpus=os.cpu_count(), meshing=_meshing_env(), build=b, version_text=text(b),
@@ -1034,6 +1039,18 @@ class Handler(BaseHTTPRequestHandler):
         proj = body["project"]
         proj["_path"] = body["project_path"]
         return dict(types=via_cell.table(proj))
+
+    def api_voxel_grid(self, q, body):
+        """The voxel grid of the project as it is in the browser (Grid step):
+        {project, project_path} -> grid lines, levels, parts and sizes;
+        with plane {ax: x|y|z, index} -> the cell classes on that plane."""
+        from .voxel import gridview
+        proj = body["project"]
+        proj["_path"] = body["project_path"]
+        pl = body.get("plane")
+        if pl:
+            return gridview.plane(proj, pl["ax"], int(pl["index"]))
+        return gridview.describe(proj)
 
     def api_mesh_auto(self, q, body):
         """Suggested element sizes for the project as it is in the browser."""
