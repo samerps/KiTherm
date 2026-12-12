@@ -26,8 +26,11 @@ def is_voxel(case_dir: Path) -> bool:
 
 
 # ---------------------------------------------------------------- writing
-def write(case_dir: Path, proj: dict, res: dict, r, theta, recs, prts, results: dict, log=print):
-    """Write the case folder (see the module doc)."""
+def write(case_dir: Path, proj: dict, res: dict, r, theta, recs, prts, results: dict, log=print, face_h=None,
+          z_shift_mm=0.0, vtr_cells=None, vtr_vectors=None):
+    """Write the case folder (see the module doc). With air (kitherm.voxel.air): face_h {group: h per face
+    of that group's Faces} (W/m2K into the air), z_shift_mm (grid z -> board z, 0 at the board's bottom),
+    and more cell arrays for grid.vtr."""
     import shutil
     case_dir = Path(case_dir)
     if case_dir.exists():
@@ -43,7 +46,7 @@ def write(case_dir: Path, proj: dict, res: dict, r, theta, recs, prts, results: 
     for i, ref in enumerate(refs):
         src[r.sources[ref]["body"]] = i
     from .solve import face_theta
-    names, cell, dirs, grp, tf = [], [], [], [], []
+    names, cell, dirs, grp, tf, fh = [], [], [], [], [], []
     for f, kind, p, G in recs:
         drawn = f.dirs >= 0                      # copper walls inside a cell: not drawn
         if not drawn.any():
@@ -56,6 +59,9 @@ def write(case_dir: Path, proj: dict, res: dict, r, theta, recs, prts, results: 
         dirs.append(f.dirs[drawn])
         grp.append(np.full(int(drawn.sum()), names.index(p["name"]), np.int16))
         tf.append(t[drawn].astype(np.float32))
+        if face_h is not None:
+            hv = face_h.get(p["name"])
+            fh.append((hv[drawn] if hv is not None else np.full(int(drawn.sum()), np.nan)).astype(np.float32))
     # faces with no boundary condition (insulated): drawn with the cell's temperature
     from .fv import boundary_faces
     have = (np.concatenate([c.astype(np.int64) * 8 + d for c, d in zip(cell, dirs)]) if cell
@@ -70,13 +76,17 @@ def write(case_dir: Path, proj: dict, res: dict, r, theta, recs, prts, results: 
             dirs.append(np.full(int(new.sum()), DIRS.index(d), np.int8))
             grp.append(np.full(int(new.sum()), names.index("insulated"), np.int16))
             tf.append(T.ravel()[f.cell[new]])
+            if face_h is not None:
+                fh.append(np.full(int(new.sum()), np.nan, np.float32))
     cat = (lambda a, dt: np.concatenate(a).astype(dt) if a else np.zeros(0, dt))
     fr = r.frame["frame"]
-    np.savez_compressed(case_dir / FILE, xf=g.xf * 1e3, yf=g.yf * 1e3, zf=g.zf * 1e3, T=T, src=src,
+    zf = g.zf * 1e3 - z_shift_mm
+    extra = dict(face_h=cat(fh, np.float32)) if face_h is not None else {}
+    np.savez_compressed(case_dir / FILE, xf=g.xf * 1e3, yf=g.yf * 1e3, zf=zf, T=T, src=src,
                         src_refs=np.array(refs), face_cell=cat(cell, np.int64), face_dir=cat(dirs, np.int8),
                         face_group=cat(grp, np.int16), face_T=cat(tf, np.float32), groups=np.array(names),
-                        cx=fr["cx_mm"], cy=fr["cy_mm"])
-    write_vtr(case_dir / "grid.vtr", g.xf * 1e3, g.yf * 1e3, g.zf * 1e3, T, src)
+                        cx=fr["cx_mm"], cy=fr["cy_mm"], **extra)
+    write_vtr(case_dir / "grid.vtr", g.xf * 1e3, g.yf * 1e3, zf, T, src, cells=vtr_cells, vectors=vtr_vectors)
     meta = dict(case=case_dir.name, method="voxel", engine="voxel", bcs=prts, ambient_C=ta,
                 natural_h=res.get("nat_h"), grid=res["grid"], voxel=res["settings"], timing=res["timing"],
                 gpu=results.get("gpu"), frame=dict(cx=fr["cx_mm"], cy=fr["cy_mm"]),
@@ -94,23 +104,29 @@ def _json(o):
     raise TypeError(type(o))
 
 
-def write_vtr(path, xf, yf, zf, T, src):
+def write_vtr(path, xf, yf, zf, T, src, cells=None, vectors=None):
     """Rectilinear grid, cell data Temperature (C; NaN where no material) and
-    Source (heat-source index, -1 elsewhere). Coordinates in mm, model frame
-    (x right, y up, z up; origin at the board centre). Binary, uncompressed."""
+    Source (heat-source index, -1 elsewhere), and any more cell arrays (cells:
+    {name: [nz, ny, nx]}, vectors: {name: [nz, ny, nx, 3]}; the air with the
+    airflow simulation). Coordinates in mm, model frame (x right, y up, z up;
+    origin at the board centre). Binary, uncompressed."""
     import base64
 
-    def arr(a, typ, name=None):
+    def arr(a, typ, name=None, ncomp=1):
         raw = np.ascontiguousarray(a).tobytes()
         data = base64.b64encode(struct.pack("<I", len(raw)) + raw).decode()
         nm = f' Name="{name}"' if name else ""
-        return f'<DataArray type="{typ}"{nm} format="binary">{data}</DataArray>'
+        nc = f' NumberOfComponents="{ncomp}"' if ncomp > 1 else ""
+        return f'<DataArray type="{typ}"{nm}{nc} format="binary">{data}</DataArray>'
     nx, ny, nz = len(xf) - 1, len(yf) - 1, len(zf) - 1
     ext = f"0 {nx} 0 {ny} 0 {nz}"
     body = (f'<?xml version="1.0"?>\n<VTKFile type="RectilinearGrid" version="0.1" byte_order="LittleEndian">'
             f'<RectilinearGrid WholeExtent="{ext}"><Piece Extent="{ext}">'
             f'<CellData Scalars="Temperature">{arr(T.astype(np.float32).ravel(), "Float32", "Temperature")}'
-            f'{arr(src.astype(np.int16).ravel(), "Int16", "Source")}</CellData>'
+            f'{arr(src.astype(np.int16).ravel(), "Int16", "Source")}'
+            + "".join(arr(np.asarray(a, np.float32).ravel(), "Float32", k) for k, a in (cells or {}).items())
+            + "".join(arr(np.asarray(a, np.float32).reshape(-1, 3), "Float32", k, 3) for k, a in (vectors or {}).items())
+            + f'</CellData>'
             f'<Coordinates>{arr(np.asarray(xf, np.float64), "Float64")}{arr(np.asarray(yf, np.float64), "Float64")}'
             f'{arr(np.asarray(zf, np.float64), "Float64")}</Coordinates></Piece></RectilinearGrid></VTKFile>\n')
     Path(path).write_text(body)
@@ -131,6 +147,8 @@ class VoxelCase:
         self.fcell, self.fdir, self.fgroup, self.fT = z["face_cell"], z["face_dir"], z["face_group"], z["face_T"]
         self.groups = [str(s) for s in z["groups"]]
         self.cx, self.cy = float(z["cx"]), float(z["cy"])
+        self.face_h = z["face_h"] if "face_h" in z.files else None      # with air: h into the air per face
+        self.air_file = self.dir / "air.npz"
         fin = np.isfinite(self.Tc)
         self.T_min, self.T_max = float(self.Tc[fin].min()), float(self.Tc[fin].max())
         self.vtu = self.dir / FILE                  # what the server stamps results with
@@ -196,12 +214,23 @@ class VoxelCase:
             res = self.analyse()
             hg = {str(g): v.get("h_W_m2K") for g, v in (res.get("surfaces") or {}).items()}
             hv = np.array([hg.get(g) if hg.get(g) is not None else np.nan for g in self.groups], np.float32)
-            V = np.repeat(hv[self.fgroup[sel]], 4).astype(np.float32)
-            fin = hv[np.isfinite(hv)]
-            hmax = float(fin.max()) if len(fin) else 1.0
+            air = res.get("airflow")
+            if self.face_h is not None:              # the air: each face's own h (heat into the air / A / (T - T_in))
+                fv = self.face_h[sel]
+                V = np.repeat(fv, 4).astype(np.float32)
+                fin = fv[np.isfinite(fv)]
+                h_top = float(fin.max()) if len(fin) else 1.0
+                hmax = max(float(np.percentile(fin, 95)), 1e-6) if len(fin) else 1.0   # leading edges saturate
+            else:
+                V = np.repeat(hv[self.fgroup[sel]], 4).astype(np.float32)
+                fin = hv[np.isfinite(hv)]
+                hmax = h_top = float(fin.max()) if len(fin) else 1.0
             fixed = [b["name"] for b in self.meta.get("bcs") or [] if b["type"] == "fixed"]
-            extra = dict(field="h", unit="W/m²K", h_max=hmax, contact={}, fixed=sorted(set(fixed)),
-                         groups={g: h for g, h in hg.items() if h is not None}, faces={}, forced=False, rounds=None)
+            extra = dict(field="h", unit="W/m²K", h_max=h_top, contact={}, fixed=sorted(set(fixed)),
+                         groups={g: h for g, h in hg.items() if h is not None},
+                         faces={f_["name"]: f_["h_W_m2K"] for f_ in (air or {}).get("faces", [])
+                                if f_.get("h_W_m2K") is not None},
+                         forced=bool(air), rounds=None, voxel_air=bool(air))
             lo, hi = 0.0, hmax
         else:
             V = np.repeat(self.fT[sel], 4).astype(np.float32)
@@ -278,3 +307,98 @@ class VoxelCase:
         T[~has] = np.nan
         z[~has] = np.nan
         return T, z
+
+    # ---------------------------------------------------------- the air (airflow simulation)
+    def has_air(self) -> bool:
+        return self.air_file.exists()
+
+    def air_payload(self, plane="along", pos=None, field="T", frame="board", arrows_n=(26, 12)) -> bytes:
+        """The air's temperature (C) or speed (m/s) on a section, with in-plane arrows: the payload of
+        airview.field_payload (kind "air-field"), cut from the grid (one rectangle per cell, exact).
+        plane: "along" (vertical, along the flow, at pos mm across it, model frame), "across" (normal to
+        the flow at pos), "level" (horizontal, pos mm above the board's top face), "x" / "y" / "z"."""
+        from ..airview import _pack
+        z = np.load(self.air_file)
+        Ta, ux, uy, uz = z["T"], z["ux"], z["uy"], z["uz"]
+        T_in = float(z["T_in_C"])
+        ax = int(z["axis"])
+        o = 1 - ax
+        t = self._board_thickness()
+        if plane in ("x", "y", "z"):
+            k = "xyz".index(plane)
+            val, label = float(pos), f"{plane} = {float(pos):.2f} mm"
+        elif plane == "level":
+            k = 2
+            dz = float(pos) if pos not in (None, "") else 1.0
+            val, label = t + dz, f"level, {dz:.2f} mm above the board"
+        elif plane == "across":
+            k = ax
+            val = float(pos) if pos not in (None, "") else 0.0
+            label = f"across the flow, {'xy'[ax]} = {val:.2f} mm"
+        else:
+            k = o
+            val = float(pos) if pos not in (None, "") else 0.0
+            label = f"along the flow, {'xy'[o]} = {val:.2f} mm"
+        lines = (self.xf, self.yf, self.zf)
+        L = lines[k]
+        c = int(np.clip(np.searchsorted(L, val, side="right") - 1, 0, len(L) - 2))
+        take = lambda a: np.take(a, c, axis=2 - k)            # [z, y, x] arrays: axis 2 - k
+        Ts, U3 = take(Ta), [take(a) for a in (ux, uy, uz)]
+        sp = np.sqrt(U3[0] ** 2 + U3[1] ** 2 + U3[2] ** 2)
+        q = [a for a in range(3) if a != k]                   # the section's two axes, ascending (x, y, z)
+        A0, A1 = lines[q[0]], lines[q[1]]
+        # the 2-D arrays are [second axis, first axis] (z or y rows, x or y columns)
+        jj, ii = np.nonzero(np.isfinite(Ts))
+        a0, a1 = A0[ii], A0[ii + 1]
+        b0, b1 = A1[jj], A1[jj + 1]
+        n = len(ii)
+        P = np.zeros((n, 4, 3))
+        for corner, (av, bv) in enumerate(((a0, b0), (a1, b0), (a1, b1), (a0, b1))):
+            P[:, corner, q[0]] = av
+            P[:, corner, q[1]] = bv
+        P[:, :, k] = val
+        vals_c = (Ts if field == "T" else sp)[jj, ii]
+        vals = np.repeat(vals_c, 4)
+        base = (np.arange(n, dtype=np.uint32) * 4)[:, None]
+        tris = np.concatenate([base + np.array([0, 1, 2], np.uint32), base + np.array([0, 2, 3], np.uint32)], axis=1).reshape(-1, 3)
+        pos = P.reshape(-1, 3)
+        # arrows: the in-plane velocity of the cell nearest each node of a coarse grid
+        arrows = np.zeros((0, 2, 3))
+        if n:
+            cen = P.mean(axis=1)
+            lo_, hi_ = cen[:, q].min(axis=0), cen[:, q].max(axis=0)
+            n0, n1 = arrows_n
+            g0 = np.clip(((cen[:, q[0]] - lo_[0]) / max(hi_[0] - lo_[0], 1e-9) * n0).astype(int), 0, n0 - 1)
+            g1 = np.clip(((cen[:, q[1]] - lo_[1]) / max(hi_[1] - lo_[1], 1e-9) * n1).astype(int), 0, n1 - 1)
+            _, first = np.unique(g0 * n1 + g1, return_index=True)
+            V = np.stack([U3[0][jj, ii], U3[1][jj, ii], U3[2][jj, ii]], axis=1)[first]
+            V[:, k] = 0.0
+            vmax = float(np.linalg.norm(V, axis=1).max()) or 1.0
+            Lmax = 0.8 * min((hi_[0] - lo_[0]) / n0, (hi_[1] - lo_[1]) / n1)
+            S0 = cen[first]
+            S1 = S0 + V / vmax * Lmax
+            keep = np.linalg.norm(V, axis=1) > 0.02 * vmax
+            arrows = np.stack([S0[keep], S1[keep]], axis=1)
+
+        def to_frame(Pm):
+            if frame != "board" or not len(Pm):
+                return Pm
+            bx, by = self.to_board(Pm[:, 0], Pm[:, 1])
+            return np.stack([bx, by, Pm[:, 2]], axis=1)
+        allT = Ta[np.isfinite(Ta)]
+        head = dict(kind="air-field", field=field, unit="°C" if field == "T" else "m/s", label=label, axis=int(k),
+                    undershoot=dict(min_C=float(allT.min()) if len(allT) else T_in,
+                                    below_K=float(max(T_in - allT.min(), 0.0)) if len(allT) else 0.0,
+                                    below_half_K_pct=float(100 * np.mean(allT < T_in - 0.5)) if len(allT) else 0.0),
+                    value=float(val),
+                    T_min=(max(float(vals.min()), T_in) if field == "T" else float(vals.min())) if n else 0.0,
+                    T_max=float(vals.max()) if n else 1.0, T_in_C=T_in,
+                    air_T_max=float(np.nanmax(Ts)) if n else None, speed_max=float(sp[jj, ii].max()) if n else None,
+                    speed_scale_m_s=float(np.sqrt(ux ** 2 + uy ** 2 + uz ** 2).max()))
+        Ar = to_frame(arrows.reshape(-1, 3)).reshape(-1, 2, 3) if len(arrows) else None
+        return _pack(head, to_frame(pos), vals, tris, arrows=Ar)
+
+    def _board_thickness(self) -> float:
+        """The board's top face (mm above its bottom)."""
+        with np.load(self.air_file) as z:
+            return float(z["thickness"]) if "thickness" in z.files else 1.6

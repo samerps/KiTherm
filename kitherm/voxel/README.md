@@ -36,7 +36,13 @@ Mac, and what each next phase starts from.
 | `msl_host.py` | compiles the MSL as C++ for the shim |
 | `solve.py` | `solve_project` (natural-convection and radiation loops, KiTherm's rules), `results` (results.json in the mesh method's shape), `run(proj, case)` |
 | `gridview.py` | the app's Voxel grid step: `describe(proj)` (grid lines, levels, parts, sizes, via k) and `plane(proj, ax, index)` (cell classes on one plane), from the same `raster.build` the solve uses, cached by project content |
-| `case.py` | the case folder (`case.json`, `results.json`, `voxel.npz`, `grid.vtr`) and `VoxelCase`, which answers the server's view calls: `surface3d`, `surface_view`, `slice_view`, `probe`, `probe_surface`, `analyse` |
+| `case.py` | the case folder (`case.json`, `results.json`, `voxel.npz`, `grid.vtr`, with air also `air.npz`) and `VoxelCase`, which answers the server's view calls: `surface3d` (with air: each face's own h), `surface_view`, `slice_view`, `probe`, `probe_surface`, `analyse`, `air_payload` (the Results step's air sections) |
+| `msl_flow.py` | the air's GPU kernels, in MSL: momentum residual (QUICK advection, wall shear, buoyancy), coefficients, the z-line momentum solve, boundary rules (inlet, outlet, slip, wall, still-room open sides), divergence and correction, local time step, LVEL (`lvel_nut`), and the non-symmetric 7-point energy system (`apply_ns`, `resid_ns`, `zline_ns`, Gram-Schmidt dots) |
+| `flowsolve.py` | `SteadyFlow` (SIMPLEC with a local pseudo-time step; the pressure correction by `PoissonGMG`, MG-CG on `native.py`), `Turbulence` (LVEL / wake-only LVEL every 10 iterations; the wall distance once on the host) |
+| `energy.py` | the conjugate energy (board, parts and air in one grid): couplings on the host, `DevMG7` (multigrid V-cycle for the non-symmetric system), `FGMRES`, `solve7` (float64 defect correction around float32 device FGMRES), `steady_energy` (with the radiation Newton loop) |
+| `airdomain.py` | the air box around the board (KiTherm's rules: `airbox.settings`), the grid through it, obstacles (blocked cells), face conductances with the mask in series, open-face radiation |
+| `turb.py` | the wall distance for LVEL |
+| `air.py` | the air run: `solve_air` (iterate the flow, solve the temperatures every `check_every` iterations, `Settle`), `face_heat`, `results` (results.json with `airflow` for the Results step), `write`, `run`, and `box_info` (the Airflow card before any run) |
 
 ## How it is wired in
 
@@ -55,13 +61,76 @@ Mac, and what each next phase starts from.
   is named *Voxel grid*), `renderMethod()` (Board › Method card),
   `offInUse`, the Solve step (no engine / tolerance / adaptive rows, only
   the general study, *Run on the GPU*), the airflow card (still air and
-  fan greyed), Materials (copper source and region greyed), the Results
+  fan: the voxel card, `renderAirCardVoxel`, no quick or saved-h method), Materials (copper source and region greyed), the Results
   cards (*Grid*, *Solver*) and Blender button; `web/gridview.js`: the
   Voxel grid step (cell sizes, grid size, one plane view with x / y / z
   buttons, KT_ZOOM zoom, and an isometric `createViewer` view with the
   three planes);
   `web/analysis_ui.js`: post-processing replaced by a note on voxel cases.
-- Settings: `elmer.FEATURES["voxel_method"]`.
+- Settings: `elmer.FEATURES["voxel_method"]`. A voxel project's air needs
+  no other experimental switch (the mesh method's `airflow_simulation` and
+  `buoyancy` do not apply).
+- Air: `solve.run` sends a project with `airflow.enabled` to `air.run`;
+  `server.api_airbox` asks `air.box_info` for voxel projects (there is no
+  model.json); `server.api_air3d` reads `air.npz` through
+  `VoxelCase.air_payload`; `api_result` sets `air_view`, `air_obstacles`
+  and `air_parts` from the results. `web/app.js`: `renderAirCardVoxel`,
+  `airAdviceVoxel`, `renderAirResultVoxel`.
+
+## Air flow (phase 6)
+
+Board, parts and a box of air around them are one grid; flow and energy
+run on the GPU. There is no air mesh and no board-air tile loop: the heat
+crosses from a solid cell into the air cell next to it. Ported from the
+study's PyTorch solver (`case_studies/voxel_gpu/voxel/steady.py`,
+`op7.py`) and checked against it (`tests/test_voxel_air.py`: ten flow
+iterations within 1e-3; in the port, forced and still air matched to
+float32 round-off, LVEL to 4e-7, the energy to 1e-8 K).
+
+- Flow: SIMPLEC, steady, with a local pseudo-time step
+  (tau = cfl / rate; cfl 5, or 2 with buoyancy and a speed floor of
+  0.5 m/s in the rate), QUICK advection, zebra z-line momentum solves,
+  pressure correction by MG-CG. Boundaries: inlet (speed or CFM over the
+  box's inlet face), outlet, slip or wall (Box walls), and for still air
+  every far side open to a still room (pressure fixed).
+- Turbulence: laminar (the default, "auto"), LVEL or wake-only LVEL
+  (Spalding's wall law per cell; turbulent Prandtl 0.9), as the mesh
+  method's SPARTA flow.
+- Energy: every `check_every` iterations (20) on the current flow; with
+  buoyancy the air temperature drives the flow (Boussinesq), relaxed 0.5.
+- Stops: *settled* (the parts' temperatures within 0.1 K over 4 checks,
+  their trend under 0.1 K over the next 10 checks, and the momentum
+  residual below 3e-3), *swaying* (an unsteady wake: the residual stalls,
+  the mean over 8 checks stops moving and the temperatures go up and down,
+  not one way; the results are the means, `band_K` the half range), otherwise `FlowNotSettled` after
+  `max_iterations` (1000), with no results.
+- Settings (project `"voxel"`): `air_cell_mm` 0.8 (in-plane cells near the
+  board; they grow to 4 mm, ratio 1.15), `air_dz_part_mm` 0.5,
+  `air_dz_wall_mm` (0: as the cell), `max_iterations`, `check_every`.
+- Refused with the air: fixed-temperature and heat-flux boundaries (as the
+  mesh method's airflow, phase 3 decides). The quick and saved-h methods
+  are mesh-method only: a voxel project always simulates the air.
+
+Caveats still open (the study's, REPORT 5.4-5.5):
+
+1. The buck's hottest part (Q2) reads 1.3-3.2 K above the mesh method's
+   airflow simulation; about 1-1.5 K of it is the part-cell effect that
+   also shows without air (conduction gap, REPORT 5.5).
+2. Laminar 2 m/s past the buck's tall parts never settles (shedding): it
+   ends *swaying*, mean ± range. "Unsettled" can also be a step-size
+   artefact (try a smaller cfl).
+3. Still air uses the open-side rule above. A box about twice as far out
+   on every side moved the buck's parts by 0.01 K (case_studies/voxel_air),
+   so the sides are far enough; it was not compared with the mesh method's
+   closed box.
+4. Air cells: 0.4 mm instead of 0.8 mm in the board's plane moved the
+   buck's parts by at most 0.5 K (LVEL 2 m/s, still air, 0.3 m/s); z was
+   not refined in those checks.
+5. Buoyancy with a fan was checked on the flat board at 0.3 m/s only.
+6. Before the trend check, the M4 still-air run (case_studies/voxel_air)
+   stopped while Q2 still crept 0.03 K per check.
+7. Turning buoyancy on also makes the box taller (KiTherm's rule), so the
+   two runs differ in more than buoyancy.
 
 ## Running it on a Mac
 
@@ -77,6 +146,12 @@ The first run compiles the kernels (a second or two). One GPU run at a time
 on a 16 GB Mac.
 
 ## Tests
+
+`tests/test_voxel_air.py`: channel flow against the parabola, LVEL against
+`kitherm.flow.lvel_nut`, the energy against a direct solve and its
+balance, the kernels against the study (when PyTorch is installed), and the
+buck at 2 m/s with LVEL on 3 mm air cells end to end (about 20 s on the
+shim).
 
 `tests/test_voxel_method.py`: the native MG-CG (shim) against a direct
 solve; the message without a GPU; refused features; the buck board end to
@@ -100,11 +175,7 @@ included).
   `raster.build(dz_body=...)`; the study's Q2 STEP check (REPORT 5.6) is the
   starting point. Per-solid results come from `Raster.sources[ref]["solids"]`
   (`results()` reports them; their names are solid indices for now).
-- **Phase 6, air flow**: the steady SIMPLEC solver, LVEL, obstacles and
-  buoyancy are still in `case_studies/voxel_gpu/voxel/` (`steady.py`,
-  `op7.py`, `airdomain.py`), written against PyTorch; they move here as MSL
-  kernels on `native.py`'s backend. Then `unsupported()` drops the airflow
-  refusal. Track the caveats in the study's REPORT (air-case Q2 gap 2-3 K).
+- **Phase 6, air flow**: done (above, *Air flow*); the caveats stay open.
 - **Phase 7, everything that uses the solve**: coupling, network, sweep,
   adapt, the post-processing tools (they call `results.Case` methods such as
   `gradients`, which `VoxelCase` does not have yet), Blender export, the PDF

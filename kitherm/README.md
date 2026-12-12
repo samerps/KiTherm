@@ -1790,8 +1790,7 @@ grid**, and the settings that only mean something for a mesh are hidden
 (element sizes, a part's element size, the solver engine and its
 tolerance, the adaptive mesh, dense via arrays as blocks); the features the
 voxel method has no answer for yet are greyed out with a note (KiCad copper
-export, a cropped region, still air and fans, the studies, the
-post-processing tools).
+export, a cropped region, the studies, the post-processing tools).
 
 **Voxel grid** (step 7) holds the grid's three settings (`"voxel"` in the
 project file): the **cell size** in the board's plane (0.2 mm), the
@@ -1820,8 +1819,8 @@ What it needs and what it does not do yet:
 - **An Apple Silicon Mac** (Metal). Nothing to install: KiTherm talks to
   macOS's own Metal library directly. The solve runs only on the GPU; CUDA
   is planned. On other computers the run stops and says so.
-- **Not yet:** the airflow simulation (still air, fans), a cropped
-  region, and the coupling, network and sweep studies. A project that uses
+- **Not yet:** a cropped region, and the coupling, network and sweep
+  studies. A project that uses
   one of them is stopped with a message (the method never simplifies a
   project quietly). Natural convection from the correlations and radiation
   work. Copper is read by KiTherm's own board reader, not the KiCad
@@ -1831,6 +1830,30 @@ What it needs and what it does not do yet:
   interpolation) and the 3D view. The case folder also holds `grid.vtr`, a
   rectilinear VTK file for ParaView. The post-processing tools (line
   profiles, components, compare, heat paths, report) are mesh-only so far.
+
+**Still air and fans** (*Boundary conditions › Airflow*): the board, its
+parts and a box of air around them are one grid, and the air's flow and
+the temperatures are solved on the GPU together. There is no air mesh and
+no board ↔ air loop: the heat goes from each surface cell into the air
+cell next to it, in place of the convection boundaries' h (their
+emissivity and solder mask still apply). The card has the same settings as
+the mesh method's airflow simulation (inlet side, speed or CFM, open air or
+a duct, buoyancy, laminar / LVEL / wake-only LVEL, the parts in the air's
+way, the box margins), plus the air cells (`"voxel"`: `air_cell_mm` 0.8 mm
+near the board, growing to 4 mm; `air_dz_part_mm` 0.5 mm) and the
+iteration limits. The quick and saved-h methods belong to the mesh method:
+a voxel project always simulates the air. The flow is iterated, and every
+20 iterations the temperatures are solved on it, until the parts'
+temperatures settle (4 checks within 0.1 K). Past tall parts a laminar flow
+may keep shedding eddies: the run then reports each part's mean with the
+range seen (*± K* in the sources table); LVEL settles it but reads cool.
+Fixed-temperature and heat-flux boundaries can't be combined with the air
+yet (the run stops). On the 4-layer buck DC-DC board, an Apple M4 took
+about 30–80 s per case at 0.8 mm air cells, and the hottest part read
+1.3–3.2 K above the mesh method's airflow simulation (about half of it from
+the voxel grid's coarser part cells; the caveats are listed in
+`kitherm/voxel/README.md`). The Results step shows the same air cards and
+air sections as the mesh method, and the h view per cell face.
 
 From the command line: `kitherm run project.thermal.json --method voxel`
 (or set `"method"` in the project). `kitherm build` has nothing to do for

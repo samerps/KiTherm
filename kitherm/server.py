@@ -829,6 +829,12 @@ class Handler(BaseHTTPRequestHandler):
             proj = dict(body["project"], _path=body["project_path"])
         else:
             proj = P.load(q["project"])
+        if proj.get("method") == "voxel":       # no mesh: the box from the board (voxel.air.box_info)
+            from .voxel import air as VA
+            try:
+                return VA.box_info(proj)
+            except Exception as e:      # noqa: BLE001 - no board file, etc.
+                return dict(box=None, errors=[str(e)], note="no board to size it from", obstacles=[], method="voxel")
         mf = P.output_dir(proj) / "model.json"
         m = json.loads(mf.read_text()) if mf.exists() else {}
         st = airbox.settings(proj, m if m.get("outline") else None)
@@ -882,9 +888,20 @@ class Handler(BaseHTTPRequestHandler):
         from . import airview
         proj = P.load(q["project"])
         out = P.output_dir(proj)
-        model = json.loads((out / "model.json").read_text())
         field = q.get("field", "T")
         frame = "board" if q.get("frame") == "board" else "model"
+        if field not in ("shell", "mesh") and (out / P.safe(q["case"]) / "air.npz").exists():
+            # the voxel method's air: a section of the grid (kitherm.voxel.case.VoxelCase.air_payload)
+            c = get_case(proj, P.safe(q["case"]))
+            src = c.air_file
+            ck = (str(src), src.stat().st_mtime, field, q.get("plane", "along"), q.get("pos", ""), frame)
+            if ck not in self._AIR3D:
+                if len(self._AIR3D) > 40:
+                    self._AIR3D.pop(next(iter(self._AIR3D)))
+                self._AIR3D[ck] = c.air_payload(q.get("plane", "along"), q.get("pos"), "speed" if field == "speed" else "T",
+                                                frame)
+            return ("application/octet-stream", self._AIR3D[ck])
+        model = json.loads((out / "model.json").read_text())
         if field in ("shell", "mesh"):
             st = air_state(proj, model)
             if not st.get("exists"):
@@ -1083,9 +1100,15 @@ class Handler(BaseHTTPRequestHandler):
         vtus = _result_files(out, q["case"])
         r["stamp"] = vtus[-1].stat().st_mtime if vtus else None
         af = out / q["case"] / "air_field.npz"
+        if not af.exists() and (out / q["case"] / "air.npz").exists():
+            af = out / q["case"] / "air.npz"   # the voxel method's air (kitherm.voxel.air)
         r["air_view"] = af.exists()            # Results › 3D can show the air
         if af.exists():
             r["stamp"] = max(r["stamp"] or 0, af.stat().st_mtime)
+            if (r.get("airflow") or {}).get("method") == "voxel":   # the parts and obstacles of that solve
+                a_ = r["airflow"]
+                r["air_obstacles"] = a_.get("obstacles") or []
+                r["air_parts"] = dict(parts=a_.get("parts") or [], frame=a_.get("frame"), axis=a_.get("axis"))
             mf = out / "air" / str((r.get("airflow") or {}).get("key") or "-") / "meta.json"
             try:                               # the obstacles this air was solved with (not today's)
                 r["air_obstacles"] = json.loads(mf.read_text()).get("obstacles") or []

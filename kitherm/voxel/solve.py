@@ -288,6 +288,9 @@ def run(proj: dict, case: str | None = None, log=print, solver=None):
         B = backend(solver)                      # fails early, with what to do, before the grid is built
         solver = B
         log(f"voxel method on the GPU ({B.name})")
+    if (proj.get("airflow") or {}).get("enabled"):            # board and air together (kitherm.voxel.air)
+        from . import air
+        return air.run(proj, case, solver, log=log)
     res, r, theta, recs, prts = solve_project(proj, solver=solver, log=log)
     out = results(proj, case, res, r, theta, recs, prts)
     d = C.write(P.output_dir(proj) / case, proj, res, r, theta, recs, prts, out, log=log)
