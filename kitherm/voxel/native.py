@@ -153,8 +153,10 @@ def backend(name=None):
         try:
             import Metal  # noqa: F401
         except ImportError:
-            raise VoxelUnavailable("The voxel method needs PyObjC's Metal bindings: "
-                                   "python -m pip install pyobjc-framework-Metal") from None
+            import sys
+            raise VoxelUnavailable("The voxel method needs PyObjC's Metal bindings in the Python KiTherm runs on: "
+                                   f"{sys.executable} -m pip install pyobjc-framework-Metal "
+                                   "(or, for a uv tool install, reinstall with the [all] or [voxel] extra)") from None
         try:
             B = MetalBackend()
         except RuntimeError as e:
