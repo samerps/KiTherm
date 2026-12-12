@@ -9,9 +9,11 @@
 const GV_COL = ["#ffffff", "#5f8f6b", "#c8834a", "#ec008c", "#a3a3a3", "#ea580c"];   // kitherm/preview.py COLORS
 const GV_SEL = { x: "#2563eb", y: "#059669", z: "#dc2626" };
 const GV = { G: null, key: "", ax: "z", k: 0, j: 0, i: 0, ex: 0, planes: {}, views: {}, seq: 0, timer: null, iso: null };
-const GV_SIZES = [["cell_mm", "Cell size", "0.2", "0.05", "in the board's plane (x and y)"],
+const GV_SIZES = [["cell_mm", "Cell size", "0.2", "0.05", "in the board's plane (x and y), away from the heat sources"],
+  ["cell_part_mm", "Cells under the parts", "", "0.05", "in the board's plane under each heat source and its pads (and 1 mm around); the cells grow from this size to the cell size away from them. Empty: the cell size everywhere"],
   ["dz_dielectric_mm", "Dielectric cells", "0.2", "0.05", "the most a cell spans in z inside a dielectric layer"],
-  ["dz_part_mm", "Cells in the parts", "0.1", "0.05", "their height inside the heat-source bodies and 3D part models"]];
+  ["dz_part_mm", "Cells in the parts", "0.1", "0.05", "their height inside the heat-source bodies and 3D part models, next to each flat face"],
+  ["dz_part_max_mm", "Tallest part cells", "", "0.1", "part cells grow from the size above, away from the flat faces, up to this. Empty: no growth"]];
 
 function renderGrid() {
   const p = S.proj, v = p.voxel || {};

@@ -263,9 +263,17 @@ def copper_polygons(board, proj):
 
 
 def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e-3,
-          xy_lines=(), air=None, face_rows=True, log=print):
+          xy_lines=(), air=None, face_rows=True, log=print, h_part=None, ratio=1.25, margin=1e-3,
+          dz_body_max=None):
     """Rasterise a KiTherm project (dict from kitherm.project.load) onto a grid with
-    in-plane cell size h (uniform between mandatory lines: board bbox, source boxes)."""
+    in-plane cell size h between mandatory lines (board bbox, source boxes, a
+    real part's box and die).
+
+    Local refinement (h_part, metres): cells of at most h_part under every
+    heat source and `margin` around it, growing by `ratio` per cell away from
+    it up to h; the pad edges of each source's footprint become grid lines
+    there too (local_lines). h_part None: uniform h. dz_body_max: part cells
+    grow in z from dz_body next to every flat face of a part up to this."""
     import time
     from .. import kicad, project as P, model as KM
     t0 = time.perf_counter()
@@ -309,7 +317,12 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
     must_y = [-H / 2, H / 2] + [v for sdat in srcs for v in (sdat["outline"][:, 1].min(), sdat["outline"][:, 1].max())]
     must_x += [v for p in parts for v in p["lines"][0]]
     must_y += [v for p in parts for v in p["lines"][1]]
-    xf = _lines(must_x, h); yf = _lines(must_y, h)
+    if h_part and h_part < h:
+        zones, pads = _refine_zones(board, proj, srcs, parts, cx, cy, h_part, margin)
+        xf = local_lines(must_x + pads[0], [(a, b) for a, b, _, _ in zones], h, h_part, ratio)
+        yf = local_lines(must_y + pads[1], [(c, d) for _, _, c, d in zones], h, h_part, ratio)
+    else:
+        xf = _lines(must_x, h); yf = _lines(must_y, h)
     if air is not None:                 # the air box: graded cells out to its faces
         xf = _extend_axis(xf, air["x0"], air["x1"], air.get("ratio", 1.15), air.get("far", 4e-3))
         yf = _extend_axis(yf, air["y0"], air["y1"], air.get("ratio", 1.15), air.get("far", 4e-3))
@@ -324,8 +337,9 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
         p["planes"] = partgrid.merge_levels([z for z in p["levels"] if (z > p["zb"] + 1e-7) == (p["side"] == "top")])
     tops = [sd for sd in srcs if sd["side"] == "top"]
     bots = [sd for sd in srcs if sd["side"] != "top"]
-    zf = _extend_z(zf, tops, n_attach, dz_body, up=True, more=[z - z_top * 1e-3 for p in parts if p["side"] == "top" for z in p["planes"]])
-    zf = _extend_z(zf, bots, n_attach, dz_body, up=False, more=[-z for p in parts if p["side"] != "top" for z in p["planes"]])
+    zk = dict(ratio=ratio, dz_max=dz_body_max)
+    zf = _extend_z(zf, tops, n_attach, dz_body, up=True, more=[z - z_top * 1e-3 for p in parts if p["side"] == "top" for z in p["planes"]], **zk)
+    zf = _extend_z(zf, bots, n_attach, dz_body, up=False, more=[-z for p in parts if p["side"] != "top" for z in p["planes"]], **zk)
     if air is not None:
         zf = _extend_axis(zf, air["zb"], air["zt"], air.get("ratio", 1.15), air.get("far", 4e-3),
                           h0=air.get("dz_wall", None))
@@ -461,7 +475,8 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
         body = np.any(list(own.values()), axis=0)
         ks_ = np.nonzero(body.any((1, 2)))[0]
         sources[p["ref"]] = dict(body=body, attach=att, power=sum(sd["power"] for sd in p["solids"]), side=p["side"],
-                                 z_body=(float(g.zf[ks_[0]]), float(g.zf[ks_[-1] + 1])), solids=own)
+                                 z_body=(float(g.zf[ks_[0]]), float(g.zf[ks_[-1] + 1])), solids=own,
+                                 names={sd["id"]: sd["name"] for sd in p["solids"]})
         tags[f"src_{p['ref']}"] = body
         tags[f"att_{p['ref']}"] = att
     t4 = time.perf_counter()
@@ -517,6 +532,83 @@ def via_conductivities(proj, levels, groups, log=print):
     return out, rows
 
 
+def _refine_zones(board, proj, srcs, parts, cx, cy, h_part, margin):
+    """Boxes (x0, x1, y0, y1, model metres) to refine: each heat source's body
+    (box model) or model (STEP part) and its pads, grown by margin; and the
+    pad edges of those footprints (x lines, y lines), which the grid follows."""
+    from .. import kicad
+    custom = (proj.get("geometry") or {}).get("custom_pads", True)
+    zones, px, py = [], [], []
+    def add(lo, hi):
+        zones.append((lo[0] - margin, hi[0] + margin, lo[1] - margin, hi[1] + margin))
+    for sd in srcs:
+        pts = np.concatenate([sd["outline"]] + list(sd["pads"]))
+        add(pts.min(0), pts.max(0))
+    for p in parts:
+        lo, hi = np.array(p["box"][0][:2]), np.array(p["box"][1][:2])
+        for q, _ in p["solder"]:
+            lo, hi = np.minimum(lo, q.min(0)), np.maximum(hi, q.max(0))
+        add(lo, hi)
+    refs = {sd["ref"] for sd in srcs} | {p["ref"] for p in parts}
+    for fp in board.footprints:
+        if fp.ref not in refs:
+            continue
+        for pd in fp.pads:
+            if pd.type == "np_thru_hole":
+                continue
+            for pts in kicad.pad_polygons(pd, custom):
+                q = _poly_m(pts, cx, cy)
+                lo, hi = q.min(0), q.max(0)
+                if (hi - lo).min() < 0.5 * h_part:
+                    continue
+                px.extend([lo[0], hi[0]]); py.extend([lo[1], hi[1]])
+    return zones, (px, py)
+
+
+def local_lines(must, zones, h, h_part, ratio=1.25, tol=None):
+    """Faces along one axis: the mandatory lines (merged within h_part / 4),
+    cells of at most h_part inside the zones [(lo, hi)], growing by `ratio`
+    per cell away from the nearest zone, at most h; each span between two
+    mandatory lines is split to follow that size and lands on both lines."""
+    tol = h_part / 4 if tol is None else tol
+    m = np.sort(np.asarray(must, float))
+    keep = [m[0]]
+    for v in m[1:]:
+        if v - keep[-1] > tol:
+            keep.append(v)
+    keep = np.array(keep)
+    zl = np.array([z[0] for z in zones]) if zones else np.zeros(0)
+    zh = np.array([z[1] for z in zones]) if zones else np.zeros(0)
+    k = (ratio - 1.0) if ratio > 1 else 0.0
+
+    def size(x):
+        if not len(zl):
+            return h
+        d = np.maximum(0.0, np.maximum(zl - x, x - zh)).min()
+        # a cell next to the zone is h_part; each further cell is `ratio` times larger:
+        # size grows linearly with the distance, about h_part + (ratio - 1) d
+        return min(h, h_part + k * d)
+
+    out = [keep[0]]
+    for a, b in zip(keep[:-1], keep[1:]):
+        xs, x = [], a
+        while True:                       # march from a with the local size
+            st = min(size(x), size(min(b, x + size(x))))
+            if x + st >= b - 0.25 * st:
+                break
+            x += st
+            xs.append(x)
+        n = len(xs) + 1
+        if n == 1:
+            out.append(b); continue
+        # the marched points, stretched to end exactly on b
+        pos = np.array([a] + xs + [x + st])
+        pos = a + (pos - a) * (b - a) / (pos[-1] - a)
+        out.extend(pos[1:])
+        out[-1] = b
+    return np.array(out)
+
+
 def _lines(must, h, tol=None):
     """Faces: the mandatory lines (merged within h/4), cells of at most h between them."""
     tol = h / 4 if tol is None else tol
@@ -546,8 +638,21 @@ def _extend_axis(f, lo, hi, ratio, far, h0=None):
     return xs
 
 
-def _extend_z(zf, srcs, n_attach, dz_body, up=True, more=()):
-    """Add z planes for attach tops and body tops above (or below) the board."""
+def _span(L, h0, ratio, hmax):
+    """Cell sizes filling a span of length L: about h0 next to both ends, growing
+    by `ratio` per cell towards the middle, at most hmax."""
+    n0 = max(1, int(np.ceil(L / h0 - 1e-9)))
+    if hmax <= h0 or ratio <= 1 or n0 <= 2:
+        return np.full(n0, L / n0)
+    half = G._grow(L / 2, h0 / ratio, ratio, hmax)
+    st = np.concatenate([half, half[::-1]])
+    return st * (L / st.sum())
+
+
+def _extend_z(zf, srcs, n_attach, dz_body, up=True, more=(), ratio=1.0, dz_max=None):
+    """Add z planes for attach tops and body tops above (or below) the board.
+    With dz_max (> dz_body): cells of dz_body next to each plane, growing by
+    `ratio` towards the middle of the span, at most dz_max."""
     if not srcs and not len(more):
         return zf
     base = zf[-1] if up else zf[0]
@@ -565,8 +670,13 @@ def _extend_z(zf, srcs, n_attach, dz_body, up=True, more=()):
     pts, last = [], 0.0
     for p in planes:
         span = p - last
-        n = n_attach if last == 0.0 else max(1, int(np.ceil(span / dz_body - 1e-9)))
-        pts.extend(last + span * np.arange(1, n + 1) / n)
+        if last == 0.0:
+            pts.extend(last + span * np.arange(1, n_attach + 1) / n_attach)
+        elif dz_max and dz_max > dz_body:
+            pts.extend(last + np.cumsum(_span(span, dz_body, ratio, dz_max)))
+        else:
+            n = max(1, int(np.ceil(span / dz_body - 1e-9)))
+            pts.extend(last + span * np.arange(1, n + 1) / n)
         last = p
     new = base + sgn * np.array(pts)
     return np.sort(np.concatenate([zf, new]))
