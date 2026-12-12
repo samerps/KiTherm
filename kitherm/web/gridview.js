@@ -230,7 +230,7 @@ async function gvIso(rebuild, refit = rebuild) {
   const vw = await viewer("v3dGrid", { onPick: (ref) => { if (String(ref).startsWith("gvplane:")) { GV.ax = ref.slice(8); gvMoved(); } } });
   if (rebuild || !GV.iso || GV.iso.vw !== vw) {
     const T = V.THREE;
-    const board = V.boardScene(withBodies(S.data.board), { netKeep: netKeep(), zScale: 1, explode: 0, showParts: false,
+    const board = V.boardScene(withBodies(S.data.board), { netKeep: netKeep(), zScale: 1, explode: 0, showParts: true, partFilter: (f) => (GV.extraRefs || []).includes(f.ref),
       sources: sourceMap(V), dimOthers: true, sourceLabels: true, stepParts: pmBoardParts() });
     // the board see-through so the planes show inside it; heat sources solid, the other parts
     // light (the opacity slider still applies); parts give up their pick ref so a click
@@ -261,6 +261,8 @@ async function gvIso(rebuild, refit = rebuild) {
     pmEnsureBoardParts(() => gvIso(true));
   } else gvIsoPlanes();
 }
+// heat sources always; other parts only when listed in GV.extraRefs (the airflow
+// obstacles fill it, PR 49), then gvIso(true, false) rebuilds the view
 // three.js frame (view3d.js): X = KiCad x - cx, Z = KiCad y - cy, Y = height above the board's underside
 function gvIsoPlanes(draw = true) {
   const I = GV.iso, G = GV.G;
