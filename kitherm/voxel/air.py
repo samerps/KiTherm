@@ -336,9 +336,11 @@ def results(proj, case, out_air):
         if rs is None or not rs["body"].any():
             continue
         body = rs["body"]
-        tmax = float(T[body].max())
+        tmax = last = float(T[body].max())
+        if res["status"] == "swaying" and s["ref"] in res["mean"]:   # the mean over the swaying checks (± band_K)
+            tmax = float(res["mean"][s["ref"]])
         pw = P_.source_power(s)
-        sources.append(dict(ref=s["ref"], power_W=pw, T_max_C=tmax,
+        sources.append(dict(ref=s["ref"], power_W=pw, T_max_C=tmax, T_max_last_C=last,
                             T_mean_C=float((T[body] * vol[body]).sum() / vol[body].sum()),
                             rise_K=tmax - T_in, rth_K_per_W=(tmax - T_in) / pw if pw else None,
                             band_K=float(res["band"].get(s["ref"], 0.0)), solids=[]))
@@ -362,7 +364,8 @@ def results(proj, case, out_air):
         f"{res['iterations']} flow iterations, {res['timing']['total']:.0f} s"]
     if swaying:
         notes.append("The flow did not settle to a steady state (an unsteady wake behind tall parts): the part "
-                     "temperatures are means over the last checks, ± the half range seen (band_K)")
+                     "temperatures are means over the last checks, ± the half range seen (band_K); the maps and "
+                     "sections show the last check")
     faces = [dict(name=k, conv_W=v["conv_W"], rad_W=v["rad_W"], h_W_m2K=v["h_W_m2K"], T_mean_C=v["T_mean_C"])
              for k, v in sorted(surfaces.items(), key=lambda kv: -kv[1]["conv_W"])]
     flowinfo = dict(engine="voxel", method="voxel " + res["turbulence"], status=res["status"],
@@ -396,7 +399,10 @@ def results(proj, case, out_air):
     airflow["axis"] = ax
     bcs = [dict(name="air", type="airflow", groups=sorted(surfaces), heat_out_W=q_conv + q_rad, parts={"all": q_conv + q_rad},
                 conv_W=q_conv, rad_W=q_rad, h_mode="airflow")]
-    out = dict(case=case, method="voxel", engine="voxel", T_ref_C=T_in, T_max_C=float(T[act].max()),
+    t_hot = float(T[act].max())
+    if res["status"] == "swaying" and sources:      # the parts' means (the field is the last check's)
+        t_hot = t_hot - max(s_["T_max_last_C"] for s_ in sources) + max(s_["T_max_C"] for s_ in sources)
+    out = dict(case=case, method="voxel", engine="voxel", T_ref_C=T_in, T_max_C=t_hot,
                T_min_C=float(T[act].min()), problems=problems, power_in_W=p_in, heat_out_W=q_out, fixed_loads_W=None,
                energy_error_pct=err_pct, energy_from="air outflow + radiation", notes=notes, adapt=None, left_out=[],
                sources=sources, boundaries=bcs, surfaces=surfaces, bodies=bodies, cells=res["cells"],
