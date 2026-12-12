@@ -29,6 +29,9 @@ CASES = {
     "laminar_obst": dict(FAN, turbulence="auto", obstacles={"enabled": True}),
     "buoy_0p3": dict(FAN, speed_m_s=0.3, buoyancy=True, obstacles={"enabled": False}),
     "still": dict(FAN, speed_m_s=0.0, buoyancy=True, obstacles={"enabled": False}),
+    # the open-side rule's reach: still air in a box about twice as far out on every side
+    "still_bigbox": dict(FAN, speed_m_s=0.0, buoyancy=True, obstacles={"enabled": False},
+                         margins={"up": 100, "down": 200, "side": 46, "above": 80, "below": 40}),
 }
 
 
@@ -44,7 +47,7 @@ def main():
     machine = "mac_m4" if platform.system() == "Darwin" else platform.node() or "cloud"
     out = Path(a.out) if a.out else Path(__file__).parent / "results" / machine
     out.mkdir(parents=True, exist_ok=True)
-    names = [n for n in (a.only.split(",") if a.only else CASES)]
+    names = [n for n in (a.only.split(",") if a.only else CASES) if a.only or n != "still_bigbox"]
     summary = []
     for name in names:
         tmp = Path(tempfile.mkdtemp(prefix="voxair_"))
@@ -66,7 +69,7 @@ def main():
                        outlet_rise_K=af["outlet_rise_K"], conv_W=af["conv_W"], rad_W=af["rad_W"],
                        times=af["times"], cells=af["flow"]["cells"], air_cells=af["flow"]["air_cells"],
                        backend=res.get("gpu"), nut_over_nu_max=af["flow"]["nut_over_nu_max"],
-                       history=af["history"])
+                       box_mm=af["box_mm"], history=af["history"])
         except Exception as e:      # noqa: BLE001 - recorded, the next case runs
             row.update(ok=False, wall_s=time.perf_counter() - t0, error=f"{type(e).__name__}: {e}")
         (out / f"{name}.json").write_text(json.dumps(row, indent=1, default=float))
