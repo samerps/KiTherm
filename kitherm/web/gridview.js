@@ -230,8 +230,8 @@ async function gvIso(rebuild, refit = rebuild) {
   const vw = await viewer("v3dGrid", { onPick: (ref) => { if (String(ref).startsWith("gvplane:")) { GV.ax = ref.slice(8); gvMoved(); } } });
   if (rebuild || !GV.iso || GV.iso.vw !== vw) {
     const T = V.THREE;
-    const board = V.boardScene(withBodies(S.data.board), { netKeep: netKeep(), zScale: 1, explode: 0, showParts: false,
-      sources: sourceMap(V), dimOthers: true, stepParts: pmBoardParts() });
+    const board = V.boardScene(withBodies(S.data.board), { netKeep: netKeep(), zScale: 1, explode: 0, showParts: true,
+      sources: sourceMap(V), dimOthers: true, sourceLabels: true, stepParts: pmBoardParts() });
     board.traverse((o) => {                      // see-through, so the planes show inside (the opacity slider still applies)
       for (const m of [].concat(o.material || [])) { m.userData.fade = 0.45; m.depthWrite = false; }
     });
