@@ -433,7 +433,8 @@ export function padRings(marks, map) {
 const ROLE_COLORS = ["#ea580c", "#f97316", "#c2410c", "#fb923c", "#9a3412"];
 function solidMat(r, colour, selected, k = 0) {
   let c;
-  if (colour === "model") c = new THREE.Color(r.rgb[0] / 255, r.rgb[1] / 255, r.rgb[2] / 255);
+  if (r.hex) c = new THREE.Color(r.hex);                 // the solids table's colour (partmodels.js)
+  else if (colour === "model") c = new THREE.Color(r.rgb[0] / 255, r.rgb[1] / 255, r.rgb[2] / 255);
   else c = new THREE.Color(r.role === "source" ? ROLE_COLORS[k % ROLE_COLORS.length] : r.role === "conductor" ? "#9aa5b4" : "#cbd5e1");
   const metal = colour === "role" ? r.role === "conductor" : (Math.max(...r.rgb) - Math.min(...r.rgb) < 30 && Math.max(...r.rgb) > 120);
   const m = r.role === "ignore"
@@ -445,7 +446,7 @@ function solidMat(r, colour, selected, k = 0) {
 /** One STEP part on its own. rows: [{id, pos (STEP mm, z up), idx, rgb}];
  *  STEP (x, y, z) is drawn as three (x, z, -y). group.userData.update()
  *  changes roles / colours / selection / explode in place. */
-export function partScene(rows, { roles = {}, colour = "role", explode = 0, selected = null, marks = null, toModel = null,
+export function partScene(rows, { roles = {}, colour = "role", colours = {}, layers = {}, explode = 0, selected = null, marks = null, toModel = null,
   local = null } = {}) {
   const group = new THREE.Group();
   const all = new THREE.Box3();
@@ -484,17 +485,48 @@ export function partScene(rows, { roles = {}, colour = "role", explode = 0, sele
   group.add(plane);
   // pad marks: board point -> STEP model point (toModel) -> same transform as the solids
   if (marks?.length && toModel) group.add(padRings(marks, (bx, by) => { const p = xf(...toModel(bx, by)); return new THREE.Vector3(p[0], p[1], p[2]); }));
-  const state = { roles, colour, explode, selected };
+  const state = { roles, colour, colours, layers, explode, selected };
+  const H = Math.max(all.max.y - all.min.y, 1e-6), span = Math.max(all.max.x - all.min.x, all.max.z - all.min.z, H);
+  // explode: the solids lift apart in a stack, ordered by their tops (lead
+  // frame, attach, die, then the moulding over them), each table group (the
+  // leads, say) as one layer; the members of a group also spread out a little.
+  function layout() {
+    const tops = new Map();
+    for (const m of meshes) {
+      const L = state.layers[m.userData.row.id] ?? m.userData.row.id;
+      tops.set(L, Math.max(tops.get(L) ?? -Infinity, m.geometry.boundingBox.max.y));
+    }
+    const order = [...tops.entries()].sort((a, b) => a[1] - b[1]).map(([L]) => L);
+    // at explode 1 each layer's bottom clears the top of the layer below by gap
+    const lo = new Map();
+    for (const m of meshes) {
+      const L = state.layers[m.userData.row.id] ?? m.userData.row.id;
+      lo.set(L, Math.min(lo.get(L) ?? Infinity, m.geometry.boundingBox.min.y));
+    }
+    const gap = 0.5 * Math.max(H, 0.25 * span), lift = new Map();
+    let top = -Infinity;
+    for (const L of order) {
+      const d = top === -Infinity ? 0 : Math.max(0, top + gap - lo.get(L));
+      lift.set(L, d); top = tops.get(L) + d;
+    }
+    const e = state.explode, most = Math.max(0, ...lift.values());
+    for (const m of meshes) {
+      const L = state.layers[m.userData.row.id] ?? m.userData.row.id;
+      const c = m.geometry.boundingBox.getCenter(new THREE.Vector3()).sub(centre);
+      m.position.set(c.x * 0.25 * e, lift.get(L) * e, c.z * 0.25 * e);
+    }
+    group.position.y = -0.5 * most * e;     // keep the stack in view as it grows
+  }
   group.userData.update = (o = {}) => {
     Object.assign(state, o);
     let k = 0;
     for (const m of meshes) {
-      const r = { ...m.userData.row, role: state.roles[m.userData.row.id] || "ignore" };
+      const id = m.userData.row.id;
+      const r = { ...m.userData.row, role: state.roles[id] || "ignore", hex: state.colours[id] };
       m.material.dispose();
       m.material = solidMat(r, state.colour, state.selected, r.role === "source" ? k++ : 0);
-      const c = m.geometry.boundingBox.getCenter(new THREE.Vector3()).sub(centre);
-      m.position.copy(c.multiplyScalar(state.explode));
     }
+    layout();
   };
   group.userData.update();
   return group;
