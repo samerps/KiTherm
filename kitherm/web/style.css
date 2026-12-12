@@ -735,7 +735,7 @@ body:not(.voxel) .voxelonly { display: none !important; }
 .gvgrid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: .75rem; }
 @media (max-width: 1100px) { .gvgrid { grid-template-columns: 1fr; } }
 .gvplane { position: relative; }
-.gvcan { display: block; width: 100%; height: clamp(27rem, 52vh, 60rem); border: 1px solid var(--line, #ddd); border-radius: 0.625rem; background: #fff; cursor: crosshair; touch-action: none; }
+.gvcan { display: block; width: 100%; height: clamp(27rem, 52vh, 60rem); border: 1px solid var(--line, #ddd); border-radius: 0.625rem; background: var(--inset); cursor: crosshair; touch-action: none; }
 .gvsw { display: inline-block; width: .8em; height: .8em; border-radius: 2px; margin-right: .35em; vertical-align: -1px; }
 .gvsw.gvx { background: #2563eb; } .gvsw.gvy { background: #059669; } .gvsw.gvz { background: #dc2626; }
 .gvlegend { display: flex; flex-wrap: wrap; gap: .4em 1em; margin: .5em 0 .2em; font-size: .9em; }
