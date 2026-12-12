@@ -135,9 +135,10 @@ ffmpeg -ss 1 -i clip.mp4 -frames:v 1 -q:v 4 clip.jpg
 
 - Keep clips **short (≤ 15 s) and small (≤ 2 MB)**; drop the audio (`-an`).
 - Docs clips are ordinary files in Git. **Not Git LFS:** GitHub Pages can't
-  serve LFS files, and only `docs/videos/**/*.mp4` is in LFS.
+  serve LFS files, and the repository uses no LFS.
 - Long or voiced videos (like the quick start) go on YouTube and are embedded
-  or linked; their sources stay in `docs/videos/` (LFS).
+  or linked; their scripts stay in `docs/videos/`, but the mp4s are not
+  committed.
 - Use a GIF only where video can't play, e.g. in a GitHub README.
 
 Embedding a YouTube video:

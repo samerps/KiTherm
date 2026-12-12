@@ -25,3 +25,11 @@ manual/background/
 manual/files/
 manual/release-notes.md
 site/
+
+# videos: no mp4 goes into the repository (Sam, Dec 2026). Finished videos are
+# published on YouTube; takes, drafts and renders stay outside Git. The one
+# exception is the short silent docs clips that Pages serves from
+# manual/assets/media/ (<= 15 s, <= 2 MB, see manual/contributing/writing-docs.md).
+*.mp4
+*.MP4
+!manual/assets/media/*.mp4

@@ -2,6 +2,8 @@
 
 Tick a video when it's published, and add new ones as the tool grows.
 
+**No mp4 in the repository:** finished videos go on YouTube; drafts and renders stay outside Git (`.gitignore` ignores every `*.mp4`). Commit the scripts, `story.py`, subtitles and pictures that make a video, and link the YouTube upload.
+
 Every video follows the house voice and pacing in [`voice.json`](voice.json) (see [`README.md`](README.md)). Voice samples are checked before a whole video is voiced.
 
 There are two formats:
