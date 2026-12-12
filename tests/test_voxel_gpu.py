@@ -125,3 +125,42 @@ def test_msl_kernels_match_eager_twins(host_libs):
     out.update({k + "_odd": v for k, v in mk.self_test(M).items()})
     bad = {k: v for k, v in out.items() if not v < 1e-4}
     assert not bad, bad
+
+
+def test_steady_one_way_solver_matches_direct():
+    """voxel.op7: GMRES + multigrid on a conduction + upwind system, against a direct solve."""
+    pytest.importorskip("torch")
+    import scipy.sparse.linalg as spla
+    from voxel.op7 import Ops, solve7, to_csr
+    rng = np.random.default_rng(0)
+    sh = (6, 23, 30)
+    cond, adv = [np.zeros(sh) for _ in range(6)], [np.zeros(sh) for _ in range(6)]
+    for lo, ax in ((0, 2), (2, 1), (4, 0)):
+        G = 10 ** rng.uniform(-2, 1, [n - (i == ax) for i, n in enumerate(sh)])
+        cond[lo][tuple(slice(1, None) if i == ax else slice(None) for i in range(3))] = G
+        cond[lo + 1][tuple(slice(0, -1) if i == ax else slice(None) for i in range(3))] = G
+    adv[0][:, :, 1:] = 3.0
+    ex = np.zeros(sh); ex[:, :, 0] = 3.0
+    b = rng.random(sh)
+    a = [c + d for c, d in zip(cond, adv)]
+    ref = spla.spsolve(to_csr(sum(a) + ex, a).tocsc(), b.ravel()).reshape(sh)
+    x, info = solve7(cond, adv, ex, b, Ops("cpu"))
+    assert np.abs(x - ref).max() < 1e-6 * np.abs(ref).max(), info
+
+
+def test_steady_flow_channel():
+    """voxel.steady: developed flow between two plates is the parabola."""
+    torch = pytest.importorskip("torch")
+    from voxel import grid as G
+    from voxel.steady import SteadyFlow
+    H, U = 2e-3, 0.1
+    g = G.Grid(G.uniform(0, 20e-3, 0.5e-3), G.uniform(0, 4e-3, 1e-3), G.uniform(0, H, 0.1e-3))
+    kinds = {"-x": "inlet", "+x": "outlet", "-y": "slip", "+y": "slip", "-z": "wall", "+z": "wall"}
+    s = SteadyFlow(g, np.ones(g.shape, bool), kinds, U, 1.589e-5, device="cpu", dtype=torch.float64, kernels=False)
+    for i in range(1, 121):
+        s.iterate()
+        if i in (5, 10, 20, 40):
+            s.set_tau()
+    exact = 6 * U * (g.zc / H) * (1 - g.zc / H)
+    u = s.flow_np()[0][:, 2, -2]
+    assert np.abs(u - exact).max() < 0.01 * exact.max()

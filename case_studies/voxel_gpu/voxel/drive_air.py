@@ -97,7 +97,8 @@ class Turbulence:
         from kitherm.airbox import PR_T
         kt = AD.AIR["rho"] * AD.AIR["cp"] * self.nut / PR_T * self.dom["fluid"]
         k3 = tuple(a + kt for a in self.dom["k"])
-        G, _ = AD.conductances(self.dom["grid"], k3, self.dom["masked"])
+        G, _ = AD.conductances(self.dom["grid"], k3, self.dom["masked"], self.dom["G_over"], self.dom["solid"])
+        AD.close_blocked(G, self.dom.get("blocked"))
         return dict(self.dom, k=k3, G=G)
 
 
