@@ -1,0 +1,20 @@
+kitherm v0.3.0 · build 6 (f56b98d) · 2026-12-12
+voxel method on the GPU (metal)
+voxel grid: 185 x 132 x 91 = 2,222,220 cells; dx 0.0907-0.8 mm, dy 0.0833-0.799 mm, dz 35 um-0.494 mm; 424,046 active (0.4 s)
+vias: 3 by plated hole (pth_fill_k) (via model: auto)
+solder mask: top_bare 181 of 23912 faces in openings
+solder mask: bottom_cu 948 of 1012 faces in openings
+solder mask: bottom_bare 181 of 23912 faces in openings
+natural convection, solve 1: largest h change 43.3 % (5 linear solves so far)
+natural convection, solve 2: largest h change 4.2 % (9 linear solves so far)
+natural convection, solve 3: largest h change 0.3 % (13 linear solves so far)
+voxel case 'voxel_local_dz': T max 118.52 C, energy error +0.000 %, 39.4 s
+case voxel_local_dz: 1.000 W in, 1.000 W out (energy error +0.00 %, boundary laws), reference 25.0 C
+  note: Copper was read by KiTherm's own board reader (the voxel method does not use the KiCad STEP export yet)
+  note: Solved on the voxel grid (185 x 132 x 91 = 2,222,220 cells; dx 0.0907-0.8 mm, dy 0.0833-0.799 mm, dz 35 um-0.494 mm), 13 GPU solves, 39.4 s
+        Q1: 1.000 W  Tmax 118.52 C  rise 93.52 K  Rth 93.52 K/W
+              TO-220-3_Vertical: 0.000 W  Tmax 118.29 C  mean 109.18 C
+              TO-220-3_Vertical: silver parts (4): 0.000 W  Tmax 118.46 C  mean 115.30 C
+              die (added): 1.000 W  Tmax 118.52 C  mean 118.40 C
+  boundary 'Natural convection + radiation': 1.000 W out
+results -> /Users/sam/kitherm-voxel/case_studies/to220_vertical/thermal_sim/plain_die/voxel_local_dz/results.json
