@@ -186,7 +186,7 @@ def fig_mac_times():
     mesh = 122
     kt = [200, 398 + mesh, 413 + mesh, "no result (flow stalled)", 624 + mesh, 415 + mesh]
     old = ["", 738, 982, 1222, 3300, "not run"]
-    new = [15.9, 73, 32, 57, 87, 83]
+    new = [15.9, 66, 31, 52, 75, 80]
     fig, ax = plt.subplots(figsize=(10, 4.4))
     y = np.arange(len(cases))[::-1]
     w = 0.26

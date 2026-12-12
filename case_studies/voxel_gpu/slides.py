@@ -161,20 +161,20 @@ The <b>steady solver</b> (SIMPLEC-type, implicit upwind momentum with QUICK corr
         slide("Steady voxel air solver against KiTherm", f"""<table class="t" style="font-size:16px"><tr><th>Buck, 0.8 mm air grid</th><th>KiTherm s</th><th>voxel s</th>
 <th>Q2 KiTherm / voxel °C</th><th>Q1</th><th>L4</th><th>U1</th></tr>{rows}</table>
 <ul><li style="font-size:18px">Settled in every case without obstacles; heat balances close at 3.500 W; LVEL Q2 within 0.02 K across three step sizes. Check B 49.2 °C (1 mm, 15 s), 48.2 °C (0.5 mm, 63 s); channel flow within 0.25 %.</li>
-<li style="font-size:18px">The voxel model reads the parts hotter, Q2 by 2.7–5 K (next slides). KiTherm times include its 122 s board mesh.</li></ul>""", "Air flow")
+<li style="font-size:18px">The voxel model reads Q2 1.3–3.2 K hotter than KiTherm (after fixing the air model's copper spreading, which had read Q2 1.4–2.1 K too hot); about 1.9 K of that is already there in conduction. A 0.4 mm air grid moves Q2 only 0.1 K. KiTherm times include its 122 s board mesh.</li></ul>""", "Air flow")
         ob, bu = st["obstacles_2ms"], st["buoyancy_0p3"]
         slide("Obstacles and buoyancy in the steady solver", f"""<div class="cols"><div>
 <p style="font-size:19px;margin-top:0"><b>Obstacles</b> (2 m/s): KiTherm's obstacle boxes, C1 (10.5 mm tall), J1, J2, L2 on top and L3 below. They give off no heat and the board under them gets no air.</p>
 <table class="t" style="font-size:16px"><tr><th></th><th>off</th><th>on</th></tr>
-<tr><td>LVEL, Q2 °C (time)</td><td>{ob['LVEL']['off']['Q2']:.2f} ({ob['LVEL']['off']['s']} s)</td><td>{ob['LVEL']['on']['Q2']:.2f} ({ob['LVEL']['on']['s']} s)</td></tr>
-<tr><td>Laminar, Q2 °C (time)</td><td>{ob['laminar']['off']['Q2']:.1f} ({ob['laminar']['off']['s']} s)</td><td>{ob['laminar']['on']['Q2']:.1f} ± {ob['laminar']['on']['Q2_range']:.1f} ({ob['laminar']['on']['s']} s)</td></tr></table>
+<tr><td>LVEL, Q2 °C</td><td>{ob['LVEL']['off']['Q2']:.1f}</td><td>{ob['LVEL']['on']['Q2']:.1f}</td></tr>
+<tr><td>Laminar, Q2 °C</td><td>{ob['laminar']['off']['Q2']:.1f}</td><td>{ob['laminar']['on']['Q2']:.1f} ± {ob['laminar']['on']['Q2_range']:.1f}</td></tr></table>
 <p class="small">LVEL: no part moves more than 0.2 K. Laminar: about 2 K cooler, but it sways more. Neither run with obstacles counts as settled (part temperatures hold within 0.04 K; probably the wake behind C1).</p></div>
 <div><p style="font-size:19px;margin-top:0"><b>Buoyancy</b> (Boussinesq; air temperature fed back every 20 iterations):</p>
 <table class="t" style="font-size:16px"><tr><th>Laminar, no obstacles</th><th>Q2</th><th>U1</th></tr>
-<tr><td>Still air, buoyancy on</td><td>108.0</td><td>89.6</td></tr>
+<tr><td>Still air, buoyancy on</td><td>106.3</td><td>88.3</td></tr>
 <tr><td>0.3 m/s, buoyancy on</td><td>{bu['on']['Q2']:.1f}</td><td>{bu['on']['U1']:.1f}</td></tr>
 <tr><td>0.3 m/s, off (same air box)</td><td>{bu['off_same_box']['Q2']:.1f}</td><td>{bu['off_same_box']['U1']:.1f}</td></tr></table>
-<p class="small">In still air buoyancy is all that moves the air. At 0.3 m/s over the flat board it is worth only about 0.6 K. Not yet tried standing up or slower. Switching it in a project also resizes the air box (KiTherm's rule), which hides part of the effect.</p></div></div>""", "Air flow")
+<p class="small">The 0.3 m/s on/off pair is from before the copper fix (fixed, on: Q2 97.0). In still air buoyancy is all that moves the air. At 0.3 m/s over the flat board it is worth only about 0.6 K. Not yet tried standing up or slower. Switching it in a project also resizes the air box (KiTherm's rule), which hides part of the effect.</p></div></div>""", "Air flow")
 
     g = J("q2gap_nocu.json")
     if g:
@@ -185,14 +185,14 @@ The <b>steady solver</b> (SIMPLEC-type, implicit upwind momentum with QUICK corr
 <li style="font-size:17px"><b>Same model:</b> the solder contact matches (Q2 23.1 mm² both, U1 7.69 / 7.63), and so do materials and surface heat losses (within 2 %).</li>
 <li style="font-size:17px"><b>KiTherm's mesh:</b> its converged adaptive mesh reads Q2 +1.9 K over the uniform mesh. <b>Voxel board cells</b> 0.05 mm thick: −1.2 K.</li>
 <li style="font-size:17px"><b>Left:</b> Q2 {v2['Q2']:.1f} against {ka['Q2']:.1f} °C, 1.6 % of the rise; U1 {v2['U1']:.1f} against {ka['U1']:.1f}. That is within how far each code still moves with its grid.</li>
-<li style="font-size:17px">In moving air the gap is larger (+5 K at 0.3 m/s): the 0.8 mm air grid is the next suspect.</li></ul></div></div>""", "Conduction")
+<li style="font-size:17px">In air the gap was larger because the air model dropped the copper's sub-cell spreading (fixed): now +1.3 to +3.2 K on Q2, and a 0.4 mm air grid changes it by 0.1 K.</li></ul></div></div>""", "Conduction")
 
     slide("Caveats we are tracking", """<ul class="big" style="margin-top:0"><style>ul.big li{font-size:19px;margin:8px 0}</style>
-<li><b>Air-case gap:</b> the voxel model reads Q2 2.7–5 K above KiTherm with air flow; the board model explains about 2 K of it in conduction. A 0.4 mm air grid run is under way.</li>
+<li><b>Air-case gap:</b> Q2 reads 1.3–3.2 K above KiTherm with air flow after the copper-spreading fix; about 1.9 K is already there in conduction. Finer air cells (0.4 mm) change it by 0.1 K. The fix also changes the old marching solver, which has not been rerun.</li>
 <li><b>Still air</b> uses a new open-side rule (outside = still room, fixed pressure) because the old rule diverged in the steady solver; its effect on the temperatures is not measured.</li>
 <li><b>“Not settled”</b> can be a step-size artefact; laminar 2 m/s is reported as mean ± range. Runs with obstacles are not flagged settled.</li>
 <li><b>Buoyancy</b> checked only on the flat board at 0.3 m/s, and off in the 2 m/s runs.</li>
-<li><b>Coarse air grid:</b> the buck is not yet run on an air grid finer than 0.8 mm.</li>
+<li><b>Air grid:</b> only the 0.3 m/s case is checked at 0.4 mm.</li>
 <li><b>Not yet in the repository:</b> the steady solver was built and run on the Mac; it comes in with the next commit, after which the full kernel tests run in the cloud.</li>
 <li><b>CUDA</b> not yet measured (Colab notebook ready). <b>Neither code is checked against a measured board here.</b></li></ul>""", "Caveats")
 
