@@ -99,9 +99,12 @@ def box_info(proj: dict) -> dict:
 class Settle:
     """When to stop, from the parts' temperatures at the checks (steady.Settle).
 
-    settled: the last `n` checks agree within tol_T and the momentum residual is below tol_r.
-    swaying: the residual has stalled and the mean over the last 2n checks no longer moves. The
-    temperatures are then means, with the half range seen. Usually an unsteady flow, but it is no
+    settled: the last `n` checks agree within tol_T, their trend would move them less than tol_T over
+    the next 10 checks (a slow creep, as still air's, keeps going), and the momentum residual is below
+    tol_r.
+    swaying: the residual has stalled, the mean over the last 2n checks no longer moves, and they go up
+    and down rather than one way (a creep is no sway). The temperatures are then means, with the half
+    range seen. Usually an unsteady flow, but it is no
     proof of one: too large a step (cfl) can keep a steady flow wobbling, so try a smaller cfl.
     """
 
@@ -113,11 +116,14 @@ class Settle:
         self.T.append([srcs[k] for k in srcs]); self.r.append(res)
         T, n = np.array(self.T), self.n
         if len(T) >= n and np.ptp(T[-n:], axis=0).max() < self.tol_T and res < self.tol_r:
-            return "settled"
+            trend = np.abs(T[-1] - T[-n]).max() / (n - 1)          # K per check
+            if 10 * trend < self.tol_T:
+                return "settled"
         if len(T) >= 4 * n:
             a, b = T[-4 * n:-2 * n], T[-2 * n:]
             stalled = np.mean(self.r[-2 * n:]) > 0.7 * np.mean(self.r[-4 * n:-2 * n])
-            if stalled and np.abs(a.mean(0) - b.mean(0)).max() < self.tol_mean:
+            one_way = np.all(np.abs(b[-1] - b[0]) >= 0.8 * np.ptp(b, axis=0))
+            if stalled and not one_way and np.abs(a.mean(0) - b.mean(0)).max() < self.tol_mean:
                 return "swaying"
         return None
 
