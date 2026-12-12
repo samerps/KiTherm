@@ -33,7 +33,7 @@ building it. Always run it from the repo root (or with that folder on
 
 The README opens with "KiTherm at a glance", one slide of the main features
 (`docs/images/kitherm_summary.png`, also `docs/summary/kitherm_summary.pdf`
-in Case Studies & Educational). When a feature lands, give it a tile in
+in Case studies). When a feature lands, give it a tile in
 `docs/summary/tiles.json`, or let it replace one that matters less, then run
 `python docs/summary/make_summary.py` (it warns about holes in the 8 x 5
 grid, long labels and overflowing text). The rules are in

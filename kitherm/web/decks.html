@@ -3,63 +3,84 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KiTherm · Case Studies &amp; Educational</title>
+<title>KiTherm · Case studies</title>
 <link rel="stylesheet" href="style.css">
 <style>
-  .doc { max-width: 1100px; margin: 0 auto; padding: 22px 22px 60px; }
-  .doc h1 { font-size: var(--fs-h2); margin: 6px 0 6px; }
-  .doc > p.hint { font-size: var(--fs-s); max-width: 60rem; }
-  .doc h2.sec { font-size: var(--fs-h3); margin: 26px 0 12px; display: flex; align-items: center; gap: .5rem; }
-  .doc h2.sec::before { content: ""; width: .25rem; height: 1.05em; border-radius: 2px; background: var(--accent); }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr)); gap: var(--gap); }
-  .deck { display: flex; flex-direction: column; gap: .5rem; }
-  .deck .tag { display: inline-block; font-size: var(--fs-xs); font-weight: 600; padding: 1px 9px; border-radius: 999px; background: var(--accent-soft); }
-  .deck .tag.edu { background: color-mix(in srgb, #2563eb 18%, transparent); }
-  .deck h3 { margin: 0; font-size: var(--fs-h3); }
-  .deck p { margin: 0; font-size: var(--fs-s); line-height: 1.5; }
-  .deck .dsrc { color: var(--muted); }
-  .deck .dsteps { display: flex; flex-wrap: wrap; gap: .375rem; }
-  .deck .dsteps span { font-size: var(--fs-xs); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; color: var(--muted); }
-  .deck .acts { margin-top: auto; display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
-  .deck .acts a.btn { display: inline-flex; align-items: center; min-height: var(--ctl-h); padding: .375rem .875rem; border-radius: var(--radius-s);
-    border: 1px solid var(--line); text-decoration: none; color: var(--ink); background: var(--panel); font-weight: 500; }
-  .deck .acts a.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
-  .deck .missing { color: var(--warn); font-size: var(--fs-s); }
+  .lib { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 28px; max-width: 1280px; margin: 0 auto; padding: 22px 22px 60px; }
+  .side { position: sticky; top: 18px; align-self: start; display: flex; flex-direction: column; gap: .125rem; font-size: var(--fs-s); }
+  .side .lbl { font-size: var(--fs-xs); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: .875rem 0 .25rem .625rem; }
+  .side .lbl:first-child { margin-top: 0; }
+  .side a { display: flex; justify-content: space-between; gap: .5rem; padding: .3125rem .625rem; border-radius: .5rem; color: var(--ink); text-decoration: none; }
+  .side a:hover { background: color-mix(in srgb, var(--panel) 90%, var(--ink)); }
+  .side a i { font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .lib h1 { font-size: var(--fs-h2); margin: 0 0 4px; }
+  .lib .intro { font-size: var(--fs-s); color: var(--muted); margin: 0 0 6px; max-width: 46rem; }
+  .lib h2.sec { font-size: var(--fs-h3); margin: 26px 0 12px; display: flex; align-items: center; gap: .5rem; scroll-margin-top: 14px; }
+  .lib h2.sec::before { content: ""; width: .25rem; height: 1.05em; border-radius: 2px; background: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--gap); }
+  .card { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius, 12px); overflow: hidden; }
+  .card:hover { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); }
+  .card .pic { display: block; aspect-ratio: 16 / 9; background: #fff; border-bottom: 1px solid var(--line); }
+  .card .pic img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+  .card .body { display: flex; flex-direction: column; gap: .375rem; padding: .75rem .875rem .875rem; flex: 1; }
+  .card .tag { align-self: flex-start; font-size: var(--fs-xs); font-weight: 600; padding: 0 8px; border-radius: 999px; background: var(--accent-soft); }
+  .card .tag.edu { background: color-mix(in srgb, #2563eb 18%, transparent); }
+  .card h3 { margin: 0; font-size: var(--fs-m, 1rem); line-height: 1.3; }
+  .card p { margin: 0; font-size: var(--fs-s); line-height: 1.45; color: var(--muted); }
+  .card .acts { margin-top: auto; padding-top: .375rem; display: flex; gap: .875rem; align-items: center; font-size: var(--fs-s); }
+  .card .acts a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  .card .acts a:hover { text-decoration: underline; }
+  .card .acts .meta { margin-left: auto; color: var(--muted); font-size: var(--fs-xs); }
+  .card details { font-size: var(--fs-xs); color: var(--muted); }
+  .card details summary { cursor: pointer; }
+  .card details p { font-size: var(--fs-xs); margin-top: .375rem; }
+  .missing { color: var(--warn); font-size: var(--fs-xs); }
+  @media (max-width: 760px) { .lib { grid-template-columns: 1fr; } .side { position: static; } }
 </style>
 </head>
 <body>
 <header class="top">
-  <div class="brand"><a href="/" style="color:inherit;text-decoration:none">KiTherm</a> <span class="sub">Case Studies &amp; Educational</span></div>
+  <div class="brand"><a href="/" style="color:inherit;text-decoration:none">KiTherm</a> <span class="sub">Case studies</span></div>
   <div class="proj"><a href="/">‹ Back to the app</a></div>
 </header>
-<main class="doc">
-  <h1>Case Studies &amp; Educational</h1>
-  <p class="hint">Slide decks (PDF) that explain the physics behind the tool and check it against published measurements and simulations. Each one is also linked at the bottom of the steps it concerns, under <i>Case studies and further reading</i>. The list is <code>docs/decks.json</code> in the repository.</p>
-  <div id="decks">Loading…</div>
-</main>
+<div class="lib">
+  <nav class="side" id="side"></nav>
+  <main>
+    <h1>Case studies</h1>
+    <p class="intro">KiTherm checked against published measurements and textbook answers, and slides on the physics behind the steps.</p>
+    <div id="decks">Loading…</div>
+  </main>
+</div>
 <script>
 "use strict";
+const DOCS = "https://samerps.github.io/KiTherm/";
+const GROUPS = ["Overview", "Vias", "Packages", "Cooling", "Solver and mesh"];
+const slug = (g) => g.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const STEP = { 1: "1 · Board", 2: "2 · Heat sources", 9: "3 · Part models", 3: "4 · Materials & geometry", 10: "5 · Vias",
-  4: "6 · Boundary conditions", 5: "7 · Mesh", 6: "8 · Solve", 7: "9 · Results" };
+const blank = `target="_blank" rel="noopener"`;
 function card(d) {
-  const mb = d.size ? `${(d.size / 1e6).toFixed(1)} MB` : "";
-  return `<div class="box deck" id="${esc(d.id)}">
-    <div><span class="tag ${d.kind === "educational" ? "edu" : ""}">${esc(d.kind)}</span> <span class="hint">${esc(d.date)}${d.pages ? ` · ${d.pages} slides` : ""}${mb ? ` · ${mb}` : ""}</span></div>
+  const main = d.docs_url || d.url;                 // the picture opens the docs page, or else the slides
+  const pic = d.thumb ? `<a class="pic" href="${esc(main)}" ${blank}><img src="${d.thumb}" alt="" loading="lazy"></a>` : "";
+  const meta = [d.pages ? `${d.pages} slide${d.pages > 1 ? "s" : ""}` : "", d.size ? `${(d.size / 1e6).toFixed(1)} MB` : ""].filter(Boolean).join(" · ");
+  return `<div class="card" id="${esc(d.id)}">${pic}<div class="body">
+    <span class="tag ${d.kind === "educational" ? "edu" : ""}">${d.kind === "educational" ? "Educational" : "Case study"}</span>
     <h3>${esc(d.title)}</h3>
-    <p>${esc(d.summary)}</p>
-    <p class="dsrc">Reference: ${esc(d.source)}</p>
-    <div class="dsteps">${(d.steps || []).map((s) => `<span>${esc(STEP[s] || s)}</span>`).join("")}</div>
-    <div class="acts">${d.present
-      ? `<a class="btn primary" href="${d.url}" target="_blank" rel="noopener">Open PDF</a><a class="btn" href="${d.url}" download="${esc(d.file.split("/").pop())}">Download</a>`
-      : `<span class="missing">Not in this installation (${esc(d.file)})</span>`}</div></div>`;
+    <p>${esc(d.blurb || d.summary.split(". ")[0])}</p>
+    <details><summary>More</summary><p>${esc(d.summary)}</p>${d.source ? `<p>Checked against: ${esc(d.source)}</p>` : ""}<p>${esc(d.date)}</p></details>
+    <div class="acts">${d.docs_url ? `<a href="${esc(d.docs_url)}" ${blank}>Read in docs ›</a>` : ""}${d.present
+      ? `<a href="${d.url}" ${blank}>Slides</a>` : `<span class="missing">slides not in this installation</span>`}<span class="meta">${meta}</span></div>
+  </div></div>`;
 }
 fetch("/api/decks").then((r) => r.json()).then((r) => {
   const ds = r.decks || [];
-  const sec = (title, list) => list.length ? `<h2 class="sec">${title}</h2><div class="grid">${list.map(card).join("")}</div>` : "";
+  const of = (g) => ds.filter((d) => (d.group || "Overview") === g);
+  const gs = GROUPS.filter((g) => of(g).length);
+  document.getElementById("side").innerHTML = `<span class="lbl">Topics</span>` +
+    gs.map((g) => `<a href="#${slug(g)}">${esc(g)}<i>${of(g).length}</i></a>`).join("") +
+    `<span class="lbl">Documentation</span><a href="${DOCS}" ${blank}>Manual ›</a><a href="${DOCS}case-studies/" ${blank}>All studies in the docs ›</a>`;
   document.getElementById("decks").innerHTML = ds.length
-    ? sec("Educational", ds.filter((d) => d.kind === "educational")) + sec("Case studies", ds.filter((d) => d.kind !== "educational"))
-    : `<p class="hint">No decks listed.</p>`;
+    ? gs.map((g) => `<h2 class="sec" id="${slug(g)}">${esc(g)}</h2><div class="grid">${of(g).map(card).join("")}</div>`).join("")
+    : `<p class="intro">No case studies listed (offline?). They are also in the <a href="${DOCS}case-studies/" ${blank}>documentation</a>.</p>`;
   if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
 }).catch((e) => { document.getElementById("decks").textContent = "Could not read the list: " + e; });
 </script>

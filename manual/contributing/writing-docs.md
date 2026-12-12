@@ -32,8 +32,9 @@ PDFs are copied into the site, other files link to GitHub, and GitHub alerts
 (`> [!WARNING]`) become admonitions.
 
 New slide decks need nothing extra here: an entry in `docs/decks.json` (the
-standing rule in `CLAUDE.md`) puts the deck on the *Case studies* page and
-under *Case studies and further reading* on each step it concerns.
+standing rule in `CLAUDE.md`) and its preview picture
+(`python manual/tools/deck_thumbs.py`) put the deck on the *Case studies*
+page. Step pages don't list decks.
 
 ## Adding a page
 

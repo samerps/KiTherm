@@ -2,7 +2,7 @@
 
 One slide with the tool's main features, as a grid of tiles around the
 KiTherm title: `docs/images/kitherm_summary.png` (top of the README) and
-`kitherm_summary.pdf` (Case Studies & Educational).
+`kitherm_summary.pdf` (Help & reading › Case studies).
 
 The slide is kept current: when a feature lands, give it a tile, or let it
 replace a tile that matters less.

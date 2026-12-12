@@ -22,8 +22,8 @@ the source file on GitHub, which the edit button uses (manual/overrides/).
   examples/*/README.md         -> examples/*.md
   case_studies/*/*.md          -> case-studies/<study>/{index,report,log}.md
   docs/*/README.md             -> background/*.md
-  docs/decks.json              -> case-studies/index.md, and "Case studies
-                                  and further reading" under each step
+  docs/decks.json              -> case-studies/index.md (with the preview
+                                  pictures in docs/deck_thumbs/)
 
 Links are rewritten for the site: to a page made here, to a copy of an image
 or PDF (under files/, at its repository path), or else to the file on GitHub.
@@ -278,7 +278,10 @@ def deck_rows(page_path: str, rows) -> list[str]:
         steps = ", ".join(
             f"[{STEP_NAME[s]}](site:{rel_link(page_path, STEP_PATH[s])})"
             for s in d.get("steps", []) if s in STEP_NAME)
-        out += [f"### {d['title']}", "",
+        thumb = f"docs/deck_thumbs/{d['id']}.jpg"
+        pic = ([f"![](/{thumb}){{ width=\"360\" }}", ""]
+               if (ROOT / thumb).exists() else [])
+        out += [f"### {d['title']}", ""] + pic + [
                 f"*{d['kind'].capitalize()} · {d['date']}*", "",
                 d["summary"], "",
                 f"**Checked against:** {d['source']}" if d.get("source") else "",
@@ -297,7 +300,7 @@ cs_index = ["# Case studies & educational", "",
             "Every slide deck in the repository: studies that check KiTherm against "
             "published measurements and textbook solutions, and educational decks on "
             "the physics behind the steps. The same list is in the tool, under "
-            "*Help & reading › Case Studies & Educational*.", "",
+            "*Help & reading › Case studies*.", "",
             "## Studies with their own write-up", ""]
 cs_index += [f"- [{title}](site:{name}/index.md)" for name, title in studies]
 cs_index += [""]
@@ -306,18 +309,6 @@ for kind, heading in (("case study", "Case-study decks"), ("educational", "Educa
     if rows:
         cs_index += [f"## {heading}", ""] + deck_rows("case-studies/index.md", rows)
 add_page("case-studies/index.md", "docs/decks.json", "\n".join(cs_index))
-
-# "Case studies and further reading" at the bottom of each step, as in the tool.
-for page in pages:
-    for path, name, sid in step_pages:
-        if page.path == path:
-            rows = [d for d in decks if sid in d.get("steps", [])]
-            if rows:
-                page.text += "\n\n## Case studies and further reading\n\n"
-                for d in rows:
-                    page.text += (f"- **{d['title']}** ({d['kind']}): "
-                                  f"[slides (PDF)](/{d['file']}) — {d['summary'].split('. ')[0]}.\n")
-
 
 # --------------------------------------------------------------- links
 
