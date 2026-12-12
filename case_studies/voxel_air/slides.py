@@ -67,7 +67,8 @@ slide("Still air and fans, solved on the GPU grid", f"""<div class="cols" style=
 <li>A voxel project now has <b>Still air</b> and <b>Fan</b> in the Airflow card.</li>
 <li>Board, parts and a box of air are <b>one grid</b>. The air's flow and the temperatures are solved on the GPU together: no air mesh, no board-air loop.</li>
 <li>Ported from the feasibility study's PyTorch solver to Metal kernels. <b>No PyTorch</b> left.</li>
-<li>7 air cases on the buck board: <b>23 to 68s each</b> on an M4, the same answers as the study.</li></ul></div>
+<li>7 air cases on the buck board: <b>23 to 68s each</b> on an M4, the same answers as the study.</li>
+<li>Two fixes from these runs: still air stops only once its parts stop creeping; a swaying run reports each part's mean.</li></ul></div>
 <div>{img('app_grid3d.png', 'width:88%')}<p class="cap">Voxel grid step, 3D: the heat sources, and with airflow on the parts in the air's way.</p></div></div>""",
       "KiTherm · voxel method · phase 6", "PR 49 · December 2026")
 
@@ -141,7 +142,7 @@ slide("Open caveats", """<div class="cols"><div><ul class="big">
 <li>Q2 reads 1.3 to 3.2K above the mesh method (half of it the part-cell conduction gap).</li>
 <li>Laminar 2m/s never settles past tall parts; LVEL settles but reads cool.</li>
 <li>Still air uses an open-side rule (still room outside); its effect is not measured.</li>
-<li>Still air was marked settled while Q2 still crept 0.03K per check: the stop rule now also needs the trend to be flat.</li></ul></div>
+<li>Laminar with obstacles may have stopped on a slow swing (mean 73.4 ± 0.6K); a longer run would show whether it holds.</li></ul></div>
 <div><ul class="big"><li>Only the 0.3m/s case was run on a 0.4mm air grid (0.1K change).</li>
 <li>Buoyancy with a fan checked on the flat board at 0.3m/s only.</li>
 <li>Buoyancy also makes the box taller, so on/off differ in more than buoyancy.</li>

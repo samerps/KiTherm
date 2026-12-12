@@ -1,14 +1,259 @@
 {
- "what": "case_studies/voxel_air/run_cases.py --solver metal --cell 0.8 on Sam's Mac mini (Apple M4, 10-core GPU, Metal), PR 49 at ce85641, 12 Dec 2026; examples/buck_dcdc, 3.5 W; the app's code path (kitherm.voxel.solve.run). Per-case files (with the iteration history) stay on the Mac in ~/kitherm-air; values here as reported, rounded.",
- "settle_rule": "before the trend check (added after these runs): settled = 4 checks within 0.1 K and residual < 3e-3",
+ "what": "case_studies/voxel_air/run_cases.py --solver metal --cell 0.8 on Sam's Mac mini (Apple M4, 10-core GPU, Metal), PR 49 at ce85641, 12 Dec 2026; examples/buck_dcdc, 3.5 W; the app's code path (kitherm.voxel.solve.run). Per-case files (with the iteration history) stay on the Mac in ~/kitherm-air; values here as reported, rounded. Rerun at 213f3a7 (mean for swaying runs, trend check): laminar, laminar_obst, still; lvel_obst's mean from its log.",
+ "settle_rule": "settled = 4 checks within 0.1 K, trend under 0.1 K over the next 10 checks, residual < 3e-3; swaying runs report the mean over the last 8 checks \u00b1 half range (still: rerun with the trend check; laminar, laminar_obst: rerun reporting means; lvel_obst: mean from its log)",
  "cases": {
-  "laminar":      {"U": 2.0, "turbulence": "laminar",   "obstacles": false, "status": "swaying", "iterations": 360, "wall_s": 51.68, "T": {"Q2": 75.9115, "Q1": 65.2099, "L4": 62.7609, "U1": 59.5211}, "band": {"Q2": 0.3161, "Q1": 0.2441, "L4": 0.2487, "U1": 0.2494}, "energy_error_pct": 4.56e-05, "outlet_rise_K": 0.4130, "conv_W": 2.8045, "rad_W": 0.6955, "times": {"build": 0.456, "energy": 16.315, "flow": 34.592, "total": 51.363}, "cells": 502320, "air_cells": 455970, "nut_over_nu_max": 0},
-  "lvel":         {"U": 2.0, "turbulence": "lvel",      "obstacles": false, "status": "settled", "iterations": 180, "wall_s": 23.25, "T": {"Q2": 72.3934, "Q1": 61.8087, "L4": 59.1830, "U1": 56.2590}, "band": {}, "energy_error_pct": 1.70e-07, "outlet_rise_K": 0.4281, "conv_W": 2.9069, "rad_W": 0.5931, "times": {"build": 0.452, "energy": 7.163, "flow": 15.372, "total": 22.986}, "cells": 502320, "air_cells": 455970, "nut_over_nu_max": 255.26},
-  "wake":         {"U": 2.0, "turbulence": "lvel-wake", "obstacles": false, "status": "settled", "iterations": 360, "wall_s": 37.74, "T": {"Q2": 73.4414, "Q1": 62.8786, "L4": 60.2592, "U1": 57.3547}, "band": {}, "energy_error_pct": 1.16e-07, "outlet_rise_K": 0.4228, "conv_W": 2.8707, "rad_W": 0.6293, "times": {"build": 0.447, "energy": 13.175, "flow": 23.857, "total": 37.479}, "cells": 502320, "air_cells": 455970, "nut_over_nu_max": 254.64},
-  "lvel_obst":    {"U": 2.0, "turbulence": "lvel",      "obstacles": true,  "status": "swaying", "iterations": 360, "wall_s": 46.06, "T": {"Q2": 72.4597, "Q1": 61.8501, "L4": 59.3785, "U1": 56.0880}, "band": {"Q2": 0.0324, "Q1": 0.0354, "L4": 0.0320, "U1": 0.0416}, "energy_error_pct": 1.00e-05, "outlet_rise_K": 0.3876, "conv_W": 2.9277, "rad_W": 0.5723, "times": {"build": 0.488, "energy": 13.851, "flow": 31.442, "total": 45.782}, "cells": 531300, "air_cells": 476736, "nut_over_nu_max": 260.69},
-  "laminar_obst": {"U": 2.0, "turbulence": "laminar",   "obstacles": true,  "status": "swaying", "iterations": 380, "wall_s": 68.21, "T": {"Q2": 73.8145, "Q1": 63.0898, "L4": 60.8993, "U1": 57.0298}, "band": {"Q2": 0.6408, "Q1": 0.6320, "L4": 0.6278, "U1": 0.4551}, "energy_error_pct": 4.18e-08, "outlet_rise_K": 0.3833, "conv_W": 2.8957, "rad_W": 0.6043, "times": {"build": 0.471, "energy": 30.021, "flow": 37.489, "total": 67.980}, "cells": 531300, "air_cells": 476736, "nut_over_nu_max": 0},
-  "buoy_0p3":     {"U": 0.3, "turbulence": "laminar", "buoyancy": true, "obstacles": false, "status": "settled", "iterations": 380, "wall_s": 63.39, "T": {"Q2": 96.9343, "Q1": 86.0993, "L4": 83.6155, "U1": 80.4491}, "band": {}, "energy_error_pct": 5.65e-08, "outlet_rise_K": 1.0521, "conv_W": 2.0905, "rad_W": 1.4095, "times": {"build": 0.473, "energy": 20.399, "flow": 42.244, "total": 63.116}, "cells": 608580, "air_cells": 562230, "nut_over_nu_max": 0},
-  "still":        {"U": 0.0, "turbulence": "laminar", "buoyancy": true, "obstacles": false, "status": "settled", "iterations": 400, "wall_s": 57.73, "T": {"Q2": 106.2068, "Q1": 95.4002, "L4": 93.6113, "U1": 88.5316}, "band": {}, "energy_error_pct": -1.82e-04, "outlet_rise_K": null, "conv_W": 1.6861, "rad_W": 1.8139, "times": {"build": 0.476, "energy": 20.027, "flow": 36.938, "total": 57.442}, "cells": 608580, "air_cells": 562230, "nut_over_nu_max": 0,
-                   "Q2_history": {"260": 105.95, "280": 106.02, "300": 106.07, "320": 106.12, "340": 106.16, "360": 106.19, "380": 106.22, "400": 106.23}, "note": "still creeping when declared settled; the trend check added after this run keeps it going"}
+  "laminar": {
+   "U": 2.0,
+   "turbulence": "laminar",
+   "obstacles": false,
+   "status": "swaying",
+   "iterations": 360,
+   "wall_s": 51,
+   "T": {
+    "Q2": 75.5814,
+    "Q1": 64.9566,
+    "L4": 62.484,
+    "U1": 59.224
+   },
+   "band": {
+    "Q2": 0.3161,
+    "Q1": 0.2441,
+    "L4": 0.2487,
+    "U1": 0.2494
+   },
+   "energy_error_pct": 4.56e-05,
+   "outlet_rise_K": 0.413,
+   "conv_W": 2.8045,
+   "rad_W": 0.6955,
+   "times": {
+    "build": 0.456,
+    "energy": 16.315,
+    "flow": 34.592,
+    "total": 51.363
+   },
+   "cells": 502320,
+   "air_cells": 455970,
+   "nut_over_nu_max": 0,
+   "T_last": {
+    "Q2": 75.9115,
+    "Q1": 65.2099,
+    "L4": 62.7609,
+    "U1": 59.5211
+   }
+  },
+  "lvel": {
+   "U": 2.0,
+   "turbulence": "lvel",
+   "obstacles": false,
+   "status": "settled",
+   "iterations": 180,
+   "wall_s": 23.25,
+   "T": {
+    "Q2": 72.3934,
+    "Q1": 61.8087,
+    "L4": 59.183,
+    "U1": 56.259
+   },
+   "band": {},
+   "energy_error_pct": 1.7e-07,
+   "outlet_rise_K": 0.4281,
+   "conv_W": 2.9069,
+   "rad_W": 0.5931,
+   "times": {
+    "build": 0.452,
+    "energy": 7.163,
+    "flow": 15.372,
+    "total": 22.986
+   },
+   "cells": 502320,
+   "air_cells": 455970,
+   "nut_over_nu_max": 255.26
+  },
+  "wake": {
+   "U": 2.0,
+   "turbulence": "lvel-wake",
+   "obstacles": false,
+   "status": "settled",
+   "iterations": 360,
+   "wall_s": 37.74,
+   "T": {
+    "Q2": 73.4414,
+    "Q1": 62.8786,
+    "L4": 60.2592,
+    "U1": 57.3547
+   },
+   "band": {},
+   "energy_error_pct": 1.16e-07,
+   "outlet_rise_K": 0.4228,
+   "conv_W": 2.8707,
+   "rad_W": 0.6293,
+   "times": {
+    "build": 0.447,
+    "energy": 13.175,
+    "flow": 23.857,
+    "total": 37.479
+   },
+   "cells": 502320,
+   "air_cells": 455970,
+   "nut_over_nu_max": 254.64
+  },
+  "lvel_obst": {
+   "U": 2.0,
+   "turbulence": "lvel",
+   "obstacles": true,
+   "status": "swaying",
+   "iterations": 360,
+   "wall_s": 46.06,
+   "T": {
+    "Q2": 72.48,
+    "Q1": 61.87,
+    "L4": 59.4,
+    "U1": 56.11
+   },
+   "band": {
+    "Q2": 0.0324,
+    "Q1": 0.0354,
+    "L4": 0.032,
+    "U1": 0.0416
+   },
+   "energy_error_pct": 1e-05,
+   "outlet_rise_K": 0.3876,
+   "conv_W": 2.9277,
+   "rad_W": 0.5723,
+   "times": {
+    "build": 0.488,
+    "energy": 13.851,
+    "flow": 31.442,
+    "total": 45.782
+   },
+   "cells": 531300,
+   "air_cells": 476736,
+   "nut_over_nu_max": 260.69,
+   "T_last": {
+    "Q2": 72.4597,
+    "Q1": 61.8501,
+    "L4": 59.3785,
+    "U1": 56.088
+   }
+  },
+  "laminar_obst": {
+   "U": 2.0,
+   "turbulence": "laminar",
+   "obstacles": true,
+   "status": "swaying",
+   "iterations": 380,
+   "wall_s": 68.21,
+   "T": {
+    "Q2": 73.3984,
+    "Q1": 62.6753,
+    "L4": 60.5502,
+    "U1": 56.6212
+   },
+   "band": {
+    "Q2": 0.6408,
+    "Q1": 0.632,
+    "L4": 0.6278,
+    "U1": 0.4551
+   },
+   "energy_error_pct": 4.18e-08,
+   "outlet_rise_K": 0.3833,
+   "conv_W": 2.8957,
+   "rad_W": 0.6043,
+   "times": {
+    "build": 0.471,
+    "energy": 30.021,
+    "flow": 37.489,
+    "total": 67.98
+   },
+   "cells": 531300,
+   "air_cells": 476736,
+   "nut_over_nu_max": 0,
+   "T_last": {
+    "Q2": 73.8145,
+    "Q1": 63.0898,
+    "L4": 60.8993,
+    "U1": 57.0298
+   }
+  },
+  "buoy_0p3": {
+   "U": 0.3,
+   "turbulence": "laminar",
+   "buoyancy": true,
+   "obstacles": false,
+   "status": "settled",
+   "iterations": 380,
+   "wall_s": 63.39,
+   "T": {
+    "Q2": 96.9343,
+    "Q1": 86.0993,
+    "L4": 83.6155,
+    "U1": 80.4491
+   },
+   "band": {},
+   "energy_error_pct": 5.65e-08,
+   "outlet_rise_K": 1.0521,
+   "conv_W": 2.0905,
+   "rad_W": 1.4095,
+   "times": {
+    "build": 0.473,
+    "energy": 20.399,
+    "flow": 42.244,
+    "total": 63.116
+   },
+   "cells": 608580,
+   "air_cells": 562230,
+   "nut_over_nu_max": 0
+  },
+  "still": {
+   "U": 0.0,
+   "turbulence": "laminar",
+   "buoyancy": true,
+   "obstacles": false,
+   "status": "settled",
+   "iterations": 460,
+   "wall_s": 64,
+   "T": {
+    "Q2": 106.25,
+    "Q1": 95.45,
+    "L4": 93.66,
+    "U1": 88.57
+   },
+   "band": {},
+   "energy_error_pct": -0.000182,
+   "outlet_rise_K": null,
+   "conv_W": 1.6861,
+   "rad_W": 1.8139,
+   "times": {
+    "build": 0.476,
+    "energy": 20.027,
+    "flow": 36.938,
+    "total": 57.442
+   },
+   "cells": 608580,
+   "air_cells": 562230,
+   "nut_over_nu_max": 0,
+   "Q2_history": {
+    "300": 106.07,
+    "320": 106.12,
+    "340": 106.16,
+    "360": 106.19,
+    "380": 106.22,
+    "400": 106.23,
+    "420": 106.24,
+    "440": 106.25,
+    "460": 106.25
+   },
+   "note": "with the trend check: runs on to 460 iterations and stops with Q2 flat (was 400, 106.21, still rising)",
+   "before_trend_check": {
+    "iterations": 400,
+    "wall_s": 57.73,
+    "T": {
+     "Q2": 106.2068,
+     "Q1": 95.4002,
+     "L4": 93.6113,
+     "U1": 88.5316
+    }
+   }
+  }
  }
 }
