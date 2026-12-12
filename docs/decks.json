@@ -219,6 +219,32 @@
    "date": "2026-12-03"
   },
   {
+   "id": "voxel-gpu",
+   "title": "A voxel grid on the GPU: conduction and air flow without a mesher (feasibility)",
+   "blurb": "Can a board be solved on a voxel grid on the GPU, without Gmsh? The feasibility study.",
+   "group": "Solver and mesh",
+   "docs": "case-studies/voxel_gpu/",
+   "kind": "case study",
+   "file": "case_studies/voxel_gpu/voxel_gpu_slides.pdf",
+   "summary": "Can a project skip the OCC fragment and the Gmsh meshes and be solved on a rectilinear grid (z on the stack-up) on the GPU? KiTherm's own board reader rasterised to per-cell conductivities; finite volumes with multigrid-CG in float32 and float64 correction; air flow in the same grid with a steady solver (buoyancy, LVEL, obstacles); fused Metal/CUDA kernels. On the same Apple M4 the buck board solves about 12x faster than a KiTherm build in conduction and 5-17x faster in every air case, within the grid uncertainty of both codes in conduction. Recommendation: offer it alongside the mesh method, chosen per project, with open points listed (STEP parts, interface layers, CUDA).",
+   "source": "KiTherm's analytic verification series, case_studies/via_validation reference cells, fresh KiTherm runs of examples/buck_dcdc (conduction, forced and still air), airflow_verification check B",
+   "steps": [5, 6, 4],
+   "date": "2026-12-12"
+  },
+  {
+   "id": "voxel-gpu-results",
+   "title": "A voxel grid on the GPU against Gmsh and SPARTA",
+   "blurb": "The same board solved without a mesh, 7 to 17 times faster on one Mac.",
+   "group": "Solver and mesh",
+   "docs": "case-studies/voxel_gpu/",
+   "kind": "case study",
+   "file": "case_studies/voxel_gpu/voxel_gpu_results_slides.pdf",
+   "summary": "The buck DC-DC board (3.5W) on one Apple M4: conduction in 16s against 198s, and air flow with the board in 31 to 80s against 520 to 746s, board mesh included. Part temperatures are within about 3°C of KiTherm, with Q2 always 1.2 to 3.2°C hotter; in conduction that gap falls from 1.9 to 0.8°C with finer grids in both methods; neither is checked against a measured board. Also the checks, obstacles, buoyancy, and what is missing before it can be offered beside the mesh, as a choice for each project.",
+   "source": "KiTherm (Gmsh and SPARTA) on the same Mac; analytic conduction cases and the plane channel profile",
+   "steps": [5, 6, 4],
+   "date": "2026-12-12"
+  },
+  {
    "id": "to220-vertical",
    "title": "A TO-220 standing upright: through-hole parts",
    "blurb": "A TO-220 standing upright: through-hole parts against the datasheet.",

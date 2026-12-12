@@ -1,0 +1,99 @@
+{
+ "note": "Q2 gap check, buck DC-DC with no tracks, zones or vias (pads kept), natural convection + radiation, 4-core container.",
+ "kitherm_uniform": {
+  "tets": 1722303,
+  "Q2": 298.08,
+  "Q1": 142.08,
+  "L4": 78.03,
+  "U1": 146.38
+ },
+ "kitherm_adaptive": [
+  {
+   "pass": 0,
+   "tets": 559382,
+   "Q2": 297.48,
+   "Q1": 141.96,
+   "L4": 78.05,
+   "U1": 145.66
+  },
+  {
+   "pass": 1,
+   "tets": 680519,
+   "Q2": 298.91,
+   "Q1": 142.19,
+   "L4": 77.9,
+   "U1": 146.68
+  },
+  {
+   "pass": 2,
+   "tets": 744587,
+   "Q2": 299.66,
+   "Q1": 142.22,
+   "L4": 77.78,
+   "U1": 147.26
+  },
+  {
+   "pass": 3,
+   "tets": 785070,
+   "Q2": 299.88,
+   "Q1": 142.26,
+   "L4": 77.73,
+   "U1": 147.44
+  },
+  {
+   "pass": 4,
+   "tets": 811475,
+   "Q2": 299.97,
+   "Q1": 142.27,
+   "L4": 77.73,
+   "U1": 147.48,
+   "converged": true
+  }
+ ],
+ "voxel_0p2": {
+  "cells": 1248156,
+  "dz_diel_mm": 0.2,
+  "s": 153,
+  "Q2": 305.54,
+  "Q1": 144.58,
+  "L4": 77.63,
+  "U1": 152.74
+ },
+ "voxel_0p2_dz0p05": {
+  "cells": 2496312,
+  "dz_diel_mm": 0.05,
+  "s": 529,
+  "Q2": 304.33,
+  "Q1": 144.53,
+  "L4": 77.69,
+  "U1": 152.03
+ },
+ "attach_mm2": {
+  "kitherm": {
+   "Q2": 23.1,
+   "Q1": 23.1,
+   "L4": 20.31,
+   "U1": 7.63
+  },
+  "voxel": {
+   "Q2": 23.1,
+   "Q1": 23.25,
+   "L4": 20.27,
+   "U1": 7.69
+  }
+ },
+ "surface_heat_out_W": {
+  "kitherm": {
+   "src_Q2_top": 0.38,
+   "src_Q2_sides": 0.697,
+   "top_bare": 0.611,
+   "bottom_bare": 0.588
+  },
+  "voxel": {
+   "src_Q2_top": 0.398,
+   "src_Q2_sides": 0.692,
+   "top_bare": 0.605,
+   "bottom_bare": 0.586
+  }
+ }
+}
