@@ -6,7 +6,10 @@
 # the tag doesn't exist yet), runs the tests and the build (tests.yml), and
 # creates the release with that version's section of CHANGELOG.md as its text
 # and the wheel and source archive attached, plus .github/release_footer.md
-# (links to the documentation and the videos).
+# (links to the documentation and the videos). SPARTA comes with KiTherm: the
+# pinned SPARTA wheels, their source (sparta_solver-X.tar.gz, AGPL) and
+# SPARTA's licence and notices are attached too (.github/scripts/sparta_assets.py);
+# KiTherm fetches its SPARTA from these assets.
 # Not published to PyPI. How to make a release: manual/contributing/releasing.md
 name: release
 
@@ -69,6 +72,8 @@ jobs:
         with:
           name: dist
           path: dist/
+      - name: SPARTA's wheels, source, licence and notices (checked against kitherm/fetch.py)
+        run: python3 .github/scripts/sparta_assets.py dist/
       - name: Release notes from CHANGELOG.md
         run: |
           awk -v v="$VERSION" '

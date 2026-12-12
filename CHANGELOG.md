@@ -16,6 +16,14 @@ Documentation: <https://samerps.github.io/KiTherm/>. Videos: the
 
 ### Added
 
+- **SPARTA comes with KiTherm.** The fast solver no longer needs a separate
+  step: the first time KiTherm finds no SPARTA on the computer, it fetches
+  the pinned wheel for it (0.3.9) from the KiTherm release's assets, else
+  PyPI, checked against the sha256 KiTherm pins. A SPARTA you already have
+  is still used first. Every release now carries SPARTA's wheels, its source
+  and its licence and notices (SPARTA is AGPL-3.0-or-later, used
+  unmodified; `kitherm/licenses/sparta/`). `KT_SPARTA_AUTOFETCH=0` turns
+  the automatic fetch off.
 - **Die inside, on a tab standing up** (Part models › Die inside › *Sits
   on*): for a TO-220 or TO-247 mounted upright, the die stands against the
   tab's face under the moulding, reaching into the body. Split the tab off

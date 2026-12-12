@@ -81,9 +81,10 @@ KiTherm's refinement does (next section).
   **TetGen 1.5 is AGPL-3.0-or-later** (WIAS), and its licence file is not in
   the repository. AGPL-3.0 code may be combined with GPL-3.0 code (GPL-3.0 §13,
   AGPL-3.0 §13); the combination is conveyed with the AGPL part under the AGPL,
-  including its network-use clause. That is the same footing as SPARTA
-  (AGPL-3.0, installed separately, not bundled), so gQM3D would also have to be
-  a separately installed program. NVIDIA's CUDA runtime is proprietary (CUDA
+  including its network-use clause. SPARTA (AGPL-3.0) is on that footing:
+  it comes with KiTherm with its licence, notices and source alongside
+  (`kitherm/licenses/sparta/`), so gQM3D could come the same way, or as a
+  separately installed program. NVIDIA's CUDA runtime is proprietary (CUDA
   EULA): a GPL program should talk to it through a separate process, not by
   linking. (Not legal advice.)
 
