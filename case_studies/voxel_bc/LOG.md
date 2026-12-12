@@ -27,5 +27,15 @@ Newest last. Times UTC, 12 Dec 2026.
   Full suite 97 pass, 10 skipped.
 - 23:06–23:11 Mac M4 (Metal, 0.2 mm): 15 cases in 5 min 5 s, results in `results/voxel/`.
 - 23:15 Comparison (`results/table.md`): main boundary's heat within 0.3 %, second boundaries
-  within 4 %; rises +1.0 to +2.8 % with convection, +3 to +6.7 % (0.5 to 1.2 K) with a cold
+  within 4 %; rises +1.0 to +2.8 % with convection, +3 to +6.6 % (0.5 to 1.2 K) with a cold
   plate, growing with the TIM's resistance. Heatsink: parts 0.7 to 2 K above the sink, ±0.1 K.
+- 23:15–23:33 Adaptive mesh on the gap-pad case (`kitherm adapt`, 3 passes, converged, 17.9 min):
+  Q2 45.22 → 45.79 → 46.04 → 46.11 °C (uniform 45.50, voxel 46.73), U1 33.04 → 33.32 (voxel
+  33.69). About half the cold-plate gap is the uniform mesh's.
+- 23:20–23:32 Mask fix effect on the voxel air (shim in the cloud, buck 2 m/s LVEL, obstacles,
+  2 mm air cells): the old code put the mask on 768 of 1687 masked faces between two solid cells.
+  New − old: Q2 −2.22, L4 −1.24, U1 −1.38, Q1 +0.13 K.
+- 23:45 Test `test_air_mask_only_on_solid_air_faces`: every face the mask changes has a solid
+  and an air cell; 12 masked faces (copper-layer side walls) carry no in-plane conductance to
+  air (the copper conducts through the sub-row `G_over`), so the mask leaves them alone.
+  Voxel tests 17 pass, 1 skipped.

@@ -54,6 +54,8 @@ def load(d):
 
 
 M, V = load("mesh"), load("voxel")
+ADAPT = load("mesh_adaptive")
+GPU_NAME = {"metal": "Apple M4 GPU (Metal)", "shim": "CPU test shim"}
 CASES = [c for _, cs in GROUPS for c in cs if c in M and c in V]
 CHART = [c for c in CASES if c != "heatsink"]
 
@@ -112,6 +114,25 @@ def dot_chart():
     return "".join(o) + "</svg>"
 
 
+def airfix():
+    """The mask fix's effect on the voxel air cases: the Mac re-run (voxel_air/results/mac_m4_maskfix) against
+    phase 6's results when there, else the coarse cloud check."""
+    va = HERE.parent / "voxel_air" / "results"
+    old = va / "mac_m4" / "air_cases_20261212.json"
+    new = va / "mac_m4_maskfix"
+    if old.exists() and new.is_dir():
+        before = json.loads(old.read_text())["cases"]
+        d = []
+        for f in sorted(new.glob("*.json")):
+            try:
+                d.append(json.loads(f.read_text())["T"]["Q2"] - before[f.stem]["T"]["Q2"])
+            except (KeyError, TypeError, ValueError):
+                pass
+        if d:
+            return f"Q2 in air on the M4 GPU ({len(d)} cases): {min(d):+.1f} to {max(d):+.1f}K".replace("-", "−")
+    return "Coarse check at 2m/s: Q2 was 2.2K too hot, L4 and U1 1.2-1.4K: most of phase 6's gap to the mesh method"
+
+
 def main():
     if not CASES:
         sys.exit("no cases with both results yet")
@@ -127,6 +148,7 @@ def main():
                 for c in CASES for k in [max(M[c]["boundaries"], key=lambda k: abs(M[c]["boundaries"][k]["heat_out_W"]))])
     mean_q2 = sum(dpct(c, "Q2") for c in CASES) / len(CASES)
     gpu = next((V[c].get("gpu") for c in CASES if V[c].get("gpu")), "GPU")
+    gpu = GPU_NAME.get(gpu, gpu)
     slides.append(f"""<section class="slide title"><div class="kicker">Voxel method · phase 3</div>
 <h1 class="big">Cold plates, interface layers and solder mask on the voxel grid</h1>
 <p class="lead">{len(CASES)} boundary set-ups of the buck board, each solved by both methods. The heat takes the same paths: the main boundary's share agrees within {100 * qmain:.1f}%. Part rises agree within {hi_c:.1f}% with convection and within {max(dK):.1f}K with a cold plate.</p>
@@ -143,7 +165,7 @@ def main():
         + "<p class='note'>The voxel method calls the mesh method's own code for this (<code>elmer.bc_parts</code>), so the two cannot drift apart. What differs is only the grid the faces sit on.</p>",
         "How", zoom=1.0)
 
-    slide(f"Voxel reads {lo_c:.0f} to {hi_c:.1f}% hotter with convection, up to {worst:.1f}% with a cold plate", dot_chart(), "Agreement",
+    slide(f"Voxel reads up to {hi_c:.1f}% hotter with convection, up to {worst:.1f}% with a cold plate", dot_chart(), "Agreement",
           f"Voxel minus mesh, as % of each part's rise above the case's reference temperature (the heatsink's 0.7-2K rises left out). Voxel: {gpu}, 0.2mm cells. Mesh: 2.7 million elements, SPARTA.")
 
     rows = []
@@ -153,7 +175,7 @@ def main():
                      f"{V[c]['sources']['U1']['T_max_C']:.1f}" if "U1" in V[c]["sources"] else "–",
                      cell_pct(dpct(c, "U1")) if "U1" in V[c]["sources"] and "U1" in M[c]["sources"] else "<td>left out</td>"])
     slide("Q2 and U1 in every case", table(["Case", "Q2 mesh °C", "Q2 voxel °C", "rise", "U1 mesh °C", "U1 voxel °C", "rise"], rows, "t tight"),
-          "Numbers", f"Q2 reads {mean_q2:+.1f}% on average: the known pad-contact effect (voxel_gpu REPORT 5.5).", zoom=0.86)
+          "Numbers", f"Q2 reads {mean_q2:+.1f}% on average: the known pad-contact effect (voxel_gpu REPORT 5.5). Heatsink: every part sits 0.7-2K above the 45°C sink, so a % of the rise says little; the two agree within 0.1K.", zoom=0.86)
 
     ladder = [c for c in ("cold_plate_nomask", "cold_plate", "cold_plate_mask_k", "cold_plate_grease", "cold_plate_gap_pad",
                           "cold_plate_contact", "cold_plate_insulated") if c in CASES]
@@ -163,14 +185,46 @@ def main():
                  f"{V[c]['sources']['Q2']['T_max_C'] - V[b]['sources']['Q2']['T_max_C']:+.2f}K",
                  f"{M[c]['sources']['U1']['T_max_C'] - M[b]['sources']['U1']['T_max_C']:+.2f}K",
                  f"{V[c]['sources']['U1']['T_max_C'] - V[b]['sources']['U1']['T_max_C']:+.2f}K"] for c in ladder]
-        slide("Each layer under the cold plate adds the same in both methods", table(
+        slide("U1 feels each layer the same; Q2 feels a thick TIM more on the voxel grid", table(
             ["Under the board", "Q2 mesh", "Q2 voxel", "U1 mesh", "U1 voxel"], rows)
             + "<p class='note'>Change against the cold plate through the mask alone. The plate is at 25°C under the whole bottom; natural convection on top.</p>",
             "Solder mask and TIM", zoom=0.95)
 
-    slide("Two bugs found on the way, both fixed", """<div class="cols"><div><h3>Voxel air grid (from phase 6)</h3>
-<ul class="big"><li>The bare-laminate surface groups hold faces in several directions.</li><li>The mask's t/k went onto the wrong faces of those groups.</li><li>Now per face, and only where air is across the face.</li></ul></div>
-<div><h3>Mesh method with a fan</h3><ul class="big"><li>A cold plate behind a TIM, or the masked part of any cold plate, is solved as a convection part.</li><li>The airflow replaced those faces with air: the plate was lost.</li><li>Now only true convection faces get the air.</li></ul></div></div>""",
+    ad = ADAPT.get("cold_plate_gap_pad")
+    if ad and "cold_plate_gap_pad" in CASES:
+        c = "cold_plate_gap_pad"
+        um, vx = M[c]["sources"]["Q2"]["T_max_C"], V[c]["sources"]["Q2"]["T_max_C"]
+        ps = ad["passes"]
+        x0, x1, y0, y1 = 110, 760, 40, 380
+        tmin, tmax, qmin, qmax = 1.0, 3.3, 45.0, 47.0
+        X = lambda t: x0 + (t - tmin) / (tmax - tmin) * (x1 - x0)
+        Y = lambda q: y1 - (q - qmin) / (qmax - qmin) * (y1 - y0)
+        o = ['<svg viewBox="0 0 1136 430" style="width:100%">']
+        for i in range(5):
+            q = qmin + 0.5 * i
+            o.append(f'<line x1="{x0}" x2="{x1}" y1="{Y(q):.1f}" y2="{Y(q):.1f}" stroke="#e8ebf0"/>'
+                     f'<text x="{x0 - 12}" y="{Y(q) + 5:.1f}" class="ax" text-anchor="end">{q:.1f}°C</text>')
+        for t in (1, 2, 3):
+            o.append(f'<text x="{X(t):.1f}" y="{y1 + 26}" class="ax" text-anchor="middle">{t}M</text>')
+        o.append(f'<text x="{(x0 + x1) / 2}" y="{y1 + 48}" class="ax" text-anchor="middle">tetrahedra</text>')
+        o.append(f'<line x1="{x0}" x2="{x1}" y1="{Y(vx):.1f}" y2="{Y(vx):.1f}" stroke="{VOX}" stroke-width="3" stroke-dasharray="8 6"/>'
+                 f'<text x="{x1 + 14}" y="{Y(vx) + 6:.1f}" class="lb" style="fill:{VOX}">voxel, 0.2mm cells: {vx:.2f}°C</text>')
+        pts = " ".join(f"{X(p['tets'] / 1e6):.1f},{Y(p['Q2']):.1f}" for p in ps)
+        o.append(f'<polyline points="{pts}" fill="none" stroke="{MESH}" stroke-width="3"/>')
+        for p in ps:
+            o.append(f'<circle cx="{X(p["tets"] / 1e6):.1f}" cy="{Y(p["Q2"]):.1f}" r="7" fill="{MESH}"/>')
+        o.append(f'<text x="{x1 + 14}" y="{Y(ps[-1]["Q2"]) + 6:.1f}" class="lb" style="fill:{MESH}">adaptive mesh: {ps[-1]["Q2"]:.2f}°C</text>')
+        o.append(f'<rect x="{X(2.7) - 7:.1f}" y="{Y(um) - 7:.1f}" width="14" height="14" fill="#fff" stroke="{MESH}" stroke-width="3"/>'
+                 f'<text x="{x1 + 14}" y="{Y(um) + 6:.1f}" class="lb">uniform mesh: {um:.2f}°C</text>')
+        o.append("</svg>")
+        slide("An adaptive mesh closes half of Q2's gap under the gap pad", "".join(o)
+              + f"<p class='note'>Q2's peak, cold plate through a 0.5mm gap pad. <code>kitherm adapt</code>: 3 passes, converged (next pass +0.04K predicted). "
+              f"About the uniform mesh's element count, put where the error is: Q2 {um:.2f} → {ps[-1]['Q2']:.2f}°C, gap to voxel {vx - um:.2f} → {vx - ps[-1]['Q2']:.2f}K.</p>",
+              "Which method moves", zoom=0.95)
+
+    slide("Two bugs found on the way, both fixed", ("""<div class="cols"><div><h3>Voxel air grid (from phase 6)</h3>
+<ul class="big"><li>The bare-laminate surface groups hold faces in several directions.</li><li>The mask's t/k went onto the wrong faces: 768 of 1687 sat between two solid cells.</li><li>Now per face, and only where air is across the face.</li><li>{AIRFIX}</li></ul></div>
+<div><h3>Mesh method with a fan</h3><ul class="big"><li>A cold plate behind a TIM, or the masked part of any cold plate, is solved as a convection part.</li><li>The airflow replaced those faces with air: the plate was lost.</li><li>Now only true convection faces get the air.</li></ul></div></div>""").replace("{AIRFIX}", airfix()),
           "Fixes")
 
     slide("Now also with a fan or still air on the voxel grid", """<ul class="big">
@@ -178,8 +232,8 @@ def main():
 <li><b>Cold plate through grease and the mask, fan on top:</b> balances to 0.1% (test on a coarse grid).</li>
 <li><b>Region:</b> the air box and the parts in the air's way follow the cropped rectangle.</li></ul>""", "Air", "tests/test_voxel_bc.py")
 
-    slide("What is left", """<div class="cols"><div><h3>Done in this phase</h3><ul class="big"><li>Every boundary type, the mask and interface layers compared</li><li>Region crop on the grid</li><li>Fixed and flux boundaries with air</li></ul></div>
-<div><h3>Still open</h3><ul class="big"><li>The 1% gate holds for the cold plates but not for Q2 in convection: the pad-contact gap (phases 4-5: finer cells under parts)</li><li>Measured boards (phase 7)</li><li>Copper from KiCad's STEP export (voxel reads the board file itself)</li></ul></div></div>""", "Next")
+    slide("What is left", """<div class="cols"><div><h3>Done in this phase</h3><ul class="big"><li>Every boundary type, the mask and interface layers compared</li><li>Region crop on the grid</li><li>Fixed and flux boundaries with air</li><li>Two bugs, one of them most of phase 6's air gap</li></ul></div>
+<div><h3>Still open</h3><ul class="big"><li>The 1% gate holds for the heat paths, not yet for Q2's rise: the pad-contact gap (phases 4-5: finer cells under parts), half of it the uniform mesh's</li><li>Measured boards (phase 7)</li><li>Copper from KiCad's STEP export (voxel reads the board file itself)</li></ul></div></div>""", "Next")
 
     CSS = (HERE.parent / "via_validation" / "slides.py").read_text().split('CSS = """', 1)[1].split('"""', 1)[0] + """
 svg text{font-family:inherit;fill:#1d2330} .ax{font-size:14px;fill:#667085!important} .lg{font-size:16px} .lb{font-size:16px}

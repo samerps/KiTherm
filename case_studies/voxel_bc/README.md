@@ -5,11 +5,13 @@ condition, the solder mask and the thermal interface materials (TIM) as the mesh
 (Gmsh + SPARTA) does? Checked on the 4-layer buck DC-DC example (`examples/buck_dcdc`, 3.5 W in
 Q2 2 W, Q1, L4 and U1 0.5 W each) with 15 boundary set-ups. Deck: [`voxel_bc_slides.pdf`](voxel_bc_slides.pdf).
 
-**Answer:** yes. The boundary that takes most of the heat agrees within 0.3 % in every case
-(cold plate 3.360 W against 3.358 W), the small second boundaries (0.14 to 1.2 W) within 4 %, and
-both methods balance their energy within 0.1 %. Part temperatures read slightly higher on the voxel grid: 1.0 to
-2.8 % of the rise with convection, 3 to 6.7 % (0.5 to 1.2 K) with a cold plate, the same
-discretisation gap the feasibility study found (`case_studies/voxel_gpu`, REPORT 5.5).
+**Answer:** yes. The boundary that takes most of the heat agrees within 0.3 % (cold plate
+3.360 W against 3.358 W; 1.2 % for the heatsink on the part tops), the small second boundaries
+(0.14 to 1.2 W) within 4 %, and both methods balance their energy within 0.1 %. Part temperatures
+read slightly higher on the voxel grid: 1.0 to 2.8 % of the rise with convection, 3 to 6.6 %
+(0.5 to 1.2 K) with a cold plate, the same discretisation gap the feasibility study found
+(`case_studies/voxel_gpu`, REPORT 5.5). About half of the cold-plate gap is the mesh's: on a
+converged adaptive mesh the gap-pad case's Q2 rises from 45.50 to 46.11 °C (voxel 46.73).
 
 ## How both methods apply them
 
@@ -42,7 +44,7 @@ the half cell (A / (r_half + R″)); in 1D this is exact.
 | Cold plate, through the mask | 41.14 / 41.66 | 32.35 / 32.83 | +6.6 % |
 | Cold plate, no mask | 40.93 / 41.43 | 32.15 / 32.60 | +6.3 % |
 | Cold plate, mask k 0.1 | 41.28 / 41.81 | 32.49 / 32.97 | +6.5 % |
-| Cold plate + grease 50 µm | 42.05 / 42.83 | 32.53 / 33.03 | +6.7 % |
+| Cold plate + grease 50 µm | 42.05 / 42.83 | 32.53 / 33.03 | +6.6 % |
 | Cold plate + gap pad 0.5 mm | 45.50 / 46.73 | 33.18 / 33.69 | +6.3 % |
 | Grease + contact 5000 W/m²K | 46.07 / 47.32 | 33.33 / 33.84 | +6.2 % |
 | Grease, masked faces insulated | 44.38 / 45.19 | 35.98 / 36.44 | +4.2 % |
@@ -53,14 +55,36 @@ the half cell (A / (r_half + R″)); in 1D this is exact.
 The voxel runs took 6 to 48 s each (5 min for all 15); the mesh method 30 to 113 s per case on
 an existing mesh in the cloud, plus about 10 minutes for the mesh.
 
+## Which method moves: an adaptive mesh
+
+The gap grows with the interface resistance (Q2's gap-pad step: mesh +4.36 K, voxel +5.07 K), so
+the gap-pad case was re-run with `python -m kitherm adapt` (3 passes, converged, 18 min):
+
+| Mesh | Tetrahedra | Q2 °C | U1 °C |
+|---|---|---|---|
+| Uniform (the comparison above) | 2.7 M | 45.50 | 33.18 |
+| Adaptive, start | 1.14 M | 45.22 | 33.04 |
+| Adaptive, pass 1 | 1.76 M | 45.79 | 33.23 |
+| Adaptive, pass 2 | 2.29 M | 46.04 | 33.30 |
+| Adaptive, pass 3 (converged, +0.04 K predicted) | 2.67 M | 46.11 | 33.32 |
+| Voxel, 0.2 mm | 3.15 M cells | 46.73 | 33.69 |
+
+With the same number of elements put where the error is, Q2 reads 0.6 K higher: the uniform mesh
+under-reads it, and the remaining gap is 0.6 K (2.8 % of the rise).
+`results/mesh_adaptive/cold_plate_gap_pad.json` has the passes.
+
 ## Also in this phase
 
 - **Region crop on the voxel grid** (`raster.crop_region`): it was refused before.
 - **Fixed temperatures and heat fluxes with the voxel airflow** (`airdomain.held_faces`): their
   faces get no air and do not radiate, as in the mesh method.
 - **Bug fixed, voxel air grid:** the mask's t/k was put on the wrong faces for surface groups
-  that hold faces in several directions (`top_bare`, `bottom_bare`); now per face, and only where
-  air is across the face.
+  that hold faces in several directions (`top_bare`, `bottom_bare`), including 768 of 1687
+  faces that sit between two solid cells (copper walls, laminate under partly filled copper
+  cells); now per face, and only where air is across the face. On a coarse cloud check
+  (2 mm air cells, 2 m/s, LVEL, obstacles) it made Q2 2.2 K too hot, and L4 and U1 1.2 to 1.4 K,
+  most of the 1.2 to 3.1 K gap to the mesh method that phase 6 reported
+  (`tests/test_voxel_bc.py::test_air_mask_only_on_solid_air_faces`).
 - **Bug fixed, mesh method with airflow:** a cold plate behind interface layers, or the masked part
   of any cold plate, is solved as a convection part (`via_interface`) and the airflow replaced it
   with air; now only true convection parts get the air (`airbox.air_bcs`).
