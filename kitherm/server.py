@@ -457,16 +457,24 @@ JOB = Job()
 CASES = {}            # (out_dir, case, mtime) -> results.Case
 
 
+def _result_files(out, case):
+    """The files a case's results come from, newest last: the solver's VTU
+    (mesh method) or voxel.npz (voxel method)."""
+    from .voxel.case import FILE
+    vox = out / case / FILE
+    return [vox] if vox.exists() else sorted((out / case).rglob("case*.vtu"))
+
+
 def get_case(proj, case):
     from . import results
     out = P.output_dir(proj)
-    vtus = sorted((out / case).rglob("case*.vtu"))
+    vtus = _result_files(out, case)
     if not vtus:
         raise FileNotFoundError(f"case '{case}' has no results")
     key = (str(out), case, vtus[-1].stat().st_mtime)
     if key not in CASES:
         CASES.clear()
-        CASES[key] = results.Case(out, case)
+        CASES[key] = results.open_case(out, case)
     return CASES[key]
 
 
@@ -781,6 +789,12 @@ class Handler(BaseHTTPRequestHandler):
                   "coupling": ["coupling"], "sweep": ["sweep"], "report-pdf": ["report-pdf"],
                   "vias": ["vias"], "vias-all": ["vias-all"],
                   "all": (["solve", "report"] if mesh_state(proj)["fresh"] else ["build", "solve", "report"])}[stage]
+        if P.method(proj) == "voxel":         # the voxel method: no mesh; the grid is built with each solve
+            if stage == "mesh":
+                raise ValueError("A voxel project has no mesh to build: the grid is made when it solves")
+            if stage in ("all", "solve"):
+                JOB.start(["solve", "report"], proj["_path"], body.get("case") or proj.get("case"))
+                return dict(started=["solve", "report"])
         study = (((proj.get("solver") or {}).get("study") or {}).get("type")) or "general"
         af = proj.get("airflow") or {}
         method = af.get("method") or "simulation"
@@ -1049,7 +1063,7 @@ class Handler(BaseHTTPRequestHandler):
         r = json.loads(f.read_text()) if f.exists() else get_case(proj, q["case"]).analyse()
         # which solve these results are from: the browser keys its cached 3D
         # surface on it, so re-running a case under the same name refreshes it
-        vtus = sorted((out / q["case"]).rglob("case*.vtu"))
+        vtus = _result_files(out, q["case"])
         r["stamp"] = vtus[-1].stat().st_mtime if vtus else None
         af = out / q["case"] / "air_field.npz"
         r["air_view"] = af.exists()            # Results › 3D can show the air

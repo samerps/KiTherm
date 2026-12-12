@@ -1768,6 +1768,48 @@ says which: `volume mesher: HXT (Delaunay if it fails), Gmsh threads 12`.
 The nightly changes every night and may break a build; if it does, switch
 it off and report the build log.
 
+## Voxel method (experimental)
+
+*Settings › Experimental › Voxel method (GPU)*, then *Board › Method ›
+Voxel grid (GPU)*. A project can be solved two ways:
+
+- **Gmsh mesh** (the default): Gmsh meshes the board and the parts, Elmer
+  or SPARTA solves. Every feature, on any computer.
+- **Voxel grid (GPU)**: the board, vias and parts on a rectilinear grid
+  whose layers follow the stack-up, solved on the GPU. There is no mesh to
+  build: on an Apple M4 the 4-layer buck DC-DC board solves in about 16 s
+  against about 200 s with the mesh (the case study
+  `case_studies/voxel_gpu` has the comparison).
+
+Each project keeps its own method (`"method": "voxel"` in the project
+file); switching keeps every setting and needs only a new run. Existing
+projects stay on the mesh method.
+
+The voxel grid has three settings (Board › Method, or `"voxel"` in the
+project file): the **cell size** in the board's plane (0.2 mm), the
+largest **dielectric cell** height (0.2 mm), and the cell height **inside
+the parts** (0.1 mm).
+
+What it needs and what it does not do yet:
+
+- **An Apple Silicon Mac** (Metal) and PyObjC's Metal bindings:
+  `python -m pip install pyobjc-framework-Metal`. The solve runs only on
+  the GPU; CUDA is planned. On other computers the run stops and says so.
+- **Not yet:** the airflow simulation, a cropped region, the coupling,
+  network and sweep studies, and the adaptive mesh. A project that uses one
+  of them is stopped with a message (the method never simplifies a project
+  quietly). Copper is read by KiTherm's own board reader, not the KiCad
+  STEP export; the results say so.
+- **Results** open in the same Results step: the cards and tables, the top
+  and bottom maps, the cross-section (one rectangle per cell, no
+  interpolation) and the 3D view. The case folder also holds `grid.vtr`, a
+  rectilinear VTK file for ParaView. The post-processing tools (line
+  profiles, components, compare, heat paths, report) are mesh-only so far.
+
+From the command line: `kitherm run project.thermal.json --method voxel`
+(or set `"method"` in the project). `kitherm build` has nothing to do for
+a voxel project.
+
 ## Real 3D part models
 
 A heat source is a box unless it is set up in the *Part models* step. Then it

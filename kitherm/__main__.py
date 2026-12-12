@@ -7,6 +7,8 @@
     python -m kitherm solve project.thermal.json [--case NAME]
     python -m kitherm report project.thermal.json [--case NAME] [--json] [--limit "Q*=125,U1=100"]
     python -m kitherm run   project.thermal.json [--case NAME] [--json] [--limit ...]   # build (if needed) + solve + report
+       --method voxel|mesh (build, solve, run): the project's "method" for this run;
+       voxel = a rectilinear grid solved on the GPU (Apple Metal), no Gmsh mesh
     python -m kitherm sources project.thermal.json [list]               # the heat sources
     python -m kitherm sources project.thermal.json add Q1-Q8 [--power W] [--type PRESET]
     python -m kitherm sources project.thermal.json set "Q*" --power W   # change their power
@@ -93,6 +95,9 @@ def cmd_parts(proj):
 
 
 def cmd_build(proj):
+    if P.method(proj) == "voxel":
+        _log("voxel method: the grid is built with each solve; there is no mesh to build")
+        return
     from .gmsh_loader import import_gmsh
     from .version import text
     _log(f"kitherm {text()}")
@@ -108,6 +113,8 @@ def cmd_build(proj):
 
 
 def cmd_solve(proj, case):
+    if P.method(proj) == "voxel":
+        return cmd_solve_voxel(proj, case)
     from . import elmer
     from .version import text
     _log(f"kitherm {text()}")
@@ -118,6 +125,20 @@ def cmd_solve(proj, case):
         elmer.solve(proj, case, log=_log)
     except RuntimeError as e:
         sys.exit(str(e))
+
+
+def cmd_solve_voxel(proj, case):
+    from .version import text
+    from .voxel import VoxelUnavailable
+    _log(f"kitherm {text()}")
+    errs = P.validate(proj)
+    if errs:
+        sys.exit("project problems:\n  " + "\n  ".join(errs))
+    from .voxel.solve import run
+    try:
+        run(proj, case, log=_log)
+    except VoxelUnavailable as e:
+        sys.exit(f"error: {e}")
 
 
 def cmd_report(proj, case, as_json=False, limits=None):
@@ -132,7 +153,7 @@ def cmd_report(proj, case, as_json=False, limits=None):
     case = P.safe(case or proj.get("case") or "baseline")
     if not (P.output_dir(proj) / case / "case.json").exists():
         sys.exit(f"no results for case '{case}': solve it first (kitherm run)")
-    c = results.Case(P.output_dir(proj), case)
+    c = results.open_case(P.output_dir(proj), case)
     r = c.analyse()
     if r.get("problems"):
         try:
@@ -310,6 +331,10 @@ def cmd_report_pdf(proj, case):
 
 
 def cmd_run(proj, case, as_json=False, limits=None):
+    if P.method(proj) == "voxel":
+        cmd_solve_voxel(proj, case)
+        cmd_report(proj, case, as_json, limits)
+        return
     from . import model
     import json as _j
     info = P.output_dir(proj) / "model.json"
@@ -505,6 +530,8 @@ def main(argv=None):
     ap.add_argument("path", nargs="?")
     ap.add_argument("words", nargs="*", help="sources: list | add REFS | set REFS | remove REFS")
     ap.add_argument("--case")
+    ap.add_argument("--method", choices=P.METHODS, help="build, solve, run, report: mesh or voxel, for this run "
+                    "(default: the project's \"method\", else mesh)")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--no-browser", action="store_true")
     ap.add_argument("--json", action="store_true", help="env, report, run: the report as JSON")
@@ -577,6 +604,8 @@ def main(argv=None):
         if not a.path:
             ap.error("project file needed")
         proj = _load(a.path)
+        if a.method:
+            proj = dict(proj, method=a.method)
         if a.cmd == "check":
             errs = P.validate(proj)
             print("OK" if not errs else "\n".join(errs))
