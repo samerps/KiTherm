@@ -1,0 +1,61 @@
+{
+ "case": "flux",
+ "method": "voxel",
+ "what": "natural everywhere, plus 500 W/m2 into the bottom copper and laminate (a heater)",
+ "wall_s": 48.0,
+ "T_ref_C": 25.0,
+ "energy_error_pct": -8.50272281636562e-10,
+ "power_in_W": 4.591769932571593,
+ "heat_out_W": 4.59176993253255,
+ "sources": {
+  "Q2": {
+   "T_max_C": 115.62120299233085,
+   "T_mean_C": 113.26836257424773,
+   "rise_K": 90.62120299233085
+  },
+  "Q1": {
+   "T_max_C": 107.80557424392451,
+   "T_mean_C": 101.46983541138214,
+   "rise_K": 82.80557424392451
+  },
+  "L4": {
+   "T_max_C": 104.05362146943192,
+   "T_mean_C": 98.79259790977844,
+   "rise_K": 79.05362146943192
+  },
+  "U1": {
+   "T_max_C": 101.00361837421522,
+   "T_mean_C": 100.5738100351547,
+   "rise_K": 76.00361837421522
+  }
+ },
+ "boundaries": {
+  "Natural convection + radiation": {
+   "heat_out_W": 4.59176993253255,
+   "parts": {
+    "exposed": 1.9242713365876283,
+    "exposed copper": 0.17853233206616115,
+    "masked": 2.4889662638787606
+   }
+  },
+  "Heater": {
+   "heat_out_W": -1.0917699325715924,
+   "parts": {
+    "all": -1.0917699325715924
+   }
+  }
+ },
+ "grid": "254 x 234 x 53 = 3,150,108 cells; dx 0.194-0.199 mm, dy 0.18-0.199 mm, dz 50 um-0.193 mm",
+ "cells": 3150108,
+ "gpu": "metal",
+ "timing": {
+  "raster": 0.4127277919978951,
+  "surfaces": 0.2402903750044061,
+  "assemble": 0.7168576250041951,
+  "solve": 45.81852116698428,
+  "total": 47.21119375000126
+ },
+ "problems": [],
+ "left_out": [],
+ "region": null
+}

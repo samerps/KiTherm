@@ -1,0 +1,62 @@
+{
+ "case": "cold_plate_contact",
+ "method": "voxel",
+ "what": "cold plate, grease + contact conductance 5000 W/m2K",
+ "wall_s": 15.1,
+ "T_ref_C": 25.0,
+ "energy_error_pct": -1.2497939191494619e-11,
+ "power_in_W": 3.5,
+ "heat_out_W": 3.4999999999995626,
+ "sources": {
+  "Q2": {
+   "T_max_C": 47.317841870046955,
+   "T_mean_C": 44.92765447063559,
+   "rise_K": 22.317841870046955
+  },
+  "Q1": {
+   "T_max_C": 40.02776756194029,
+   "T_mean_C": 33.06323570768526,
+   "rise_K": 15.027767561940287
+  },
+  "L4": {
+   "T_max_C": 39.51263966340083,
+   "T_mean_C": 36.943945470748176,
+   "rise_K": 14.512639663400833
+  },
+  "U1": {
+   "T_max_C": 33.84490350452995,
+   "T_mean_C": 33.00767866645194,
+   "rise_K": 8.844903504529952
+  }
+ },
+ "boundaries": {
+  "Cold plate under the board": {
+   "heat_out_W": 3.298383936525968,
+   "parts": {
+    "exposed": 0.5027735197778401,
+    "masked": 2.795610416748128
+   }
+  },
+  "Natural convection + radiation": {
+   "heat_out_W": 0.20161606347359437,
+   "parts": {
+    "exposed": 0.15994114061329773,
+    "exposed copper": 0.0014080212784966758,
+    "masked": 0.04026690158179997
+   }
+  }
+ },
+ "grid": "254 x 234 x 53 = 3,150,108 cells; dx 0.194-0.199 mm, dy 0.18-0.199 mm, dz 50 um-0.193 mm",
+ "cells": 3150108,
+ "gpu": "metal",
+ "timing": {
+  "raster": 0.4102583330022753,
+  "surfaces": 0.23813745799998287,
+  "assemble": 0.4559863340036827,
+  "solve": 13.205630000993551,
+  "total": 14.325738708001154
+ },
+ "problems": [],
+ "left_out": [],
+ "region": null
+}

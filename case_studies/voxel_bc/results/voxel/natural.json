@@ -1,0 +1,55 @@
+{
+ "case": "natural",
+ "method": "voxel",
+ "what": "natural convection + radiation everywhere (the example)",
+ "wall_s": 35.0,
+ "T_ref_C": 25.0,
+ "energy_error_pct": 1.559349474941233e-08,
+ "power_in_W": 3.5,
+ "heat_out_W": 3.5000000005457723,
+ "sources": {
+  "Q2": {
+   "T_max_C": 90.2617883892555,
+   "T_mean_C": 87.79150859209476,
+   "rise_K": 65.2617883892555
+  },
+  "Q1": {
+   "T_max_C": 82.10225682639215,
+   "T_mean_C": 74.7989454273357,
+   "rise_K": 57.10225682639215
+  },
+  "L4": {
+   "T_max_C": 79.80357702553275,
+   "T_mean_C": 75.20031549566772,
+   "rise_K": 54.803577025532746
+  },
+  "U1": {
+   "T_max_C": 74.33953313222328,
+   "T_mean_C": 73.79474291235893,
+   "rise_K": 49.33953313222328
+  }
+ },
+ "boundaries": {
+  "Natural convection + radiation": {
+   "heat_out_W": 3.500000000545772,
+   "parts": {
+    "exposed": 1.1433474313513312,
+    "exposed copper": 0.12348372404617428,
+    "masked": 2.2331688451482665
+   }
+  }
+ },
+ "grid": "254 x 234 x 53 = 3,150,108 cells; dx 0.194-0.199 mm, dy 0.18-0.199 mm, dz 50 um-0.193 mm",
+ "cells": 3150108,
+ "gpu": "metal",
+ "timing": {
+  "raster": 0.42286554200109094,
+  "surfaces": 0.22908341600123094,
+  "assemble": 0.6881207490077941,
+  "solve": 32.45727620699472,
+  "total": 33.83190445799846
+ },
+ "problems": [],
+ "left_out": [],
+ "region": null
+}

@@ -1,0 +1,55 @@
+{
+ "case": "vertical",
+ "method": "voxel",
+ "what": "natural convection + radiation, the board standing up",
+ "wall_s": 37.9,
+ "T_ref_C": 25.0,
+ "energy_error_pct": 8.07697654790575e-08,
+ "power_in_W": 3.5,
+ "heat_out_W": 3.500000002826942,
+ "sources": {
+  "Q2": {
+   "T_max_C": 95.43054135519341,
+   "T_mean_C": 92.87189704817719,
+   "rise_K": 70.43054135519341
+  },
+  "Q1": {
+   "T_max_C": 87.10951156941613,
+   "T_mean_C": 79.41527208019572,
+   "rise_K": 62.10951156941613
+  },
+  "L4": {
+   "T_max_C": 85.00386896913145,
+   "T_mean_C": 80.43245036414487,
+   "rise_K": 60.003868969131446
+  },
+  "U1": {
+   "T_max_C": 78.96803859368012,
+   "T_mean_C": 78.33303298843536,
+   "rise_K": 53.96803859368012
+  }
+ },
+ "boundaries": {
+  "Natural convection + radiation": {
+   "heat_out_W": 3.500000002826942,
+   "parts": {
+    "exposed": 0.9822851338545097,
+    "exposed copper": 0.12078066178291788,
+    "masked": 2.3969342071895143
+   }
+  }
+ },
+ "grid": "254 x 234 x 53 = 3,150,108 cells; dx 0.194-0.199 mm, dy 0.18-0.199 mm, dz 50 um-0.193 mm",
+ "cells": 3150108,
+ "gpu": "metal",
+ "timing": {
+  "raster": 0.4189341669989517,
+  "surfaces": 0.24382141700334614,
+  "assemble": 0.7018713329962338,
+  "solve": 35.69110358299804,
+  "total": 37.09178591700038
+ },
+ "problems": [],
+ "left_out": [],
+ "region": null
+}
