@@ -1,0 +1,143 @@
+{
+ "note": "Steady (SIMPLEC-type) voxel air solver, buck DC-DC, Apple M4, 0.8 mm air grid. Numbers as reported by the Mac runs on 12 Dec 2026; the per-run JSON files come with the steady solver commit. Times include the grid build; KiTherm times exclude its 122 s board mesh.",
+ "machine": "Apple M4, 10-core GPU, 16 GB",
+ "cases": [
+  {
+   "case": "2 m/s laminar",
+   "voxel_s": 73,
+   "Q2": 77.1,
+   "Q2_range": 0.3,
+   "Q1": 67.0,
+   "L4": 63.4,
+   "U1": 60.2,
+   "old_voxel_s": 738,
+   "kitherm_s": 398,
+   "kitherm": {
+    "Q2": 74.4,
+    "Q1": 67.1,
+    "L4": 64.3,
+    "U1": 59.4
+   }
+  },
+  {
+   "case": "2 m/s LVEL",
+   "voxel_s": 32,
+   "Q2": 73.91,
+   "Q1": 63.84,
+   "L4": 60.06,
+   "U1": 57.23,
+   "old_voxel_s": 982,
+   "kitherm_s": 413,
+   "kitherm": {
+    "Q2": 69.6,
+    "Q1": 62.3,
+    "L4": 59.6,
+    "U1": 54.5
+   }
+  },
+  {
+   "case": "2 m/s LVEL wake",
+   "voxel_s": 57,
+   "Q2": 74.96,
+   "old_voxel_s": 1222,
+   "kitherm_s": null,
+   "kitherm": null
+  },
+  {
+   "case": "still air (buoyancy)",
+   "voxel_s": 87,
+   "Q2": 108.0,
+   "Q1": 97.7,
+   "L4": 94.8,
+   "U1": 89.6,
+   "old_voxel_s": null,
+   "kitherm_s": 624,
+   "kitherm": {
+    "Q2": 104.4,
+    "Q1": 97.1,
+    "L4": 95.2,
+    "U1": 87.9
+   }
+  },
+  {
+   "case": "0.3 m/s, buoyancy",
+   "voxel_s": 83,
+   "Q2": 98.8,
+   "Q1": 88.5,
+   "L4": 84.8,
+   "U1": 81.7,
+   "old_voxel_s": null,
+   "kitherm_s": 415,
+   "kitherm": {
+    "Q2": 93.9,
+    "Q1": 86.5,
+    "L4": 84.0,
+    "U1": 78.4
+   }
+  }
+ ],
+ "buoyancy_0p3": {
+  "on": {
+   "Q2": 98.8,
+   "Q1": 88.5,
+   "L4": 84.8,
+   "U1": 81.7
+  },
+  "off_same_box": {
+   "Q2": 99.4,
+   "Q1": 89.1,
+   "L4": 85.3,
+   "U1": 82.4
+  },
+  "off_small_box_Q2": 98.6
+ },
+ "obstacles_2ms": {
+  "parts": "C1 (10.5 mm), J1, J2, L2 on top, L3 below: KiTherm's obstacle boxes, no heat, no air under them",
+  "LVEL": {
+   "off": {
+    "s": 32,
+    "Q2": 73.91,
+    "Q1": 63.84,
+    "L4": 60.06,
+    "U1": 57.23
+   },
+   "on": {
+    "s": 63,
+    "Q2": 73.99,
+    "Q1": 63.88,
+    "L4": 60.27,
+    "U1": 57.12
+   }
+  },
+  "laminar": {
+   "off": {
+    "s": 73,
+    "Q2": 77.1,
+    "Q1": 67.0,
+    "L4": 63.4,
+    "U1": 60.2
+   },
+   "on": {
+    "s": 102,
+    "Q2": 75.0,
+    "Q2_range": 0.8,
+    "Q1": 64.8,
+    "L4": 61.5,
+    "U1": 57.8
+   }
+  },
+  "settled": false,
+  "note": "parts hold within 0.04 K (LVEL); a smaller step gives the same within 0.05 K"
+ },
+ "checks": {
+  "checkB_1mm": {
+   "Tmax": 49.2,
+   "s": 15
+  },
+  "checkB_0p5mm": {
+   "Tmax": 48.2,
+   "s": 63
+  },
+  "channel_err_pct": 0.25
+ }
+}

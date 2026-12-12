@@ -1,6 +1,6 @@
 # Voxel grid on the GPU: a feasibility study
 
-**Status:** in progress. Log: [`LOG.md`](LOG.md).
+**Status:** results and recommendation in [`REPORT.md`](REPORT.md) §5–6 and the deck; open: the steady air solver code (built on the Mac), the air-case gap, CUDA timings. Log: [`LOG.md`](LOG.md).
 
 **Question:** can a KiTherm project run on a rectilinear voxel grid instead of tetrahedra, and run fast on a GPU?
 - The grid is uniform or graded in x-y. Its z planes follow the stack-up, so thin copper is one or two cells thick.

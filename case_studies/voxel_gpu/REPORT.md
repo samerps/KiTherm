@@ -400,16 +400,63 @@ Temperatures, KiTherm / voxel (°C):
 
 *Pending:* the Colab notebook.
 
+### 5.4 Steady air solver (Apple M4)
+
+The time-marching air solver lost every air case to KiTherm (§5.2) because it marched about 20,000 physical time steps. A steady solver (SIMPLEC-type: implicit upwind momentum with QUICK deferred correction, a pressure correction scaled by the momentum diagonal, LVEL updates, Boussinesq buoyancy with the air temperature fed back every 20 iterations) was built and run on the Mac on 12 Dec (`results/mac_m4/steady_20261212.json`; the code comes in a later commit).
+
+| Buck, 0.8 mm air grid | KiTherm (incl. 122 s mesh) | Steady voxel | Q2 KiTherm / voxel °C | U1 KiTherm / voxel °C |
+|---|---|---|---|---|
+| 2 m/s laminar | 520 s | 73 s | 74.4 / 77.1 ± 0.3 | 59.4 / 60.2 |
+| 2 m/s LVEL | 535 s | 32 s | 69.6 / 73.9 | 54.5 / 57.2 |
+| 2 m/s LVEL wake | no result | 57 s | – / 75.0 | – |
+| Still air (buoyancy) | 746 s | 87 s | 104.4 / 108.0 | 87.9 / 89.6 |
+| 0.3 m/s, buoyancy | 537 s | 83 s | 93.9 / 98.8 | 78.4 / 81.7 |
+
+- All cases without obstacles settle; heat balances close at 3.500 W; LVEL Q2 moves less than 0.02 K across three step sizes. Check B 49.2 °C (1 mm, 15 s) and 48.2 °C (0.5 mm, 63 s); channel within 0.25 %.
+- **Obstacles** (KiTherm's boxes: C1, J1, J2, L2 on top, L3 below): LVEL Q2 73.91 → 73.99 °C (63 s); laminar 77.1 → 75.0 ± 0.8 °C (102 s). Neither run is flagged settled; the parts hold within 0.04 K.
+- **Buoyancy** at 0.3 m/s on the flat board: Q2 98.8 °C on, 99.4 °C off (same air box). Switching buoyancy in a project also resizes the air box (KiTherm's rule): with the smaller box and buoyancy off Q2 reads 98.6 °C.
+
+### 5.5 The Q2 gap
+
+Buck with no tracks, zones or vias (pads kept), natural convection and radiation, 4-core container (`results/q2gap_nocu.json`, `fig_q2gap.png`):
+
+| Run | Q2 °C | U1 °C |
+|---|---|---|
+| KiTherm uniform mesh (1.72 M tets) | 298.08 | 146.38 |
+| KiTherm adaptive, converged (4 passes, 0.81 M tets) | 299.97 | 147.48 |
+| voxel 0.2 mm, board cells up to 0.2 mm thick | 305.54 | 152.74 |
+| voxel 0.2 mm, board cells up to 0.05 mm thick | 304.33 | 152.03 |
+
+- Without copper or vias the gap stays, so it is not the copper or via rasterisation. The solder contact areas match (Q2 23.10 / 23.1 mm², U1 7.69 / 7.63), and so do the materials and the surface heat losses (within 2 %).
+- KiTherm's uniform mesh reads low (as the adaptive study in the kitherm skill found, about 3 % of the rise), and the voxel model's thick board cells read high. What remains, 4.3 K on a 275 K rise (1.6 %), is within how far each code still moves with its grid (KiTherm's error indicator is still about 14 % near the parts; voxel Q2 rises with in-plane refinement).
+- In air the gap is larger (Q2 +5 K at 0.3 m/s). The 0.8 mm air grid is the next suspect; a 0.4 mm run is under way.
+
+### Caveats
+
+1. Still air uses a new open-side rule (outside = still room, fixed pressure): the earlier rule diverged in the steady solver. Its effect on the temperatures is not measured.
+2. "Not settled" can be a step-size artefact; laminar 2 m/s is reported as mean ± range; runs with obstacles are not flagged settled.
+3. The air-case gap (above) is open.
+4. No buck run on an air grid finer than 0.8 mm yet.
+5. Buoyancy is checked only on the flat board at 0.3 m/s, and is off in the 2 m/s runs.
+6. The steady solver's kernel tests ran on the Mac without pytest; the full tests run in the cloud after it is committed.
+
 ## 6. Recommendation
 
-*Pending the GPU measurements.* Two judgments can be made already:
+**Move KiTherm's solve onto the voxel grid**, keeping the Gmsh path as the reference check until the open points below are closed.
 
-**Where a voxel path should win:**
-- **No meshing at all:** rasterising takes about 1 s against KiTherm's 150 s of geometry and 181 s of meshing. A design change (moving a part, changing power) costs a rasterise, not a rebuild.
-- **Air flow without the tile loop or an air mesh.**
-- **Thin layers** are represented exactly.
+- **Conduction:** about 12× faster from project file to result on the same Mac, with no geometry or mesher, so a design change costs seconds. It agrees with KiTherm within the grid uncertainty of both (§5.5).
+- **Air flow:** with the steady solver, 5–17× faster than KiTherm on every case, in one conjugate domain (no tile loop, no air mesh), and it finishes the LVEL wake case KiTherm stalls on.
+- **Thin layers** are represented exactly; vias as columns within about 1 % (§4.2).
 
-**What it gives up:**
+Before it replaces the Gmsh path:
+- close or explain the air-case gap (air grid refinement);
+- voxelise STEP part models (boxes only today);
+- graded cells near fine-pitch parts and thermal-relief spokes (staircasing, features under 2 cells);
+- CUDA timings (Colab notebook ready);
+- wire the app to the voxel path.
+
+What it gives up, as before:
+
 - **Staircasing** of curved and rotated outlines, and features narrower than about 2 cells: thermal-relief spokes, fine-pitch pads. In-plane cells must come down towards 0.1 mm near small parts.
 - **Vias become columns:** within about 1 % (§4.2).
 - **STEP part models** need a separate voxelisation; boxes only so far.

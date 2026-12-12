@@ -166,10 +166,10 @@
    "title": "A voxel grid on the GPU: conduction and air flow without a mesher (feasibility)",
    "kind": "case study",
    "file": "case_studies/voxel_gpu/voxel_gpu_slides.pdf",
-   "summary": "Can a project skip the OCC fragment and the Gmsh meshes and be solved on a rectilinear grid (z on the stack-up) on Apple Metal or CUDA? KiTherm's own board reader rasterised to per-cell conductivities; 7-point finite volumes with multigrid-CG in float32 and float64 correction; air flow (staggered grid, buoyancy, LVEL) in the same grid; one kernel source for Metal, CUDA and CPU tests. Checked against the analytic series, the via cells, the buck board and airflow check B. Work in progress: GPU timings pending.",
+   "summary": "Can a project skip the OCC fragment and the Gmsh meshes and be solved on a rectilinear grid (z on the stack-up) on the GPU? KiTherm's own board reader rasterised to per-cell conductivities; finite volumes with multigrid-CG in float32 and float64 correction; air flow in the same grid with a steady solver (buoyancy, LVEL, obstacles); fused Metal/CUDA kernels. On the same Apple M4 the buck board solves about 12x faster than a KiTherm build in conduction and 5-17x faster in every air case, within the grid uncertainty of both codes in conduction. Recommendation: move the solve onto the voxel grid, with open points listed (air-case gap, STEP parts, CUDA).",
    "source": "KiTherm's analytic verification series, case_studies/via_validation reference cells, fresh KiTherm runs of examples/buck_dcdc (conduction, forced and still air), airflow_verification check B",
    "steps": [5, 6, 4],
-   "date": "2026-12-03"
+   "date": "2026-12-12"
   }
  ]
 }

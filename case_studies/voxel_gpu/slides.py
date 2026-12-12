@@ -46,7 +46,7 @@ def build():
 <h1 class="big">A voxel grid on the GPU: conduction and air flow without a mesher</h1>
 <p class="lead">Can a KiTherm project skip the OpenCASCADE fragment and the Gmsh meshes, and be solved on a rectilinear grid
 on Apple Metal (and CUDA)? Conduction, forced air, still air with buoyancy, LVEL, in one conjugate domain.</p>
-<p class="meta">KiTherm · examples/buck_dcdc and the verification cases · 4-core Linux container, Apple Silicon (Metal), Colab (CUDA) · December 2026</p></section>""")
+<p class="meta">KiTherm · examples/buck_dcdc and the verification cases · 4-core Linux container, Apple M4 (Metal) · December 2026</p></section>""")
 
     st = (kt or {}).get("stages", {})
     slide("Why: where a KiTherm build spends its time", f"""{img('fig_stages.png', 'width:100%;max-height:300px;object-fit:contain')}
@@ -127,10 +127,84 @@ The fragment and the Delaunay mesher run on <b>one core</b>; no GPU mesher handl
             + "</ul></div></div>") if cb else pending("check B runs")
     slide("Air flow: KiTherm's check B (1 W block, 2 m/s)", body, "Air flow")
 
-    slide("Status and next steps", """<ul class="big">
-<li><b>Done:</b> rasteriser, conduction (float64 reference, multigrid, float32 GPU path), air flow (projection, implicit z, buoyancy, LVEL), conjugate energy, fused kernels for Metal and CUDA, Mac and Colab runners.</li>
-<li><b>Waiting on:</b> the Mac runs (Metal probe, conduction, air flow) and a Colab GPU run: the speed numbers that decide the question.</li>
-<li><b>Then:</b> REPORT with the recommendation, and the final deck.</li></ul>""", "Status")
+    cm = J("mac_m4/conduction_20261212_133402.json")
+    slide("Same Mac, conduction: the voxel path is about 12× faster", """<div class="cols" style="grid-template-columns:1.1fr 1fr"><div>
+<table class="t" style="font-size:16px"><tr><th>Buck DC-DC, natural convection + radiation</th><th>Cells</th><th>Time</th><th>Q2 °C</th></tr>
+<tr><td>KiTherm: geometry + Gmsh + SPARTA</td><td>2.69 M tets</td><td>≈200 s</td><td>88.65</td></tr>
+<tr><td>KiTherm: solve only, mesh ready</td><td>2.69 M tets</td><td>67 s</td><td>88.65</td></tr>
+<tr><td>voxel 0.4 mm, Metal</td><td>0.31 M</td><td><b>5.0 s</b></td><td>90.59</td></tr>
+<tr><td>voxel 0.2 mm, Metal</td><td>1.25 M</td><td><b>15.9 s</b></td><td>90.59</td></tr>
+<tr><td>voxel 0.2 mm, M4 CPU</td><td>1.25 M</td><td>52.8 s</td><td>90.59</td></tr>
+<tr><td>voxel 0.1 mm, Metal</td><td>4.92 M</td><td>121 s</td><td>90.75</td></tr>
+<tr><td>voxel 0.05 mm, Metal</td><td>19.5 M</td><td>802 s</td><td>90.91</td></tr></table></div>
+<div><ul style="margin-top:0"><li style="font-size:19px">Apple M4 (10-core GPU, 16 GB), the same project file, from file to part temperatures.</li>
+<li style="font-size:19px">No geometry, no mesher: the board is rasterised in about 1 s, so a design change costs seconds, not a rebuild.</li>
+<li style="font-size:19px">The gain is the fused Metal kernels: eager PyTorch on the GPU is no faster than the CPU.</li>
+<li style="font-size:19px">GPU and CPU agree to three decimals. 0.2 mm is the sweet spot: finer grids cost more than the answer moves.</li></ul></div></div>""", "Performance · Apple M4")
+
+    slide("Same Mac, every case: the steady solver is 5–17× faster", f"""{img('fig_mac_times.png', 'width:100%;max-height:420px;object-fit:contain')}
+<ul><li style="font-size:18px">The first voxel air solver marched the air through physical time (about 20,000 steps): KiTherm won every air case it finished.
+The <b>steady solver</b> (SIMPLEC-type, implicit upwind momentum with QUICK correction, buoyancy and LVEL) is <b>5–17× faster than KiTherm</b> and the only one to finish the LVEL wake case.</li></ul>""", "Performance · Apple M4")
+
+    st = J("mac_m4/steady_20261212.json")
+    if st:
+        rows = ""
+        for c in st["cases"]:
+            k = c.get("kitherm") or {}
+            def cell(p):
+                if p not in c:
+                    return "<td>–</td>"
+                v = f"{c[p]:.1f}" + (f" ± {c['Q2_range']:.1f}" if p == "Q2" and c.get("Q2_range") else "")
+                return f"<td>{k[p]:.1f} / <b>{v}</b></td>" if p in k else f"<td>– / <b>{v}</b></td>"
+            rows += (f"<tr><td>{c['case']}</td><td>{c['kitherm_s'] + 122 if c['kitherm_s'] else '–'}</td><td><b>{c['voxel_s']}</b></td>"
+                     + "".join(cell(p) for p in SRC) + "</tr>")
+        slide("Steady voxel air solver against KiTherm", f"""<table class="t" style="font-size:16px"><tr><th>Buck, 0.8 mm air grid</th><th>KiTherm s</th><th>voxel s</th>
+<th>Q2 KiTherm / voxel °C</th><th>Q1</th><th>L4</th><th>U1</th></tr>{rows}</table>
+<ul><li style="font-size:18px">Settled in every case without obstacles; heat balances close at 3.500 W; LVEL Q2 within 0.02 K across three step sizes. Check B 49.2 °C (1 mm, 15 s), 48.2 °C (0.5 mm, 63 s); channel flow within 0.25 %.</li>
+<li style="font-size:18px">The voxel model reads the parts hotter, Q2 by 2.7–5 K (next slides). KiTherm times include its 122 s board mesh.</li></ul>""", "Air flow")
+        ob, bu = st["obstacles_2ms"], st["buoyancy_0p3"]
+        slide("Obstacles and buoyancy in the steady solver", f"""<div class="cols"><div>
+<p style="font-size:19px;margin-top:0"><b>Obstacles</b> (2 m/s): KiTherm's obstacle boxes, C1 (10.5 mm tall), J1, J2, L2 on top and L3 below. They give off no heat and the board under them gets no air.</p>
+<table class="t" style="font-size:16px"><tr><th></th><th>off</th><th>on</th></tr>
+<tr><td>LVEL, Q2 °C (time)</td><td>{ob['LVEL']['off']['Q2']:.2f} ({ob['LVEL']['off']['s']} s)</td><td>{ob['LVEL']['on']['Q2']:.2f} ({ob['LVEL']['on']['s']} s)</td></tr>
+<tr><td>Laminar, Q2 °C (time)</td><td>{ob['laminar']['off']['Q2']:.1f} ({ob['laminar']['off']['s']} s)</td><td>{ob['laminar']['on']['Q2']:.1f} ± {ob['laminar']['on']['Q2_range']:.1f} ({ob['laminar']['on']['s']} s)</td></tr></table>
+<p class="small">LVEL: no part moves more than 0.2 K. Laminar: about 2 K cooler, but it sways more. Neither run with obstacles counts as settled (part temperatures hold within 0.04 K; probably the wake behind C1).</p></div>
+<div><p style="font-size:19px;margin-top:0"><b>Buoyancy</b> (Boussinesq; air temperature fed back every 20 iterations):</p>
+<table class="t" style="font-size:16px"><tr><th>Laminar, no obstacles</th><th>Q2</th><th>U1</th></tr>
+<tr><td>Still air, buoyancy on</td><td>108.0</td><td>89.6</td></tr>
+<tr><td>0.3 m/s, buoyancy on</td><td>{bu['on']['Q2']:.1f}</td><td>{bu['on']['U1']:.1f}</td></tr>
+<tr><td>0.3 m/s, off (same air box)</td><td>{bu['off_same_box']['Q2']:.1f}</td><td>{bu['off_same_box']['U1']:.1f}</td></tr></table>
+<p class="small">In still air buoyancy is all that moves the air. At 0.3 m/s over the flat board it is worth only about 0.6 K. Not yet tried standing up or slower. Switching it in a project also resizes the air box (KiTherm's rule), which hides part of the effect.</p></div></div>""", "Air flow")
+
+    g = J("q2gap_nocu.json")
+    if g:
+        ka, v2 = g["kitherm_adaptive"][-1], g["voxel_0p2_dz0p05"]
+        slide("The Q2 gap: mostly grid resolution in both codes", f"""<div class="cols" style="grid-template-columns:1.25fr 1fr"><div>{img('fig_q2gap.png', 'width:100%')}</div>
+<div><ul style="margin-top:0"><li style="font-size:17px">Buck with no tracks, zones or vias, 3.5 W, natural convection: Q2 rises about 275 K, so differences show.</li>
+<li style="font-size:17px"><b>Not copper, not vias:</b> without them the gap stays (305.5 against 298.1 °C).</li>
+<li style="font-size:17px"><b>Same model:</b> the solder contact matches (Q2 23.1 mm² both, U1 7.69 / 7.63), and so do materials and surface heat losses (within 2 %).</li>
+<li style="font-size:17px"><b>KiTherm's mesh:</b> its converged adaptive mesh reads Q2 +1.9 K over the uniform mesh. <b>Voxel board cells</b> 0.05 mm thick: −1.2 K.</li>
+<li style="font-size:17px"><b>Left:</b> Q2 {v2['Q2']:.1f} against {ka['Q2']:.1f} °C, 1.6 % of the rise; U1 {v2['U1']:.1f} against {ka['U1']:.1f}. That is within how far each code still moves with its grid.</li>
+<li style="font-size:17px">In moving air the gap is larger (+5 K at 0.3 m/s): the 0.8 mm air grid is the next suspect.</li></ul></div></div>""", "Conduction")
+
+    slide("Caveats we are tracking", """<ul class="big" style="margin-top:0"><style>ul.big li{font-size:19px;margin:8px 0}</style>
+<li><b>Air-case gap:</b> the voxel model reads Q2 2.7–5 K above KiTherm with air flow; the board model explains about 2 K of it in conduction. A 0.4 mm air grid run is under way.</li>
+<li><b>Still air</b> uses a new open-side rule (outside = still room, fixed pressure) because the old rule diverged in the steady solver; its effect on the temperatures is not measured.</li>
+<li><b>“Not settled”</b> can be a step-size artefact; laminar 2 m/s is reported as mean ± range. Runs with obstacles are not flagged settled.</li>
+<li><b>Buoyancy</b> checked only on the flat board at 0.3 m/s, and off in the 2 m/s runs.</li>
+<li><b>Coarse air grid:</b> the buck is not yet run on an air grid finer than 0.8 mm.</li>
+<li><b>Not yet in the repository:</b> the steady solver was built and run on the Mac; it comes in with the next commit, after which the full kernel tests run in the cloud.</li>
+<li><b>CUDA</b> not yet measured (Colab notebook ready). <b>Neither code is checked against a measured board here.</b></li></ul>""", "Caveats")
+
+    slide("Recommendation: move KiTherm's solve onto the voxel grid", """<div class="cols"><div><ul class="big" style="margin-top:0"><style>ul.big li{font-size:19px;margin:8px 0}</style>
+<li><b>Conduction:</b> about 12× faster from project file to result, no mesher, seconds per design change; agrees with KiTherm within grid uncertainty.</li>
+<li><b>Air flow:</b> with the steady solver, 5–17× faster than KiTherm on every case, in one conjugate domain with no tile loop and no air mesh, and it finishes cases KiTherm stalls on.</li>
+<li><b>Thin layers exact</b>; vias as columns within about 1 %.</li></ul></div>
+<div><p style="font-size:19px;margin-top:0"><b>Before it replaces the Gmsh path:</b></p><ul class="big" style="margin-top:0">
+<li>Close or explain the air-case gap (air grid refinement).</li>
+<li>STEP part models voxelised (boxes only today).</li>
+<li>Fine features: graded cells near fine-pitch parts and thermal-relief spokes.</li>
+<li>CUDA timings, and the app wired to the voxel path, with Gmsh kept as the reference check.</li></ul></div></div>""", "Recommendation")
 
     css = (HERE.parent / "via_validation" / "slides.py").read_text().split('CSS = """', 1)[1].split('"""', 1)[0]
     html = f"<!doctype html><html><head><meta charset='utf-8'><style>{css}</style></head><body>{''.join(slides)}</body></html>"

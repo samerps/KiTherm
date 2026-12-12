@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 import matplotlib
+import matplotlib.patches
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
@@ -176,8 +177,60 @@ def fig_checkb():
     save(fig, "fig_checkB.png")
 
 
+def fig_mac_times():
+    """Same Apple M4: wall time per buck case, KiTherm against the voxel paths (log scale)."""
+    st = J("mac_m4/steady_20261212.json")
+    if not st:
+        return
+    cases = ["Conduction\n(natural conv.)", "2 m/s laminar", "2 m/s LVEL", "2 m/s LVEL wake", "Still air", "0.3 m/s + buoyancy"]
+    mesh = 122
+    kt = [200, 398 + mesh, 413 + mesh, "no result (flow stalled)", 624 + mesh, 415 + mesh]
+    old = ["", 738, 982, 1222, 3300, "not run"]
+    new = [15.9, 73, 32, 57, 87, 83]
+    fig, ax = plt.subplots(figsize=(10, 4.4))
+    y = np.arange(len(cases))[::-1]
+    w = 0.26
+    handles = []
+    for off, vals, col, lab in ((w, kt, C_KT, "KiTherm (Gmsh mesh + solve)"),
+                                (0, old, C_3, "voxel, time-marching air (first version)"),
+                                (-w, new, C_VOX, "voxel GPU (Metal): conduction, steady air solver")):
+        for yi, v in zip(y, vals):
+            if isinstance(v, str):
+                ax.text(9, yi + off, v, va="center", fontsize=8, color=INK2)
+                continue
+            ax.barh(yi + off, v, height=w * 0.9, color=col, edgecolor="white", linewidth=1)
+            ax.text(v * 1.06, yi + off, (">" if (col == C_3 and v == 3300) else "") + f"{v:.0f} s", va="center", fontsize=8, color=INK)
+        handles.append(matplotlib.patches.Patch(color=col, label=lab))
+    ax.set_xscale("log"); ax.set_xlim(8, 9000)
+    ax.set_yticks(y); ax.set_yticklabels(cases)
+    ax.set_xlabel("wall time on the same Apple M4, s (log scale; KiTherm includes its 122 s board mesh)")
+    ax.grid(axis="y", visible=False)
+    ax.legend(handles=handles, loc="upper right", fontsize=9)
+    save(fig, "fig_mac_times.png")
+
+
+def fig_q2gap():
+    """No-copper buck: Q2 against grid size in both codes."""
+    g = J("q2gap_nocu.json")
+    if not g:
+        return
+    fig, axs = plt.subplots(1, 2, figsize=(10, 3.9))
+    for ax, part in zip(axs, ("Q2", "U1")):
+        ad = g["kitherm_adaptive"]
+        ax.plot([r["tets"] for r in ad], [r[part] for r in ad], "-o", color=C_KT, ms=6, lw=2, label="KiTherm adaptive mesh (passes 0-4)")
+        u = g["kitherm_uniform"]
+        ax.plot([u["tets"]], [u[part]], "s", color=C_KT, mfc="white", mew=2, ms=8, label="KiTherm uniform mesh")
+        v1, v2 = g["voxel_0p2"], g["voxel_0p2_dz0p05"]
+        ax.plot([v1["cells"], v2["cells"]], [v1[part], v2[part]], "-D", color=C_VOX, ms=7, lw=2,
+                label="voxel 0.2 mm, board cells 0.2 then 0.05 mm thick")
+        ax.set_xscale("log"); ax.set_xlabel("tetrahedra / cells"); ax.set_ylabel(f"{part} Tmax, °C")
+        ax.set_title(part, fontsize=12, color=INK, loc="left")
+    axs[0].legend(fontsize=8, loc="center left")
+    save(fig, "fig_q2gap.png")
+
+
 if __name__ == "__main__":
-    for f in (fig_stages, fig_analytic, fig_buck, fig_vias, fig_air, fig_checkb):
+    for f in (fig_stages, fig_analytic, fig_buck, fig_vias, fig_air, fig_checkb, fig_mac_times, fig_q2gap):
         try:
             f()
         except Exception as e:
