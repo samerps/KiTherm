@@ -99,12 +99,22 @@ def classify(r):
     return {k: _cat(v) for k, v in out.items() if _cat(v) is not None}
 
 
+def _in_polygon(pts, poly):
+    """Even-odd point-in-polygon for many points (pts [n, 2], poly [m, 2])."""
+    x, y = pts[:, 0][:, None], pts[:, 1][:, None]
+    x0, y0 = poly[:, 0][None, :], poly[:, 1][None, :]
+    x1, y1 = np.roll(poly[:, 0], -1)[None, :], np.roll(poly[:, 1], -1)[None, :]
+    cross = (y0 > y) != (y1 > y)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        xi = x0 + (y - y0) * (x1 - x0) / (y1 - y0)
+    return ((cross & (x < xi)).sum(axis=1) % 2) == 1
+
+
 def split_mask(groups, proj, frame, log=print):
     """Move board faces whose centre lies in a solder-mask opening to "<group>_open"."""
     from .. import mask as M, project as P
     if M.mode(proj) != "board":
         return groups, {}, None
-    from matplotlib.path import Path as MPath
     op = M.openings(P.board_path(proj))
     cx, cy = frame["frame"]["cx_mm"], frame["frame"]["cy_mm"]
     split = {}
@@ -118,7 +128,7 @@ def split_mask(groups, proj, frame, log=print):
             pp = np.asarray(poly)
             bb = (pts[:, 0] >= pp[:, 0].min()) & (pts[:, 0] <= pp[:, 0].max()) & (pts[:, 1] >= pp[:, 1].min()) & (pts[:, 1] <= pp[:, 1].max())
             if bb.any():
-                hit[bb] |= MPath(pp).contains_points(pts[bb])
+                hit[bb] |= _in_polygon(pts[bb], pp)
         if hit.any():
             groups[gname + "_open"] = _sub(f, hit)
             groups[gname] = _sub(f, ~hit)
