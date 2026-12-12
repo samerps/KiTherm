@@ -1,0 +1,78 @@
+# Voxel method: boundary conditions, solder mask and interface layers
+
+**Phase 3 of the voxel plan.** Does the voxel method (`kitherm/voxel`) apply every boundary
+condition, the solder mask and the thermal interface materials (TIM) as the mesh method
+(Gmsh + SPARTA) does? Checked on the 4-layer buck DC-DC example (`examples/buck_dcdc`, 3.5 W in
+Q2 2 W, Q1, L4 and U1 0.5 W each) with 15 boundary set-ups. Deck: [`voxel_bc_slides.pdf`](voxel_bc_slides.pdf).
+
+**Answer:** yes. The boundary that takes most of the heat agrees within 0.3 % in every case
+(cold plate 3.360 W against 3.358 W), the small second boundaries (0.14 to 1.2 W) within 4 %, and
+both methods balance their energy within 0.1 %. Part temperatures read slightly higher on the voxel grid: 1.0 to
+2.8 % of the rise with convection, 3 to 6.7 % (0.5 to 1.2 K) with a cold plate, the same
+discretisation gap the feasibility study found (`case_studies/voxel_gpu`, REPORT 5.5).
+
+## How both methods apply them
+
+Neither method has solder-mask or TIM cells: both are series resistances on the boundary faces,
+and the voxel method calls the mesh method's own code for them (`elmer.bc_parts`).
+
+| Project setting | Applied as |
+|---|---|
+| Convection, natural or fixed h, radiation | per surface group; the natural h from each group's mean temperature (horizontal or vertical board) |
+| Solder mask read from the board (`geometry.solder_mask: board`) | board faces in openings split off (`*_open`); mask t/k in series with h; exposed copper radiates like its finish |
+| Fixed temperature (cold plate, heatsink) | exposed copper touches it; masked faces through the mask, or not at all (`masked: none`) |
+| Interface layers (`interface`, `contact_h`) | R″ = Σ t/k + 1/h_c, solved as h = 1/R″ to the temperature (`project.effective_bc`) |
+| Heat flux | q·A into each face |
+| Region (`geometry.region`) | only the rectangle; parts wholly outside are left out with their heat; the cut sides are edges |
+
+On the voxel grid a face sits on a cell, so a fixed temperature reaches the cell centre through
+the half cell (A / (r_half + R″)); in 1D this is exact.
+
+## Results (Apple M4 GPU, 0.2 mm cells; mesh: 2.7 M elements, SPARTA)
+
+`results/table.md` has every part; the main ones:
+
+| Case | Q2 mesh / voxel °C | U1 mesh / voxel °C | Worst rise difference |
+|---|---|---|---|
+| Natural convection + radiation | 88.49 / 90.26 | 73.33 / 74.34 | +2.8 % |
+| Same, board standing up | 93.57 / 95.43 | 77.90 / 78.97 | +2.7 % |
+| Fixed h 10 + radiation | 90.94 / 92.67 | 75.02 / 75.91 | +2.6 % |
+| Fixed h 15, no radiation | 94.75 / 96.65 | 78.70 / 79.74 | +2.7 % |
+| Q2's top at h 500 | 73.86 / 74.83 | 65.91 / 66.75 | +2.1 % |
+| Cold plate, through the mask | 41.14 / 41.66 | 32.35 / 32.83 | +6.6 % |
+| Cold plate, no mask | 40.93 / 41.43 | 32.15 / 32.60 | +6.3 % |
+| Cold plate, mask k 0.1 | 41.28 / 41.81 | 32.49 / 32.97 | +6.5 % |
+| Cold plate + grease 50 µm | 42.05 / 42.83 | 32.53 / 33.03 | +6.7 % |
+| Cold plate + gap pad 0.5 mm | 45.50 / 46.73 | 33.18 / 33.69 | +6.3 % |
+| Grease + contact 5000 W/m²K | 46.07 / 47.32 | 33.33 / 33.84 | +6.2 % |
+| Grease, masked faces insulated | 44.38 / 45.19 | 35.98 / 36.44 | +4.2 % |
+| Heatsink on the part tops (45 °C) | 47.18 / 47.21 | 45.63 / 45.69 | ±8 % of 0.7–2 K |
+| 500 W/m² into the bottom | 113.36 / 115.62 | 99.40 / 101.00 | +2.6 % |
+| Region around Q1, Q2, L4 | 122.99 / 124.12 | (left out) | +1.2 % |
+
+The voxel runs took 6 to 48 s each (5 min for all 15); the mesh method 30 to 113 s per case on
+an existing mesh in the cloud, plus about 10 minutes for the mesh.
+
+## Also in this phase
+
+- **Region crop on the voxel grid** (`raster.crop_region`): it was refused before.
+- **Fixed temperatures and heat fluxes with the voxel airflow** (`airdomain.held_faces`): their
+  faces get no air and do not radiate, as in the mesh method.
+- **Bug fixed, voxel air grid:** the mask's t/k was put on the wrong faces for surface groups
+  that hold faces in several directions (`top_bare`, `bottom_bare`); now per face, and only where
+  air is across the face.
+- **Bug fixed, mesh method with airflow:** a cold plate behind interface layers, or the masked part
+  of any cold plate, is solved as a convection part (`via_interface`) and the airflow replaced it
+  with air; now only true convection parts get the air (`airbox.air_bcs`).
+
+## Running it
+
+```
+python case_studies/voxel_bc/compare.py --method mesh             # every case, mesh method
+python case_studies/voxel_bc/compare.py --method voxel            # every case, voxel method (Metal GPU)
+python case_studies/voxel_bc/compare.py --table                   # results/table.md
+python case_studies/voxel_bc/slides.py                            # voxel_bc_slides.pdf
+```
+
+Both methods read the copper with KiTherm's built-in reader (`copper_source: builtin`), so the
+boards are the same. Tests: `tests/test_voxel_bc.py`. Log: [`LOG.md`](LOG.md).
