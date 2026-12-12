@@ -232,9 +232,18 @@ async function gvIso(rebuild, refit = rebuild) {
     const T = V.THREE;
     const board = V.boardScene(withBodies(S.data.board), { netKeep: netKeep(), zScale: 1, explode: 0, showParts: true,
       sources: sourceMap(V), dimOthers: true, sourceLabels: true, stepParts: pmBoardParts() });
-    board.traverse((o) => {                      // see-through, so the planes show inside (the opacity slider still applies)
-      for (const m of [].concat(o.material || [])) { m.userData.fade = 0.45; m.depthWrite = false; }
-    });
+    // the board see-through so the planes show inside it; heat sources solid, the other parts
+    // light (the opacity slider still applies); parts give up their pick ref so a click
+    // reaches the plane behind them
+    const srcRefs = new Set(S.proj.sources.map((x) => x.ref));
+    const partOf = (o) => { for (let q = o; q; q = q.parent) if (q.userData && q.userData.ref) return q.userData.ref; return null; };
+    const kinds = [];
+    board.traverse((o) => { if (o.material) kinds.push([o, partOf(o)]); });
+    for (const [o, ref] of kinds) {
+      const fade = ref ? (srcRefs.has(ref) ? 1.25 : 0.95) : 0.45;
+      for (const m of [].concat(o.material)) { m.userData.fade = fade; m.depthWrite = fade >= 1; }
+    }
+    board.traverse((o) => { if (o.userData && o.userData.ref) { o.userData.part = o.userData.ref; delete o.userData.ref; } });
     const root = new T.Group();
     root.add(board);
     const planes = {};
@@ -261,7 +270,7 @@ function gvIsoPlanes(draw = true) {
   const z0 = G.zf[0] - zb, z1 = G.zf[G.zf.length - 1] - zb;
   const mid = (f, n) => (f[n] + f[n + 1]) / 2;
   const set = (a, pos, rot, sx, sy) => { const g = I.planes[a].g; g.position.set(...pos); g.rotation.set(...rot); g.scale.set(sx, sy, 1);
-    I.planes[a].m.material.opacity = a === GV.ax ? 0.45 : 0.18; };
+    I.planes[a].m.material.opacity = a === GV.ax ? 0.28 : 0.14; };
   set("z", [(x0 + x1) / 2, mid(G.zf, GV.k) - zb, -(y0 + y1) / 2], [-Math.PI / 2, 0, 0], x1 - x0, y1 - y0);
   set("y", [(x0 + x1) / 2, (z0 + z1) / 2, -mid(G.yf, GV.j)], [0, 0, 0], x1 - x0, z1 - z0);
   set("x", [mid(G.xf, GV.i), (z0 + z1) / 2, -(y0 + y1) / 2], [0, Math.PI / 2, 0], y1 - y0, z1 - z0);
