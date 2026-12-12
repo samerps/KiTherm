@@ -40,8 +40,17 @@ class ShimBackend:
     def __init__(self):
         from .msl_host import build
         self.lib = build(MSL_ALL)
+        self.libs = [self.lib]
+        self.loaded = set()
         self.n_dispatch = 0
         self.n_sync = 0
+
+    def load(self, src):
+        """Add a library of kernels (e.g. msl_flow.MSL_FLOW), once."""
+        if src not in self.loaded:
+            from .msl_host import build
+            self.libs.append(build(src))
+            self.loaded.add(src)
 
     def buffer(self, shape, dtype=np.float32):
         return np.zeros(shape, dtype)
@@ -50,7 +59,8 @@ class ShimBackend:
         return buf
 
     def dispatch(self, name, args, threads):
-        getattr(self.lib, name)(*args, threads=threads)
+        lib = next(L for L in self.libs if name in L.sigs)
+        getattr(lib, name)(*args, threads=threads)
         self.n_dispatch += 1
 
     def sync(self):
@@ -72,8 +82,19 @@ class MetalBackend:
         except MetalError as e:
             raise RuntimeError(str(e)) from None
         self.device_name = self.M.name
+        self.loaded = set()
         self.n_dispatch = 0
         self.n_sync = 0
+
+    def load(self, src):
+        """Add a library of kernels (e.g. msl_flow.MSL_FLOW), once."""
+        if src not in self.loaded:
+            from .metal import MetalError
+            try:
+                self.pipes.update(self.M.compile(src, fast_math=False))
+            except MetalError as e:
+                raise RuntimeError(str(e)) from None
+            self.loaded.add(src)
 
     def buffer(self, shape, dtype=np.float32):
         buf = self.M.buffer(int(np.prod(shape)) * np.dtype(dtype).itemsize)

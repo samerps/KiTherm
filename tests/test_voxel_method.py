@@ -66,9 +66,12 @@ def _project(tmp_path, **over):
 
 def test_unsupported_features_are_refused(tmp_path):
     from kitherm import project as P
-    proj = _project(tmp_path, airflow={"enabled": True, "method": "simulation", "speed_m_s": 1.0, "inlet": "-x"})
-    errs = P.validate(proj)
-    assert any("Voxel method: the airflow simulation" in e for e in errs)
+    air = {"enabled": True, "method": "simulation", "speed_m_s": 1.0, "inlet": "-x"}
+    proj = _project(tmp_path, airflow=air)
+    assert P.validate(proj) == []                       # the air is in the voxel method (kitherm.voxel.air)
+    proj = _project(tmp_path / "a", airflow=air, boundaries=[
+        {"name": "plate", "type": "fixed", "T": 40.0, "surfaces": ["bottom"]}])
+    assert any("fixed-temperature boundary together with the airflow" in e for e in P.validate(proj))
     proj = _project(tmp_path / "b", method="cubes")
     assert any("unknown method" in e for e in P.validate(proj))
 

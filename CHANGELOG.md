@@ -25,9 +25,13 @@ Documentation: <https://samerps.github.io/KiTherm/>. Videos: the
   (cell sizes and an openEMS-style view of the grid: a z plane and two
   sections with every cell's material and the cell faces), and mesh-only
   settings are hidden. Vias get the same conductivity as with the mesh.
-  Apple Silicon Macs (Metal, nothing extra to install) for now; the
-  airflow simulation, cropped regions, the studies and the post-processing
-  tools stay mesh-only so far. Existing projects stay on the mesh method.
+  Apple Silicon Macs (Metal, nothing extra to install) for now; cropped
+  regions, the studies and the post-processing tools stay mesh-only so
+  far. Existing projects stay on the mesh method.
+- **Still air and fans with the voxel method**: board, parts and a box of
+  air solved together on the GPU grid (steady flow, laminar or LVEL,
+  buoyancy, the parts in the air's way); no air mesh, no board-air loop.
+  Minutes a run; the Results step shows the usual air cards and sections.
 - **A logo**: a thermometer wired like a part on a board (pads, traces and
   vias), "Ki" in navy and "Therm" in the thermometer's orange. In the app's
   header and browser tab (the favicon the app was missing), the

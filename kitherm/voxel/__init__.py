@@ -71,9 +71,15 @@ def unsupported(proj: dict) -> list[str]:
     tolerance, via blocks, part mesh sizes) have no meaning on the grid and
     are not used; the app hides them for a voxel project."""
     out = []
-    if (proj.get("airflow") or {}).get("enabled"):
-        out.append("Voxel method: the airflow simulation is not in the voxel method yet; "
-                   "turn Airflow off (Boundary conditions) or use the mesh method")
+    air = proj.get("airflow") or {}
+    if air.get("enabled"):
+        held = sorted({b.get("type") for b in proj.get("boundaries") or [] if b.get("type") in ("fixed", "flux")})
+        if held:
+            out.append("Voxel method: a " + " or ".join({"fixed": "fixed-temperature", "flux": "heat-flux"}[t] for t in held)
+                       + " boundary together with the airflow simulation is not in the voxel method yet; "
+                       "turn Airflow off, remove that boundary, or use the mesh method")
+        if air.get("walls") not in (None, "slip", "wall"):
+            out.append(f"Voxel method: air box walls '{air.get('walls')}' are not known (slip or wall)")
     if (proj.get("geometry") or {}).get("region"):
         out.append("Voxel method: a cropped region is not supported yet; simulate the whole board "
                    "or use the mesh method")
@@ -87,6 +93,14 @@ def unsupported(proj: dict) -> list[str]:
 def notes(proj: dict) -> list[str]:
     """What the voxel method does differently from the mesh method on this project (shown with the results)."""
     out = []
+    air = proj.get("airflow") or {}
+    if air.get("enabled"):
+        if (air.get("method") or "simulation") != "simulation":
+            out.append("The voxel method always simulates the air: the quick and saved-h airflow methods belong to "
+                       "the mesh method")
+        if any(b.get("type") == "convection" for b in proj.get("boundaries") or []):
+            out.append("With the airflow simulation the air takes the place of the convection boundaries' h "
+                       "(their emissivity still applies), as in the mesh method")
     if ((proj.get("geometry") or {}).get("copper_source") or "kicad") == "kicad":
         out.append("Copper was read by KiTherm's own board reader (the voxel method does not use the "
                    "KiCad STEP export yet)")
