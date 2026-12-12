@@ -11,7 +11,7 @@ KiTherm's videos, and the scripts that make them.
 | [`tools/`](tools/) | The scripts: the app recorder, the compositor (captions, zooms, pacing, title and end cards), the voiceover and music, the promo trailer and Blender renders. |
 | [`voice.json`](voice.json) | **The approved voice and pacing for every video**: the voice, its delivery, the mix levels, the pace and the caption look. |
 
-**The finished videos are on YouTube, not in the repository.** Up to December 2026 they were committed with Git LFS; they were taken out so that a clone needs no Git LFS. Everything that makes them is kept here: each video's recorder, `story.py` (captions, spoken lines, cards), subtitles (`.srt`), slides and start-up files, and the shared tools. Rendered `.mp4` files under `docs/videos/` are ignored by Git (`.gitignore`); keep takes and renders outside the repository or upload them.
+**The finished videos are on YouTube, not in the repository.** Up to December 2026 they were committed with Git LFS; they were taken out so that a clone needs no Git LFS. Everything that makes them is kept here: each video's recorder, `story.py` (captions, spoken lines, cards), subtitles (`.srt`), slides and start-up files, and the shared tools. **No mp4 goes into the repository from now on:** `.gitignore` ignores every `*.mp4` (except the short docs clips in `manual/assets/media/`). Keep takes, drafts and renders outside the repository and publish the finished video on YouTube.
 
 ### What a rebuild needs from outside the repository
 

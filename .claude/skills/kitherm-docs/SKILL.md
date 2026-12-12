@@ -24,6 +24,10 @@ what is still missing is `manual/contributing/docs-todo.md`. Read both first.
 - **Show samples before a big visual change.** Build two or three variants,
   screenshot them (dark and light, Sam reads the site in dark), post them with
   a decision card, then implement the one picked.
+- **No mp4 videos in the repository** (Sam, 12 Dec 2026): finished videos go
+  on YouTube and are linked or embedded; drafts and renders stay outside Git
+  (project files). `.gitignore` ignores every `*.mp4` except the short silent
+  docs clips in `manual/assets/media/`.
 - Edit the READMEs, not generated pages. Every change goes through a PR on a
   new branch; squash-merge only when Sam says so.
 
