@@ -12,8 +12,11 @@ The 3D model has no mask layer. Its effect is on the boundaries:
 
 Openings are read from the board file: every pad on F.Mask / B.Mask (grown by
 its solder-mask margin) and every filled shape or zone drawn on a mask layer,
-which is how exposed copper areas for a heatsink are made. Vias count as
-tented (masked).
+which is how exposed copper areas for a heatsink are made. Vias follow
+their tenting: a via's own (tenting (front ..) (back ..)) setting, else the
+board's (setup (tenting ..)), else KiCad 8's plot setting viasonmask; a via
+that is not tented on a side gets an opening of its land (grown by the
+board's pad-to-mask clearance) on that side, if it reaches that outer layer.
 
 The split is made per case on the finished mesh (split_case_mesh): every
 board-face triangle of top_cu / top_bare / bottom_cu / bottom_bare whose
@@ -75,7 +78,7 @@ def openings(board_path) -> dict:
             if ts:
                 t[l[1][0]] = sum(K._f(x) for x in ts)
     out = {"F": [], "B": []}
-    cnt = {"F": {"pads": 0, "shapes": 0}, "B": {"pads": 0, "shapes": 0}}
+    cnt = {"F": {"pads": 0, "shapes": 0, "vias": 0}, "B": {"pads": 0, "shapes": 0, "vias": 0}}
 
     def add(side, pts, what):
         if len(pts) >= 3 and abs(K.poly_area(pts)) > 1e-6:
@@ -130,7 +133,43 @@ def openings(board_path) -> dict:
                         max(K._f(sz, 1) + 2 * m, 1e-3), max(K._f(sz, 2) + 2 * m, 1e-3), pa, [], "")
             for side in sides:
                 add(side, K.pad_polygon(pad), "pads")
+    # vias: tented (masked) unless their own or the board's tenting says no
+    board_tent = via_tenting(K.child(setup, "tenting") if setup else None, None)
+    if board_tent is None:
+        pp = K.child(setup, "pcbplotparams") if setup else None
+        vom = K.child(pp, "viasonmask") if pp else None
+        board_tent = {"F": True, "B": True} if vom is None or str(vom[1]) in ("no", "false") else {"F": False, "B": False}
+    for v in K.children(root, "via"):
+        tent = via_tenting(K.child(v, "tenting"), board_tent)
+        lays = K._layers_of(v)
+        lays = list(lays[:2]) if len(lays) >= 2 else ["F.Cu", "B.Cu"]
+        at = K.child(v, "at")
+        r = K._f(K.child(v, "size")) / 2 + clear
+        for side in ("F", "B"):
+            if not tent[side] and f"{side}.Cu" in lays and r > 0:
+                add(side, K.circle_points(K._f(at, 1), K._f(at, 2), r, 16), "vias")
     return dict(F=out["F"], B=out["B"], t=t, count=cnt)
+
+
+def via_tenting(node, default):
+    """{"F": bool, "B": bool} tented per side from a (tenting ...) node: KiCad 9+
+    (tenting (front yes) (back no)), KiCad 8 (tenting front back: the sides
+    listed are tented). A side the node does not give takes `default`; no node
+    (or default None and nothing given) -> default."""
+    if node is None:
+        return default
+    out = dict(default) if default else {}
+    subs = {str(x[0]): str(x[1]) for x in node[1:] if isinstance(x, list) and len(x) > 1}
+    bare = [str(x) for x in node[1:] if not isinstance(x, list)]
+    if subs:
+        for key, side in (("front", "F"), ("back", "B")):
+            if key in subs:
+                out[side] = subs[key] in ("yes", "true")
+    elif bare or len(node) == 1:
+        out = {"F": "front" in bare, "B": "back" in bare}
+    if "F" not in out or "B" not in out:
+        return default if not out else {"F": out.get("F", True), "B": out.get("B", True)}
+    return out
 
 
 def _in_any(px, py, polys):
@@ -158,7 +197,7 @@ def _cached_openings(proj: dict, out: Path) -> dict:
     from . import project as P
     bp = Path(P.board_path(proj))
     f = out / "mask_openings.json"
-    key = f"{bp}:{bp.stat().st_mtime_ns}"
+    key = f"{bp}:{bp.stat().st_mtime_ns}:vias"      # ":vias": via tenting read (older caches are re-read)
     try:
         d = json.loads(f.read_text())
         if d.get("key") == key:

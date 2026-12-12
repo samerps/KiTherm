@@ -138,27 +138,19 @@ function setStep(n) {
   S.step = n;
   $$(".step").forEach((s) => s.classList.toggle("on", +s.dataset.step === n));
   $$("#steps button").forEach((b) => b.classList.toggle("on", +b.dataset.step === n));
-  renderRelated(n);
   ({ 1: renderStep1, 2: renderStep2, 3: renderStep3, 10: renderStep10, 4: renderStep4, 5: renderStep5, 6: renderStep6, 7: renderStep7, 9: () => renderStep9(), 11: renderSettings })[n]();
   window.scrollTo(0, 0);
 }
-// Case Studies & Educational (docs/decks.json): the decks of a step, at the bottom of the step
-async function renderRelated(n) {
-  if (!S.decks) {
-    try { S.decks = (await api("decks", undefined, {})).decks || []; } catch (e) { S.decks = []; }
-  }
-  const sec = $(`.step[data-step="${n}"]`); if (!sec) return;
-  let box = $(".related", sec);
-  if (!box) {
-    box = document.createElement("div"); box.className = "related box";
-    const nav = [...sec.children].filter((c) => c.classList.contains("nav")).pop();
-    if (nav) nav.insertAdjacentElement("beforebegin", box); else sec.appendChild(box);
-  }
-  const ds = S.decks.filter((d) => d.present && (d.steps || []).includes(n));
-  box.classList.toggle("hidden", !ds.length);
-  box.innerHTML = ds.length ? `<h3>Case studies and further reading</h3><div class="relchips">` + ds.map((d) =>
-    `<a class="deckchip" href="${d.url}" target="_blank" rel="noopener" title="${esc(d.summary)}"><span>${d.kind === "educational" ? "Educational" : "Case study"}</span>${esc(d.title)}</a>`).join("") +
-    `</div><p class="hint"><a href="decks.html" target="_blank" rel="noopener">All case studies and educational decks ›</a></p>` : "";
+// Help & reading › Case studies (docs/decks.json): one link per group under it, with how many decks
+const DECK_GROUPS = ["Overview", "Vias", "Packages", "Cooling", "Solver and mesh"];
+const groupSlug = (g) => g.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+async function renderDeckGroups() {
+  const box = $("#deckGroups"); if (!box) return;
+  let ds = [];
+  try { ds = ((await api("decks", undefined, {})).decks || []).filter((d) => d.present); } catch (e) { /* offline */ }
+  const n = (g) => ds.filter((d) => (d.group || "Overview") === g).length;
+  box.innerHTML = DECK_GROUPS.filter(n).map((g) =>
+    `<a href="decks.html#${groupSlug(g)}" target="_blank" rel="noopener">${esc(g)}<i>${n(g)}</i></a>`).join("");
 }
 function updateNav() {
   $$("#steps button").forEach((b) => (b.disabled = +b.dataset.step > 1 && +b.dataset.step !== 11 && !S.proj));
@@ -1206,6 +1198,7 @@ async function renderStep10() {
   const row = (label, key, val, unit, hint) => `<tr><td>${label}</td><td><input type="number" step="any" data-m="${key}" value="${val}"> ${unit}</td><td><span class="hint">${hint}</span></td></tr>`;
   $("#viaSet").innerHTML = row("Via plating thickness", "via_plating", m.via_plating, "mm", "typ. 0.018–0.025") +
     row("Via fill conductivity", "via_fill_k", m.via_fill_k, "W/mK", "0 = empty, ~0.3 epoxy, ~3–9 conductive fill") +
+    row("Through-hole pad fill", "pth_fill_k", m.pth_fill_k ?? 0, "W/mK", "components' plated holes: the solder round the lead (58 SAC305, 50 SnPb; 0 = empty plating only)") +
     `<tr><td>Copper conductivity</td><td>${fmt(m.copper_k, 0)} W/mK</td><td><span class="hint">from Materials &amp; geometry</span></td></tr>`;
   const mode = m.via_model || "auto";
   $("#viaModelBox").innerHTML = `<div class="vmcards">` + VIA_MODELS.map(([v, l, tag, d]) =>
@@ -1222,7 +1215,9 @@ async function renderStep10() {
   $("#viaBlocks").onchange = (e) => { if (e.target.checked) g.via_mode = "blocks"; else delete g.via_mode; changed(); };
   $("#incVias").checked = g.include_vias !== false;
   $("#incVias").onchange = async (e) => { g.include_vias = e.target.checked; changed(); await fetchViaTypes(); refreshVias(); };
-  const setV = (key, v) => { m[key] = v; changed(); refreshVias(); };
+  // plating and fill change every via type's 2D cell: fetch the types again, or the
+  // table keeps showing the old cell's k beside the new area-formula value
+  const setV = async (key, v) => { m[key] = v; changed(); refreshVias(); await fetchViaTypes(); if (S.step === 10) refreshVias(); };
   $$("#viaSet [data-m]").forEach((i) => i.addEventListener("change", () => setV(i.dataset.m, parseFloat(i.value))));
   if (!S.viewV) S.viewV = "section";
   applyViewV();
@@ -3009,5 +3004,6 @@ loadEnv().then(() => checkUpdate(false));
 api("job", undefined, { since: 0 }).then((r) => { if (r.running) { setRunning(true); S.jobSince = 0; if (!S.polling) S.polling = setInterval(pollJob, 700); } }).catch(() => {});
 setStep(1);
 updateNav();
+renderDeckGroups();
 const openParam = new URLSearchParams(location.search).get("open");
 if (openParam) openPath(openParam);

@@ -5,12 +5,24 @@ KiTherm's videos, and the scripts that make them.
 | Folder | What's in it |
 |---|---|
 | [`quickstart/`](quickstart/) | **Quick start** (2:50, [on YouTube](https://youtu.be/mEjBIi8OUYw)): your first thermal simulation with the basic minimum settings, on the buck DC-DC example. Voiced, with captions and subtitles. |
-| [`heatsources/`](heatsources/) | **Heat sources, the die and 3D part models** (2:56): the heat source card, then Q2 and L4 from their STEP models, with a die inside Q2, on the same buck DC-DC board. Voiced, with captions and subtitles. |
+| [`heatsources/`](heatsources/) | **Heat sources, the die and 3D part models** (2:56, [on YouTube](https://youtu.be/zeEdL-ep4wY)): the heat source card, then Q2 and L4 from their STEP models, with a die inside Q2, on the same buck DC-DC board. Voiced, with captions and subtitles. |
+| [`vias/`](vias/) | **Modelling vias** (4:46, [on YouTube](https://youtu.be/AF-ohvBx88g)): how vias are modelled (one solid prism each, its k from an area formula or a 2D cell), then plated, no vias and copper-filled vias compared on the same buck DC-DC board. Voiced, with captions and subtitles. |
 | [`PLAN.md`](PLAN.md) | **The video plan:** a checklist of the videos done and to do, in order. Tick them as they're published, and add new ones. |
 | [`tools/`](tools/) | The scripts: the app recorder, the compositor (captions, zooms, pacing, title and end cards), the voiceover and music, the promo trailer and Blender renders. |
 | [`voice.json`](voice.json) | **The approved voice and pacing for every video**: the voice, its delivery, the mix levels, the pace and the caption look. |
 
-The mp4 files are stored with Git LFS. Run `git lfs install` once before cloning, or `git lfs pull` afterwards, to get the video itself rather than a pointer file.
+**The finished videos are on YouTube, not in the repository.** Up to December 2026 they were committed with Git LFS; they were taken out so that a clone needs no Git LFS. Everything that makes them is kept here: each video's recorder, `story.py` (captions, spoken lines, cards), subtitles (`.srt`), slides and start-up files, and the shared tools. **No mp4 goes into the repository from now on:** `.gitignore` ignores every `*.mp4` (except the short docs clips in `manual/assets/media/`). Keep takes, drafts and renders outside the repository and publish the finished video on YouTube.
+
+### What a rebuild needs from outside the repository
+
+- **The app on the commit it was recorded on** (named in each video's README), the buck DC-DC example and a solver (the built-in SPARTA is enough).
+- **Node.js with Playwright** for the recorders, **Python** with numpy, scipy and Pillow, and **ffmpeg**.
+- **The voice:** `pip install piper-tts` and the `en_GB-cori-high` `.onnx` and `.onnx.json` from Hugging Face (URLs in `voice.json`) in `~/.cache/kitherm/voices/`. Some cloud environments block huggingface.co; use one that allows it, or copy the two files in.
+- **The Inter font** (`fonts-inter`, read from `/usr/share/fonts/opentype/inter`) for the cards and captions.
+- **KiCad's 3D model library** for the heat sources and vias videos (Q2's STEP model): set `KICAD10_3DMODEL_DIR` to a copy when KiCad isn't installed.
+- The music bed is synthesised by the scripts, so it needs nothing else.
+
+A rebuild is a new take, not a byte-identical copy: the clicks, timings and mesh counts land slightly differently, and the numbers in the captions are read from the take's own results.
 
 ## The house voice and style (`voice.json`)
 

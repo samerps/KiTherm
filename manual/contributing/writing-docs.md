@@ -10,7 +10,8 @@ before it reaches the site.
 
 | Pages | Source | Edit |
 |---|---|---|
-| Home | `README.md` | the README |
+| Home (the picture cards) | `manual/index.md`; the cards are made by `manual/tools/make_cards.py` into `manual/assets/cards/` | that page |
+| About KiTherm | `README.md` | the README |
 | Installation | `kitherm/docs/INSTALL.md` (also shown in the app) | that file |
 | What you need, Starting KiTherm, The steps, Reference | `kitherm/README.md`, split at its `## ` headings; *The steps* also at its numbered items | the README |
 | Own solver | `kitherm/docs/OWN_SOLVER.md` | that file |
@@ -31,13 +32,14 @@ PDFs are copied into the site, other files link to GitHub, and GitHub alerts
 (`> [!WARNING]`) become admonitions.
 
 New slide decks need nothing extra here: an entry in `docs/decks.json` (the
-standing rule in `CLAUDE.md`) puts the deck on the *Case studies* page and
-under *Case studies and further reading* on each step it concerns.
+standing rule in `CLAUDE.md`) and its preview picture
+(`python manual/tools/deck_thumbs.py`) put the deck on the *Case studies*
+page. Step pages don't list decks.
 
 ## Adding a page
 
 1. Write it under `manual/`, in a folder of its own (e.g. `manual/guides/`);
-   `index.md`, `start/`, `steps/`, `reference/`, `examples/`,
+   `start/`, `steps/`, `reference/`, `examples/`,
    `case-studies/`, `background/` and `files/` belong to the generator.
 2. List it in `manual/SUMMARY.md`, which is the navigation.
 3. Preview it (below), and open a PR.
@@ -133,9 +135,10 @@ ffmpeg -ss 1 -i clip.mp4 -frames:v 1 -q:v 4 clip.jpg
 
 - Keep clips **short (≤ 15 s) and small (≤ 2 MB)**; drop the audio (`-an`).
 - Docs clips are ordinary files in Git. **Not Git LFS:** GitHub Pages can't
-  serve LFS files, and only `docs/videos/**/*.mp4` is in LFS.
+  serve LFS files, and the repository uses no LFS.
 - Long or voiced videos (like the quick start) go on YouTube and are embedded
-  or linked; their sources stay in `docs/videos/` (LFS).
+  or linked; their scripts stay in `docs/videos/`, but the mp4s are not
+  committed.
 - Use a GIF only where video can't play, e.g. in a GitHub README.
 
 Embedding a YouTube video:

@@ -280,6 +280,8 @@ def body_conductivity(name: str, info: dict, proj: dict, via_k: dict | None = No
         for key, k in over.items():
             if abs(float(key) - d) < 1e-4:
                 return float(k)
+        if info["volumes"][name].get("pth"):      # a component's plated hole: the lead's solder fills it
+            return via_k_eff(d, mat["via_plating"], mat["copper_k"], float(mat.get("pth_fill_k", 0.0) or 0.0))
         return via_k_eff(d, mat["via_plating"], mat["copper_k"], mat.get("via_fill_k", 0.0))
     v = info["volumes"][name]
     src = {s["ref"]: s for s in proj["sources"]}

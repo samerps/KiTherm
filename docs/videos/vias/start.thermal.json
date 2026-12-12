@@ -1,0 +1,136 @@
+{
+  "version": 1,
+  "board": "buck_dcdc.kicad_pcb",
+  "output_dir": "thermal_sim",
+  "case": "baseline",
+  "materials": {
+    "copper_k": 398,
+    "dielectric_k": {
+      "dielectric 1": 0.3,
+      "dielectric 2": 0.3,
+      "dielectric 3": 0.3
+    },
+    "via_plating": 0.025,
+    "via_fill_k": 0,
+    "finish": "hasl",
+    "mask_k": 0.25
+  },
+  "geometry": {
+    "copper_source": "kicad",
+    "nets": {
+      "mode": "all"
+    },
+    "include_tracks": true,
+    "include_zones": true,
+    "include_vias": true,
+    "custom_pads": true,
+    "region": null,
+    "solder_mask": "board",
+    "layer_thickness": {}
+  },
+  "body_outline": "fab",
+  "sources": [
+    {
+      "ref": "Q1",
+      "power": 0.5,
+      "preset": "smd_package",
+      "contact": "pads",
+      "body": {
+        "w": 6.15,
+        "h": 5.15,
+        "cx": 0.105,
+        "cy": 0,
+        "t": 1.03,
+        "k": 20
+      },
+      "attach": {
+        "t": 0.05,
+        "k": 58
+      }
+    },
+    {
+      "ref": "U1",
+      "power": 0.5,
+      "preset": "smd_package",
+      "contact": "pads",
+      "body": {
+        "w": 3.5,
+        "h": 4.5,
+        "cx": -0.0001,
+        "cy": 0,
+        "t": 0.9,
+        "k": 20
+      },
+      "attach": {
+        "t": 0.05,
+        "k": 58
+      }
+    },
+    {
+      "ref": "Q2",
+      "power": 2,
+      "preset": "smd_package",
+      "contact": "pads",
+      "body": {
+        "w": 6.15,
+        "h": 5.15,
+        "cx": 0.105,
+        "cy": 0,
+        "t": 1.03,
+        "k": 20
+      },
+      "attach": {
+        "t": 0.05,
+        "k": 58
+      }
+    },
+    {
+      "ref": "L4",
+      "power": 0.5,
+      "preset": "smd_package",
+      "contact": "pads",
+      "body": {
+        "w": 10.92,
+        "h": 10.3,
+        "cx": 0,
+        "cy": -0.0001,
+        "t": 4,
+        "k": 20
+      },
+      "attach": {
+        "t": 0.05,
+        "k": 58
+      }
+    }
+  ],
+  "boundaries": [
+    {
+      "name": "Cold plate under the board",
+      "type": "fixed",
+      "T": 25,
+      "surfaces": [
+        "bottom_cu",
+        "bottom_bare"
+      ]
+    }
+  ],
+  "ambient_C": 25,
+  "solver": {
+    "linear_tolerance": "auto",
+    "study": {
+      "type": "general"
+    }
+  },
+  "mesh": {
+    "fine": 0.35,
+    "copper": 0.5,
+    "max": 2.3,
+    "per_part": true,
+    "source": 0.23,
+    "copper_far": 1,
+    "grade_mm": [
+      3,
+      15
+    ]
+  }
+}

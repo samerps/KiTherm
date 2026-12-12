@@ -43,8 +43,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        # No LFS: the only LFS files are the long videos in docs/videos/,
-        # which the site links to on GitHub (YouTube for the quick start).
+        # No LFS: the repository has none (the long videos are on YouTube).
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

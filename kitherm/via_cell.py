@@ -451,7 +451,7 @@ def via_types(levels: list, holes: list, proj: dict, groups: dict | None = None)
                      plating_mid=float(o.get("plating_mid") or 0), backdrill=float(o.get("backdrill") or 0),
                      backdrill_d=float(o.get("backdrill_d") or 0), label=key, count=len(pts))
         if groups:
-            vt.volumes = [n for n, k in groups.items() if k.get("kind") == "via"
+            vt.volumes = [n for n, k in groups.items() if k.get("kind") == "via" and not k.get("pth")
                           and abs(k.get("drill", -1) - d) < 1e-4
                           and abs(k.get("z0", z0) - z0) < 1e-5 and abs(k.get("z1", z1) - z1) < 1e-5]
         out.append(vt)

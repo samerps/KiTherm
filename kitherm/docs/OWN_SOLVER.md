@@ -46,6 +46,10 @@ python -m kitherm.mesh_io model.msh out_dir      # the converter on its own
 
 ## Checks (cloud container, 4 cores, no GPU; SPARTA 0.3.9; Elmer 9.0)
 
+![TI AN-1520 solved by Elmer 9.0 and by our own solver with SPARTA: the same temperature field, and their difference (right) within hundredths of a millikelvin](../../docs/own_solver/fields_an1520_3d.png)
+
+![A section through the package: Elmer, own + SPARTA, and the difference](../../docs/own_solver/fields_an1520_section.png)
+
 ### Exact solutions (structured slab)
 - Convection + uniform source, anisotropic k: error 0.72 % → 0.24 % of the
   rise from h to h/2.

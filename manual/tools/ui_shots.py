@@ -7,8 +7,9 @@ Start KiTherm with a solved copy of the buck DC-DC example first (case
     python manual/tools/ui_shots.py /path/to/buck_dcdc.thermal.json OUT_DIR [shot ...]
 
 Shots: steps_nav board_open board_browse board_3d sources bcs mesh solve
-results materials vias parts. *parts* switches U1 to its 3D model, so it
-changes the project: run it on a copy. The page is taken at 2x
+results results_more bc_fan settings materials vias parts. *parts* switches
+U1 to its 3D model and *bc_fan* picks a fan (then Off again), so they change
+the project: run them on a copy. The page is taken at 2x
 (deviceScaleFactor 2); the docs show the files at half their width.
 Controls to click get an orange outline and a numbered badge, which the
 caption explains. Then quantise the PNGs (not the temperature maps) and copy
@@ -223,6 +224,44 @@ with sync_playwright() as p:
         go_step(pg, 10, 4000)
         crop(pg, f("vias_model"), [".box:has(#viaModelBox)"], pad=6)
     shot("vias", vias)
+
+    # --- 9 Results, more views: cross-section, h map, heat paths
+    def results_more():
+        go_step(pg, 7, 1500)
+        pg.wait_for_timeout(15000)
+        pg.click('#viewSeg button[data-view="slice"]')
+        pg.wait_for_timeout(8000)
+        crop(pg, f("results_section"), [".box:has(#viewSeg)"],
+             marks=[('#viewSeg button[data-view="slice"]', "1"), ("#sliceSrc", "2"), ("#sliceAx", "3")], pad=6)
+        pg.click('#viewSeg button[data-view="h"]')
+        pg.wait_for_timeout(20000)
+        crop(pg, f("results_hmap"), [".box:has(#viewSeg)"], marks=[("#viewH", "")], pad=6)
+        pg.click('#viewSeg button[data-view="top"]')
+        pg.click("#anaBtns button:has-text('Heat paths')")
+        pg.wait_for_timeout(1000)
+        pg.click(".anaRun")
+        pg.wait_for_timeout(60000)
+        crop(pg, f("results_heatpaths"), [".box:has(#anaBtns)"],
+             marks=[('#anaBtns button[data-k="heatpaths"]', "1")], pad=8, max_h=1300)
+    shot("results_more", results_more)
+
+    # --- 6 Boundary conditions: a fan (changes the project's airflow; run on a copy)
+    def bc_fan():
+        go_step(pg, 4, 1500)
+        pg.click('#airMode button[data-mode="fan"]')
+        pg.wait_for_timeout(2500)
+        crop(pg, f("bc_fan"), [".box:has(#airMode)"],
+             marks=[('#airMode button[data-mode="fan"]', "1"), ("#airMethod", "2"), ("#airSpeed", "3")],
+             pad=8, max_h=268)
+        pg.click('#airMode button[data-mode="off"]')
+        pg.wait_for_timeout(1000)
+    shot("bc_fan", bc_fan)
+
+    # --- Settings (internal 11) and the tool check at the bottom left
+    def settings():
+        go_step(pg, 11, 1500)
+        crop(pg, f("settings_experimental"), [".box:has(#featList)"], pad=6)
+    shot("settings", settings)
 
     # --- 3 Part models (internal 9): changes the project, so last
     def parts():

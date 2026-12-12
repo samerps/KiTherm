@@ -38,3 +38,138 @@
 [data-md-color-scheme="slate"] .md-banner { background-color: #4a3b00; color: #ffe8a1; }
 [data-md-color-scheme="slate"] .md-banner strong { color: #ffe8a1; }
 .md-banner__inner { text-align: center; font-size: 0.75rem; margin: 0.4rem auto; }
+
+/* ------------------------------------------------------------------
+   Layout: a calm manual (after the Blender and Altium manuals).
+   A white header with a thin rule, one grey sidebar on the left with
+   the sections as small capitals, the page in a readable column.
+   ------------------------------------------------------------------ */
+:root {
+  --kt-accent: #e64a19;
+  --kt-side: #f6f7f9;
+  --kt-rule: #e3e5e8;
+}
+[data-md-color-scheme="slate"] {
+  --kt-side: #1b1d23;
+  --kt-rule: #2c2f36;
+}
+.md-header {
+  box-shadow: none;
+  border-bottom: 1px solid var(--kt-rule);
+}
+.md-header[data-md-state="shadow"], .md-header--shadow { box-shadow: none; }
+.md-header__title { font-weight: 600; }
+[data-md-color-primary="white"] .md-header .md-search__form { background: var(--kt-side); }
+
+/* the sidebar: one column, grey, full height */
+@media screen and (min-width: 76.25em) {
+  .md-sidebar--primary {
+    background: var(--kt-side);
+    border-right: 1px solid var(--kt-rule);
+  }
+  .md-main__inner { margin-top: 0; }
+  .md-sidebar--primary .md-sidebar__scrollwrap { padding-top: 0.8rem; }
+  .md-grid { max-width: 76rem; }
+}
+.md-nav { font-size: 0.72rem; }
+/* section headings (Getting started, The steps, ...): small capitals */
+.md-nav--primary > .md-nav__list > .md-nav__item--section > .md-nav__link,
+.md-nav--primary > .md-nav__list > .md-nav__item--section > label.md-nav__link {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--md-default-fg-color--light);
+  margin-top: 1.1em;
+}
+.md-nav__link--active, .md-nav__item .md-nav__link--active { color: var(--kt-accent); font-weight: 600; }
+/* the page's own headings, folded into the sidebar under it */
+.md-nav--integrated .md-nav__link--active + .md-nav { border-left: 2px solid var(--kt-rule); }
+
+/* the page: a readable column, quieter headings */
+.md-content__inner { max-width: 50rem; }
+.md-typeset h1 { font-weight: 700; color: var(--md-default-fg-color); margin-bottom: 0.8em; }
+.md-typeset h2 { font-weight: 650; margin-top: 1.6em; }
+.md-typeset h3 { font-weight: 600; }
+.md-path { font-size: 0.65rem; }
+
+/* the "under construction" bar: one thin line */
+.md-banner__inner { font-size: 0.65rem; margin: 0.15rem auto; }
+
+/* ------------------------------------------------------------- home */
+.md-typeset .kt-note {
+  font-size: 0.7rem;
+  color: var(--md-default-fg-color--light);
+  border-left: 3px solid var(--kt-accent);
+  padding: 0.2em 0 0.2em 0.8em;
+}
+.md-typeset .kt-links ul {
+  list-style: none;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.2rem 1.5rem;
+}
+.md-typeset .kt-links li { margin: 0; padding: 0.3em 0; }
+.md-typeset .kt-links a { font-weight: 500; }
+.md-typeset .kt-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 1rem;
+  margin: 1em 0 1.5em;
+}
+.md-typeset .kt-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--kt-rule);
+  border-radius: 0.4rem;
+  overflow: hidden;
+  color: var(--md-default-fg-color);
+  background: var(--md-default-bg-color);
+  transition: box-shadow 0.15s, transform 0.15s;
+}
+.md-typeset .kt-card:hover {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
+  color: var(--md-default-fg-color);
+}
+.md-typeset .kt-card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 0; display: block; }
+.md-typeset .kt-card b { padding: 0.7em 0.9em 0.15em; color: var(--kt-accent); font-size: 0.85rem; }
+.md-typeset .kt-card span { padding: 0 0.9em 0.9em; font-size: 0.7rem; color: var(--md-default-fg-color--light); line-height: 1.45; }
+@media screen and (min-width: 76.25em) {
+  .md-nav--primary > .md-nav__title { display: none; }   /* the site name again, above the sidebar */
+}
+@media screen and (min-width: 76.25em) {
+  .md-sidebar--primary { padding-top: 0; }
+  .md-sidebar--primary .md-sidebar__scrollwrap { background: var(--kt-side); margin: 0; padding-top: 1rem; }
+}
+/* a light footer */
+.md-footer, .md-footer-meta { background: var(--kt-side); color: var(--md-default-fg-color--light); border-top: 1px solid var(--kt-rule); }
+.md-footer__link, .md-footer__title, .md-footer-meta a, .md-footer-copyright { color: var(--md-default-fg-color--light); }
+.md-footer-meta__inner a:hover, .md-footer__link:hover { color: var(--kt-accent); }
+.md-footer-meta { background: var(--kt-side); }
+.md-footer-meta.md-typeset a, .md-footer-copyright, .md-footer-copyright__highlight { color: var(--md-default-fg-color--light); }
+
+/* The sidebar, wider and easier to scan (sample A, Sam's choice 10 Dec):
+   a rule and an orange small-capital title above each section; the open
+   page's own headings indented under an orange bar, smaller and grey. */
+@media screen and (min-width: 76.25em) {
+  .md-sidebar--primary { width: 16rem; }
+  .md-grid { max-width: 82rem; }
+}
+.md-nav { font-size: 0.78rem; }
+.md-nav--primary > .md-nav__list > .md-nav__item--section {
+  border-top: 1px solid var(--kt-rule); margin-top: 0.9rem; padding-top: 0.5rem;
+}
+.md-nav--primary > .md-nav__list > .md-nav__item--section > .md-nav__link,
+.md-nav--primary > .md-nav__list > .md-nav__item--section > label.md-nav__link {
+  font-size: 0.68rem; color: var(--kt-accent); margin-top: 0.2em; margin-bottom: 0.2em;
+}
+.md-nav__item .md-nav__link { margin-top: 0.35em; }
+/* the open page's own headings: indented, smaller, grey, with a rule */
+.md-nav--secondary { margin: 0.2em 0 0.6em 0.5rem; border-left: 2px solid var(--kt-accent) !important; }
+.md-nav--secondary .md-nav__link { font-size: 0.68rem; color: var(--md-default-fg-color--light); margin-top: 0.25em; }
+.md-nav--secondary .md-nav--secondary, .md-nav--secondary .md-nav { border-left: 0 !important; margin-left: 0.6rem; }
+.md-nav--secondary .md-nav .md-nav__link { font-size: 0.64rem; }
+
+@media screen and (min-width: 76.25em) { .md-sidebar--primary .md-nav--primary { width: auto !important; } .md-sidebar--primary .md-sidebar__inner { padding-right: 0 !important; } .md-sidebar--primary .md-sidebar__scrollwrap { padding-left: 0.6rem; padding-right: 0.6rem; } }

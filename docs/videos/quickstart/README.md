@@ -1,6 +1,6 @@
 # KiTherm quick start
 
-[`kitherm_quickstart.mp4`](kitherm_quickstart.mp4) (2:50, 1920×1080) takes you from a KiCad board to the results with the basic minimum settings. Watch it on YouTube: https://youtu.be/mEjBIi8OUYw. Subtitles of the voiceover are in [`kitherm_quickstart.srt`](kitherm_quickstart.srt).
+The [quick start video on YouTube](https://youtu.be/mEjBIi8OUYw) (2:50, 1920×1080) takes you from a KiCad board to the results with the basic minimum settings. The mp4 isn't kept in the repository; [Rebuilding it](#rebuilding-it) makes it again. Subtitles of the voiceover are in [`kitherm_quickstart.srt`](kitherm_quickstart.srt).
 
 It's an AI-generated video, made with instructions from KiTherm's author. The voice is a synthetic voice (Piper, Cori).
 

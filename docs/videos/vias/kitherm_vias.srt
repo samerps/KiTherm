@@ -1,0 +1,136 @@
+1
+00:00:00,550 --> 00:00:02,217
+Vias and thermal vias.
+
+2
+00:00:04,950 --> 00:00:17,460
+This is Q2, a power MOSFET making two watts, on a copper pad with eight vias under it. Vias carry heat down through the board, to the planes and the cold plate below. In this video: how vias are modelled, and how much they matter.
+
+3
+00:00:18,483 --> 00:00:21,747
+We use the buck DC-DC example, as in the quick start video.
+
+4
+00:00:27,001 --> 00:00:34,057
+In the Vias step, every via, and every plated hole in a footprint, becomes a solid, eight-sided prism through the layers it connects.
+
+5
+00:00:37,002 --> 00:00:41,895
+This board has two hundred and seventy-eight vias, all point three millimetres, top to bottom.
+
+6
+00:00:42,195 --> 00:00:45,303
+Four more are thermal vias in the exposed pad of U1.
+
+7
+00:00:45,603 --> 00:00:48,911
+Then the plated pins of the connectors, and the large mounting holes.
+
+8
+00:00:49,211 --> 00:00:53,621
+Each type is drawn cut open: the copper barrel, the empty hole, and the pads on each layer.
+
+9
+00:00:54,730 --> 00:01:00,266
+On the board, they are coloured by kind. Note the via fields under the MOSFETs, Q1 and Q2.
+
+10
+00:01:01,931 --> 00:01:19,088
+In short: the geometry is always the same, one solid prism per via, with the drill's area. Only its conductivity changes, and there are two ways to find it. The area formula spreads the barrel's copper over the drill. The 2D cell solves the real barrel, planes and pad, and sets the prism to carry the same heat.
+
+11
+00:01:20,128 --> 00:01:22,553
+In the app, the via model chooses between them.
+
+12
+00:01:28,313 --> 00:01:37,509
+The area formula is the fastest. The copper barrel and the fill conduct in parallel along the hole. Here, that gives about a hundred and twenty-two watts per metre kelvin.
+
+13
+00:01:37,809 --> 00:01:39,617
+The 2D cell is the most detailed.
+
+14
+00:01:40,420 --> 00:01:47,405
+Each via type is solved on its own, as an axisymmetric cell in Elmer: the barrel, its core, the planes it crosses, and the pad on top.
+
+15
+00:01:48,459 --> 00:01:55,609
+The prism is then calibrated to carry the same heat as the cell: about a hundred and twenty-six, within three percent of the formula.
+
+16
+00:02:00,855 --> 00:02:11,168
+Auto, the recommended choice, uses the area formula for ordinary through vias like these, and a 2D cell for blind, buried and micro vias, or when an option is set on a via type.
+
+17
+00:02:14,319 --> 00:02:18,545
+Two settings matter: the plating thickness, and the fill. Zero means an empty hole.
+
+18
+00:02:19,262 --> 00:02:23,781
+First case: the vias as on this board, plated, not filled. Build the mesh.
+
+19
+00:02:26,082 --> 00:02:27,100
+It's sped up here.
+
+20
+00:02:27,828 --> 00:02:30,100
+Then solve, under the case name plated.
+
+21
+00:02:34,802 --> 00:02:38,037
+Second case: no vias at all. Untick Model vias.
+
+22
+00:02:42,923 --> 00:02:44,175
+Now none of the holes are modelled.
+
+23
+00:02:44,927 --> 00:02:47,700
+Mesh and solve again, as no vias.
+
+24
+00:02:56,556 --> 00:02:59,460
+Third case: the vias back on, filled solid with copper.
+
+25
+00:03:07,061 --> 00:03:12,457
+Solid copper: the prism's conductivity rises to about four hundred, three times the empty via's.
+
+26
+00:03:12,757 --> 00:03:14,505
+Mesh and solve, as filled.
+
+27
+00:03:23,412 --> 00:03:27,064
+In Results, open the plated case, and compare it with the other two.
+
+28
+00:03:30,811 --> 00:03:35,975
+Without vias, Q2 runs about twenty degrees hotter, and Q1 about seventeen degrees.
+
+29
+00:03:44,760 --> 00:03:49,117
+On the map, the whole board runs hotter without vias, most of all around the MOSFETs.
+
+30
+00:03:49,417 --> 00:03:54,443
+Filling the vias with copper cools Q2 by about six degrees, and Q1 by about five degrees.
+
+31
+00:04:09,484 --> 00:04:17,445
+A cross-section through Q2, with the board drawn six times thicker. With plated vias, the heat runs down the vias to the planes and the cold plate.
+
+32
+00:04:17,745 --> 00:04:20,440
+Both on one colour scale, to compare by eye.
+
+33
+00:04:20,783 --> 00:04:26,864
+And the same section with no vias: the heat has to cross the dielectric on its own, and Q2 reaches about sixty-one degrees.
+
+34
+00:04:30,726 --> 00:04:40,128
+All three cases side by side. Without vias, Q2 runs about twenty degrees hotter than with the plated vias. Filling them with copper takes off about six degrees more.
+

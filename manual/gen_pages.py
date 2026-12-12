@@ -11,7 +11,8 @@ rather than an MkDocs plugin, so any builder that reads mkdocs.yml (MkDocs,
 Zensical) can use its output. Each page's front matter carries `edit_url`,
 the source file on GitHub, which the edit button uses (manual/overrides/).
 
-  README.md                    -> index.md (the home page)
+  README.md                    -> start/about.md (the home page,
+                                  manual/index.md, is hand-written)
   kitherm/docs/INSTALL.md      -> start/install.md
   CHANGELOG.md                 -> release-notes.md
   kitherm/README.md            -> start/*.md, steps/*.md, reference/*.md
@@ -21,8 +22,8 @@ the source file on GitHub, which the edit button uses (manual/overrides/).
   examples/*/README.md         -> examples/*.md
   case_studies/*/*.md          -> case-studies/<study>/{index,report,log}.md
   docs/*/README.md             -> background/*.md
-  docs/decks.json              -> case-studies/index.md, and "Case studies
-                                  and further reading" under each step
+  docs/decks.json              -> case-studies/index.md (with the preview
+                                  pictures in docs/deck_thumbs/)
 
 Links are rewritten for the site: to a page made here, to a copy of an image
 or PDF (under files/, at its repository path), or else to the file on GitHub.
@@ -184,8 +185,8 @@ def read(rel: str) -> str:
     return (ROOT / rel).read_text(encoding="utf-8")
 
 
-# --- the home page
-add_page("index.md", "README.md", read("README.md"))
+# --- the repository's front page (the site's home page is manual/index.md)
+add_page("start/about.md", "README.md", read("README.md"))
 
 # --- installation guide
 add_page("start/install.md", "kitherm/docs/INSTALL.md", read("kitherm/docs/INSTALL.md"))
@@ -277,7 +278,10 @@ def deck_rows(page_path: str, rows) -> list[str]:
         steps = ", ".join(
             f"[{STEP_NAME[s]}](site:{rel_link(page_path, STEP_PATH[s])})"
             for s in d.get("steps", []) if s in STEP_NAME)
-        out += [f"### {d['title']}", "",
+        thumb = f"docs/deck_thumbs/{d['id']}.jpg"
+        pic = ([f"![](/{thumb}){{ width=\"360\" }}", ""]
+               if (ROOT / thumb).exists() else [])
+        out += [f"### {d['title']}", ""] + pic + [
                 f"*{d['kind'].capitalize()} · {d['date']}*", "",
                 d["summary"], "",
                 f"**Checked against:** {d['source']}" if d.get("source") else "",
@@ -296,7 +300,7 @@ cs_index = ["# Case studies & educational", "",
             "Every slide deck in the repository: studies that check KiTherm against "
             "published measurements and textbook solutions, and educational decks on "
             "the physics behind the steps. The same list is in the tool, under "
-            "*Help & reading › Case Studies & Educational*.", "",
+            "*Help & reading › Case studies*.", "",
             "## Studies with their own write-up", ""]
 cs_index += [f"- [{title}](site:{name}/index.md)" for name, title in studies]
 cs_index += [""]
@@ -305,18 +309,6 @@ for kind, heading in (("case study", "Case-study decks"), ("educational", "Educa
     if rows:
         cs_index += [f"## {heading}", ""] + deck_rows("case-studies/index.md", rows)
 add_page("case-studies/index.md", "docs/decks.json", "\n".join(cs_index))
-
-# "Case studies and further reading" at the bottom of each step, as in the tool.
-for page in pages:
-    for path, name, sid in step_pages:
-        if page.path == path:
-            rows = [d for d in decks if sid in d.get("steps", [])]
-            if rows:
-                page.text += "\n\n## Case studies and further reading\n\n"
-                for d in rows:
-                    page.text += (f"- **{d['title']}** ({d['kind']}): "
-                                  f"[slides (PDF)](/{d['file']}) — {d['summary'].split('. ')[0]}.\n")
-
 
 # --------------------------------------------------------------- links
 
@@ -437,9 +429,8 @@ for page in pages:
     text = rewrite_links(page)
     text = map_prose(text, github_alerts)
     text = map_prose(text, blank_before_blocks)
-    hide = "hide:\n  - navigation\n" if page.path == "index.md" else ""
     front = (f"---\nedit_url: {REPO_URL}/edit/{BRANCH}/{page.source}\n"
-             f"source: {page.source}\n{hide}---\n\n")
+             f"source: {page.source}\n---\n\n")
     emit(page.path, front + text)
 
 for rel in sorted(copied):
@@ -483,6 +474,8 @@ with _Writer("reference/SUMMARY.md") as f:
 old = set(MANIFEST.read_text().split()) if MANIFEST.exists() else set()
 for rel in sorted(old - written):
     stale = OUT / rel
+    if stale.suffix == ".md" and stale.is_file() and not stale.read_text(encoding="utf-8").startswith("---\nedit_url:"):
+        continue        # a hand-written page that took over a generated one (e.g. index.md)
     if stale.is_file():
         stale.unlink()
         for parent in stale.parents:
