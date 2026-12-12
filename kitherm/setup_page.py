@@ -147,6 +147,17 @@ def text_report(missing: list[dict]) -> str:
     return "\n".join(lines)
 
 
+def _favicon() -> str:
+    """The app's favicon, inline (this page serves no files)."""
+    import base64
+    from pathlib import Path
+    try:
+        svg = (Path(__file__).parent / "web" / "favicon.svg").read_bytes()
+    except OSError:
+        return ""
+    return f'<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,{base64.b64encode(svg).decode()}">'
+
+
 def page(missing: list[dict]) -> str:
     e = html.escape
     names = [m["name"] for m in missing]
@@ -183,7 +194,7 @@ def page(missing: list[dict]) -> str:
                 "<button onclick=\"usePy(document.getElementById('pyPath').value)\">Use it</button></div>"
                 "<p id='pyMsg' class='muted'></p>")
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><title>KiTherm · setup needed</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>KiTherm · setup needed</title>{_favicon()}
 <style>
 :root {{ --bg:#f6f7f9; --panel:#fff; --ink:#1b1f24; --muted:#5d6670; --line:#d9dee4; --accent:#ea580c; --ok:#15803d; --bad:#dc2626; }}
 @media (prefers-color-scheme: dark) {{ :root {{ --bg:#111418; --panel:#1a1e24; --ink:#e7eaee; --muted:#9aa4ae; --line:#2c333b; --ok:#4ade80; --bad:#f87171; }} }}

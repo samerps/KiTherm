@@ -16,6 +16,11 @@ Documentation: <https://samerps.github.io/KiTherm/>. Videos: the
 
 ### Added
 
+- **A logo**: a thermometer wired like a part on a board (pads, traces and
+  vias), "Ki" in navy and "Therm" in the thermometer's orange. In the app's
+  header and browser tab (the favicon the app was missing), the
+  documentation site's header and tab, and the README; light and dark
+  versions, the source and every size in `docs/logo/`.
 - **Die inside, on a tab standing up** (Part models › Die inside › *Sits
   on*): for a TO-220 or TO-247 mounted upright, the die stands against the
   tab's face under the moulding, reaching into the body. Split the tab off

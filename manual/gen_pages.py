@@ -186,7 +186,10 @@ def read(rel: str) -> str:
 
 
 # --- the repository's front page (the site's home page is manual/index.md)
-add_page("start/about.md", "README.md", read("README.md"))
+# (it opens with the logo, not a "# " heading: the page gets its own title)
+_readme = read("README.md")
+add_page("start/about.md", "README.md",
+         _readme if re.match(r"#\s", _readme) else "# About KiTherm\n\n" + _readme)
 
 # --- installation guide
 add_page("start/install.md", "kitherm/docs/INSTALL.md", read("kitherm/docs/INSTALL.md"))
@@ -359,7 +362,7 @@ def resolve(target: str, page: Page) -> str:
 
 
 MD_LINK = re.compile(r"(!?\[(?:[^\[\]]|\[[^\]]*\])*\]\()(<[^>]+>|[^)\s]+)((?:\s+\"[^\"]*\")?\))")
-HTML_ATTR = re.compile(r"""(\b(?:href|src)=)(["'])([^"']+)\2""")
+HTML_ATTR = re.compile(r"""(\b(?:href|src|srcset)=)(["'])([^"']+)\2""")
 
 
 UI_SHOTS = "docs/images/ui/"     # UI screenshots, taken at 2x: shown at their 1x size
@@ -387,7 +390,13 @@ def rewrite_links(page: Page) -> str:
         return out + (f'{{ width="{w}" }}' if w else "")
 
     def html(m):
-        return m.group(1) + m.group(2) + resolve(m.group(3), page) + m.group(2)
+        # MkDocs leaves raw HTML alone, and a page (not an index) is served as a
+        # folder: from about.md at start/about/, so one more "../" for a file.
+        r = resolve(m.group(3), page)
+        if (not page.path.endswith("index.md") and not re.match(r"^[a-z][a-z0-9+.-]*:|^[/#]", r, re.I)
+                and ".md" not in r):
+            r = "../" + r
+        return m.group(1) + m.group(2) + r + m.group(2)
 
     def prose(t):
         return HTML_ATTR.sub(html, MD_LINK.sub(md, t))

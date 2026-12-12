@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<!-- KiTherm "step by step" spot: one HTML stage, every frame set by seek(t) (deterministic, no CSS animation).
+     record.js steps t at 24 fps and screenshots each frame. Assets are crops of the real app (light theme).
+     ?fmt=169 (1920x1080, YouTube, the default) or ?fmt=45 (1080x1350, LinkedIn / Instagram feed). -->
+<style>
+@font-face{font-family:KTSerif;font-weight:200 900;src:url(assets/SourceSerif4.ttf)}
+@font-face{font-family:KTSerif;font-weight:200 900;font-style:italic;src:url(assets/SourceSerif4-Italic.ttf)}
+:root{--bg:#F1EEE9;--ink:#1d1b18;--mute:#8d877e}
+html,body{margin:0;overflow:hidden;background:var(--bg)}
+body{font-family:Inter,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;position:relative}
+.e{position:absolute;left:50%;top:50%;will-change:transform,opacity,filter;opacity:0}
+.cap{font-family:KTSerif;font-size:62px;font-weight:420;letter-spacing:-.01em;white-space:nowrap;font-variation-settings:"opsz" 48}
+.card{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 1px 0 rgba(0,0,0,.04),0 28px 70px rgba(70,45,20,.13);border:1px solid #e6e1d9}
+.card img{display:block;width:100%}
+.glow{border-radius:60px;filter:blur(64px);background:linear-gradient(115deg,#7a1f6e,#d4483f 35%,#f57d15 65%,#fac127)}
+.pill{background:#fff;border-radius:16px;border:1px solid #e6e1d9;box-shadow:0 14px 40px rgba(70,45,20,.10);
+  display:flex;align-items:center;gap:22px;padding:22px 26px;width:540px;box-sizing:border-box;font-size:27px;font-weight:500}
+.pill .sw{margin-left:auto;width:68px;height:38px;border-radius:19px;background:#ddd8d0;position:relative;flex:none}
+.pill .sw i{position:absolute;left:4px;top:4px;width:30px;height:30px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.pill .ic{width:16px;height:16px;border-radius:5px;background:#f97316;flex:none}
+.pill small{display:block;font-size:20px;color:var(--mute);font-weight:400;margin-top:3px}
+.status{display:flex;align-items:center;gap:22px;font-family:KTSerif;font-style:italic;font-size:46px;white-space:nowrap}
+.dot{width:34px;height:34px;border-radius:50%;flex:none;
+  background:radial-gradient(circle,#fcffa4 0,#fac127 22%,#f57d15 45%,#d4483f 66%,rgba(122,31,110,0) 72%)}
+.shim{background:linear-gradient(90deg,#a39d94 0%,#a39d94 38%,#1d1b18 50%,#a39d94 62%,#a39d94 100%);background-size:300% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.title{font-family:KTSerif;font-size:76px;font-weight:400;text-align:center;line-height:1.12;letter-spacing:-.015em;white-space:nowrap}
+.title span{display:inline-block;will-change:opacity,filter,transform}
+.hl{border:4px solid #f97316;border-radius:10px;box-sizing:border-box}
+.url{font-size:30px;color:var(--mute);letter-spacing:.01em}
+/* 4:5 */
+body.v .title{font-size:60px}
+body.v .cap{font-size:56px}
+body.v .pill{width:470px;padding:18px 22px;font-size:25px;gap:16px}
+body.v .pill small{font-size:18px}
+</style></head><body>
+
+<!-- intro -->
+<img id="mark" class="e" src="assets/kitherm-logo-horizontal.svg" style="width:470px">
+<div id="title" class="e title">Thermal simulation,<br>straight from your KiCad board</div>
+
+<!-- captions -->
+<div id="c1" class="e cap">Start from the board file.</div>
+<div id="c1b" class="e cap">See every layer in 3D.</div>
+<div id="c2" class="e cap">Pick the parts that make heat.</div>
+<div id="c3" class="e cap">Every via, modelled as built.</div>
+<div id="c4" class="e cap">Say where the heat leaves.</div>
+<div id="c5" class="e cap">Meshed for you.</div>
+<div id="c6" class="e cap">Solved, part by part.</div>
+
+<!-- cards -->
+<div id="k1" class="e card" style="width:734px"><img src="assets/board.png"></div>
+<div id="k1b" class="e card" style="width:860px;background:#f5f6f8"><img id="i1b" src="assets/board3d_c/f_0000.jpg"></div>
+
+<div id="k2" class="e card" style="width:720px"><img src="assets/pick.png"></div>
+<div id="p1" class="e pill"><span class="ic"></span><div>Power MOSFET<small>5×6 mm package · 2 W</small></div><span class="sw"><i></i></span></div>
+<div id="p2" class="e pill"><span class="ic"></span><div>Power MOSFET<small>5×6 mm package · 0.5 W</small></div><span class="sw"><i></i></span></div>
+<div id="p3" class="e pill"><span class="ic"></span><div>Buck controller<small>0.5 W</small></div><span class="sw"><i></i></span></div>
+<div id="p4" class="e pill"><span class="ic"></span><div>Power inductor<small>0.5 W</small></div><span class="sw"><i></i></span></div>
+
+<div id="k3" class="e card" style="width:1180px;background:#f5f6f8"><img src="assets/vias_crop.png"></div>
+
+<div id="k4" class="e card" style="width:1180px"><img src="assets/surfaces.png"></div>
+<div id="p5" class="e pill" style="width:640px"><span class="ic" style="background:#2563eb"></span><div>Cold plate under the board<small>fixed temperature</small></div></div>
+
+<div id="s5" class="e status"><span class="dot"></span><span class="shim">Meshing the board…</span></div>
+<div id="g5" class="e glow" style="width:700px;height:800px"></div>
+<div id="k5" class="e card" style="width:706px"><img src="assets/mesh.png"></div>
+<div id="t5" class="e" style="font-size:28px;color:#6d675f;white-space:nowrap">723,797 tetrahedra</div>
+
+<div id="s6" class="e status"><span class="dot"></span><span class="shim">Solving…</span></div>
+<div id="g6" class="e glow" style="width:880px;height:740px"></div>
+<div id="k6" class="e card" style="width:860px;background:#f5f6f8"><img id="i6" src="assets/res3d_c/f_0000.jpg"></div>
+<div id="k7" class="e card" style="width:860px"><img src="assets/table.png"></div>
+<div id="h7" class="e hl" style="width:846px;height:46px"></div>
+<div id="p6" class="e pill" style="width:860px"><span class="dot" style="width:28px;height:28px"></span><div>Power MOSFET to the cold plate<small>thermal resistance, with all four parts on</small></div>
+  <span style="margin-left:auto;font-family:KTSerif;font-size:54px;font-weight:500">8.1 K/W</span></div>
+
+<!-- outro -->
+<div id="o1" class="e cap">Free and open source.</div>
+<div id="o2" class="e cap">Runs on your own computer.</div>
+<div id="o3" class="e cap">Made for KiCad boards.</div>
+<img id="wm" class="e" src="assets/kitherm-logo.svg" style="width:330px">
+<div id="url" class="e url">samerps.github.io/KiTherm</div>
+
+<script>
+const FMT = new URLSearchParams(location.search).get("fmt") || "169";
+const V = FMT === "45";                                   // the 4:5 social cut
+const WW = V ? 1080 : 1920, HH = V ? 1350 : 1080;
+document.documentElement.style.width = document.body.style.width = WW + "px";
+document.documentElement.style.height = document.body.style.height = HH + "px";
+if (V) document.body.classList.add("v");
+const $ = (id) => document.getElementById(id);
+const setW = (id, w) => { $(id).style.width = w + "px"; };
+if (V) { setW("k3", 960); setW("k4", 960); setW("k6", 820); setW("g6", 860); setW("k7", 860); setW("p6", 860); setW("p5", 600); setW("k1b", 920); }
+
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const ease = (u) => (u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);   // easeInOutCubic
+const eout = (u) => 1 - Math.pow(1 - u, 4);                                       // easeOutQuart
+const D = { x: 0, y: 0, s: 1, o: 0, b: 0 };
+// keys: [[t, {x,y,s,o,b}, easing], ...]; held before the first and after the last key
+function kf(id, t, keys) {
+  let p = { ...D, ...keys[0][1] };
+  for (let i = 0; i < keys.length - 1; i++) {
+    const [t0, a] = keys[i], [t1, b, e] = keys[i + 1];
+    const A = { ...p, ...a }, B = { ...A, ...b };
+    if (t >= t1) { p = B; continue; }
+    if (t > t0) { const u = (e || ease)(clamp((t - t0) / (t1 - t0))); for (const k in B) p[k] = A[k] + (B[k] - A[k]) * u; }
+    else p = A;
+    break;
+  }
+  const el = $(id);
+  el.style.opacity = p.o;
+  el.style.transform = `translate(-50%,-50%) translate(${p.x}px,${p.y}px) scale(${p.s})`;
+  if (el.classList.contains("glow")) el.style.filter = `blur(${64 + p.b}px)`;
+  else el.style.filter = p.b > .05 ? `blur(${p.b}px)` : "none";
+  el.style.visibility = p.o < .002 ? "hidden" : "visible";
+}
+const CAP_UP = V ? -552 : -438;                           // where a caption sits once its card is up
+// a caption that arrives in the centre, then rises to the top as its card comes up
+function caption(id, t, T, dur, up = 1.25) {
+  kf(id, t, [[T, { o: 0, b: 14, s: 1.02 }], [T + .7, { o: 1, b: 0, s: 1 }, eout], [T + up, {}], [T + up + .8, { y: CAP_UP, s: .7 }, eout],
+             [T + dur - .55, {}], [T + dur, { o: 0, y: CAP_UP - 32 }]]);
+}
+function card(id, t, T0, T1, x = 0, y = 62, s = 1) {
+  T0 += .15;
+  kf(id, t, [[T0, { x, y: y + (V ? 800 : 640), o: 0, s: s * .97 }], [T0 + 1.0, { y, o: 1, s }, eout], [T1 - .55, { s: s * 1.025 }, (u) => u],
+             [T1, { y: y - 60, o: 0 }]]);
+}
+function glow(id, t, T0, T1, x = 0, y = 62, peak = .55) {
+  kf(id, t, [[T0, { x, y, o: 0, s: .8 }], [T0 + 1.6, { o: peak, s: 1.02 }], [T1 - .7, { o: peak * .8, s: 1.06 }], [T1, { o: 0 }]]);
+}
+function pill(id, t, T0, T1, x, y, on) {
+  kf(id, t, [[T0, { x: x + 120, y, o: 0, b: 6 }], [T0 + .6, { x, o: 1, b: 0 }, eout], [T1 - .5, {}], [T1, { o: 0, y: y - 40 }]]);
+  if (on === undefined) return;
+  const u = ease(clamp((t - on) / .3)), sw = $(id).querySelector(".sw");
+  if (!sw) return;
+  sw.style.background = `rgb(${221 + (249 - 221) * u},${216 + (115 - 216) * u},${208 + (22 - 208) * u})`;
+  sw.querySelector("i").style.transform = `translateX(${30 * u}px)`;
+}
+function status(id, t, T0, T1, y = 40) {
+  kf(id, t, [[T0, { y, o: 0, b: 8 }], [T0 + .5, { o: 1, b: 0 }, eout], [T1 - .4, {}], [T1, { o: 0, b: 6 }]]);
+  const el = $(id), sh = el.querySelector(".shim"), dot = el.querySelector(".dot");
+  if (sh) sh.style.backgroundPosition = `${100 - ((t - T0) * 55) % 150}% 0`;
+  if (dot) dot.style.transform = `scale(${1 + .18 * Math.sin((t - T0) * 6.2)})`;
+}
+function words(id, t, T0, step = .14) {
+  $(id).querySelectorAll("span").forEach((w, i) => {
+    const u = eout(clamp((t - T0 - i * step) / .7));
+    w.style.opacity = u; w.style.filter = `blur(${(1 - u) * 12}px)`; w.style.transform = `translateY(${(1 - u) * 18}px)`;
+  });
+}
+// an orbit capture (96 frames, grab_3d.js) played from T0 at `rate` of real time, held on its last frame
+function orbit(img, dir, t, T0, rate = 1, n = 96) {
+  const i = Math.round(clamp((t - T0) * 24 * rate, 0, n - 1));
+  const src = `assets/${dir}/f_${String(i).padStart(4, "0")}.jpg`;
+  if (!$(img).src.endsWith(src)) $(img).src = src;
+}
+// split the title into words once
+(() => { const el = $("title"); el.innerHTML = el.innerHTML.split("<br>").map(l => l.split(" ").map(w => `<span>${w}</span>`).join(" ")).join("<br>"); })();
+
+const S = { intro: 0, board: 4.4, board3d: 9.4, heat: 14.6, vias: 20.8, cool: 25.8, mesh: 30.8, solve: 37.0, outro: 47.0 };
+const END = 55.2;
+// the cues make_bed.py puts its sounds on (record.js writes them to cues.json)
+const PILLS = [0, 1, 2, 3].map(i => [S.heat + 2.2 + i * .35, S.heat + 3.1 + i * .45]);
+const CUES = { S, END, whoosh: [[S.board, 1.45], [S.board3d, 1.45], [S.heat, 1.45], [S.vias, 1.45], [S.cool, 1.45], [S.mesh, 3.15], [S.solve, 3.15]].map(([a, b]) => a + b),
+  soft_whoosh: [S.solve + 3.95], pill_in: PILLS.map(p => p[0]), toggle: PILLS.map(p => p[1]), click: [S.cool + 2.6, S.solve + 5.3],
+  chime: [S.solve + 6.0], outro_lines: [0, 1, 2].map(i => S.outro + i * 1.6), wordmark: S.outro + 4.9 };
+
+function seek(t) {
+  // intro
+  kf("mark", t, [[.2, { y: -200, o: 0, s: .7, b: 10 }], [1.1, { o: 1, s: 1, b: 0 }, eout], [3.7, {}], [4.4, { o: 0, y: -250 }]]);
+  kf("title", t, [[0, { y: 30, o: 1 }], [3.7, {}], [4.4, { o: 0, y: -20, b: 8 }]]);
+  words("title", t, .6);
+  // 1 board, then the same board in 3D with its layers coming apart
+  caption("c1", t, S.board, 5.0); card("k1", t, S.board + 1.3, S.board + 5.0, 0, V ? 40 : 62);
+  caption("c1b", t, S.board3d, 5.2); card("k1b", t, S.board3d + 1.3, S.board3d + 5.2, 0, V ? 50 : 80);
+  orbit("i1b", "board3d_c", t, S.board3d + 1.45, .95);
+  // 2 heat sources
+  caption("c2", t, S.heat, 6.2);
+  if (V) { card("k2", t, S.heat + 1.3, S.heat + 6.2, 0, -90, .92);
+    [[-245, 418], [245, 418], [-245, 530], [245, 530]].forEach(([x, y], i) => pill("p" + (i + 1), t, PILLS[i][0], S.heat + 6.2, x, y, PILLS[i][1])); }
+  else { card("k2", t, S.heat + 1.3, S.heat + 6.2, -330);
+    [-190, -62, 66, 194].forEach((y, i) => pill("p" + (i + 1), t, PILLS[i][0], S.heat + 6.2, 420, y + 62, PILLS[i][1])); }
+  // 3 vias
+  caption("c3", t, S.vias, 5.0); card("k3", t, S.vias + 1.3, S.vias + 5.0, 0, V ? 0 : 70);
+  // 4 boundary conditions
+  caption("c4", t, S.cool, 5.0); card("k4", t, S.cool + 1.3, S.cool + 5.0, 0, V ? -40 : -20);
+  pill("p5", t, S.cool + 2.6, S.cool + 5.0, 0, V ? 320 : 355);
+  // 5 mesh
+  caption("c5", t, S.mesh, 6.2);
+  status("s5", t, S.mesh + 1.5, S.mesh + 3.3, 60);
+  glow("g5", t, S.mesh + 3.0, S.mesh + 6.2, 0, V ? 40 : 50, .38); card("k5", t, S.mesh + 3.0, S.mesh + 6.2, 0, V ? 40 : 50, V ? 1 : .9);
+  kf("t5", t, [[S.mesh + 4.0, { x: 0, y: V ? 560 : 500, o: 0 }], [S.mesh + 4.6, { o: 1 }], [S.mesh + 5.7, {}], [S.mesh + 6.2, { o: 0 }]]);
+  // 6 solve and results: the temperature in 3D, slowly orbiting, then the table and the K/W
+  caption("c6", t, S.solve, 10.0);
+  status("s6", t, S.solve + 1.5, S.solve + 3.3, 60);
+  const R = V ? [0, -150] : [-420, 62], TB = V ? [0, 345] : [480, -90], KW = V ? [0, 540] : [480, 190];
+  glow("g6", t, S.solve + 3.0, S.solve + 10.0, R[0], R[1], .5); card("k6", t, S.solve + 3.0, S.solve + 10.0, R[0], R[1]);
+  orbit("i6", "res3d_c", t, S.solve + 3.2, .62);
+  card("k7", t, S.solve + 3.8, S.solve + 10.0, TB[0], TB[1]);
+  kf("h7", t, [[S.solve + 5.3, { x: TB[0], y: TB[1] + 55, o: 0, s: 1.04 }], [S.solve + 5.8, { o: 1, s: 1 }, eout], [S.solve + 9.5, {}], [S.solve + 10, { o: 0 }]]);
+  pill("p6", t, S.solve + 6.0, S.solve + 10.0, KW[0], KW[1]);
+  // outro
+  CUES.outro_lines.forEach((T, i) => kf("o" + (i + 1), t, [[T, { o: 0, b: 12 }], [T + .6, { o: 1, b: 0 }, eout], [T + 1.25, {}], [T + 1.6, { o: 0, b: 8 }]]));
+  const W = CUES.wordmark;
+  kf("wm", t, [[W, { y: -50, o: 0, s: .94, b: 10 }], [W + .9, { o: 1, s: 1, b: 0 }, eout], [END - .6, {}], [END, { o: 0 }]]);
+  kf("url", t, [[W + .7, { y: 250, o: 0 }], [W + 1.4, { o: 1 }, eout], [END - .6, {}], [END, { o: 0 }]]);
+}
+window.seek = seek; window.END = END; window.CUES = CUES; window.SIZE = [WW, HH];
+seek(+(new URLSearchParams(location.search).get("t") || 0));
+</script></body></html>
