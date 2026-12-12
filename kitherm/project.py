@@ -340,6 +340,15 @@ def project_path_for(board_path: Path) -> Path:
     return board_path.with_name(board_path.stem + ".thermal.json")
 
 
+METHODS = ("mesh", "voxel")
+
+
+def method(project: dict) -> str:
+    """How the project is solved: "mesh" (Gmsh + Elmer / SPARTA, the default)
+    or "voxel" (a rectilinear grid on the GPU, kitherm.voxel)."""
+    return (project.get("method") or "mesh").lower()
+
+
 def board_path(project: dict) -> Path:
     base = Path(project["_path"]).parent
     return (base / project["board"]).resolve()
@@ -563,6 +572,12 @@ def validate(project: dict, board: kicad.Board | None = None) -> list[str]:
             errs.append("Parameter sweep: choose the setting to vary (Solve step)")
         if not (1 <= len(vals) <= 40):
             errs.append("Parameter sweep: give 1 to 40 values (Solve step)")
+    how = (project.get("method") or "mesh").lower()     # method(): the name "method" is a local below
+    if how not in METHODS:
+        errs.append(f"unknown method {project.get('method')!r} (mesh or voxel)")
+    elif how == "voxel":
+        from .voxel import unsupported
+        errs += unsupported(project)
     if (project.get("airflow") or {}).get("enabled"):
         # forced air (a fan): the board <-> air loop (airbox.run_board_loop)
         from . import airbox

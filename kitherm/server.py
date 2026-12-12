@@ -115,6 +115,11 @@ def _meshing_env() -> dict:
                 env_algo3d=bool(os.environ.get("KT_ALGO3D")), env_threads=bool(os.environ.get("KT_THREADS")))
 
 
+def _voxel_gpu():
+    from .voxel import gpu_info
+    return gpu_info()
+
+
 def environment():
     from . import elmer
     from .gmsh_loader import describe
@@ -134,7 +139,7 @@ def environment():
                 can_fetch=dict(sparta=__import__("kitherm.fetch", fromlist=["can_fetch"]).can_fetch("sparta")[0]),
                 numpy=np_ok,
                 matplotlib=mpl_ok,
-                own=elmer.own_status(),
+                own=elmer.own_status(), voxel=_voxel_gpu(),
                 defaults=dict(solver=elmer.default_engine(), flow_engine=__import__("kitherm.airbox", fromlist=["default_flow_engine"]).default_flow_engine()),
                 elmer=elmer.find_elmer(), settings=elmer.load_settings(), features=elmer.features(), gmsh_nightly=_nightly_env(),
                 cpus=os.cpu_count(), meshing=_meshing_env(), build=b, version_text=text(b),
@@ -457,16 +462,24 @@ JOB = Job()
 CASES = {}            # (out_dir, case, mtime) -> results.Case
 
 
+def _result_files(out, case):
+    """The files a case's results come from, newest last: the solver's VTU
+    (mesh method) or voxel.npz (voxel method)."""
+    from .voxel.case import FILE
+    vox = out / case / FILE
+    return [vox] if vox.exists() else sorted((out / case).rglob("case*.vtu"))
+
+
 def get_case(proj, case):
     from . import results
     out = P.output_dir(proj)
-    vtus = sorted((out / case).rglob("case*.vtu"))
+    vtus = _result_files(out, case)
     if not vtus:
         raise FileNotFoundError(f"case '{case}' has no results")
     key = (str(out), case, vtus[-1].stat().st_mtime)
     if key not in CASES:
         CASES.clear()
-        CASES[key] = results.Case(out, case)
+        CASES[key] = results.open_case(out, case)
     return CASES[key]
 
 
@@ -781,6 +794,12 @@ class Handler(BaseHTTPRequestHandler):
                   "coupling": ["coupling"], "sweep": ["sweep"], "report-pdf": ["report-pdf"],
                   "vias": ["vias"], "vias-all": ["vias-all"],
                   "all": (["solve", "report"] if mesh_state(proj)["fresh"] else ["build", "solve", "report"])}[stage]
+        if P.method(proj) == "voxel":         # the voxel method: no mesh; the grid is built with each solve
+            if stage == "mesh":
+                raise ValueError("A voxel project has no mesh to build: the grid is made when it solves")
+            if stage in ("all", "solve"):
+                JOB.start(["solve", "report"], proj["_path"], body.get("case") or proj.get("case"))
+                return dict(started=["solve", "report"])
         study = (((proj.get("solver") or {}).get("study") or {}).get("type")) or "general"
         af = proj.get("airflow") or {}
         method = af.get("method") or "simulation"
@@ -1021,6 +1040,18 @@ class Handler(BaseHTTPRequestHandler):
         proj["_path"] = body["project_path"]
         return dict(types=via_cell.table(proj))
 
+    def api_voxel_grid(self, q, body):
+        """The voxel grid of the project as it is in the browser (Grid step):
+        {project, project_path} -> grid lines, levels, parts and sizes;
+        with plane {ax: x|y|z, index} -> the cell classes on that plane."""
+        from .voxel import gridview
+        proj = body["project"]
+        proj["_path"] = body["project_path"]
+        pl = body.get("plane")
+        if pl:
+            return gridview.plane(proj, pl["ax"], int(pl["index"]))
+        return gridview.describe(proj)
+
     def api_mesh_auto(self, q, body):
         """Suggested element sizes for the project as it is in the browser."""
         proj = body["project"]
@@ -1049,7 +1080,7 @@ class Handler(BaseHTTPRequestHandler):
         r = json.loads(f.read_text()) if f.exists() else get_case(proj, q["case"]).analyse()
         # which solve these results are from: the browser keys its cached 3D
         # surface on it, so re-running a case under the same name refreshes it
-        vtus = sorted((out / q["case"]).rglob("case*.vtu"))
+        vtus = _result_files(out, q["case"])
         r["stamp"] = vtus[-1].stat().st_mtime if vtus else None
         af = out / q["case"] / "air_field.npz"
         r["air_view"] = af.exists()            # Results › 3D can show the air

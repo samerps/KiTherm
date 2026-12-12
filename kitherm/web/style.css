@@ -724,3 +724,22 @@ body.wheel-plain .zoomhint, body.wheel-plain .zoomnudge { display: none; }
 .top .pill.upd { margin-left: 0.5rem; text-decoration: none; color: inherit; cursor: pointer; }
 #updInfo .notes { max-height: 14rem; overflow: auto; white-space: pre-wrap; font-size: var(--fs-xs); background: var(--code); padding: 0.5rem; border-radius: 4px; }
 #updInfo code.cmd { user-select: all; }
+
+/* ---- voxel method (project.method "voxel"): body.voxel hides mesh-only controls */
+body.voxel .meshonly { display: none !important; }
+body:not(.voxel) .voxelonly { display: none !important; }
+.vxoff { opacity: .45; }
+.gridview .gvctl { margin: .3em 0 .5em; gap: .5em .8em; }
+.gridview #gvPos { width: 16em; vertical-align: middle; }
+.gridview .gvlbl { min-width: 14em; }
+.gvgrid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: .75rem; }
+@media (max-width: 1100px) { .gvgrid { grid-template-columns: 1fr; } }
+.gvplane { position: relative; }
+.gvcan { display: block; width: 100%; height: clamp(27rem, 52vh, 60rem); border: 1px solid var(--line, #ddd); border-radius: 0.625rem; background: var(--inset); cursor: crosshair; touch-action: none; }
+.gvsw { display: inline-block; width: .8em; height: .8em; border-radius: 2px; margin-right: .35em; vertical-align: -1px; }
+.gvsw.gvx { background: #2563eb; } .gvsw.gvy { background: #059669; } .gvsw.gvz { background: #dc2626; }
+.gvlegend { display: flex; flex-wrap: wrap; gap: .4em 1em; margin: .5em 0 .2em; font-size: .9em; }
+.gvlegend span i { display: inline-block; width: 1em; height: .8em; border: 1px solid #0003; margin-right: .3em; vertical-align: -1px; }
+#gridStats table td { padding: 1px 8px 1px 0; }
+.vform > .meshonly, .vform > .voxelonly { display: contents; }
+#v3dGrid.viewer:not(.expanded) { aspect-ratio: auto; width: 100%; height: clamp(27rem, 52vh, 60rem) !important; }

@@ -869,6 +869,14 @@ class Case:
                     T_min=float(self.temp.min()), T_max=float(self.temp.max()))
 
 
+def open_case(out_dir: Path, case: str):
+    """A solved case: results.Case (mesh method) or voxel.case.VoxelCase (voxel method)."""
+    from .voxel.case import VoxelCase, is_voxel
+    if is_voxel(Path(out_dir) / case):
+        return VoxelCase(out_dir, case)
+    return Case(out_dir, case)
+
+
 def list_cases(out_dir: Path):
     out = []
     for d in sorted(Path(out_dir).glob("*/case.json")):

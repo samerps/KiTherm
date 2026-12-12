@@ -1768,6 +1768,74 @@ says which: `volume mesher: HXT (Delaunay if it fails), Gmsh threads 12`.
 The nightly changes every night and may break a build; if it does, switch
 it off and report the build log.
 
+## Voxel method (experimental)
+
+*Settings › Experimental › Voxel method (GPU)*, then *Board › Method ›
+Voxel grid (GPU)*. A project can be solved two ways:
+
+- **Gmsh mesh** (the default): Gmsh meshes the board and the parts, Elmer
+  or SPARTA solves. Every feature, on any computer.
+- **Voxel grid (GPU)**: the board, vias and parts on a rectilinear grid
+  whose layers follow the stack-up, solved on the GPU. There is no mesh to
+  build: on an Apple M4 the 4-layer buck DC-DC board solves in about 16 s
+  against about 200 s with the mesh (the case study
+  `case_studies/voxel_gpu` has the comparison).
+
+Each project keeps its own method (`"method": "voxel"` in the project
+file); switching keeps every setting and needs only a new run. Existing
+projects stay on the mesh method.
+
+For a voxel project the steps adapt: step 7 *Mesh* becomes **Voxel
+grid**, and the settings that only mean something for a mesh are hidden
+(element sizes, a part's element size, the solver engine and its
+tolerance, the adaptive mesh, dense via arrays as blocks); the features the
+voxel method has no answer for yet are greyed out with a note (KiCad copper
+export, a cropped region, still air and fans, the studies, the
+post-processing tools).
+
+**Voxel grid** (step 7) holds the grid's three settings (`"voxel"` in the
+project file): the **cell size** in the board's plane (0.2 mm), the
+largest **dielectric cell** height (0.2 mm), and the cell height **inside
+the parts** (0.1 mm). It shows the grid's size, its memory, the GPU, the
+via conductivities, and the grid itself, like openEMS shows its mesh:
+one plane at a time (buttons switch between a z plane seen from above and
+the sections at y and at x), each cell painted with what fills it
+(laminate, copper, via, solder, part) and the cell faces drawn over it,
+beside an isometric 3D view of the board that shows where the three
+planes are. The slider moves the plane on show, *go to* jumps to a copper
+layer or a part, a click on the plane moves the other two planes there,
+and a click on a plane in 3D shows it. Zoom as in the other viewers
+(Ctrl/⌘ + scroll, or pinch; Settings › Appearance), drag to pan. The grid is made the same way the solve makes it
+(about a second for the buck board at 0.2 mm), so what you see is what is
+solved.
+
+Vias get the same conductivity as with the mesh method: `materials.via_k`
+for a drill first, the solder (`pth_fill_k`) in components' plated holes,
+the 2D via cell where the via model asks for one, else the area formula.
+On the grid a via fills its share of each cell it crosses (the laminate
+the rest).
+
+What it needs and what it does not do yet:
+
+- **An Apple Silicon Mac** (Metal). Nothing to install: KiTherm talks to
+  macOS's own Metal library directly. The solve runs only on the GPU; CUDA
+  is planned. On other computers the run stops and says so.
+- **Not yet:** the airflow simulation (still air, fans), a cropped
+  region, and the coupling, network and sweep studies. A project that uses
+  one of them is stopped with a message (the method never simplifies a
+  project quietly). Natural convection from the correlations and radiation
+  work. Copper is read by KiTherm's own board reader, not the KiCad
+  STEP export; the results say so.
+- **Results** open in the same Results step: the cards and tables, the top
+  and bottom maps, the cross-section (one rectangle per cell, no
+  interpolation) and the 3D view. The case folder also holds `grid.vtr`, a
+  rectilinear VTK file for ParaView. The post-processing tools (line
+  profiles, components, compare, heat paths, report) are mesh-only so far.
+
+From the command line: `kitherm run project.thermal.json --method voxel`
+(or set `"method"` in the project). `kitherm build` has nothing to do for
+a voxel project.
+
 ## Real 3D part models
 
 A heat source is a box unless it is set up in the *Part models* step. Then it

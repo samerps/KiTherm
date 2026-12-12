@@ -16,6 +16,19 @@ Documentation: <https://samerps.github.io/KiTherm/>. Videos: the
 
 ### Added
 
+- **The voxel method (experimental)**: a second way to solve a project, on
+  a rectilinear grid on the GPU, alongside the Gmsh mesh. Turn it on in
+  *Settings › Experimental › Voxel method (GPU)*, then pick *Board ›
+  Method › Voxel grid (GPU)*, or run `kitherm run ... --method voxel`. No
+  mesh to build; results open in the usual Results step, plus `grid.vtr`
+  for ParaView. The steps adapt to the method: step 7 becomes *Voxel grid*
+  (cell sizes and an openEMS-style view of the grid: a z plane or a
+  section with every cell's material and the cell faces, beside a 3D view
+  showing where the planes are), and mesh-only
+  settings are hidden. Vias get the same conductivity as with the mesh.
+  Apple Silicon Macs (Metal, nothing extra to install) for now; the
+  airflow simulation, cropped regions, the studies and the post-processing
+  tools stay mesh-only so far. Existing projects stay on the mesh method.
 - **A logo**: a thermometer wired like a part on a board (pads, traces and
   vias), "Ki" in navy and "Therm" in the thermometer's orange. In the app's
   header and browser tab (the favicon the app was missing), the

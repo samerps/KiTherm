@@ -48,7 +48,9 @@ def adir(proj: dict, case: str) -> Path:
 
 def solve_stamp(proj: dict, case: str) -> float | None:
     """When the case was solved (its result file's time)."""
-    vtus = sorted((P.output_dir(proj) / case).rglob("case*.vtu"))
+    from .voxel.case import FILE
+    vox = P.output_dir(proj) / case / FILE
+    vtus = [vox] if vox.exists() else sorted((P.output_dir(proj) / case).rglob("case*.vtu"))
     return vtus[-1].stat().st_mtime if vtus else None
 
 

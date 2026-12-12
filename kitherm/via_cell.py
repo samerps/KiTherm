@@ -525,11 +525,12 @@ def _levels(b):
     return out
 
 
-def board_levels_holes(proj: dict):
+def board_levels_holes(proj: dict, with_pth: bool = False):
     """(levels, holes) from the board file and the project's stack-up
     overrides, as model.py builds them (levels bottom to top; holes with the
     dielectric span between their outer lands). Filtered as model.py does:
-    no holes with vias off, only the nets modelled, only inside the region."""
+    no holes with vias off, only the nets modelled, only inside the region.
+    with_pth: each hole gets a sixth item, True for a component's plated hole."""
     from . import project as P
     b = P.load_board(proj)
     geo = proj.get("geometry") or {}
@@ -553,16 +554,16 @@ def board_levels_holes(proj: dict):
     z_of = {l["name"]: (l["z0"], l["z1"]) for l in levels}
     cu = [l["name"] for l in levels if l["type"] == "copper"]
     top, bot = ("F.Cu" if "F.Cu" in z_of else cu[-1]), ("B.Cu" if "B.Cu" in z_of else cu[0])
-    raw = [(v.x, v.y, v.drill, *v.layers) for v in b.vias if v.drill > 0 and kept(v.x, v.y, v.net)]
-    raw += [(p.x, p.y, p.drill, top, bot) for fp in b.footprints for p in fp.pads
+    raw = [(v.x, v.y, v.drill, *v.layers, False) for v in b.vias if v.drill > 0 and kept(v.x, v.y, v.net)]
+    raw += [(p.x, p.y, p.drill, top, bot, True) for fp in b.footprints for p in fp.pads
             if p.type == "thru_hole" and p.drill > 0 and kept(p.x, p.y, p.net)]
     holes = []
-    for x, y, d, la, lb in raw:
+    for x, y, d, la, lb, pth in raw:
         if la not in z_of or lb not in z_of:
             la, lb = top, bot
         za, zb = sorted([z_of[la], z_of[lb]])
         if zb[0] - za[1] > 1e-6:
-            holes.append((x, y, d, za[1], zb[0]))
+            holes.append((x, y, d, za[1], zb[0], pth) if with_pth else (x, y, d, za[1], zb[0]))
     return levels, holes
 
 

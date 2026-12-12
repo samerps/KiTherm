@@ -50,7 +50,7 @@ def load_settings() -> dict:
 # experimental features of the browser UI (Settings › Experimental), off by
 # default: they only show or hide controls; the CLI and scripts are not gated
 FEATURES = {"airflow_simulation": False, "buoyancy": False, "via_blocks": False, "adaptive_mesh": False,
-            "gmsh_nightly": False}     # gmsh_nightly: meshes with the Gmsh nightly (fetch.gmsh_nightly; CLI too)
+            "gmsh_nightly": False, "voxel_method": False}     # voxel_method: Board › Method (kitherm.voxel); gmsh_nightly: meshes with the Gmsh nightly (fetch.gmsh_nightly; CLI too)
 
 
 def features(s: dict | None = None) -> dict:

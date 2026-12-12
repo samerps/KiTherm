@@ -1,0 +1,351 @@
+// Voxel grid step (step 7 of a voxel project): cell sizes, the grid's size, and
+// the grid itself (openEMS style): one plane at a time (a z plane seen from
+// above, or a section at y or at x; buttons switch), each cell painted with
+// what fills it and the cell faces drawn over it, next to an isometric 3D view
+// of the board that shows where the three planes are. The server rasterises
+// the project as the solve will (api voxel_grid, kitherm/voxel/gridview.py)
+// and sends one plane at a time. Zoom as in the other viewers (KT_ZOOM:
+// Ctrl/⌘ + wheel or pinch, or a plain wheel if Settings › Appearance says so).
+const GV_COL = ["#ffffff", "#5f8f6b", "#c8834a", "#ec008c", "#a3a3a3", "#ea580c"];   // kitherm/preview.py COLORS
+const GV_SEL = { x: "#2563eb", y: "#059669", z: "#dc2626" };
+const GV = { G: null, key: "", ax: "z", k: 0, j: 0, i: 0, ex: 0, planes: {}, views: {}, seq: 0, timer: null, iso: null };
+const GV_SIZES = [["cell_mm", "Cell size", "0.2", "0.05", "in the board's plane (x and y)"],
+  ["dz_dielectric_mm", "Dielectric cells", "0.2", "0.05", "the most a cell spans in z inside a dielectric layer"],
+  ["dz_part_mm", "Cells in the parts", "0.1", "0.05", "their height inside the heat-source bodies and 3D part models"]];
+
+function renderGrid() {
+  const p = S.proj, v = p.voxel || {};
+  $("#gridSizes").innerHTML = GV_SIZES.map(([k, l, ph, st, h]) =>
+    `<tr><td>${l}</td><td><input type="number" step="${st}" min="0" data-vx="${k}" value="${v[k] ?? ""}" placeholder="${ph}" class="short"> mm</td><td class="hint">${h}</td></tr>`).join("");
+  $$("#gridSizes [data-vx]").forEach((i) => (i.onchange = () => {
+    const x = parseFloat(i.value);
+    const nv = Object.assign({}, p.voxel || {});
+    nv[i.dataset.vx] = x > 0 ? x : undefined;
+    p.voxel = Object.values(nv).some((y) => y !== undefined) ? nv : undefined;
+    changed(); gvLoad();
+  }));
+  $("#gvLegend").innerHTML = ["nothing (air)", "laminate", "copper", "via", "solder / attach", "part"].map((n, c) =>
+    `<span><i style="background:${c ? GV_COL[c] : "var(--inset)"}"></i>${n}</span>`).join("");
+  gvWire();
+  gvLoad();
+}
+
+async function gvLoad() {
+  const seq = ++GV.seq;
+  $("#gridStats").textContent = "Making the grid…";
+  let G;
+  try { G = await api("voxel_grid", { project: S.proj, project_path: S.path }); }
+  catch (e) { if (seq === GV.seq) $("#gridStats").innerHTML = `<span class="warnc">${esc(e.message)}</span>`; return; }
+  if (seq !== GV.seq) return;
+  const first = !GV.G, old = GV.G;
+  const mid = (f, n) => (f[n] + f[n + 1]) / 2;
+  const at = (f, x) => Math.max(0, Math.min(f.length - 2, gvFind(f, Math.min(Math.max(x, f[0]), f[f.length - 1]))));
+  GV.G = G; GV.planes = {}; GV.key = seq + ":";
+  const st = G.stats, nx = st.nx, ny = st.ny, nz = st.nz;
+  if (!first) {                  // a new grid (other cell sizes): the planes stay where they were, in mm; the zoom stays
+    const zb0 = old.levels.length ? old.levels[0].z0 : 0, zb1 = G.levels.length ? G.levels[0].z0 : 0;
+    GV.i = at(G.xf, mid(old.xf, GV.i)); GV.j = at(G.yf, mid(old.yf, GV.j)); GV.k = at(G.zf, mid(old.zf, GV.k) - zb0 + zb1);
+  } else {
+    const top = G.levels[G.levels.length - 1];
+    GV.k = top ? top.k0 : nz - 1;
+    const hot = G.parts[0];
+    GV.i = hot ? Math.round((hot.i[0] + hot.i[1]) / 2) : nx >> 1;
+    GV.j = hot ? Math.round((hot.j[0] + hot.j[1]) / 2) : ny >> 1;
+    GV.views = {};
+  }
+  GV.k = Math.min(GV.k, nz - 1); GV.j = Math.min(GV.j, ny - 1); GV.i = Math.min(GV.i, nx - 1);
+  const r = (a, d = 3) => `${+a[0].toFixed(d)}–${+a[1].toFixed(d)} mm`;
+  const M = (n) => n >= 1e6 ? `${(n / 1e6).toFixed(2)} M` : `${(n / 1e3).toFixed(0)} k`;
+  const gi = (S.env && S.env.voxel) || {};
+  const vt = (G.via_types || []).map((t) => `<tr><td>${t.count} × ${fmt(t.drill, 2)} mm ${t.pth ? "plated hole" : "via"}</td><td>${fmt(t.k, 1)} W/mK</td><td class="hint">${esc(t.model)}</td></tr>`).join("");
+  $("#gridStats").innerHTML = `<table>
+<tr><td>Cells</td><td><b>${nx} × ${ny} × ${nz} = ${M(st.cells)}</b></td><td class="hint">${M(st.active)} hold material and are solved</td></tr>
+<tr><td>Cell sizes</td><td>x ${r(st.dx)}, y ${r(st.dy)}</td><td class="hint">z ${r(st.dz)}</td></tr>
+<tr><td>Memory</td><td>about ${st.memory_MB >= 1000 ? (st.memory_MB / 1000).toFixed(1) + " GB" : st.memory_MB + " MB"}</td><td class="hint">GPU and host together (1.2 GB for 3.15 M cells measured)</td></tr>
+<tr><td>GPU</td><td>${gi.available ? esc(gi.device || "Metal") : `<span class="warnc">none usable here</span>`}</td><td class="hint">${gi.available ? "the solve runs here" : esc(gi.why || "")}</td></tr>
+</table>` + (vt ? `<p class="hint" style="margin:.5em 0 .2em">Vias and plated holes on the grid (Vias step):</p><table>${vt}</table>` : "") +
+    `<p class="hint">Grid made in ${fmt(st.seconds, 1)} s.</p>`;
+  const opts = [`<option value="">layer or part…</option>`];
+  G.levels.filter((l) => l.type === "copper").slice().reverse().forEach((l) => opts.push(`<option value="L${l.k0}">${esc(l.name)} (copper)</option>`));
+  G.parts.forEach((pt, n) => opts.push(`<option value="P${n}">${esc(pt.ref)} (part)</option>`));
+  $("#gvJump").innerHTML = opts.join("");
+  gvSlider(); gvLabels(); gvDraw(); gvFetch1(); gvIso(true, first);
+}
+
+const GV_N = { z: "k", y: "j", x: "i" };
+const gvCount = (ax) => ({ z: GV.G.stats.nz, y: GV.G.stats.ny, x: GV.G.stats.nx }[ax]);
+function gvSlider() {
+  const e = $("#gvPos");
+  e.max = gvCount(GV.ax) - 1; e.value = GV[GV_N[GV.ax]];
+  $$("#gvAx button").forEach((b) => b.classList.toggle("on", b.dataset.ax === GV.ax));
+}
+function gvPlaneKey(ax, n) { return `${GV.key}${ax}${n}`; }
+async function gvFetch(ax, n) {
+  const key = gvPlaneKey(ax, n);
+  if (GV.planes[key]) return GV.planes[key];
+  const r = await api("voxel_grid", { project: S.proj, project_path: S.path, plane: { ax, index: n } });
+  const bin = atob(r.data), a = new Uint8Array(bin.length);
+  for (let q = 0; q < bin.length; q++) a[q] = bin.charCodeAt(q);
+  return (GV.planes[key] = { rows: r.rows, cols: r.cols, a });
+}
+function gvFetch1() {          // the plane on show (and the z plane, for its label)
+  clearTimeout(GV.timer);
+  GV.timer = setTimeout(async () => {
+    try { await Promise.all([gvFetch(GV.ax, GV[GV_N[GV.ax]]), gvFetch("z", GV.k)]); } catch (e) { return; }
+    gvLabels(); gvDraw();
+  }, 40);
+}
+
+// ---- the plane view: u (across) and v (up) face lists, in mm (sections: z stretched)
+function gvEx() {
+  const G = GV.G, c = $("#gvCan");
+  if (GV.ex > 0) return GV.ex;
+  const W = G.xf[G.xf.length - 1] - G.xf[0], Hz = G.zf[G.zf.length - 1] - G.zf[0];
+  const ratio = (c.clientHeight || 400) / (c.clientWidth || 600);
+  return Math.max(1, Math.min(20, Math.round(0.5 * ratio * W / Hz)));
+}
+function gvAxes() {
+  const G = GV.G, ax = GV.ax;
+  if (ax === "z") return { u: G.xf, v: G.yf, ax, n: GV.k };
+  const ex = gvEx(), z = G.zf.map((t) => t * ex);
+  return ax === "y" ? { u: G.xf, v: z, ax, n: GV.j } : { u: G.yf, v: z, ax, n: GV.i };
+}
+function gvXform() {
+  const c = $("#gvCan"), A = gvAxes(), W = c.clientWidth, H = c.clientHeight;
+  const u0 = A.u[0], u1 = A.u[A.u.length - 1], v0 = A.v[0], v1 = A.v[A.v.length - 1];
+  const s0 = 0.96 * Math.min(W / (u1 - u0), H / (v1 - v0));
+  const vw = GV.views[A.ax] || (GV.views[A.ax] = { z: 1, cu: (u0 + u1) / 2, cv: (v0 + v1) / 2 });
+  const s = s0 * vw.z;
+  return { s, W, H, px: (u) => W / 2 + (u - vw.cu) * s, py: (v) => H / 2 - (v - vw.cv) * s,
+           iu: (x) => vw.cu + (x - W / 2) / s, iv: (y) => vw.cv - (y - H / 2) / s, vw, A };
+}
+const gvFind = (f, x) => { let lo = 0, hi = f.length - 2; if (x < f[0] || x > f[f.length - 1]) return -1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (f[m] <= x) lo = m; else hi = m - 1; } return lo; };
+
+function gvDraw() {
+  const G = GV.G, c = $("#gvCan");
+  if (!G || !c || !c.clientWidth) return;
+  const dpr = window.devicePixelRatio || 1;
+  c.width = c.clientWidth * dpr; c.height = c.clientHeight * dpr;
+  const g = c.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, c.clientWidth, c.clientHeight);
+  const css = getComputedStyle(document.documentElement);
+  const ink = gvRGB(css.getPropertyValue("--ink")) || [25, 30, 40], panel = css.getPropertyValue("--panel").trim() || "#fff";
+  const lineCol = (a) => `rgba(${ink[0]},${ink[1]},${ink[2]},${a})`;
+  const T = gvXform(), A = T.A, u = A.u, v = A.v, view = A.ax;
+  const P = GV.planes[gvPlaneKey(A.ax, A.n)];
+  if (P) {                     // cells, as runs of one class along a row
+    for (let r = 0; r < P.rows; r++) {
+      const y0 = T.py(v[r]), y1 = T.py(v[r + 1]);
+      if (Math.max(y0, y1) < 0 || Math.min(y0, y1) > T.H) continue;
+      let c0 = 0;
+      for (let cc = 1; cc <= P.cols; cc++) {
+        const k = P.a[r * P.cols + c0];
+        if (cc < P.cols && P.a[r * P.cols + cc] === k) continue;
+        if (k) { g.fillStyle = GV_COL[k]; const x0 = T.px(u[c0]), x1 = T.px(u[cc]); g.fillRect(x0, y1, x1 - x0, y0 - y1); }
+        c0 = cc;
+      }
+    }
+  }
+  // cell faces: lighter where they crowd, thinned out below ~1 px apart
+  const ux0 = T.px(u[0]), ux1 = T.px(u[u.length - 1]), vy0 = T.py(v[0]), vy1 = T.py(v[v.length - 1]);
+  const lines = (f, horiz) => {
+    const p = f.map((t) => (horiz ? T.py(t) : T.px(t)));
+    for (let q = 0; q < p.length; q++) {
+      const gap = Math.min(Math.abs(p[q] - (p[q - 1] ?? -1e9)), Math.abs((p[q + 1] ?? 1e9) - p[q]));
+      if (gap < 1.2 && q % Math.ceil(3 / Math.max(gap, 0.05)) !== 0 && q !== 0 && q !== p.length - 1) continue;
+      g.strokeStyle = lineCol(gap >= 4 ? 0.45 : gap >= 2 ? 0.28 : 0.16);
+      g.beginPath();
+      if (horiz) { g.moveTo(ux0, p[q] + 0.5); g.lineTo(ux1, p[q] + 0.5); } else { g.moveTo(p[q] + 0.5, vy0); g.lineTo(p[q] + 0.5, vy1); }
+      g.stroke();
+    }
+  };
+  g.lineWidth = 1;
+  lines(u, false); lines(v, true);
+  const mark = (col, horiz, a, b) => {           // where another plane cuts this one
+    g.fillStyle = col; g.globalAlpha = 0.25;
+    if (horiz) g.fillRect(ux0, Math.min(a, b), ux1 - ux0, Math.max(1.5, Math.abs(b - a)));
+    else g.fillRect(Math.min(a, b), Math.min(vy0, vy1), Math.max(1.5, Math.abs(b - a)), Math.abs(vy0 - vy1));
+    g.globalAlpha = 1; g.strokeStyle = col; g.lineWidth = 1.5; g.beginPath();
+    const m = (a + b) / 2;
+    if (horiz) { g.moveTo(ux0, m); g.lineTo(ux1, m); } else { g.moveTo(m, vy0); g.lineTo(m, vy1); }
+    g.stroke(); g.lineWidth = 1;
+  };
+  if (view === "z") { mark(GV_SEL.x, false, T.px(G.xf[GV.i]), T.px(G.xf[GV.i + 1])); mark(GV_SEL.y, true, T.py(G.yf[GV.j]), T.py(G.yf[GV.j + 1])); }
+  else {
+    mark(GV_SEL.z, true, T.py(v[GV.k]), T.py(v[GV.k + 1]));
+    if (view === "y") mark(GV_SEL.x, false, T.px(G.xf[GV.i]), T.px(G.xf[GV.i + 1]));
+    else mark(GV_SEL.y, false, T.px(G.yf[GV.j]), T.px(G.yf[GV.j + 1]));
+  }
+  // part names where a part's cells meet this plane
+  g.font = "600 11px system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
+  for (const p of G.parts) {
+    let cu, cv, inPlane;
+    if (view === "z") { inPlane = GV.k >= p.k[0] - 1 && GV.k <= p.k[1] + 1; cu = (G.xf[p.i[0]] + G.xf[p.i[1] + 1]) / 2; cv = (G.yf[p.j[0]] + G.yf[p.j[1] + 1]) / 2; }
+    else {
+      const n = view === "y" ? GV.j : GV.i, r = view === "y" ? p.j : p.i, f = view === "y" ? G.xf : G.yf, q = view === "y" ? p.i : p.j;
+      inPlane = n >= r[0] && n <= r[1]; cu = (f[q[0]] + f[q[1] + 1]) / 2; cv = v[p.side === "bottom" ? p.k[0] : p.k[1] + 1];
+    }
+    if (!inPlane) continue;
+    const x = T.px(cu), y = T.py(cv) + (view === "z" ? 0 : p.side === "bottom" ? 9 : -9);
+    if (x < 0 || x > T.W || y < 0 || y > T.H) continue;
+    const w = g.measureText(p.ref).width + 8;
+    g.fillStyle = panel; g.globalAlpha = 0.85; g.fillRect(x - w / 2, y - 8, w, 16); g.globalAlpha = 1;
+    g.fillStyle = css.getPropertyValue("--ink").trim() || "#1d2330"; g.fillText(p.ref, x, y);
+  }
+  g.textAlign = "start"; g.textBaseline = "alphabetic";
+  const tag = view === "z" ? "z plane, seen from above (x right, y up)" : `${view === "y" ? "section at y (x across, z up)" : "section at x (y across, z up)"}, height × ${gvEx()}`;
+  g.font = "11px system-ui";
+  g.fillStyle = panel; g.globalAlpha = 0.85; g.fillRect(2, 2, g.measureText(tag).width + 10, 16); g.globalAlpha = 1;
+  g.fillStyle = css.getPropertyValue("--muted").trim() || "#444"; g.fillText(tag, 7, 14);
+}
+
+function gvRGB(h) {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec((h || "").trim());
+  return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : null;
+}
+function gvHas(ax, n, cls) { const P = GV.planes[gvPlaneKey(ax, n)]; return !!P && P.a.includes(cls); }
+function gvLabels() {
+  const G = GV.G; if (!G) return;
+  const lev = G.levels.find((l) => GV.k >= l.k0 && GV.k < l.k1);
+  const part = G.parts.filter((p) => GV.k >= p.k[0] && GV.k <= p.k[1]).map((p) => p.ref);
+  const zc = (G.zf[GV.k] + G.zf[GV.k + 1]) / 2, z0 = G.levels.length ? G.levels[0].z0 : 0;
+  const fr = G.frame || { cx: 0, cy: 0 };
+  const L = {
+    z: `z ${fmt(zc - z0, 3)} mm (row ${GV.k + 1} of ${G.stats.nz}): ` + (lev ? lev.name : part.length ? "parts " + part.join(", ")
+      : gvHas("z", GV.k, 4) ? "solder / attach layer" : zc < z0 ? "below the board" : "above the board"),
+    y: `y ${fmt(fr.cy - (G.yf[GV.j] + G.yf[GV.j + 1]) / 2, 2)} mm`,
+    x: `x ${fmt(fr.cx + (G.xf[GV.i] + G.xf[GV.i + 1]) / 2, 2)} mm`,
+  };
+  $("#gvPosL").textContent = L[GV.ax];
+  $("#gvAll").innerHTML = ["z", "y", "x"].map((a) => `<span class="gvsw gv${a}"></span>${esc(L[a])}`).join(" &nbsp; ") + " &nbsp; (x, y in board coordinates as in KiCad; z up from the board's underside)";
+}
+function gvMoved() { gvSlider(); gvLabels(); gvDraw(); gvFetch1(); gvIsoPlanes(); }
+
+// ---- isometric 3D view: the board (as in the other steps) and the three planes
+async function gvIso(rebuild, refit = rebuild) {
+  const el = $("#v3dGrid"), G = GV.G;
+  if (!el || !G || !el.clientWidth || !S.data?.board) return;
+  const V = await v3();
+  const vw = await viewer("v3dGrid", { onPick: (ref) => { if (String(ref).startsWith("gvplane:")) { GV.ax = ref.slice(8); gvMoved(); } } });
+  if (rebuild || !GV.iso || GV.iso.vw !== vw) {
+    const T = V.THREE;
+    const board = V.boardScene(withBodies(S.data.board), { netKeep: netKeep(), zScale: 1, explode: 0, showParts: true, partFilter: (f) => (GV.extraRefs || []).includes(f.ref),
+      sources: sourceMap(V), dimOthers: true, sourceLabels: true, stepParts: pmBoardParts() });
+    // the board see-through so the planes show inside it; heat sources solid, the other parts
+    // light (the opacity slider still applies); parts give up their pick ref so a click
+    // reaches the plane behind them
+    const srcRefs = new Set(S.proj.sources.map((x) => x.ref));
+    const partOf = (o) => { for (let q = o; q; q = q.parent) if (q.userData && q.userData.ref) return q.userData.ref; return null; };
+    const kinds = [];
+    board.traverse((o) => { if (o.material) kinds.push([o, partOf(o)]); });
+    for (const [o, ref] of kinds) {
+      const fade = ref ? (srcRefs.has(ref) ? 1.25 : 0.95) : 0.45;
+      for (const m of [].concat(o.material)) { m.userData.fade = fade; m.depthWrite = fade >= 1; }
+    }
+    board.traverse((o) => { if (o.userData && o.userData.ref) { o.userData.part = o.userData.ref; delete o.userData.ref; } });
+    const root = new T.Group();
+    root.add(board);
+    const planes = {};
+    for (const a of ["z", "y", "x"]) {
+      const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ color: GV_SEL[a], transparent: true, opacity: 0.25, side: T.DoubleSide, depthWrite: false }));
+      const e = new T.LineSegments(new T.EdgesGeometry(new T.PlaneGeometry(1, 1)), new T.LineBasicMaterial({ color: GV_SEL[a], depthTest: false }));
+      e.renderOrder = 2;
+      m.userData.ref = "gvplane:" + a;                       // a click on a plane shows it
+      const g = new T.Group(); g.add(m); g.add(e); g.userData.noFit = true;
+      root.add(g); planes[a] = { g, m };
+    }
+    GV.iso = { vw, root, planes };
+    gvIsoPlanes(false);
+    vw.show(root, { refit: refit || !vw._shown, view: new T.Vector3(1.0, 0.9, 1.3) }); vw._shown = true;
+    pmEnsureBoardParts(() => gvIso(true));
+  } else gvIsoPlanes();
+}
+// heat sources always; other parts only when listed in GV.extraRefs (the airflow
+// obstacles fill it, PR 49), then gvIso(true, false) rebuilds the view
+// three.js frame (view3d.js): X = KiCad x - cx, Z = KiCad y - cy, Y = height above the board's underside
+function gvIsoPlanes(draw = true) {
+  const I = GV.iso, G = GV.G;
+  if (!I || !G) return;
+  const zb = G.levels.length ? G.levels[0].z0 : 0;
+  const x0 = G.xf[0], x1 = G.xf[G.xf.length - 1], y0 = G.yf[0], y1 = G.yf[G.yf.length - 1];
+  const z0 = G.zf[0] - zb, z1 = G.zf[G.zf.length - 1] - zb;
+  const mid = (f, n) => (f[n] + f[n + 1]) / 2;
+  const set = (a, pos, rot, sx, sy) => { const g = I.planes[a].g; g.position.set(...pos); g.rotation.set(...rot); g.scale.set(sx, sy, 1);
+    I.planes[a].m.material.opacity = a === GV.ax ? 0.28 : 0.14; };
+  set("z", [(x0 + x1) / 2, mid(G.zf, GV.k) - zb, -(y0 + y1) / 2], [-Math.PI / 2, 0, 0], x1 - x0, y1 - y0);
+  set("y", [(x0 + x1) / 2, (z0 + z1) / 2, -mid(G.yf, GV.j)], [0, 0, 0], x1 - x0, z1 - z0);
+  set("x", [mid(G.xf, GV.i), (z0 + z1) / 2, -(y0 + y1) / 2], [0, Math.PI / 2, 0], y1 - y0, z1 - z0);
+  if (draw) I.vw.render();
+}
+
+function gvWire() {
+  if (GV.wired) return;
+  GV.wired = true;
+  $$("#gvAx button").forEach((b) => (b.onclick = () => { GV.ax = b.dataset.ax; gvMoved(); }));
+  $("#gvPos").oninput = () => { GV[GV_N[GV.ax]] = +$("#gvPos").value; gvMoved(); };
+  $("#gvEx").onchange = () => { GV.ex = +$("#gvEx").value; GV.views.y = GV.views.x = null; gvDraw(); };
+  $("#gvJump").onchange = (e) => {
+    const s = e.target.value, G = GV.G; e.target.value = "";
+    if (!s || !G) return;
+    if (s[0] === "L") { GV.k = +s.slice(1); GV.ax = "z"; }
+    else {
+      const p = G.parts[+s.slice(1)];
+      GV.k = p.side === "bottom" ? p.k[1] : p.k[0]; GV.i = (p.i[0] + p.i[1]) >> 1; GV.j = (p.j[0] + p.j[1]) >> 1;
+      const w = G.xf[p.i[1] + 1] - G.xf[p.i[0]], h = G.yf[p.j[1] + 1] - G.yf[p.j[0]];
+      const c = $("#gvCan"), W = G.xf[G.xf.length - 1] - G.xf[0], H = G.yf[G.yf.length - 1] - G.yf[0];
+      const s0 = Math.min(c.clientWidth / W, c.clientHeight / H), s1 = Math.min(c.clientWidth / (4 * w), c.clientHeight / (4 * h));
+      const z = Math.max(1, s1 / s0), cu = (G.xf[p.i[0]] + G.xf[p.i[1] + 1]) / 2, cv = (G.yf[p.j[0]] + G.yf[p.j[1] + 1]) / 2;
+      GV.views.z = { z, cu, cv };
+      GV.views.y = { z, cu, cv: (G.zf[p.k[0]] + G.zf[p.k[1] + 1]) / 2 * gvEx() };
+      GV.views.x = { z, cu: cv, cv: GV.views.y.cv };
+    }
+    gvMoved();
+  };
+  const CLS = ["nothing", "laminate", "copper", "via", "solder / attach", "part"];
+  const c = $("#gvCan"), wrap = $("#gvWrap");
+  const Z = window.KT_ZOOM;
+  if (Z) Z.decorate(wrap);
+  let drag = null;
+  c.addEventListener("wheel", (e) => {
+    if (!GV.G) return;
+    if (Z && !Z.allowed(e)) { Z.nudge(wrap); return; }          // the page scrolls
+    e.preventDefault();
+    const T = gvXform(), r = c.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    const u = T.iu(mx), v = T.iv(my);
+    // follows the amount: a mouse notch (~100 px) about 1.2x, a trackpad pinch's many small events smoothly
+    const d = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1);
+    const pinch = e.ctrlKey && e.deltaMode === 0 && Math.abs(e.deltaY) < 50;     // a trackpad pinch: small deltas, ctrlKey set
+    T.vw.z = Math.min(400, Math.max(0.5, T.vw.z * Math.min(2, Math.max(0.5, Math.exp(-d * (pinch ? 0.01 : 0.002))))));
+    const T2 = gvXform();
+    T.vw.cu += u - T2.iu(mx); T.vw.cv += v - T2.iv(my);
+    gvDraw();
+  }, { passive: false });
+  c.onpointerdown = (e) => { drag = { x: e.clientX, y: e.clientY, moved: false }; c.setPointerCapture(e.pointerId); };
+  c.onpointermove = (e) => {
+    if (!GV.G) return;
+    const T = gvXform(), r = c.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    if (drag && (drag.moved || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4)) {
+      T.vw.cu -= (e.clientX - drag.x) / T.s; T.vw.cv += (e.clientY - drag.y) / T.s;
+      drag.x = e.clientX; drag.y = e.clientY; drag.moved = true; c.style.cursor = "grabbing"; gvDraw(); return;
+    }
+    const a = gvFind(T.A.u, T.iu(mx)), b = gvFind(T.A.v, T.iv(my)), P = GV.planes[gvPlaneKey(T.A.ax, T.A.n)];
+    if (a < 0 || b < 0 || !P) { $("#gvHover").textContent = ""; return; }
+    const G = GV.G, cls = CLS[P.a[b * P.cols + a]];
+    const du = T.A.u[a + 1] - T.A.u[a], dv = GV.ax === "z" ? G.yf[b + 1] - G.yf[b] : G.zf[b + 1] - G.zf[b];
+    $("#gvHover").textContent = `${cls} · cell ${fmt(du, 3)} × ${fmt(dv, 3)} mm`;
+  };
+  c.onpointerup = (e) => {
+    const d = drag; drag = null; c.style.cursor = "";
+    if (!d || d.moved || !GV.G) return;
+    const T = gvXform(), r = c.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    const a = gvFind(T.A.u, T.iu(mx)), b = gvFind(T.A.v, T.iv(my));
+    if (a < 0 || b < 0) return;
+    if (GV.ax === "z") { GV.i = a; GV.j = b; }
+    else { GV.k = b; if (GV.ax === "y") GV.i = a; else GV.j = a; }
+    gvMoved();
+  };
+  c.onpointerleave = () => ($("#gvHover").textContent = "");
+  c.ondblclick = () => { GV.views[GV.ax] = null; gvDraw(); };
+  window.addEventListener("resize", () => { if (S.step === 5 && isVoxel()) gvDraw(); });
+}
