@@ -6,9 +6,17 @@
 // the project as the solve will (api voxel_grid, kitherm/voxel/gridview.py)
 // and sends one plane at a time. Zoom as in the other viewers (KT_ZOOM:
 // Ctrl/⌘ + wheel or pinch, or a plain wheel if Settings › Appearance says so).
-const GV_COL = ["#ffffff", "#5f8f6b", "#c8834a", "#ec008c", "#a3a3a3", "#ea580c"];   // kitherm/preview.py COLORS
+// With the air simulated (Boundary conditions › Airflow) the step shows the air run's grid: the air
+// box around the board, its cells from the Airflow card, the parts in the air's way (gridview.py).
+// The grid follows the board file: saved again in KiCad while the step is on show, the board and
+// the grid are fetched again (gvWatch).
+const GV_COL = ["#ffffff", "#5f8f6b", "#c8834a", "#ec008c", "#a3a3a3", "#ea580c", "#bcdcf5", "#6f7f9c"];   // kitherm/preview.py COLORS; air, obstacle
+const GV_CLS = ["nothing", "laminate", "copper", "via", "solder / attach", "part", "air", "part in the air's way"];
 const GV_SEL = { x: "#2563eb", y: "#059669", z: "#dc2626" };
 const GV = { G: null, key: "", ax: "z", k: 0, j: 0, i: 0, ex: 0, planes: {}, views: {}, seq: 0, timer: null, iso: null };
+// with the air simulated: the air run's own sizes (also on the Airflow card; kitherm/voxel/air.py DEFAULTS)
+const GV_AIR_SIZES = [["air_cell_mm", "Air cells near the board", "0.8", "0.1", "the cell size in the board's plane, near the board, with the air simulated (also on the Airflow card); the air cells grow to 4 mm far from it"],
+  ["air_dz_part_mm", "Air cells in the parts", "0.5", "0.05", "the cells' height inside the heat-source bodies, with the air simulated"]];
 const GV_SIZES = [["cell_mm", "Cell size", "0.2", "0.05", "in the board's plane (x and y), away from the heat sources. Auto: from the board (below)"],
   ["cell_part_mm", "Cells under the parts", "", "0.05", "in the board's plane under each heat source and its pads (and 1 mm around); the cells grow from this size to the cell size away from them. Empty: the cell size everywhere"],
   ["dz_dielectric_mm", "Dielectric cells", "0.2", "0.05", "the most a cell spans in z inside a dielectric layer"],
@@ -18,9 +26,16 @@ const GV_SIZES = [["cell_mm", "Cell size", "0.2", "0.05", "in the board's plane 
 const gvIsAuto = (v) => v === undefined || v === null || v === "" || v === 0 || (typeof v === "string" && v.trim().toLowerCase() === "auto");
 
 function renderGrid() {
-  const p = S.proj, v = p.voxel || {};
+  const p = S.proj, v = p.voxel || {}, air = gvAir();
   const auto = gvIsAuto(v.cell_mm), aval = GV.G && GV.G.auto && !GV.G.auto.error ? GV.G.auto.cell_mm : null;
-  $("#gridSizes").innerHTML = GV_SIZES.map(([k, l, ph, st, h]) => k === "cell_mm"
+  const about = $("#gvAbout");
+  if (about && GV.about == null) GV.about = about.innerHTML;
+  if (about) about.innerHTML = air
+    ? `With the air simulated (Boundary conditions › Airflow) the board, its parts and the air around it are one grid: the box the air flows through, with these cells near the board, growing to 4 mm far from it. The other cell sizes (cell size, dielectric and part cells) are for runs without the air, and the grid check is too. The grid is made again with every solve, so there is nothing to build here.`
+    : GV.about;
+  $("#gridSizes").innerHTML = air
+    ? GV_AIR_SIZES.map(([k, l, ph, st, h]) => `<tr><td>${l}</td><td><input type="number" step="${st}" min="0" data-vx="${k}" value="${v[k] ?? ""}" placeholder="${ph}" class="short"> mm</td><td class="hint">${h}</td></tr>`).join("")
+    : GV_SIZES.map(([k, l, ph, st, h]) => k === "cell_mm"
     ? `<tr><td>${l}</td><td><label class="chk"><input type="checkbox" id="gvAuto"${auto ? " checked" : ""}> auto</label> <input type="number" step="${st}" min="0" data-vx="${k}" value="${auto ? "" : v[k]}" placeholder="${auto ? (aval ?? "auto") : ph}" class="short"${auto ? " disabled" : ""}> mm</td><td class="hint">${h}</td></tr>`
     : `<tr><td>${l}</td><td><input type="number" step="${st}" min="0" data-vx="${k}" value="${v[k] ?? ""}" placeholder="${ph}" class="short"> mm</td><td class="hint">${h}</td></tr>`).join("");
   const setVx = (k, x) => {
@@ -33,15 +48,21 @@ function renderGrid() {
     setVx(i.dataset.vx, x > 0 ? x : undefined);
     changed(); gvLoad();
   }));
-  $("#gvAuto").onchange = (e) => {           // off: start from the automatic size, as a number to edit
+  if ($("#gvAuto")) $("#gvAuto").onchange = (e) => {           // off: start from the automatic size, as a number to edit
     const a = GV.G && GV.G.auto && !GV.G.auto.error ? GV.G.auto.cell_mm : 0.2;
     setVx("cell_mm", e.target.checked ? undefined : a);
     changed(); renderGrid();
   };
-  $("#gvLegend").innerHTML = ["nothing (air)", "laminate", "copper", "via", "solder / attach", "part"].map((n, c) =>
-    `<span><i style="background:${c ? GV_COL[c] : "var(--inset)"}"></i>${n}</span>`).join("");
+  gvLegend(air);
   gvWire();
   gvLoad();
+}
+// the air is simulated (Airflow on): the grid is the air run's (kitherm/voxel/gridview.py)
+const gvAir = () => !!(S.proj && (S.proj.airflow || {}).enabled);
+function gvLegend(air) {
+  const items = air ? [[6, "air"], [1, "laminate"], [2, "copper"], [3, "via"], [4, "solder / attach"], [5, "part"], [7, "part in the air's way (no air, no heat)"]]
+    : [[0, "nothing (air, not solved)"], [1, "laminate"], [2, "copper"], [3, "via"], [4, "solder / attach"], [5, "part"]];
+  $("#gvLegend").innerHTML = items.map(([c, n]) => `<span><i style="background:${c ? GV_COL[c] : "var(--inset)"}"></i>${n}</span>`).join("");
 }
 
 // the automatic size: what it picked and why, what it looked at, the cell budget
@@ -49,6 +70,10 @@ function gvAutoShow(G) {
   const el = $("#gvAutoWhy"), a = G.auto;
   if (!el) return;
   if (!a) { el.innerHTML = ""; return; }
+  if (G.air) {                   // the air run's grid: its own cell size (the Airflow card's), not the automatic one
+    el.innerHTML = `<p class="hint">Without the air, the cell size would be ${a.error ? "worked out from the board" : `${+a.cell_mm} mm${a.on ? " (automatic)" : ""}`}; with it, the cells near the board are ${+G.air.cell_mm} mm.</p>`;
+    return;
+  }
   if (a.error) { el.innerHTML = `<p class="warnc">The automatic cell size could not be worked out: ${esc(a.error)}</p>`; return; }
   const inp = $('#gridSizes [data-vx="cell_mm"]');
   if (inp && a.on) inp.placeholder = a.cell_mm;
@@ -61,8 +86,7 @@ function gvAutoShow(G) {
   const ob = a.over_budget ? `<p class="warnc">Even at ${fmt(a.cell_mm, 3)} mm the grid holds ${M(a.cells)} cells, over this GPU's ${M(a.max_cells)}: crop the region (Materials &amp; geometry) or use cells under the parts with a larger cell size.</p>` : "";
   const rows = a.features.slice().sort((x, y) => x.cell_mm - y.cell_mm).map((f) =>
     `<tr${f.ref === a.driver && Math.abs(f.cell_mm - Math.min(...a.features.map((g) => g.cell_mm))) < 1e-9 ? ' class="on"' : ""}><td>${esc(f.ref)}</td><td>${f.kind === "source" ? "its body, smaller side" : "copper the heat must pass"}</td><td>${fmt(f.width_mm, 3)} mm</td><td>≤ ${fmt(f.cell_mm, 3)} mm</td></tr>`).join("");
-  const air = (S.proj.airflow || {}).enabled ? `<p class="hint">With the air simulated, the grid's in-plane cells are the air cells (Airflow card), not this size.</p>` : "";
-  el.innerHTML = `<p>${head}</p>${co}${ob}${air}<details class="gvwhy"><summary>How it is chosen</summary>
+  el.innerHTML = `<p>${head}</p>${co}${ob}<details class="gvwhy"><summary>How it is chosen</summary>
 <p class="hint">At most ${R.cells_across} cells across the narrowest copper the heat must pass through within ${R.margin_mm} mm of each heat source (a track leaving its pad, thermal-relief spokes, a narrow neck, or the pad itself; copper beside a wider path does not count), and ${R.cells_per_source} cells across each source's smaller side; the smallest of these, rounded down to a common size and kept within ${R.min_mm}–${R.max_mm} mm. If that grid would not fit the GPU (${M(a.max_cells)} cells: ${esc(a.max_cells_why)}), the cells grow until it fits.</p>
 <table class="form"><tr><th>Part</th><th>Looked at</th><th>Width</th><th>Asks for</th></tr>${rows}</table></details>`;
 }
@@ -97,12 +121,18 @@ async function gvCheckShow(retry = 1) {
 
 async function gvLoad() {
   const seq = ++GV.seq;
+  GV.loading = true;
   $("#gridStats").textContent = "Making the grid…";
   let G;
   try { G = await api("voxel_grid", { project: S.proj, project_path: S.path }); }
-  catch (e) { if (seq === GV.seq) $("#gridStats").innerHTML = `<span class="warnc">${esc(e.message)}</span>`; return; }
+  catch (e) { if (seq === GV.seq) { GV.loading = false; $("#gridStats").innerHTML = `<span class="warnc">${esc(e.message)}</span>`; } return; }
   if (seq !== GV.seq) return;
+  GV.loading = false;
   const first = !GV.G, old = GV.G;
+  // the grid's extent changed (the air box on or off, another board outline): views fit it again
+  const ext = (H) => [H.xf[0], H.xf[H.xf.length - 1], H.yf[0], H.yf[H.yf.length - 1], H.zf[0], H.zf[H.zf.length - 1]];
+  const moved = !first && ext(old).some((v, n) => Math.abs(v - ext(G)[n]) > 1e-3 * Math.max(1, Math.abs(v)));
+  const boardNote = GV.boardNote; GV.boardNote = false;
   const mid = (f, n) => (f[n] + f[n + 1]) / 2;
   const at = (f, x) => Math.max(0, Math.min(f.length - 2, gvFind(f, Math.min(Math.max(x, f[0]), f[f.length - 1]))));
   GV.G = G; GV.planes = {}; GV.key = seq + ":";
@@ -110,6 +140,7 @@ async function gvLoad() {
   if (!first) {                  // a new grid (other cell sizes): the planes stay where they were, in mm; the zoom stays
     const zb0 = old.levels.length ? old.levels[0].z0 : 0, zb1 = G.levels.length ? G.levels[0].z0 : 0;
     GV.i = at(G.xf, mid(old.xf, GV.i)); GV.j = at(G.yf, mid(old.yf, GV.j)); GV.k = at(G.zf, mid(old.zf, GV.k) - zb0 + zb1);
+    if (moved) GV.views = {};
   } else {
     const top = G.levels[G.levels.length - 1];
     GV.k = top ? top.k0 : nz - 1;
@@ -123,22 +154,26 @@ async function gvLoad() {
   const M = (n) => n >= 1e6 ? `${(n / 1e6).toFixed(2)} M` : `${(n / 1e3).toFixed(0)} k`;
   const gi = (S.env && S.env.voxel) || {};
   const vt = (G.via_types || []).map((t) => `<tr><td>${t.count} × ${fmt(t.drill, 2)} mm ${t.pth ? "hole in a footprint" : "via"}</td><td>${fmt(t.k, 1)} W/mK</td><td class="hint">${esc(t.model)}</td></tr>`).join("");
-  const au = G.auto && !G.auto.error ? G.auto : null;
+  const au = G.auto && !G.auto.error ? G.auto : null, A = G.air;
   $("#gridStats").innerHTML = `<table>
-<tr><td>Cells</td><td><b>${nx} × ${ny} × ${nz} = ${M(st.cells)}</b></td><td class="hint">${M(st.active)} hold material and are solved</td></tr>` +
-  (au ? `<tr><td>GPU budget</td><td${st.cells > au.max_cells ? ' class="warnc"' : ""}>${M(au.max_cells)}${st.cells > au.max_cells ? ": this grid is larger" : ""}</td><td class="hint">${esc(au.max_cells_why)}</td></tr>` : "") + `
-<tr><td>Cell sizes</td><td>x ${r(st.dx)}, y ${r(st.dy)}</td><td class="hint">z ${r(st.dz)}</td></tr>
-<tr><td>Memory</td><td>about ${st.memory_MB >= 1000 ? (st.memory_MB / 1000).toFixed(1) + " GB" : st.memory_MB + " MB"}</td><td class="hint">GPU and host together (1.2 GB for 3.15 M cells measured)</td></tr>
+<tr><td>Cells</td><td><b>${nx} × ${ny} × ${nz} = ${M(st.cells)}</b></td><td class="hint">${A ? `${M(st.active)} board and parts, the rest air: all solved` : `${M(st.active)} hold material and are solved`}</td></tr>` +
+  (au && !A ? `<tr><td>GPU budget</td><td${st.cells > au.max_cells ? ' class="warnc"' : ""}>${M(au.max_cells)}${st.cells > au.max_cells ? ": this grid is larger" : ""}</td><td class="hint">${esc(au.max_cells_why)}</td></tr>` : "") + `
+<tr><td>Cell sizes</td><td>x ${r(st.dx)}, y ${r(st.dy)}</td><td class="hint">z ${r(st.dz)}</td></tr>` +
+  (A ? `<tr><td>Air box</td><td>${fmt(A.box[1] - A.box[0], 0)} × ${fmt(A.box[3] - A.box[2], 0)} × ${fmt(A.box[5] - A.box[4], 0)} mm</td><td class="hint">${A.inlet ? `the air comes in at the ${esc(A.inlet)} side` : "still air, open on every side"}${A.buoyancy ? ", with buoyancy" : ""} (Airflow card)</td></tr>
+<tr><td>Air</td><td>${M(A.cells)} cells</td><td class="hint">${A.obstacle_cells ? `${M(A.obstacle_cells)} taken by ${G.obstacles.length} part${G.obstacles.length === 1 ? "" : "s"} in the air's way` : "no parts in the air's way"}</td></tr>`
+    : `<tr><td>Memory</td><td>about ${st.memory_MB >= 1000 ? (st.memory_MB / 1000).toFixed(1) + " GB" : st.memory_MB + " MB"}</td><td class="hint">GPU and host together (1.2 GB for 3.15 M cells measured)</td></tr>`) + `
 <tr><td>GPU</td><td>${gi.available ? esc(gi.device || "Metal") : `<span class="warnc">none usable here</span>`}</td><td class="hint">${gi.available ? "the solve runs here" : esc(gi.why || "")}</td></tr>
 </table>` + (vt ? `<p class="hint" style="margin:.5em 0 .2em">Vias and plated holes on the grid (Vias step):</p><table>${vt}</table>` : "") +
-    `<p class="hint">Grid made in ${fmt(st.seconds, 1)} s.</p>`;
+    `<p class="hint">Grid made in ${fmt(st.seconds, 1)} s${A ? " (the air run's grid)" : ""}.${boardNote ? " The board file changed: board and grid made again." : ""}</p>`;
   const opts = [`<option value="">layer or part…</option>`];
   G.levels.filter((l) => l.type === "copper").slice().reverse().forEach((l) => opts.push(`<option value="L${l.k0}">${esc(l.name)} (copper)</option>`));
   G.parts.forEach((pt, n) => opts.push(`<option value="P${n}">${esc(pt.ref)} (part)</option>`));
+  (G.obstacles || []).forEach((pt, n) => opts.push(`<option value="O${n}">${esc(pt.ref)} (in the air's way)</option>`));
   $("#gvJump").innerHTML = opts.join("");
+  gvLegend(!!A);
   gvAutoShow(G);
   gvCheckShow();                 // after the grid: the project file is saved by now
-  gvSlider(); gvLabels(); gvDraw(); gvFetch1(); gvIso(true, first);
+  gvSlider(); gvLabels(); gvDraw(); gvFetch1(); gvIso(true, first || moved);
 }
 
 const GV_N = { z: "k", y: "j", x: "i" };
@@ -152,7 +187,12 @@ function gvPlaneKey(ax, n) { return `${GV.key}${ax}${n}`; }
 async function gvFetch(ax, n) {
   const key = gvPlaneKey(ax, n);
   if (GV.planes[key]) return GV.planes[key];
-  const r = await api("voxel_grid", { project: S.proj, project_path: S.path, plane: { ax, index: n } });
+  const r = await api("voxel_grid", { project: S.proj, project_path: S.path, plane: { ax, index: n }, key: GV.G.key });
+  if (r.stale) {                 // the project or the board file changed since this grid: make it again
+    if (!GV.loading) gvLoad();
+    throw new Error("the grid changed");
+  }
+  if (key !== gvPlaneKey(ax, n)) throw new Error("the grid changed");
   const bin = atob(r.data), a = new Uint8Array(bin.length);
   for (let q = 0; q < bin.length; q++) a[q] = bin.charCodeAt(q);
   return (GV.planes[key] = { rows: r.rows, cols: r.cols, a });
@@ -248,7 +288,7 @@ function gvDraw() {
   }
   // part names where a part's cells meet this plane
   g.font = "600 11px system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
-  for (const p of G.parts) {
+  for (const p of G.parts.concat(G.obstacles || [])) {        // heat sources, and the parts in the air's way
     let cu, cv, inPlane;
     if (view === "z") { inPlane = GV.k >= p.k[0] - 1 && GV.k <= p.k[1] + 1; cu = (G.xf[p.i[0]] + G.xf[p.i[1] + 1]) / 2; cv = (G.yf[p.j[0]] + G.yf[p.j[1] + 1]) / 2; }
     else {
@@ -277,7 +317,7 @@ function gvHas(ax, n, cls) { const P = GV.planes[gvPlaneKey(ax, n)]; return !!P 
 function gvLabels() {
   const G = GV.G; if (!G) return;
   const lev = G.levels.find((l) => GV.k >= l.k0 && GV.k < l.k1);
-  const part = G.parts.filter((p) => GV.k >= p.k[0] && GV.k <= p.k[1]).map((p) => p.ref);
+  const part = G.parts.concat(G.obstacles || []).filter((p) => GV.k >= p.k[0] && GV.k <= p.k[1]).map((p) => p.ref);
   const zc = (G.zf[GV.k] + G.zf[GV.k + 1]) / 2, z0 = G.levels.length ? G.levels[0].z0 : 0;
   const fr = G.frame || { cx: 0, cy: 0 };
   const L = {
@@ -324,6 +364,13 @@ async function gvIso(rebuild, refit = rebuild) {
       const g = new T.Group(); g.add(m); g.add(e); g.userData.noFit = true;
       root.add(g); planes[a] = { g, m };
     }
+    if (G.air) {                 // the air box's edges (the grid's extent); the board stays the focus, as in Results
+      const zb = G.levels.length ? G.levels[0].z0 : 0, x0 = G.xf[0], x1 = G.xf[G.xf.length - 1], y0 = G.yf[0], y1 = G.yf[G.yf.length - 1];
+      const z0 = G.zf[0] - zb, z1 = G.zf[G.zf.length - 1] - zb;
+      const bx = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(x1 - x0, z1 - z0, y1 - y0)), new T.LineBasicMaterial({ color: "#5b9bd5" }));
+      bx.position.set((x0 + x1) / 2, (z0 + z1) / 2, -(y0 + y1) / 2); bx.userData.noFit = true;
+      root.add(bx);
+    }
     GV.iso = { vw, root, planes };
     gvIsoPlanes(false);
     vw.show(root, { refit: refit || !vw._shown, view: new T.Vector3(1.0, 0.9, 1.3) }); vw._shown = true;
@@ -338,7 +385,7 @@ async function gvIso(rebuild, refit = rebuild) {
 async function gvObstacles() {
   const a = S.proj.airflow || {};
   const on = !!a.enabled && (a.obstacles || {}).enabled !== false;
-  const key = on ? JSON.stringify([S.path, a.obstacles || {}, S.proj.sources.map((x) => x.ref)]) : "";
+  const key = on ? JSON.stringify([S.path, a.obstacles || {}, S.proj.sources.map((x) => x.ref), S.data?.board_stamp]) : "";
   if ((GV.obst?.key || "") === key) return;
   let map = null;
   if (on) {
@@ -382,8 +429,9 @@ function gvWire() {
     if (!s || !G) return;
     if (s[0] === "L") { GV.k = +s.slice(1); GV.ax = "z"; }
     else {
-      const p = G.parts[+s.slice(1)];
-      GV.k = p.side === "bottom" ? p.k[1] : p.k[0]; GV.i = (p.i[0] + p.i[1]) >> 1; GV.j = (p.j[0] + p.j[1]) >> 1;
+      const ob = s[0] === "O", p = (ob ? G.obstacles : G.parts)[+s.slice(1)];
+      // a heat source: the plane where it meets the board; a part in the air's way: through its middle
+      GV.k = ob ? (p.k[0] + p.k[1]) >> 1 : p.side === "bottom" ? p.k[1] : p.k[0]; GV.i = (p.i[0] + p.i[1]) >> 1; GV.j = (p.j[0] + p.j[1]) >> 1;
       const w = G.xf[p.i[1] + 1] - G.xf[p.i[0]], h = G.yf[p.j[1] + 1] - G.yf[p.j[0]];
       const c = $("#gvCan"), W = G.xf[G.xf.length - 1] - G.xf[0], H = G.yf[G.yf.length - 1] - G.yf[0];
       const s0 = Math.min(c.clientWidth / W, c.clientHeight / H), s1 = Math.min(c.clientWidth / (4 * w), c.clientHeight / (4 * h));
@@ -394,7 +442,6 @@ function gvWire() {
     }
     gvMoved();
   };
-  const CLS = ["nothing", "laminate", "copper", "via", "solder / attach", "part"];
   const c = $("#gvCan"), wrap = $("#gvWrap");
   const Z = window.KT_ZOOM;
   if (Z) Z.decorate(wrap);
@@ -423,7 +470,7 @@ function gvWire() {
     }
     const a = gvFind(T.A.u, T.iu(mx)), b = gvFind(T.A.v, T.iv(my)), P = GV.planes[gvPlaneKey(T.A.ax, T.A.n)];
     if (a < 0 || b < 0 || !P) { $("#gvHover").textContent = ""; return; }
-    const G = GV.G, cls = CLS[P.a[b * P.cols + a]];
+    const G = GV.G, cls = GV_CLS[P.a[b * P.cols + a]];
     const du = T.A.u[a + 1] - T.A.u[a], dv = GV.ax === "z" ? G.yf[b + 1] - G.yf[b] : G.zf[b + 1] - G.zf[b];
     $("#gvHover").textContent = `${cls} · cell ${fmt(du, 3)} × ${fmt(dv, 3)} mm`;
   };
@@ -441,3 +488,27 @@ function gvWire() {
   c.ondblclick = () => { GV.views[GV.ax] = null; gvDraw(); };
   window.addEventListener("resize", () => { if (S.step === 5 && isVoxel()) gvDraw(); });
 }
+
+// The board file saved again (in KiCad) while the step is on show: fetch the board (the 3D view)
+// and the grid again. Checked every 2 s while the step is on show and the page visible, and when
+// the page gets the focus back (no grid is made for the check: api voxel_grid with stamp).
+async function gvWatch() {
+  if (GV.watching || GV.loading || S.step !== 5 || !S.proj || !GV.G || document.hidden || !isVoxel()) return;
+  GV.watching = true;
+  try {
+    const st = await api("voxel_grid", { project: S.proj, project_path: S.path, stamp: 1 });
+    if (S.step !== 5 || !GV.G || GV.loading) return;
+    if (S.data && st.board_stamp && st.board_stamp !== S.data.board_stamp) {
+      const b = await api("board", { project: S.proj, project_path: S.path });
+      S.data.board = b.board; S.data.board_stamp = b.board_stamp; applyThickness();
+      GV.boardNote = true;
+      gvLoad();
+    } else if (st.key !== GV.G.key) gvLoad();
+  } catch (e) { /* the next check tries again */ }
+  finally { GV.watching = false; }
+}
+setInterval(gvWatch, 2000);
+window.addEventListener("focus", gvWatch);
+document.addEventListener("visibilitychange", gvWatch);
+// another project opened: its grid starts afresh (planes at its hottest part, views fitted)
+function gvReset() { GV.seq++; GV.G = null; GV.planes = {}; GV.views = {}; GV.loading = false; GV.obst = null; GV.extraRefs = []; }

@@ -12,6 +12,23 @@ Documentation: <https://samerps.github.io/KiTherm/>. Videos: the
 [quick start](https://youtu.be/mEjBIi8OUYw) and more in
 [`docs/videos`](https://github.com/samerps/KiTherm/tree/main/docs/videos).
 
+## Unreleased (0.4.1)
+
+Fixes:
+
+- Voxel grid step with the air simulated: the preview showed the board's
+  grid (board and parts at the Grid step's cell size) instead of the grid
+  the air run solves on. It now shows the air run's grid: the air box,
+  the air cells, the parts in the air's way and the air cell sizes (which
+  can be set here as on the Airflow card), with the box's size and the air
+  cell count, and the box outlined in 3D.
+- Voxel grid step: the board saved again in KiCad while the step is on
+  show left the previous design on screen until a setting changed. The
+  step now checks the board file (every 2 s while on show, and when the
+  page gets the focus back) and makes the board and grid again; a plane
+  asked for from an older grid is refused as stale rather than drawn on
+  the wrong grid. Opening another project starts its grid view afresh.
+
 ## 0.4.0 (2026-12-13)
 
 The voxel method: a second way to solve a project, on a grid on the GPU,

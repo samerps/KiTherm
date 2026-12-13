@@ -354,6 +354,16 @@ def board_path(project: dict) -> Path:
     return (base / project["board"]).resolve()
 
 
+def board_stamp(project: dict) -> str:
+    """The board file's modification time (ns) and size, "" without one: changes when the
+    .kicad_pcb is saved again (in KiCad), so views of the board know to make themselves again."""
+    try:
+        st = board_path(project).stat()
+    except (OSError, KeyError, TypeError):
+        return ""
+    return f"{st.st_mtime_ns}:{st.st_size}"
+
+
 def output_dir(project: dict) -> Path:
     base = Path(project["_path"]).parent
     return (base / project.get("output_dir", "thermal_sim")).resolve()

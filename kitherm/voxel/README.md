@@ -37,7 +37,7 @@ Mac, and what each next phase starts from.
 | `native.py` | the GPU solve: `MetalBackend` (on `metal.py`, shared-storage buffers viewed as NumPy), `ShimBackend` (tests), `backend()` (cached; `KITHERM_VOXEL_BACKEND`), `NativeGMG`, `solve_refined_native` (float32 MG-CG on the device + float64 defect correction on the host) |
 | `msl_host.py` | compiles the MSL as C++ for the shim |
 | `solve.py` | `solve_project` (natural-convection and radiation loops, KiTherm's rules), `results` (results.json in the mesh method's shape), `run(proj, case)` |
-| `gridview.py` | the app's Voxel grid step: `describe(proj)` (grid lines, levels, parts, sizes, via k) and `plane(proj, ax, index)` (cell classes on one plane), from the same `raster.build` the solve uses, cached by project content |
+| `gridview.py` | the app's Voxel grid step: `describe(proj)` (grid lines, levels, parts, sizes, via k; with the air simulated the air run's grid from `airdomain.air_raster` + `air.grid_args`, its air and blocked cells and obstacles) and `plane(proj, ax, index, key)` (cell classes on one plane; `{stale}` if the project or board file changed since the grid with that key), from the same `raster.build` the solve uses, cached by project content and `project.board_stamp`; `stamp(proj)` (key and board stamp, no grid made) |
 | `case.py` | the case folder (`case.json`, `results.json`, `voxel.npz`, `grid.vtr`, with air also `air.npz`) and `VoxelCase`, which answers the server's view calls: `surface3d` (with air: each face's own h), `surface_view`, `slice_view`, `probe`, `probe_surface`, `analyse`, `air_payload` (the Results step's air sections) |
 | `msl_flow.py` | the air's GPU kernels, in MSL: momentum residual (QUICK advection, wall shear, buoyancy), coefficients, the z-line momentum solve, boundary rules (inlet, outlet, slip, wall, still-room open sides), divergence and correction, local time step, LVEL (`lvel_nut`), and the non-symmetric 7-point energy system (`apply_ns`, `resid_ns`, `zline_ns`, Gram-Schmidt dots) |
 | `flowsolve.py` | `SteadyFlow` (SIMPLEC with a local pseudo-time step; the pressure correction by `PoissonGMG`, MG-CG on `native.py`), `Turbulence` (LVEL / wake-only LVEL every 10 iterations; the wall distance once on the host) |
@@ -61,7 +61,8 @@ Mac, and what each next phase starts from.
   `results.open_case`, which returns a `VoxelCase` when `voxel.npz` exists.
 - App: `server.api_run` sends voxel projects to `solve` + `report` (no
   mesh stage); `server.get_case` and `api_result` read `voxel.npz`;
-  `analysis.solve_stamp` too; `api_voxel_grid` (the Grid step) and
+  `analysis.solve_stamp` too; `api_voxel_grid` (the Grid step; `stamp`
+  and plane `key`), `api_board` (the board again after a save in KiCad) and
   `environment()["voxel"]` (`voxel.gpu_info()`: the GPU's name).
 - `web/app.js`: `isVoxel()`, `applyMethod()` (the `voxel` class on
   `<body>`: `.meshonly` controls hide, `.voxelonly` ones show; step 7

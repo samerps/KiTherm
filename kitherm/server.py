@@ -762,7 +762,7 @@ class Handler(BaseHTTPRequestHandler):
             if l.type == "dielectric":
                 dk.setdefault(l.name, 0.3)
         return dict(project=proj, project_path=proj["_path"], saved=Path(proj["_path"]).exists(),
-                    board=board_json(board), presets=P.SOURCE_PRESETS, materials=P.MATERIALS, material_groups=P.MATERIAL_GROUPS,
+                    board=board_json(board), board_stamp=P.board_stamp(proj), presets=P.SOURCE_PRESETS, materials=P.MATERIALS, material_groups=P.MATERIAL_GROUPS,
                     surfaces=P.SURFACES, mesh=mesh_state(proj))
 
     def api_save(self, q, body):
@@ -1070,15 +1070,27 @@ class Handler(BaseHTTPRequestHandler):
 
     def api_voxel_grid(self, q, body):
         """The voxel grid of the project as it is in the browser (Grid step):
-        {project, project_path} -> grid lines, levels, parts and sizes;
-        with plane {ax: x|y|z, index} -> the cell classes on that plane."""
+        {project, project_path} -> grid lines, levels, parts and sizes (and the grid's key);
+        with plane {ax: x|y|z, index} (and key: the grid on show) -> the cell classes on that
+        plane, or {stale} if the project or board file changed since; with stamp: 1 -> the key
+        the grid would have now and the board file's stamp, no grid made (the step checks this
+        while it is on show, so a board saved again in KiCad shows at once)."""
         from .voxel import gridview
         proj = body["project"]
         proj["_path"] = body["project_path"]
+        if body.get("stamp"):
+            return gridview.stamp(proj)
         pl = body.get("plane")
         if pl:
-            return gridview.plane(proj, pl["ax"], int(pl["index"]))
+            return gridview.plane(proj, pl["ax"], int(pl["index"]), body.get("key"))
         return gridview.describe(proj)
+
+    def api_board(self, q, body):
+        """The board again, as api_open gives it (for the project as it is in the browser):
+        after the .kicad_pcb was saved again in KiCad."""
+        proj = body["project"]
+        proj["_path"] = body["project_path"]
+        return dict(board=board_json(P.load_board(proj)), board_stamp=P.board_stamp(proj))
 
     def api_mesh_auto(self, q, body):
         """Suggested element sizes for the project as it is in the browser."""
