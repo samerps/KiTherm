@@ -86,12 +86,12 @@ async function gvCheckShow(retry = 1) {
   const stale = now != null && Math.abs(now - c.cell_mm) > 1e-9;
   const [f0, f1] = c.factors;
   const rows = c.sources.map((s) => `<tr><td>${esc(s.ref)}</td><td>${fmt(s.T_coarse, 2)}</td><td><b>${fmt(s.T, 2)}</b></td><td>${fmt(s.T_fine, 2)}</td>` +
-    `<td class="${s.ok ? "" : "warnc"}">${s.error_K >= 0 ? "+" : ""}${fmt(s.error_K, 2)} K (${s.error_pct >= 0 ? "+" : ""}${fmt(s.error_pct, 1)} %)${s.how === "three grids" ? "" : " *"}</td></tr>`).join("");
-  el.innerHTML = `<p>${c.ok ? `<b>Fine enough:</b> every source's Tmax is within ${+c.tol_pct} % of its rise of what a much finer grid would give`
-    : `<b class="warnc">Too coarse:</b> a much finer grid would move at least one source's Tmax by more than ${+c.tol_pct} % of its rise`} (checked at ${+c.cell_mm} mm${c.auto ? ", automatic" : ""}, ${fmt(c.seconds, 0)} s).` +
+    `<td class="${s.ok ? "" : "warnc"}">${-s.error_K >= 0 ? "+" : ""}${fmt(-s.error_K, 2)} K (${-s.error_pct >= 0 ? "+" : ""}${fmt(-s.error_pct, 1)} %)${s.steady ? "" : " *"}</td></tr>`).join("");
+  el.innerHTML = `<p>${c.ok ? `<b>Fine enough:</b> the finer grid moves every source's Tmax by ${+c.tol_pct} % of its rise or less`
+    : `<b class="warnc">Too coarse:</b> the finer grid moves at least one source's Tmax by more than ${+c.tol_pct} % of its rise`} (checked at ${+c.cell_mm} mm${c.auto ? ", automatic" : ""}, ${fmt(c.seconds, 0)} s).` +
     (stale ? ` <span class="warnc">The cell size is now ${fmt(now, 3)} mm: check again.</span>` : "") + `</p>
-<table class="form"><tr><th>Source</th><th>Tmax °C, cells × ${f0}</th><th>× 1</th><th>× ${f1}</th><th>Grid error, estimated</th></tr>${rows}</table>` +
-    (c.sources.some((s) => s.how !== "three grids") ? `<p class="hint">* the three grids do not converge one way: a bound from the two finer ones, not an estimate.</p>` : "") +
+<table class="form"><tr><th>Source</th><th>Tmax °C, cells × ${f0}</th><th>× 1</th><th>× ${f1}</th><th>Finer grid moves it</th></tr>${rows}</table>` +
+    (c.sources.some((s) => !s.steady) ? `<p class="hint">* the three grids jump rather than settle: copper edges fall on one side of a cell face or the other. The change is about the size of the error left.</p>` : "") +
     (c.ok ? "" : `<p class="hint">Make the cell size smaller (untick auto), or set cells under the parts, and check again.</p>`);
 }
 

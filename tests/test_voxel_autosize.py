@@ -156,13 +156,11 @@ def test_cell_count_matches_the_grid(rel, vox):
 
 
 # ------------------------------------------------------------------ the grid check of one size
-def test_estimate_recovers_the_error():
-    for p_ in (1.0, 2.0):
-        T = lambda h: 50.0 + 4.0 * h ** p_
-        e, p, how = RF.estimate(T(0.3), T(0.2), T(0.15))
-        assert how == "three grids" and abs(p - p_) < 1e-6 and abs(e - 4.0 * 0.2 ** p_) < 1e-9
-    e, p, how = RF.estimate(60.0, 58.0, 59.0)                               # not one way: a bound
-    assert how.startswith("not one way") and abs(e) >= 2.0
+def test_estimate_is_the_change_to_the_finer_grid():
+    e, how, steady = RF.estimate(60.0, 58.0, 57.5)
+    assert e == 0.5 and steady
+    e, how, steady = RF.estimate(57.0, 58.0, 57.5)                        # jumps: not steady
+    assert e == 0.5 and not steady
 
 
 @pytest.mark.skipif(shutil.which("g++") is None, reason="needs a C++ compiler for the kernel shim")

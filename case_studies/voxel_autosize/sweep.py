@@ -4,7 +4,7 @@ Solves each board on uniform in-plane cell sizes from coarse to fine (the
 z cells as the defaults: 0.2 mm in the dielectric, 0.1 mm in the parts; no
 local refinement) and records every source's Tmax, the cell count and the
 time, with what the automatic size picks for that board. From these the
-README finds how far each size is from the finest grids (Richardson) and
+README (analyse.py) finds how far each size is from the finest grids and
 sets the rule's constants (kitherm/voxel/autosize.py).
 
     python case_studies/voxel_autosize/sweep.py                 # every board, every size that fits
@@ -52,7 +52,8 @@ SIZES = (0.5, 0.4, 0.3, 0.25, 0.2, 0.15, 0.12, 0.1, 0.08, 0.06, 0.05)
 def machine():
     if os.environ.get("KITHERM_VOXEL_BACKEND") == "shim":
         return "cloud_shim"
-    return platform.node().split(".")[0].lower() or "gpu"
+    # KITHERM_SWEEP_MACHINE names the results folder (the M4 runs: apple_m4)
+    return os.environ.get("KITHERM_SWEEP_MACHINE") or platform.node().split(".")[0].lower() or "gpu"
 
 
 def load(name):

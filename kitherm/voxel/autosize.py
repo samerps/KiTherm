@@ -38,7 +38,7 @@ import math
 
 import numpy as np
 
-CELLS_ACROSS = 2.0          # cells across the narrowest copper the heat must pass through
+CELLS_ACROSS = 2.5          # cells across the narrowest copper the heat must pass through (sweep: 2 left 3.5 %)
 CELLS_PER_SOURCE = 16.0     # cells across a heat source's smaller side
 MARGIN_MM = 2.0             # how far from a part its copper is looked at
 MIN_MM, MAX_MM = 0.05, 0.5

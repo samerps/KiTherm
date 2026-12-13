@@ -297,6 +297,19 @@
    "date": "2026-12-13"
   },
   {
+   "id": "voxel-autosize",
+   "title": "The voxel grid picks its own cell size",
+   "blurb": "The voxel cell size now comes from the board: thin copper next to the parts, the part sizes and the GPU's memory.",
+   "group": "Solver and mesh",
+   "docs": "case-studies/voxel_autosize/",
+   "kind": "case study",
+   "file": "case_studies/voxel_autosize/voxel_autosize_slides.pdf",
+   "summary": "The voxel method's in-plane cell size is automatic by default: the narrowest copper the heat must pass through next to each heat source (found by a morphological opening on a 20 µm raster) over 2.5 cells, each source's smaller side over 16 cells, rounded to a common size and grown until the grid fits 60 % of the GPU's working set. A sweep of 12 boards from 0.5 to 0.05mm on an Apple M4 (108 runs) set the constants: the automatic size lands within 1.7 % of the three finest grids on every board, the old fixed 0.2mm was off by up to 4.8 % on thin tracks and used 2.2 to 4 times more cells under large packages. The rise jumps with the cell size, so Check this cell size solves at x1.5, x1 and x0.75 and reports how far the finer grid moves each Tmax.",
+   "source": "The voxel method's own finest grids (0.05 to 0.3mm) on the same boards",
+   "steps": [5, 6],
+   "date": "2026-12-13"
+  },
+  {
    "id": "to220-vertical",
    "title": "A TO-220 standing upright: through-hole parts",
    "blurb": "A TO-220 standing upright: through-hole parts against the datasheet.",

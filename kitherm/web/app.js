@@ -2616,7 +2616,7 @@ async function loadResult(name) {
     (r.grid_check && r.grid_check.sources ? (() => {
       const c = r.grid_check, w = c.sources.reduce((a, b) => (Math.abs(b.error_pct) > Math.abs(a.error_pct) ? b : a), c.sources[0]);
       return `. Grid check of this cell size (× ${c.factors[0]}, × 1, × ${c.factors[1]}): ${c.ok ? "fine" : "too coarse"}` +
-        (w ? `, the largest estimated grid error ${w.error_K >= 0 ? "+" : ""}${fmt(w.error_K, 2)} K on ${esc(w.ref)} (${w.error_pct >= 0 ? "+" : ""}${fmt(w.error_pct, 1)} % of its rise)` : "");
+        (w ? `: the finer grid moves ${esc(w.ref)}'s Tmax most, by ${fmt(Math.abs(w.error_K), 2)} K (${fmt(Math.abs(w.error_pct), 1)} % of its rise)` : "");
     })() : "") +
     `. Temperatures are reported in °C; rises are above the reference ${fmt(r.T_ref_C, 1)} °C (coolest fixed boundary, else ambient).`;
   $("#vtuPath").textContent = "ParaView file: " + r.vtu;
