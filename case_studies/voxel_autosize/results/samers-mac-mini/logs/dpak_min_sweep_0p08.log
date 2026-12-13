@@ -1,0 +1,6 @@
+kitherm v0.3.0 · build 66 (13a08ee) · 2026-12-13
+voxel method on the GPU (metal)
+voxel grid: 627 x 626 x 38 = 14,915,076 cells; dx 0.0771-0.08 mm, dy 0.0789-0.08 mm, dz 20 um-0.191 mm; 3,321,552 active (0.4 s)
+solder mask: top_bare 576 of 386958 faces in openings
+natural convection, solve 1: largest h change 48.6 % (4 linear solves so far)
+natural convection, solve 2: largest h change 2.4 % (8 linear solves so far)
