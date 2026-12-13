@@ -54,3 +54,16 @@ Newest last. Times UTC, 12-13 Dec 2026. Branch `claude/project-thread-p28lka`.
   meet near 212 K**: the default voxel grid reads about +3 %, the default mesh about −4 %.
 - 00:55 Merged main (PR 50, phase 3): conflict in `raster.build` (region crop vs local lines),
   both kept; pad lines and refinement zones clamped to the region.
+- 01:20 Voxel 0.025 mm on the no-copper case (cloud shim, 9.1 M cells, 22 min; Mac 80 s):
+  213.21 K. Steps 1.51 then 0.78 K: about first order, heading for about 212.4 K.
+- 01:05-01:58 Mac M4 (worktree `~/kitherm-parts`): `conv_*` grids on the spokes variants and
+  boards and the QFN, and every package and buck case again after the attach-fill fix (parts on
+  copper pads: unchanged to 3 decimals, as expected). Results merged from the Mac's branch.
+- 01:30 Spokes board, mesh with 0.1 / 0.05 mm forced next to the part: 43.94 / 44.15 K (adaptive
+  43.90); voxel 45.26 / 44.84 / 44.68 K at 0.1 / 0.05 / 0.025 mm. 1.2 % apart.
+- 02:15 QFN board, mesh forced 0.1 / 0.05 mm: 57.41 / 57.49 K (31 min for the 0.9 M-element
+  run with its convection loop), below the adaptive mesh's 57.89; voxel 59.80 / 59.44 / 59.11 K,
+  still falling 0.33 K a step. 2.1 % apart, neither side settled.
+- 02:30 README, deck (`slides.py`), decks.json entry and preview, CHANGELOG. Tests: 124 pass,
+  9 skipped; `test_voxel_gpu.py::test_native_solver_matches_direct` needs PyTorch, which this
+  container lacks (unchanged from main).

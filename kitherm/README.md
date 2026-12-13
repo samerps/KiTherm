@@ -1828,7 +1828,8 @@ the heat's path, in parallel across it). The die's heat goes to the cells
 it fills, by share. Where no copper lies under a part, its attach or
 solder fills the copper layer's height down to the laminate, as the mesh
 method's attach volume does. On the package studies (TO-247, DPAK,
-TO-220) the voxel grid reads 1.2–3.2 % above the mesh method, and on the
+TO-220) the voxel grid reads 1.6–3.2 % above the mesh method (1.2–2.1 % with
+local refinement), and on the
 buck board with Q1, Q2, U1 and L4 as STEP parts 1.8–2.8 %.
 
 Vias get the same conductivity as with the mesh method: `materials.via_k`

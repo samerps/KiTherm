@@ -184,7 +184,13 @@ included).
   `case_studies/voxel_parts` against the TO-247, DPAK and TO-220 studies,
   a thermal-relief spokes board, a QFN-32 thermal pad board and the buck
   with four STEP parts. Per-solid results come from
-  `Raster.sources[ref]["solids"]` and carry the solids' names.
+  `Raster.sources[ref]["solids"]` and carry the solids' names. With no
+  copper under a part, `raster._fill_gap` fills the copper layer's height
+  under its attach. Packages 1.6-3.2 % above the mesh method at 0.2 mm
+  (1.2-2.1 % local), buck 1.8-2.8 %. The phase 5 1 % gate is not met as
+  written: the mesh method's per-part sizes and adaptive mesh leave its
+  answer 1-4 % low, and refined from both sides the two are 1.2-2.1 % apart
+  and still closing (`case_studies/voxel_parts/README.md`).
 - **Phase 6, air flow**: done (above, *Air flow*); the caveats stay open.
 - **Phase 7, everything that uses the solve**: coupling, network, sweep,
   adapt, the post-processing tools (they call `results.Case` methods such as
