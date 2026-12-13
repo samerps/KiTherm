@@ -90,7 +90,7 @@ function offInUse() {
     out.push({ key: "buoyancy", what: "buoyancy in the airflow simulation", where: "Boundary conditions › Airflow",
       fixLabel: "Run this board without buoyancy", fix: () => { delete a.buoyancy; } });
   const ad = (p.solver || {}).adapt || {};
-  if (ad.enabled && !feat("adaptive_mesh"))
+  if (ad.enabled && !feat("adaptive_mesh") && p.method !== "voxel")      // a voxel project's grid check needs no switch
     out.push({ key: "adaptive_mesh", what: "the adaptive mesh", where: "Solve › Adaptive mesh", fixLabel: "Run this board without the adaptive mesh",
       fix: () => { p.solver.adapt = { ...ad, enabled: false }; } });
   if (p.method === "voxel" && !feat("voxel_method"))
@@ -530,7 +530,7 @@ function renderStep1() {
 // (a rectilinear grid on the GPU, kitherm/voxel); experimental: shown when
 // Settings › Voxel method is on, or the project already uses it
 const METHODS = [["mesh", "Gmsh mesh", "Gmsh meshes the board and the parts; Elmer or SPARTA solves. Every feature, any computer."],
-  ["voxel", "Voxel grid (GPU)", "A rectilinear grid whose layers follow the stack-up, solved on the GPU: no mesh to build, seconds to a minute. Apple Silicon Macs only for now; still air and fans solve board and air together on the grid; no cropped region or studies yet."]];
+  ["voxel", "Voxel grid (GPU)", "A rectilinear grid whose layers follow the stack-up, solved on the GPU: no mesh to build, seconds to a minute. Apple Silicon Macs only for now; still air and fans solve board and air together on the grid; every study and post-processing tool, and a grid check in place of the adaptive mesh."]];
 const isVoxel = () => !!(S.proj && S.proj.method === "voxel");
 // body.voxel hides the mesh-only controls (.meshonly) and shows .voxelonly ones; step 7 becomes "Voxel grid"
 function applyMethod() {
@@ -2091,6 +2091,14 @@ function renderStep6() {
     changed();
   };
   $("#adaptOn").onchange = setAdapt; $("#adaptPasses").onchange = setAdapt;
+  // the voxel method's grid check: the same solver.adapt settings (kitherm/voxel/refine.py)
+  $("#gridChkOn").checked = !!ad.enabled; $("#gridChkPasses").value = ad.passes || 3;
+  const setGrid = () => {
+    S.proj.solver = { ...(S.proj.solver || {}) };
+    S.proj.solver.adapt = { ...(S.proj.solver.adapt || {}), enabled: $("#gridChkOn").checked, passes: Math.max(1, Math.min(4, parseInt($("#gridChkPasses").value) || 3)) };
+    changed(); renderStudy();
+  };
+  $("#gridChkOn").onchange = setGrid; $("#gridChkPasses").onchange = setGrid;
   const am = S.data && S.data.mesh && S.data.mesh.adapted;
   $("#adaptState").textContent = am
     ? `Adapted mesh on disk (${am.steps.map((n) => (n / 1e3).toFixed(0) + "k").join(" → ")} tets, ${am.passes} refinement pass(es), ` +
@@ -2108,6 +2116,27 @@ const STUDY_HINT = {
   network: "Solves the case, then once per heat source at 1 W: a junction → case → solder → PCB → ambient resistance ladder for each source (the same solves also give the coupling matrix).",
   sweep: "Solves the case, then once per value of one setting: every source's Tmax against it.",
 };
+const STUDY_HINT_VOXEL = {
+  coupling: "Solves the case, then the case made linear at its temperatures (natural h and radiation frozen there) once with no power and once per heat source at 1 W, on the same grid and GPU set-up: each source's self heating and how much it heats the others (K/W), and instant what-if powers in Results.",
+  network: "Solves the case, then once per heat source at 1 W on the same grid: a junction → case → solder → PCB → ambient resistance ladder for each source, from the exact heat across each cell face (the same solves also give the coupling matrix).",
+  sweep: "Solves the case, then once per value of one setting, each a full solve on the GPU: every source's Tmax against it.",
+};
+async function renderSweepRows(st) {
+  let pars = [];
+  try { pars = (await api("sweep_params", { project: S.proj })).params; } catch (e) { pars = []; }
+  st.sweep = st.sweep || {};
+  if (pars.length && !pars.some((p) => p.id === st.sweep.param)) st.sweep.param = pars[0].id;   // keep it if the list failed to load
+  const p = pars.find((x) => x.id === st.sweep.param);
+  $("#swPar6").innerHTML = pars.map((x) => `<option value="${esc(x.id)}" ${x.id === st.sweep.param ? "selected" : ""}>${esc(x.label)} (now ${+x.value.toPrecision(4)} ${esc(x.unit)})</option>`).join("");
+  if (!st.sweep.values || !st.sweep.values.length) st.sweep.values = [0.5, 0.75, 1, 1.5, 2].map((f) => +(((p && p.value) || 1) * f || f).toPrecision(3));
+  $("#swVals6").value = st.sweep.values.join(", ");
+  $("#swPar6").onchange = (e) => { st.sweep.param = e.target.value; st.sweep.values = []; changed(); renderStudy(); };
+  $("#swVals6").onchange = (e) => {
+    st.sweep.values = e.target.value.split(/[,;\s]+/).filter(Boolean).map(Number).filter((v) => isFinite(v));
+    changed(); renderStudy();
+  };
+  $("#swInfo6").textContent = `${st.sweep.values.length} value(s)` + (p ? ` · now ${+p.value.toPrecision(4)} ${p.unit}` : "") + (st.sweep.values.length > 40 ? " · at most 40" : "");
+}
 async function renderStudy() {
   S.proj.solver = S.proj.solver || {};
   const st = (S.proj.solver.study = S.proj.solver.study || { type: "general" });
@@ -2115,19 +2144,32 @@ async function renderStudy() {
   const vx = isVoxel();
   $$("#studySeg button").forEach((b) => {
     b.classList.toggle("on", b.dataset.t === st.type);
-    b.disabled = vx && b.dataset.t !== "general";
-    b.title = b.disabled ? "mesh method only for now" : "";
+    b.disabled = false;
+    b.title = "";
     b.onclick = () => { st.type = b.dataset.t; changed(); renderStudy(); };
   });
-  if (vx) {           // the voxel method: one general solve on the GPU, nothing else yet
-    $$("section[data-step='6'] tr.st").forEach((r) => r.classList.toggle("hidden", !r.classList.contains("st-general")));
-    $("#studyHint").innerHTML = st.type === "general" ? esc(STUDY_HINT.general)
-      : `<span class="warnc">The coupling matrix, thermal network and parameter sweep run with the mesh method only for now: pick General solve.</span>`;
-    const still_ = airOn() && airMode() === "still";
-    $("#solveBtn").textContent = !airOn() ? "Run on the GPU" : still_ ? "Run in still air on the GPU" : "Run with the fan on the GPU";
-    $("#runPlan").textContent = airOn()
+  if (vx) {           // the voxel method: every study on the GPU; with the air simulated, the general solve only
+    const air_ = airOn();
+    $$("#studySeg button").forEach((b) => {
+      b.disabled = air_ && b.dataset.t !== "general";
+      b.title = b.disabled ? "with the air simulated the voxel method runs the general study only" : "";
+    });
+    $$("section[data-step='6'] tr.st").forEach((r) => r.classList.toggle("hidden", !r.classList.contains("st-" + st.type)));
+    const gc = st.type === "general" && !air_ && S.proj.solver.adapt && S.proj.solver.adapt.enabled;
+    $("#studyHint").innerHTML = air_ && st.type !== "general"
+      ? `<span class="warnc">With the air simulated (Boundary conditions › Airflow) the voxel method runs the general study only: board, parts and air together are not linear in the powers.</span>`
+      : esc(STUDY_HINT_VOXEL[st.type] || STUDY_HINT[st.type] || "");
+    if ($("#gridChkRow")) $("#gridChkRow").classList.toggle("hidden", st.type !== "general" || air_);
+    const still_ = air_ && airMode() === "still";
+    $("#solveBtn").textContent = !air_ ? (gc ? "Run with the grid check on the GPU" : "Run on the GPU") : still_ ? "Run in still air on the GPU" : "Run with the fan on the GPU";
+    if (st.type === "sweep" && !air_) await renderSweepRows(st);
+    const extra = { general: 0, coupling: n, network: n, sweep: ((st.sweep && st.sweep.values) || []).length }[st.type] || 0;
+    $("#runPlan").textContent = air_
       ? `makes the grid with a box of air around the board, then iterates the air's flow on the GPU, solving board and air temperatures every ${(S.proj.voxel || {}).check_every || 20} iterations until the parts' temperatures settle (minutes)`
-      : "makes the grid, then solves on the GPU, again for natural convection and radiation until they settle (seconds to a minute)";
+      : gc ? `solves on the project's grid, then on finer grids (cell sizes × 0.71 a pass, about 2.8 × the cells) until every source's Tmax settles, up to ${S.proj.solver.adapt.passes || 3} refinement passes`
+      : "makes the grid, then solves on the GPU, again for natural convection and radiation until they settle (seconds to a minute)" +
+        (st.type === "coupling" || st.type === "network" ? `; then the case linearised at its temperatures, one GPU solve with no power and one per heat source at 1 W (${extra}), on the same grid`
+          : st.type === "sweep" ? `; then one full solve per value (${extra})` : "");
     return;
   }
   $$("section[data-step='6'] tr.st").forEach((r) => r.classList.toggle("hidden", !r.classList.contains("st-" + st.type)
@@ -2135,22 +2177,7 @@ async function renderStudy() {
   $("#adaptOff").innerHTML = offNotice(["adaptive_mesh"]);
   wireOffFix($("#adaptOff"), () => { renderStep6(); saveStateShow(); });
   $("#studyHint").textContent = STUDY_HINT[st.type] || "";
-  if (st.type === "sweep") {
-    let pars = [];
-    try { pars = (await api("sweep_params", { project: S.proj })).params; } catch (e) { pars = []; }
-    st.sweep = st.sweep || {};
-    if (pars.length && !pars.some((p) => p.id === st.sweep.param)) st.sweep.param = pars[0].id;   // keep it if the list failed to load
-    const p = pars.find((x) => x.id === st.sweep.param);
-    $("#swPar6").innerHTML = pars.map((x) => `<option value="${esc(x.id)}" ${x.id === st.sweep.param ? "selected" : ""}>${esc(x.label)} (now ${+x.value.toPrecision(4)} ${esc(x.unit)})</option>`).join("");
-    if (!st.sweep.values || !st.sweep.values.length) st.sweep.values = [0.5, 0.75, 1, 1.5, 2].map((f) => +(((p && p.value) || 1) * f || f).toPrecision(3));
-    $("#swVals6").value = st.sweep.values.join(", ");
-    $("#swPar6").onchange = (e) => { st.sweep.param = e.target.value; st.sweep.values = []; changed(); renderStudy(); };
-    $("#swVals6").onchange = (e) => {
-      st.sweep.values = e.target.value.split(/[,;\s]+/).filter(Boolean).map(Number).filter((v) => isFinite(v));
-      changed(); renderStudy();
-    };
-    $("#swInfo6").textContent = `${st.sweep.values.length} value(s)` + (p ? ` · now ${+p.value.toPrecision(4)} ${p.unit}` : "") + (st.sweep.values.length > 40 ? " · at most 40" : "");
-  }
+  if (st.type === "sweep") await renderSweepRows(st);
   const extra = { general: 0, coupling: n, network: n > 1 ? n : 0, sweep: ((st.sweep && st.sweep.values) || []).length }[st.type];
   const am = airMethod();
   const buoyOn = airOn() && am === "simulation" && !!S.proj.airflow.buoyancy;
@@ -2514,7 +2541,7 @@ function airScaleText(h, field, own, lo, hi) {
 async function loadResult(name) {
   const r = await api("result", undefined, { project: S.path, case: name });
   S.result = r;
-  $("#resBlend").classList.toggle("hidden", r.method === "voxel");      // the Blender export reads the mesh
+  $("#resBlend").classList.remove("hidden");      // mesh or voxel grid (kitherm/voxel/blender.py: the grid as tetrahedra)
   const hasH = Object.values(r.surfaces || {}).some((v) => v.h_W_m2K !== undefined && v.h_W_m2K !== null);
   $("#viewH").classList.toggle("hidden", !hasH);
   if (!hasH && S.view === "h") { S.view = "3d"; $$("#viewSeg button").forEach((x) => x.classList.toggle("on", x.dataset.view === "3d")); }
@@ -2569,7 +2596,14 @@ async function loadResult(name) {
     : " · fixed-temperature heat estimated from element gradients (Elmer's reaction heat was not saved): rough on coarse meshes";
   $("#balance").textContent = `Heat out ${fmt(r.heat_out_W, 3)} W vs ${fmt(r.power_in_W, 3)} W in` + how +
     (r.notes || []).map((n) => ". Note: " + n).join("") +
-    (r.adapt && r.adapt.history && r.adapt.history.length ? (() => {
+    (r.adapt && r.adapt.kind === "grid" && r.adapt.history && r.adapt.history.length ? (() => {
+      const h = r.adapt.history, last = h[h.length - 1];
+      return `. Grid check: ${h.length - 1} refinement pass(es), ${h.map((p) => (p.active / 1e3).toFixed(0) + "k").join(" → ")} cells` +
+        (last.change_K !== undefined ? `, Tmax changed ${fmt(last.change_K, 3)} K in the last pass` : "") +
+        (last.remaining_K !== undefined ? ` (about ${fmt(last.remaining_K, 3)} K more predicted from further passes)` : "") +
+        (r.adapt.converged ? "" : r.adapt.stopped ? ` (stopped: ${esc(r.adapt.stopped)})` : " (not settled)") +
+        (last.sizes ? `; this case: cells ${fmt(last.sizes.cell_mm, 3)} mm in-plane, ${fmt(last.sizes.dz_dielectric_mm, 3)} mm in the dielectric, ${fmt(last.sizes.dz_part_mm, 3)} mm in the parts` : "");
+    })() : r.adapt && r.adapt.history && r.adapt.history.length ? (() => {
       const h = r.adapt.history, last = h[h.length - 1];
       return `. Adaptive mesh: ${h.length - 1} refinement pass(es), ${h.map((p) => (p.elements / 1e3).toFixed(0) + "k").join(" → ")} tets` +
         (last.change_K !== undefined ? `, Tmax changed ${fmt(last.change_K, 3)} K in the last pass` : "") +

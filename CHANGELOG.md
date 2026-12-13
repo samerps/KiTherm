@@ -26,9 +26,16 @@ Documentation: <https://samerps.github.io/KiTherm/>. Videos: the
   section with every cell's material and the cell faces, beside a 3D view
   showing where the planes are), and mesh-only
   settings are hidden. Vias get the same conductivity as with the mesh.
-  Apple Silicon Macs (Metal, nothing extra to install) for now; cropped
-  regions, the studies and the post-processing tools stay mesh-only so
-  far. Existing projects stay on the mesh method.
+  Apple Silicon Macs (Metal, nothing extra to install) for now. Existing
+  projects stay on the mesh method.
+- **Studies and post-processing with the voxel method**: the coupling
+  matrix and thermal network (the case made linear at its temperatures,
+  then one GPU solve per heat source on the same grid; they give the case
+  back exactly), the parameter sweep, line profiles, component
+  temperatures, heat paths, the report and *Compare cases*, which can also
+  set a voxel case beside a mesh case of the same board. A **grid check**
+  takes the adaptive mesh's place: finer grids until every Tmax settles.
+  The Blender export takes voxel cases too.
 - **Still air and fans with the voxel method**: board, parts and a box of
   air solved together on the GPU grid (steady flow, laminar or LVEL,
   buoyancy, the parts in the air's way); no air mesh, no board-air loop.

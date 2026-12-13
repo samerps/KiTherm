@@ -52,9 +52,15 @@ def _solve(op, b, x0, tol, solver):
     return solve_refined_native(op, b, backend=solver, x0=x0, tol=tol, pre=2, post=2)
 
 
-def solve_project(proj, solver=None, tol=1e-9, log=print, frozen_h=None, rad_tol=1e-4, max_rad=30, grid=None):
+def solve_project(proj, solver=None, tol=1e-9, log=print, frozen_h=None, rad_tol=1e-4, max_rad=30, grid=None,
+                  rad_lin=None):
     """-> (res, raster, theta, recs, prts). solver: None (the GPU backend),
-    a backend name, or a callable(op, b, x0, tol) -> (x, info) for tests."""
+    a backend name, or a callable(op, b, x0, tol) -> (x, info) for tests.
+    frozen_h: natural-convection h per group, kept (no h loop).
+    rad_lin: callable(Faces) -> face temperatures (K) of a solved case:
+    radiation linearised there (the secant h_rad = eps sigma (Tf^2 + Ta^2)
+    (Tf + Ta), frozen), so the problem is linear and one solve settles it
+    (the studies' unit solves, kitherm.voxel.studies; as elmer's _rad_lin)."""
     from .. import natural as N
     g = dict(settings(proj), **(grid or {}))
     t0 = time.perf_counter()
@@ -100,7 +106,14 @@ def solve_project(proj, solver=None, tol=1e-9, log=print, frozen_h=None, rad_tol
                         bcs.append((f, "fixed", {"theta": th, "name": gname, "part": ip}))
                         continue
                     key = (ip, gname)
-                    if eps > 0:
+                    if eps > 0 and rad_lin is not None:          # linearised at a solved case: exact there
+                        Tf = np.asarray(rad_lin(f), float)
+                        hr = eps * SIGMA * (Tf ** 2 + Ta ** 2) * (Tf + Ta)
+                        hn = hc + hr
+                        tref = (hc * (th + Ta) + hr * Ta) / hn
+                        bcs.append((f, "conv", {"h": hn, "theta": tref - Ta, "name": gname, "eps": eps, "hc": hc,
+                                                "theta_air": th, "key": key, "part": ip, "rad_lin": True}))
+                    elif eps > 0:
                         T0 = tf0.get(key, np.full(len(f.cell), Ta + 20.0))
                         hn = hc + 4 * eps * SIGMA * T0 ** 3
                         tref = (hc * (th + Ta) + eps * SIGMA * (3 * T0 ** 4 + Ta ** 4)) / hn
@@ -117,6 +130,8 @@ def solve_project(proj, solver=None, tol=1e-9, log=print, frozen_h=None, rad_tol
             timing["assemble"] += ta1 - ta0
             timing["solve"] += ta2 - ta1
             solves.append({k: v for k, v in sinfo.items() if isinstance(v, (int, float, str))})
+            if rad_lin is not None:
+                break                                    # linear: nothing to iterate
             worst = 0.0
             for f, kind, p, G in recs:
                 if kind != "conv" or p.get("eps", 0) <= 0:

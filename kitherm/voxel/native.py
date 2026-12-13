@@ -261,12 +261,18 @@ class NativeGMG:
         return B.view(self.xs).copy(), it, rel
 
 
-def solve_refined_native(op, b, backend=None, tol=1e-9, inner_tol=1e-4, max_outer=10, x0=None, log=None, **mg_kw):
-    """float32 GPU solves + float64 host defect correction, as device.solve_refined."""
+def solve_refined_native(op, b, backend=None, tol=1e-9, inner_tol=1e-4, max_outer=10, x0=None, log=None, gmg=None,
+                         **mg_kw):
+    """float32 GPU solves + float64 host defect correction, as device.solve_refined.
+    gmg: a NativeGMG already set up on this op (several right-hand sides on one
+    operator: the studies' unit solves, kitherm.voxel.studies)."""
     t0 = time.perf_counter()
-    if backend is None or isinstance(backend, str):
-        backend = globals()["backend"](backend)
-    M = NativeGMG(op, backend=backend, **mg_kw)
+    if gmg is not None:
+        M = gmg
+    else:
+        if backend is None or isinstance(backend, str):
+            backend = globals()["backend"](backend)
+        M = NativeGMG(op, backend=backend, **mg_kw)
     t1 = time.perf_counter()
     x = np.zeros_like(b) if x0 is None else x0.astype(np.float64).copy()
     bn = float(np.linalg.norm(b)) or 1.0

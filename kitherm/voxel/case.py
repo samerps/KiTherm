@@ -82,6 +82,8 @@ def write(case_dir: Path, proj: dict, res: dict, r, theta, recs, prts, results: 
     fr = r.frame["frame"]
     zf = g.zf * 1e3 - z_shift_mm
     extra = dict(face_h=cat(fh, np.float32)) if face_h is not None else {}
+    zb0 = float(r.frame.get("z_shift", 0.0)) * 1e3 - z_shift_mm          # the board's bottom face in this frame
+    extra["board_z"] = np.array([zb0, zb0 + float(r.levels[-1]["z1"] - r.levels[0]["z0"])])
     np.savez_compressed(case_dir / FILE, xf=g.xf * 1e3, yf=g.yf * 1e3, zf=zf, T=T, src=src,
                         src_refs=np.array(refs), face_cell=cat(cell, np.int64), face_dir=cat(dirs, np.int8),
                         face_group=cat(grp, np.int16), face_T=cat(tf, np.float32), groups=np.array(names),
@@ -148,6 +150,7 @@ class VoxelCase:
         self.groups = [str(s) for s in z["groups"]]
         self.cx, self.cy = float(z["cx"]), float(z["cy"])
         self.face_h = z["face_h"] if "face_h" in z.files else None      # with air: h into the air per face
+        self.board_z = tuple(float(v) for v in z["board_z"]) if "board_z" in z.files else None   # bottom, top (mm)
         self.air_file = self.dir / "air.npz"
         fin = np.isfinite(self.Tc)
         self.T_min, self.T_max = float(self.Tc[fin].min()), float(self.Tc[fin].max())
@@ -280,9 +283,24 @@ class VoxelCase:
         ok = (i >= 0) & (i < len(lines) - 1)
         return np.clip(i, 0, len(lines) - 2), ok
 
-    def probe(self, pts_board):
-        """Temperature of the cell holding each board-frame point (x, y, z mm); NaN outside."""
+    def probe(self, pts_board, tol=1e-3):
+        """Temperature of the cell holding each board-frame point (x, y, z mm); NaN outside.
+        A point on a face between material and nothing (a mesh node on the
+        board's surface) takes the material cell within tol mm of it."""
         p = np.asarray(pts_board, float).reshape(-1, 3)
+        T = self._probe(p)
+        if tol:
+            for ax in (2, 0, 1):
+                for sgn in (-1, 1):
+                    miss = ~np.isfinite(T)
+                    if not miss.any():
+                        return T
+                    q = p[miss].copy()
+                    q[:, ax] += sgn * tol
+                    T[miss] = self._probe(q)
+        return T
+
+    def _probe(self, p):
         mx, my = self.to_model(p[:, 0], p[:, 1])
         i, oi = self._locate(self.xf, mx)
         j, oj = self._locate(self.yf, my)
