@@ -7,7 +7,12 @@ Start KiTherm with a solved copy of the buck DC-DC example first (case
     python manual/tools/ui_shots.py /path/to/buck_dcdc.thermal.json OUT_DIR [shot ...]
 
 Shots: steps_nav board_open board_browse board_3d sources bcs mesh solve
-results results_more bc_fan settings materials vias parts. *parts* switches
+results results_more bc_fan settings materials vias parts; and for the voxel
+method board_method voxel_grid solve_voxel results_voxel voxel_air, on a copy
+switched to Board › Method › Voxel grid with a solved case "voxel"
+(`kitherm run <project> --method voxel --case voxel`; on a computer with no
+Apple GPU, KITHERM_VOXEL_BACKEND=shim solves with the same kernels on the
+CPU, slowly). *parts* switches
 U1 to its 3D model and *bc_fan* picks a fan (then Off again), so they change
 the project: run them on a copy. The page is taken at 2x
 (deviceScaleFactor 2); the docs show the files at half their width.
@@ -273,6 +278,72 @@ with sync_playwright() as p:
         crop(pg, f("parts_model"), ["#pmMain"], marks=[('#pmMode button[data-m="step"]', "1")], pad=8,
              max_h=900)
     shot("parts", parts)
+
+    # --- The voxel method: run these on a copy of the buck example switched to
+    # Board › Method › Voxel grid, with a solved case named "voxel" (see the
+    # docstring); voxel_air switches the fan on, so it comes last.
+    def board_method():
+        pg.set_viewport_size({"width": 1000, "height": 900})     # a narrower card: its text fills the shot
+        go_step(pg, 1, 1500)
+        crop(pg, f("board_method"), ["#methodBox .box"],
+             marks=[('#methodSeg button[data-m="voxel"]', "1"), ("#methodBox p[data-keep] b", "")], pad=8)
+        pg.set_viewport_size({"width": 1440, "height": 900})
+    shot("board_method", board_method)
+
+    def gv_part(ref):
+        opts = pg.eval_on_selector_all("#gvJump option", "os => os.map(o => [o.value, o.textContent])")
+        pg.select_option("#gvJump", [v for v, t in opts if t.startswith(ref + " ")][0])
+        pg.wait_for_timeout(5000)
+
+    def voxel_grid():
+        go_step(pg, 5, 8000)
+        pg.click("#gvAutoWhy details.gvwhy summary")
+        pg.wait_for_timeout(500)
+        crop(pg, f("voxel_sizes"), [".box:has(#gridSizes)", ".box:has(#gridStats)"],
+             marks=[("label:has(#gvAuto)", "1"), ("#gvAutoWhy details.gvwhy summary", "2"), ("#gvCheckBtn", "3")],
+             pad=8)
+        pg.click("#gvAutoWhy details.gvwhy summary")
+        gv_part("Q2")                    # zoom to Q2, then down to the F.Cu layer
+        gv_part("F.Cu")
+        crop(pg, f("voxel_planes"), [".gridview"],
+             marks=[("#gvAx", "1"), ("#gvPos", "2"), ("#gvJump", "3")], pad=6)
+        pg.click('#gvAx button[data-ax="y"]')
+        pg.wait_for_timeout(5000)
+        crop(pg, f("voxel_section"), [".gridview .gvplane"], pad=4)
+        pg.click('#gvAx button[data-ax="z"]')
+    shot("voxel_grid", voxel_grid)
+
+    def solve_voxel():
+        go_step(pg, 6, 1500)
+        crop(pg, f("solve_voxel"), [".box:has(#studySeg)"],
+             marks=[("#voxSolver", "1"), ("#gridChkRow td:nth-child(2)", "2"), ("#solveBtn", "3")], pad=8)
+    shot("solve_voxel", solve_voxel)
+
+    def results_voxel():
+        go_step(pg, 7, 1500)
+        pg.select_option("#caseSel", "voxel")
+        pg.wait_for_timeout(15000)
+        pg.click('#viewSeg button[data-view="slice"]')
+        pg.wait_for_timeout(8000)
+        crop(pg, f("results_voxel_section"), [".box:has(#viewSeg)"], pad=6)
+        pg.click('#viewSeg button[data-view="top"]')
+    shot("results_voxel", results_voxel)
+
+    def voxel_air():
+        go_step(pg, 4, 1500)
+        pg.click('#airMode button[data-mode="fan"]')
+        pg.wait_for_timeout(2500)
+        crop(pg, f("bc_fan_voxel"), [".box:has(#airMode)"],
+             marks=[('#airMode button[data-mode="fan"]', "1")], pad=8, max_h=345)
+        go_step(pg, 5, 10000)
+        gv_part("Q2")
+        pg.click('#gvAx button[data-ax="y"]')
+        pg.wait_for_timeout(6000)
+        crop(pg, f("voxel_air"), [".gridview"], pad=6)
+        go_step(pg, 4, 1500)
+        pg.click('#airMode button[data-mode="off"]')
+        pg.wait_for_timeout(1500)
+    shot("voxel_air", voxel_air)
 
     print("errors:", errs[:10])
     b.close()

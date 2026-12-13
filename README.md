@@ -43,8 +43,10 @@ browser.
   - a heat flux.
 - **Airflow:** a fan (air speed or CFM, open air or a duct), or still air
   with buoyancy; a quick textbook h, or the air around the board simulated.
-- **Mesh and solve:** Gmsh meshes the board; the built-in SPARTA solver runs
-  on the CPU or GPU, or Elmer FEM instead.
+- **Two ways to solve** ([mesh or voxel](#two-ways-to-solve-mesh-or-voxel)):
+  Gmsh meshes the board and SPARTA (CPU or GPU) or Elmer FEM solves it, on
+  any computer; or the board goes on a voxel grid solved on the GPU, 7–17×
+  faster (Apple Silicon for now).
 - **Results:**
   - temperature and thermal resistance per part;
   - maps, cross-sections and a 3D view;
@@ -87,6 +89,35 @@ browser.
 <td><b>Checked</b> against 22 measured still-air boards (<a href="case_studies/natural_check">study</a>)</td>
 </tr>
 </table>
+
+## Two ways to solve: mesh or voxel
+
+Since 0.4.0 a project is solved one of two ways, picked under
+*Board › Method*. Each project keeps its own method, and switching keeps
+every setting: only a new run is needed.
+
+![A power MOSFET on a 4-layer board, cut through: the mesh's triangles follow every edge, the voxel grid's equal cells take the material at their centre](docs/images/readme/mesh_vs_voxel_materials.webp)
+
+![The same section solved: the mesh and the voxel grid give the same hot spot over the die](docs/images/readme/mesh_vs_voxel_temperature.webp)
+
+| | Mesh | Voxel grid |
+|---|---|---|
+| How | Gmsh fills the board and parts with tetrahedra that follow every edge; SPARTA or Elmer solves | the board, vias and parts on a grid whose rows follow the stack-up; built in about a second, solved on the GPU |
+| Runs on | any computer | an Apple Silicon Mac (Metal); CUDA is planned |
+| Buck example, Apple M4, file to temperatures | 198 s (conduction) to 746 s (still air simulated) | 16 s to 80 s: **7–17× faster** |
+| Cell or element size | *Auto all sizes*, or the adaptive mesh | automatic, from the narrowest copper next to each heat source; *Check this cell size* |
+| Not yet | | the KiCad (kicad-cli) copper; with the air simulated, the coupling matrix, thermal network, sweep, grid check and heat paths |
+
+**Which one?** On a Mac with Apple Silicon, start with the voxel grid:
+trying layouts, parts, powers and airflow takes seconds a run. Use the mesh
+on any other computer, for what the voxel method doesn't do yet (the last
+row), and as a second opinion on a design you are about to sign off.
+
+**How close are they?** On 30 boards with published measurements the voxel
+grid reads within −3.8 to +5.2 % of the mesh, and with a fan within 4.8 %
+of TI AN-1520's measurements. The known differences are listed in the
+[voxel method deck](case_studies/voxel_method/voxel_method_slides.pdf) and
+the [docs](https://samerps.github.io/KiTherm/reference/voxel-method/).
 
 ## Install
 

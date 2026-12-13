@@ -29,6 +29,17 @@ Fixes:
   asked for from an older grid is refused as stale rather than drawn on
   the wrong grid. Opening another project starts its grid view afresh.
 
+Documentation:
+
+- **Two ways to solve: mesh or voxel.** The README says how the two
+  methods differ and when to pick each, with a side-by-side picture of a
+  MOSFET section on the mesh and on the voxel grid. The step pages on the
+  documentation site now cover the voxel method, with new screenshots:
+  *Board › Method*, step 7 (now *Mesh or voxel grid*: the automatic cell
+  size, the grid planes, the air grid), the fan on a voxel project, the GPU
+  and the grid check in *Solve*, and a voxel case in *Results*. The
+  installation guide lists the Apple Silicon GPU.
+
 ## 0.4.0 (2026-12-13)
 
 The voxel method: a second way to solve a project, on a grid on the GPU,

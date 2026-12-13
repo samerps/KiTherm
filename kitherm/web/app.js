@@ -532,8 +532,7 @@ function renderStep1() {
 }
 
 // Board › Method: the mesh method (Gmsh + Elmer / SPARTA) or the voxel method
-// (a rectilinear grid on the GPU, kitherm/voxel); experimental: shown when
-// Settings › Voxel method is on, or the project already uses it
+// (a rectilinear grid on the GPU, kitherm/voxel); always shown since 0.4.0
 const METHODS = [["mesh", "Gmsh mesh", "Gmsh meshes the board and the parts; Elmer or SPARTA solves. Every feature, any computer."],
   ["voxel", "Voxel grid (GPU)", "A rectilinear grid whose layers follow the stack-up, solved on the GPU: no mesh to build, seconds to a minute. Apple Silicon Macs only for now; still air and fans solve board and air together on the grid; every study and post-processing tool, and a grid check in place of the adaptive mesh."]];
 const isVoxel = () => !!(S.proj && S.proj.method === "voxel");
