@@ -70,6 +70,19 @@ Documentation: <https://samerps.github.io/KiTherm/>. Videos: the
 
 ### Fixed
 
+- **Voxel method, in the app**: with Still air or Fan on, the Solve step's
+  grid check row stays on show (greyed, the tick removable) instead of
+  hiding while the run is refused for it; on a computer with no usable GPU
+  the Solve step says so and *Run* is off; the GPU is named in *Board ›
+  Method* and in the tool list, which dims Elmer, kicad-cli and SPARTA for
+  a voxel project; *Export for Blender* no longer fails on a voxel case
+  (the Coil EM file is written for mesh cases only); heat paths say why
+  they don't run on an air case yet; the coupling card's time counts the
+  unit solves; a stopped grid check keeps the passes it made; the air
+  results chart how the parts settled (the numbers folded below); a JS
+  error when switching to the cross-section; out-of-date notes on the air
+  accuracy, the cropped region, the studies and the copper reader.
+
 - **A die on a pad is centred on the part of the pad the body covers**: on a
   DPAK, whose tab reaches out of one side of the moulding, the die hung
   0.37 mm past the tab's inner edge. Offsets count from there; centred pads
