@@ -326,6 +326,10 @@ def results(proj, case, res, r, theta, recs, prts, extra=None):
     from . import notes as _notes
     notes = _notes(proj) + [f"Solved on the voxel grid ({res['grid']}), {res['linear_solves']} GPU solves, "
              f"{res['timing']['total']:.1f} s"]
+    au = (res.get("settings") or {}).get("auto")
+    if au:
+        notes.append(f"Cell size {au['cell_mm']:g} mm, automatic: {au['why']}"
+                     + (f" (the board asked for {au['coarsened']['from_mm']:g} mm; coarsened to fit the GPU)" if au.get("coarsened") else ""))
     out = dict(case=case, method="voxel", engine="voxel", T_ref_C=t_ref, T_max_C=float(T[act].max()),
                T_min_C=float(T[act].min()), problems=problems, power_in_W=p_in, heat_out_W=q_out, fixed_loads_W=None,
                energy_error_pct=err_pct, energy_from="boundary law", notes=notes, adapt=None, left_out=r.frame.get("left_out") or [],

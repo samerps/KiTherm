@@ -2220,13 +2220,14 @@ async function startJob(stage) {
   $("#log5").textContent = ""; $("#log6").textContent = ""; $("#log1").textContent = "";
   for (const id of ["#jobErr5", "#jobErr6"]) { const e = $(id); if (e) { e.classList.add("hidden"); e.textContent = ""; } }
   if ($("#logV")) { $("#logV").textContent = ""; $("#logV").classList.toggle("hidden", !stage.startsWith("vias")); }
+  if ($("#logG")) { $("#logG").textContent = ""; $("#logG").classList.toggle("hidden", stage !== "gridcheck"); }
   if (stage === "parts") $("#log1").classList.remove("hidden");
   S.jobSince = 0;
   if (!S.polling) S.polling = setInterval(pollJob, 700);
   setRunning(true);
 }
 function setRunning(on) {
-  ["#meshBtn", "#solveBtn", "#allBtn", "#readModels"].forEach((s) => { if ($(s)) $(s).disabled = on; });
+  ["#meshBtn", "#solveBtn", "#allBtn", "#readModels", "#gvCheckBtn"].forEach((s) => { if ($(s)) $(s).disabled = on; });
   ["#stopMeshBtn", "#stopBtn"].forEach((s) => { if ($(s)) $(s).disabled = !on; });
 }
 async function pollJob() {
@@ -2244,7 +2245,7 @@ async function pollJob() {
     el.textContent = live; el.style.color = r.running && mm.over ? "var(--err)" : "";
   }
   if (r.lines.length) {
-    for (const id of ["#log5", "#log6", "#log1", "#logB", "#logA", "#logV"]) { const el = $(id); if (!el) continue; el.textContent += r.lines.join("\n") + "\n"; el.scrollTop = el.scrollHeight; }
+    for (const id of ["#log5", "#log6", "#log1", "#logB", "#logA", "#logV", "#logG"]) { const el = $(id); if (!el) continue; el.textContent += r.lines.join("\n") + "\n"; el.scrollTop = el.scrollHeight; }
   }
   if (!r.running) {
     clearInterval(S.polling); S.polling = null; setRunning(false);
@@ -2270,7 +2271,9 @@ async function pollJob() {
         e.classList.remove("hidden");
       }
     }
-    if (r.returncode === 0) {
+    if ($("#logG") && $("#logG").textContent.includes("=== gridcheck ===")) {
+      if (typeof gvCheckShow === "function") gvCheckShow();     // the Voxel grid step shows the check; no jump
+    } else if (r.returncode === 0) {
       const txt = $("#log6").textContent;
       const study = ["network", "coupling", "sweep"].find((k) => txt.includes(`=== ${k} ===`));
       if (study || txt.includes("=== report ===")) {
@@ -2609,6 +2612,11 @@ async function loadResult(name) {
         (last.change_K !== undefined ? `, Tmax changed ${fmt(last.change_K, 3)} K in the last pass` : "") +
         (last.remaining_K !== undefined ? ` (about ${fmt(last.remaining_K, 3)} K more predicted from further passes)` : "") +
         (r.adapt.reused ? `; this run reused that mesh (adapted for case '${esc(r.adapt.reused.case)}') and only solved` : "");
+    })() : "") +
+    (r.grid_check && r.grid_check.sources ? (() => {
+      const c = r.grid_check, w = c.sources.reduce((a, b) => (Math.abs(b.error_pct) > Math.abs(a.error_pct) ? b : a), c.sources[0]);
+      return `. Grid check of this cell size (× ${c.factors[0]}, × 1, × ${c.factors[1]}): ${c.ok ? "fine" : "too coarse"}` +
+        (w ? `, the largest estimated grid error ${w.error_K >= 0 ? "+" : ""}${fmt(w.error_K, 2)} K on ${esc(w.ref)} (${w.error_pct >= 0 ? "+" : ""}${fmt(w.error_pct, 1)} % of its rise)` : "");
     })() : "") +
     `. Temperatures are reported in °C; rises are above the reference ${fmt(r.T_ref_C, 1)} °C (coolest fixed boundary, else ambient).`;
   $("#vtuPath").textContent = "ParaView file: " + r.vtu;

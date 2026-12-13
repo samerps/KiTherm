@@ -46,13 +46,13 @@ NICE_MM = (0.05, 0.06, 0.08, 0.1, 0.12, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.8
 HEAT_PAD_SHARE = 0.25       # heat pads: pads with at least this share of the largest pad's area
 RES_MM = 0.02               # the raster the copper is measured on
 W_MAX_MM = CELLS_ACROSS * MAX_MM        # wider copper never sets the size
-BYTES_PER_CELL = 400        # GPU + host memory per grid cell (gridview: 1.2 GB for 3.15 M cells, buck, M4)
+from .gridview import BYTES_PER_CELL  # noqa: E402  GPU + host memory a cell (1.2 GB for 3.15 M cells, buck, M4)
 MEMORY_SHARE = 0.6          # of the GPU's working set (or of the computer's memory) the grid may use
 
 _CACHE: dict = {}
 
 
-SLACK = 0.05                # a size within 5 % above what is asked still counts (the copper is measured on RES_MM)
+SLACK = 0.08                # a size within 8 % above what is asked still counts (the copper is measured on RES_MM)
 
 
 def nice_floor(v: float) -> float:
@@ -90,14 +90,15 @@ def _raster(polys, x0, y0, nx, ny, r):
     return np.cumsum(D[:, :nx], axis=1) > 0
 
 
-def _opening(mask, rho):
-    """Union of the discs of radius rho (pixels) that fit inside mask."""
+def _opening(mask, D, rho):
+    """Union of the discs of radius rho (pixels) that fit inside mask: discs
+    centred on pixels whose distance to the nearest pixel outside, D, leaves
+    rho to the boundary (half a pixel short of that pixel's centre)."""
     from scipy import ndimage as ndi
-    D = ndi.distance_transform_edt(mask)
-    core = D >= rho
+    core = D >= rho + 0.5
     if not core.any():
         return np.zeros_like(mask)
-    return ndi.distance_transform_edt(~core) < rho + 0.5
+    return (ndi.distance_transform_edt(~core) <= rho + 1e-9) & mask
 
 
 def bottleneck(copper, seed, r=RES_MM, w_max=W_MAX_MM):
@@ -122,18 +123,19 @@ def bottleneck(copper, seed, r=RES_MM, w_max=W_MAX_MM):
     a_seed = seed.sum()
     beyond = R & ~ndi.binary_dilation(seed, iterations=2)
     a_beyond = beyond.sum()
-    for k in range(1, int(math.ceil(w_max / r / 2)) + 1):
-        w = 2 * k * r
-        op = _opening(R, k)
+    D = ndi.distance_transform_edt(R)
+    for k in range(2, int(math.ceil(w_max / r)) + 2):        # discs k pixels across
+        w = (k - 0.25) * r                                   # fails at k: between k - 1 and k (+ the pixel bias)
+        op = _opening(R, D, k / 2)
         if not op.any():
-            return w - r
+            return w
         lab2, _ = ndi.label(op)
         keep = np.unique(lab2[seed & op])
         C = np.isin(lab2, keep[keep > 0])
         if (C & seed).sum() < 0.5 * a_seed:
-            return w - r                                  # the pad itself is this narrow
+            return w                                          # the pad itself is this narrow
         if a_beyond * r * r >= w * w and (C & beyond).sum() < 0.5 * a_beyond:
-            return w - r                                  # the way out narrows to this
+            return w                                          # the way out narrows to this
     return None
 
 

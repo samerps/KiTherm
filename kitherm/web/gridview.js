@@ -9,27 +9,90 @@
 const GV_COL = ["#ffffff", "#5f8f6b", "#c8834a", "#ec008c", "#a3a3a3", "#ea580c"];   // kitherm/preview.py COLORS
 const GV_SEL = { x: "#2563eb", y: "#059669", z: "#dc2626" };
 const GV = { G: null, key: "", ax: "z", k: 0, j: 0, i: 0, ex: 0, planes: {}, views: {}, seq: 0, timer: null, iso: null };
-const GV_SIZES = [["cell_mm", "Cell size", "0.2", "0.05", "in the board's plane (x and y), away from the heat sources"],
+const GV_SIZES = [["cell_mm", "Cell size", "0.2", "0.05", "in the board's plane (x and y), away from the heat sources. Auto: from the board (below)"],
   ["cell_part_mm", "Cells under the parts", "", "0.05", "in the board's plane under each heat source and its pads (and 1 mm around); the cells grow from this size to the cell size away from them. Empty: the cell size everywhere"],
   ["dz_dielectric_mm", "Dielectric cells", "0.2", "0.05", "the most a cell spans in z inside a dielectric layer"],
   ["dz_part_mm", "Cells in the parts", "0.1", "0.05", "their height inside the heat-source bodies and 3D part models, next to each flat face"],
   ["dz_part_max_mm", "Tallest part cells", "", "0.1", "part cells grow from the size above, away from the flat faces, up to this. Empty: no growth"]];
+// the in-plane cell size is automatic unless the project sets a number (kitherm/voxel/autosize.py)
+const gvIsAuto = (v) => v === undefined || v === null || v === "" || v === 0 || (typeof v === "string" && v.trim().toLowerCase() === "auto");
 
 function renderGrid() {
   const p = S.proj, v = p.voxel || {};
-  $("#gridSizes").innerHTML = GV_SIZES.map(([k, l, ph, st, h]) =>
-    `<tr><td>${l}</td><td><input type="number" step="${st}" min="0" data-vx="${k}" value="${v[k] ?? ""}" placeholder="${ph}" class="short"> mm</td><td class="hint">${h}</td></tr>`).join("");
+  const auto = gvIsAuto(v.cell_mm), aval = GV.G && GV.G.auto && !GV.G.auto.error ? GV.G.auto.cell_mm : null;
+  $("#gridSizes").innerHTML = GV_SIZES.map(([k, l, ph, st, h]) => k === "cell_mm"
+    ? `<tr><td>${l}</td><td><label class="chk"><input type="checkbox" id="gvAuto"${auto ? " checked" : ""}> auto</label> <input type="number" step="${st}" min="0" data-vx="${k}" value="${auto ? "" : v[k]}" placeholder="${auto ? (aval ?? "auto") : ph}" class="short"${auto ? " disabled" : ""}> mm</td><td class="hint">${h}</td></tr>`
+    : `<tr><td>${l}</td><td><input type="number" step="${st}" min="0" data-vx="${k}" value="${v[k] ?? ""}" placeholder="${ph}" class="short"> mm</td><td class="hint">${h}</td></tr>`).join("");
+  const setVx = (k, x) => {
+    const nv = Object.assign({}, p.voxel || {});
+    nv[k] = x;
+    p.voxel = Object.values(nv).some((y) => y !== undefined) ? nv : undefined;
+  };
   $$("#gridSizes [data-vx]").forEach((i) => (i.onchange = () => {
     const x = parseFloat(i.value);
-    const nv = Object.assign({}, p.voxel || {});
-    nv[i.dataset.vx] = x > 0 ? x : undefined;
-    p.voxel = Object.values(nv).some((y) => y !== undefined) ? nv : undefined;
+    setVx(i.dataset.vx, x > 0 ? x : undefined);
     changed(); gvLoad();
   }));
+  $("#gvAuto").onchange = (e) => {           // off: start from the automatic size, as a number to edit
+    const a = GV.G && GV.G.auto && !GV.G.auto.error ? GV.G.auto.cell_mm : 0.2;
+    setVx("cell_mm", e.target.checked ? undefined : a);
+    changed(); renderGrid();
+  };
   $("#gvLegend").innerHTML = ["nothing (air)", "laminate", "copper", "via", "solder / attach", "part"].map((n, c) =>
     `<span><i style="background:${c ? GV_COL[c] : "var(--inset)"}"></i>${n}</span>`).join("");
   gvWire();
   gvLoad();
+}
+
+// the automatic size: what it picked and why, what it looked at, the cell budget
+function gvAutoShow(G) {
+  const el = $("#gvAutoWhy"), a = G.auto;
+  if (!el) return;
+  if (!a) { el.innerHTML = ""; return; }
+  if (a.error) { el.innerHTML = `<p class="warnc">The automatic cell size could not be worked out: ${esc(a.error)}</p>`; return; }
+  const inp = $('#gridSizes [data-vx="cell_mm"]');
+  if (inp && a.on) inp.placeholder = a.cell_mm;
+  const M = (n) => n >= 1e6 ? `${(n / 1e6).toFixed(1)} M` : `${Math.round(n / 1e3)} k`;
+  const R = a.rule || {};
+  const head = a.on
+    ? `<b>Automatic: ${+a.cell_mm} mm.</b> ${esc(a.why.charAt(0).toUpperCase() + a.why.slice(1))}.`
+    : `The automatic size would be ${+a.cell_mm} mm (${esc(a.why)}); this project sets its own.`;
+  const co = a.coarsened ? `<p class="warnc">The board asks for ${fmt(a.coarsened.from_mm, 3)} mm, but that grid would hold ${M(a.coarsened.cells)} cells, more than this GPU can hold (${M(a.max_cells)}), so the cells were made ${fmt(a.cell_mm, 3)} mm. Cells under the parts keep fine cells where they matter.</p>` : "";
+  const ob = a.over_budget ? `<p class="warnc">Even at ${fmt(a.cell_mm, 3)} mm the grid holds ${M(a.cells)} cells, over this GPU's ${M(a.max_cells)}: crop the region (Materials &amp; geometry) or use cells under the parts with a larger cell size.</p>` : "";
+  const rows = a.features.slice().sort((x, y) => x.cell_mm - y.cell_mm).map((f) =>
+    `<tr${f.ref === a.driver && Math.abs(f.cell_mm - Math.min(...a.features.map((g) => g.cell_mm))) < 1e-9 ? ' class="on"' : ""}><td>${esc(f.ref)}</td><td>${f.kind === "source" ? "its body, smaller side" : "copper the heat must pass"}</td><td>${fmt(f.width_mm, 3)} mm</td><td>≤ ${fmt(f.cell_mm, 3)} mm</td></tr>`).join("");
+  const air = (S.proj.airflow || {}).enabled ? `<p class="hint">With the air simulated, the grid's in-plane cells are the air cells (Airflow card), not this size.</p>` : "";
+  el.innerHTML = `<p>${head}</p>${co}${ob}${air}<details class="gvwhy"><summary>How it is chosen</summary>
+<p class="hint">At most ${R.cells_across} cells across the narrowest copper the heat must pass through within ${R.margin_mm} mm of each heat source (a track leaving its pad, thermal-relief spokes, a narrow neck, or the pad itself; copper beside a wider path does not count), and ${R.cells_per_source} cells across each source's smaller side; the smallest of these, rounded down to a common size and kept within ${R.min_mm}–${R.max_mm} mm. If that grid would not fit the GPU (${M(a.max_cells)} cells: ${esc(a.max_cells_why)}), the cells grow until it fits.</p>
+<table class="form"><tr><th>Part</th><th>Looked at</th><th>Width</th><th>Asks for</th></tr>${rows}</table></details>`;
+}
+
+// Check this cell size: the case on cells x 1.5, x 1 and x 0.75 (kitherm/voxel/refine.check)
+async function gvCheckShow(retry = 1) {
+  const el = $("#gvCheck");
+  if (!el || !S.path) return;
+  let r = null;
+  const cs = S.proj.case || "baseline";
+  try {
+    const l = await api("cases", undefined, { project: S.path });
+    if ((l.cases || []).some((c) => c.case === cs && c.solved)) r = await api("result", undefined, { project: S.path, case: cs });
+  } catch (e) {                  // the project file being saved just then: once more
+    if (retry > 0) setTimeout(() => gvCheckShow(retry - 1), 1000);
+    return;
+  }
+  const c = r && r.grid_check;
+  if (!c) { el.innerHTML = ""; return; }
+  const now = GV.G && GV.G.settings ? GV.G.settings.cell_mm : null;
+  const stale = now != null && Math.abs(now - c.cell_mm) > 1e-9;
+  const [f0, f1] = c.factors;
+  const rows = c.sources.map((s) => `<tr><td>${esc(s.ref)}</td><td>${fmt(s.T_coarse, 2)}</td><td><b>${fmt(s.T, 2)}</b></td><td>${fmt(s.T_fine, 2)}</td>` +
+    `<td class="${s.ok ? "" : "warnc"}">${s.error_K >= 0 ? "+" : ""}${fmt(s.error_K, 2)} K (${s.error_pct >= 0 ? "+" : ""}${fmt(s.error_pct, 1)} %)${s.how === "three grids" ? "" : " *"}</td></tr>`).join("");
+  el.innerHTML = `<p>${c.ok ? `<b>Fine enough:</b> every source's Tmax is within ${+c.tol_pct} % of its rise of what a much finer grid would give`
+    : `<b class="warnc">Too coarse:</b> a much finer grid would move at least one source's Tmax by more than ${+c.tol_pct} % of its rise`} (checked at ${+c.cell_mm} mm${c.auto ? ", automatic" : ""}, ${fmt(c.seconds, 0)} s).` +
+    (stale ? ` <span class="warnc">The cell size is now ${fmt(now, 3)} mm: check again.</span>` : "") + `</p>
+<table class="form"><tr><th>Source</th><th>Tmax °C, cells × ${f0}</th><th>× 1</th><th>× ${f1}</th><th>Grid error, estimated</th></tr>${rows}</table>` +
+    (c.sources.some((s) => s.how !== "three grids") ? `<p class="hint">* the three grids do not converge one way: a bound from the two finer ones, not an estimate.</p>` : "") +
+    (c.ok ? "" : `<p class="hint">Make the cell size smaller (untick auto), or set cells under the parts, and check again.</p>`);
 }
 
 async function gvLoad() {
@@ -60,8 +123,10 @@ async function gvLoad() {
   const M = (n) => n >= 1e6 ? `${(n / 1e6).toFixed(2)} M` : `${(n / 1e3).toFixed(0)} k`;
   const gi = (S.env && S.env.voxel) || {};
   const vt = (G.via_types || []).map((t) => `<tr><td>${t.count} × ${fmt(t.drill, 2)} mm ${t.pth ? "plated hole" : "via"}</td><td>${fmt(t.k, 1)} W/mK</td><td class="hint">${esc(t.model)}</td></tr>`).join("");
+  const au = G.auto && !G.auto.error ? G.auto : null;
   $("#gridStats").innerHTML = `<table>
-<tr><td>Cells</td><td><b>${nx} × ${ny} × ${nz} = ${M(st.cells)}</b></td><td class="hint">${M(st.active)} hold material and are solved</td></tr>
+<tr><td>Cells</td><td><b>${nx} × ${ny} × ${nz} = ${M(st.cells)}</b></td><td class="hint">${M(st.active)} hold material and are solved</td></tr>` +
+  (au ? `<tr><td>GPU budget</td><td${st.cells > au.max_cells ? ' class="warnc"' : ""}>${M(au.max_cells)}${st.cells > au.max_cells ? ": this grid is larger" : ""}</td><td class="hint">${esc(au.max_cells_why)}</td></tr>` : "") + `
 <tr><td>Cell sizes</td><td>x ${r(st.dx)}, y ${r(st.dy)}</td><td class="hint">z ${r(st.dz)}</td></tr>
 <tr><td>Memory</td><td>about ${st.memory_MB >= 1000 ? (st.memory_MB / 1000).toFixed(1) + " GB" : st.memory_MB + " MB"}</td><td class="hint">GPU and host together (1.2 GB for 3.15 M cells measured)</td></tr>
 <tr><td>GPU</td><td>${gi.available ? esc(gi.device || "Metal") : `<span class="warnc">none usable here</span>`}</td><td class="hint">${gi.available ? "the solve runs here" : esc(gi.why || "")}</td></tr>
@@ -71,6 +136,8 @@ async function gvLoad() {
   G.levels.filter((l) => l.type === "copper").slice().reverse().forEach((l) => opts.push(`<option value="L${l.k0}">${esc(l.name)} (copper)</option>`));
   G.parts.forEach((pt, n) => opts.push(`<option value="P${n}">${esc(pt.ref)} (part)</option>`));
   $("#gvJump").innerHTML = opts.join("");
+  gvAutoShow(G);
+  gvCheckShow();                 // after the grid: the project file is saved by now
   gvSlider(); gvLabels(); gvDraw(); gvFetch1(); gvIso(true, first);
 }
 
@@ -301,8 +368,12 @@ function gvIsoPlanes(draw = true) {
 }
 
 function gvWire() {
+  const air = !!(S.proj.airflow || {}).enabled;
+  $("#gvCheckBtn").disabled = air || !!S.polling;
+  $("#gvCheckBtn").title = air ? "With the air simulated the grid is not checked yet: turn the airflow off to check the board's grid" : "";
   if (GV.wired) return;
   GV.wired = true;
+  $("#gvCheckBtn").onclick = () => startJob("gridcheck");
   $$("#gvAx button").forEach((b) => (b.onclick = () => { GV.ax = b.dataset.ax; gvMoved(); }));
   $("#gvPos").oninput = () => { GV[GV_N[GV.ax]] = +$("#gvPos").value; gvMoved(); };
   $("#gvEx").onchange = () => { GV.ex = +$("#gvEx").value; GV.views.y = GV.views.x = null; gvDraw(); };
