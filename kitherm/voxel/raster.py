@@ -602,7 +602,7 @@ def via_conductivities(proj, levels, groups, log=print):
         if expl is not None:
             k, how = expl, "materials.via_k"
         elif pth:
-            k, how = KM.via_k_eff(d, plating, k_cu, float(mat.get("pth_fill_k", 0.0) or 0.0)), "plated hole (pth_fill_k)"
+            k, how = KM.via_k_eff(d, plating, k_cu, float(mat.get("pth_fill_k", 0.0) or 0.0)), "area formula + through-hole pad fill"
         else:
             vt = via_cell.via_types(levels, [(x, y, d, z0, z1) for x, y in pts], proj)[0]
             if via_cell.use_cell(vt, mode):

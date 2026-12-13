@@ -67,7 +67,7 @@
           <div class="box">
             <h3>Stack-up (from the board file)</h3>
             <div id="stackup"></div>
-            <p class="hint">Change the stack-up in KiCad (Board Setup › Physical Stackup) and re-open. Solder mask and silkscreen are not modelled.</p>
+            <p class="hint">Change the stack-up in KiCad (Board Setup › Physical Stackup) and re-open. The solder mask is set in Boundary conditions; silkscreen is not modelled.</p>
           </div>
             <details class="parts box" id="partsBox" open>
               <summary><b>Components</b> <span class="hint" id="partCount"></span></summary>
@@ -219,8 +219,8 @@
           <label class="chk"><input type="checkbox" id="incZones"> Filled zones and copper graphics</label>
           <label class="chk"><input type="checkbox" id="incTracks"> Tracks</label>
           <label class="chk"><input type="checkbox" id="incCustom"> Custom pad shapes (read their outline)</label>
-          <div class="row tight"><label>Copper from <select id="cuSource"><option value="kicad">KiCad (kicad-cli export)</option><option value="builtin">built-in reader</option></select></label><span class="hint" id="cuSourceInfo"></span></div>
-          <p class="hint warnc voxelonly">The voxel method reads the copper with the built-in reader (pads, tracks and zones from the board file); the KiCad export is used by the mesh method only.</p>
+          <div class="row tight meshonly"><label>Copper from <select id="cuSource"><option value="kicad">KiCad (kicad-cli export)</option><option value="builtin">built-in reader</option></select></label><span class="hint" id="cuSourceInfo"></span></div>
+          <p class="hint voxelonly" data-keep>Copper from the built-in reader (pads, tracks and zones from the board file): the voxel method reads the board itself; the KiCad export (kicad-cli) is used by the mesh method only.</p>
           <p class="hint">Pads are always included. Custom-shaped pads (a small anchor plus drawn shapes, common in imported footprints) are read from their shapes when the last box is ticked; unticked, only their anchor counts, which is often a placeholder of almost zero size. Vias and plated holes are set up in the next step, Vias.</p>
           </div>
           <div class="box">
@@ -266,8 +266,7 @@
     <!-- 5 VIAS (internal step 10) -->
     <section class="step" data-step="10">
       <h2>5 · Vias</h2>
-      <p class="hint voxelonly">On the voxel grid each via, and every plated hole in a footprint, fills the share of each cell it covers through the layers it connects, with the conductivity found below (the same as the mesh method's); the laminate fills the rest of the cell. Choose how that conductivity is found: the area formula, a detailed 2D cell, or Auto, which picks per via type.</p>
-      <p class="hint meshonly">Every via, and every plated hole in a footprint, becomes a solid 8-sided prism through the layers it connects. Choose how its conductivity is found: the area formula, a detailed 2D cell, or Auto, which picks per via type.</p>
+      <p class="hint"><span class="voxelonly">On the voxel grid each via, and every plated hole in a footprint, fills the share of each cell it covers through the layers it connects, with the conductivity found below (the same as the mesh method's); the laminate fills the rest of the cell. Choose how that conductivity is found: the area formula, a detailed 2D cell, or Auto, which picks per via type.</span><span class="meshonly">Every via, and every plated hole in a footprint, becomes a solid 8-sided prism through the layers it connects. Choose how its conductivity is found: the area formula, a detailed 2D cell, or Auto, which picks per via type.</span></p>
       <div class="two">
         <div class="col">
           <div class="box">
@@ -469,7 +468,7 @@
             <tr class="st st-sweep"><td>Setting</td><td><select id="swPar6"></select></td><td class="hint">one solve per value on the current mesh; settings that change the mesh (copper thickness, sizes) are not offered</td></tr>
             <tr class="st st-sweep"><td>Values</td><td><input id="swVals6" class="wide" spellcheck="false"></td><td class="hint" id="swInfo6">comma-separated, 1 to 40</td></tr>
             <tr class="st st-general meshonly" id="adaptRow"><td>Adaptive mesh</td><td><label class="chk"><input type="checkbox" id="adaptOn"> on, up to <input type="number" id="adaptPasses" class="short" min="1" max="6" step="1"> passes</label> <button id="readaptBtn" title="start over from the coarse mesh, even though the adapted mesh is up to date">Adapt again</button><div id="adaptState" class="hint"></div></td><td class="hint">starts from a coarse mesh (twice the board sizes), then re-meshes where the estimated error is largest and solves again, until every source's Tmax moves by less than 0.5 % of its rise. Each pass costs one mesh and one solve, so the first adaptive run takes several times as long as a single mesh + solve. The adapted mesh is kept: later runs with the same geometry, parts and mesh settings only solve, whatever the powers, materials' conductivity and boundaries.</td></tr>
-            <tr class="st st-general voxelonly" id="gridChkRow"><td>Grid check</td><td><label class="chk"><input type="checkbox" id="gridChkOn"> on, up to <input type="number" id="gridChkPasses" class="short" min="1" max="4" step="1"> passes</label></td><td class="hint">the voxel method's counterpart of the adaptive mesh: solves on the project's grid, then again with every cell size × 0.71 (about 2.8 × the cells a pass) until every source's Tmax moves by less than 0.5 % of its rise. The case keeps the finest grid; its cell sizes are listed under Results. Not with the air simulated yet.</td></tr>
+            <tr class="st st-general voxelonly" id="gridChkRow"><td>Grid check</td><td><span class="nowrap"><label class="chk" style="display:inline"><input type="checkbox" id="gridChkOn"> on,</label> up to <input type="number" id="gridChkPasses" class="short" min="1" max="4" step="1"> passes</span><div id="gridChkAir" class="warnc hidden" style="font-size:.85em;margin-top:4px;white-space:normal"></div></td><td class="hint">the voxel method's counterpart of the adaptive mesh: solves on the project's grid, then again with every cell size × 0.71 (about 2.8 × the cells a pass) until every source's Tmax moves by less than 0.5 % of its rise. The case keeps the finest grid; its cell sizes are listed under Results. Not with the air simulated yet.</td></tr>
           </table>
           <div id="adaptOff" class="meshonly"></div>
           <div class="row"><button id="solveBtn" class="primary">Run</button><button id="stopBtn">Stop</button><span class="hint" id="runPlan"></span><button type="button" class="info" data-src="#runPlan .more" aria-label="About: the run" aria-expanded="false">ⓘ</button><span class="grow"></span><button class="cleanBtn">Clean up…</button></div>
