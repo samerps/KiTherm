@@ -798,8 +798,13 @@ class Handler(BaseHTTPRequestHandler):
             if stage == "mesh":
                 raise ValueError("A voxel project has no mesh to build: the grid is made when it solves")
             if stage in ("all", "solve"):
-                JOB.start(["solve", "report"], proj["_path"], body.get("case") or proj.get("case"))
-                return dict(started=["solve", "report"])
+                sv_ = proj.get("solver") or {}
+                st_ = ((sv_.get("study") or {}).get("type")) or "general"
+                # the grid check (finer grids until Tmax settles) solves the case itself, pass by pass
+                first = ["adapt"] if st_ == "general" and (sv_.get("adapt") or {}).get("enabled") else ["solve"]
+                stages = first + ["report"] + ([st_] if st_ in ("coupling", "network", "sweep") else [])
+                JOB.start(stages, proj["_path"], body.get("case") or proj.get("case"))
+                return dict(started=stages)
         study = (((proj.get("solver") or {}).get("study") or {}).get("type")) or "general"
         af = proj.get("airflow") or {}
         method = af.get("method") or "simulation"

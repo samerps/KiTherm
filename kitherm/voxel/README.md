@@ -43,6 +43,9 @@ Mac, and what each next phase starts from.
 | `energy.py` | the conjugate energy (board, parts and air in one grid): couplings on the host, `DevMG7` (multigrid V-cycle for the non-symmetric system), `FGMRES`, `solve7` (float64 defect correction around float32 device FGMRES), `steady_energy` (with the radiation Newton loop) |
 | `airdomain.py` | the air box around the board (KiTherm's rules: `airbox.settings`), the grid through it, obstacles (blocked cells), face conductances with the mask in series, open-face radiation |
 | `turb.py` | the wall distance for LVEL |
+| `studies.py` | the studies and post-processing on a voxel case (`kitherm.analysis` calls them): `Units` (the case linearised at its temperatures, one operator and one multigrid set-up, a field with no power and one per source at 1 W), `coupling`, `network` / `network_of` (heat between cell sets from the face conductances), `heatpaths`, `surface_cells` (components), `compare_faces` / `face_map` (compare, also against a mesh case), `case_grid` (a case's own grid settings) |
+| `refine.py` | the grid check: finer grids (× `grid_factor`) until every Tmax settles, by `kitherm.adapt`'s rule; `results.json` gets `adapt` (kind `grid`) |
+| `blender.py` | the Blender viewer's `view.npz` from a voxel case: five tetrahedra per cell, node temperatures, the case's surface groups |
 | `air.py` | the air run: `solve_air` (iterate the flow, solve the temperatures every `check_every` iterations, `Settle`), `face_heat`, `results` (results.json with `airflow` for the Results step), `write`, `run`, and `box_info` (the Airflow card before any run) |
 
 ## How it is wired in
@@ -192,7 +195,32 @@ included).
   answer 1-4 % low, and refined from both sides the two are 1.2-2.1 % apart
   and still closing (`case_studies/voxel_parts/README.md`).
 - **Phase 6, air flow**: done (above, *Air flow*); the caveats stay open.
-- **Phase 7, everything that uses the solve**: coupling, network, sweep,
-  adapt, the post-processing tools (they call `results.Case` methods such as
-  `gradients`, which `VoxelCase` does not have yet), Blender export, the PDF
-  report.
+- **Phase 7, everything that uses the solve**: done for conduction cases
+  (`studies.py`, `refine.py`, `blender.py`; `kitherm.analysis` sends a voxel
+  case there; `tests/test_voxel_studies.py`; checked against the mesh
+  method in `case_studies/voxel_studies`). With the air simulated only the
+  general study runs (board, parts and air together are not linear in the
+  powers); the grid check does not refine the air yet.
+
+## Studies on the grid (phase 7)
+
+- **Unit solves** (`studies.Units`): the project with every source at
+  1 W goes through `solve.solve_project` with `frozen_h` (the case's
+  natural h, case.json `natural_h`) and `rad_lin` (each face's solved
+  temperature: radiation as h_rad = eps sigma (Tf^2 + Ta^2)(Tf + Ta), the
+  secant through the case, so the problem is linear and exact there). The
+  operator is assembled once, one `NativeGMG` set up once
+  (`solve_refined_native(gmg=...)`), and solved for the boundaries alone
+  (T0) and for each source's heat cells at 1 W. On the two-pad board and
+  the buck the superposed fields rebuild the case within 1e-6 K.
+- **Network**: the heat from a part into its solder, the solder into the
+  board and the part straight into the board is the sum of
+  G (theta_a - theta_b) over the faces between those cell sets (exact);
+  the face temperature is interpolated with the two half-cell
+  resistances. Junction = the hottest heat cell.
+- **Heat paths**: the z faces of each dielectric layer (its bottom, its
+  top, and between its cells), averaged; a cell holding part of a via
+  gives the via (kz - k_resin) / kz of its heat.
+- A case solved with the grid check keeps its finer grid in case.json; the
+  studies read the grid from there (`studies.case_grid`), so they solve on
+  the grid the case was solved on.

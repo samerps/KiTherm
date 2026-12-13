@@ -272,6 +272,17 @@ def cmd_adapt(proj, case, passes=None, again=False):
     from .version import text
     from . import adapt
     _log(f"kitherm {text()}")
+    if P.method(proj) == "voxel":         # the voxel method: a grid check (finer grids until Tmax settles)
+        from .voxel import VoxelUnavailable
+        from .voxel import refine
+        errs = P.validate(proj)
+        if errs:
+            sys.exit("project problems:\n  " + "\n  ".join(errs))
+        try:
+            refine.run(proj, _case_name(proj, case), passes, log=_log)
+        except (VoxelUnavailable, RuntimeError, ValueError) as e:
+            sys.exit(f"error: {e}")
+        return
     try:
         import_gmsh()
     except ImportError as e:
