@@ -142,3 +142,54 @@ def test_studies_refused_with_air(board, tmp_path):
     q = dict(proj, airflow=air, solver={"adapt": {"enabled": True}})
     assert any("grid check" in e for e in unsupported(q))
     assert unsupported(dict(proj, solver={"study": {"type": "sweep"}})) == []
+
+
+def test_grid_check_keeps_its_history_when_stopped(board, monkeypatch):
+    """A grid check stopped during a pass keeps the passes it made (written after each one)."""
+    C, proj = board
+    from kitherm.voxel import refine, solve as S
+    q = dict(proj, boundaries=C.boundaries("conv"), solver=dict(proj.get("solver") or {},
+             adapt={"enabled": True, "passes": 2}))
+    real, calls = S.run, []
+
+    def run_then_stop(*a, **k):
+        calls.append(1)
+        if len(calls) == 2:
+            raise KeyboardInterrupt("stopped")         # as the app's Stop, during pass 1
+        return real(*a, **k)
+    monkeypatch.setattr(S, "run", run_then_stop)
+    with pytest.raises(KeyboardInterrupt):
+        refine.run(q, "gcstop", log=lambda m: None)
+    res = json.loads((Path(q["output_dir"]) / "gcstop" / "results.json").read_text())
+    ad = res["adapt"]
+    assert ad["kind"] == "grid" and ad["partial"] and len(ad["history"]) == 1 and not ad["converged"]
+    assert "after pass 0" in ad["stopped"]
+
+
+def test_heat_paths_say_why_on_an_air_case(board, monkeypatch):
+    C, proj = board
+    from kitherm.voxel import studies
+    q = _solve(proj, "hpair", C.boundaries("conv"))
+    real = studies._base
+    monkeypatch.setattr(studies, "_base", lambda p, c: (lambda cr: (cr[0], dict(cr[1], airflow={"method": "voxel"})))(real(p, c)))
+    with pytest.raises(RuntimeError, match="solved with the air"):
+        studies.heatpaths(q, "hpair")
+
+
+def test_copper_note_only_when_kicad_cli_is_there(board, monkeypatch):
+    C, proj = board
+    import kitherm.voxel as V
+    q = dict(proj, geometry=dict(proj.get("geometry") or {}, copper_source="kicad"))
+    monkeypatch.setattr(V, "_kicad_cli", lambda: False)
+    assert not any("board reader" in n for n in V.notes(q))
+    monkeypatch.setattr(V, "_kicad_cli", lambda: True)
+    assert any("board reader" in n for n in V.notes(q))
+
+
+def test_blender_export_cli_skips_the_coil_em_file_for_voxel(board, capsys):
+    C, proj = board
+    from kitherm import __main__ as M
+    q = _solve(proj, "blend", C.boundaries("conv"))
+    M.cmd_blender_export(q, "blend")                     # no model.msh: must not raise
+    assert not (Path(q["output_dir"]) / "blender" / "coilsim_view.npz").exists()
+    assert (Path(q["output_dir"]) / "blender" / "view.npz").exists()

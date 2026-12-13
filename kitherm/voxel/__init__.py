@@ -100,7 +100,17 @@ def notes(proj: dict) -> list[str]:
         if any(b.get("type") == "convection" for b in proj.get("boundaries") or []):
             out.append("With the airflow simulation the air takes the place of the convection boundaries' h "
                        "(their emissivity still applies), as in the mesh method")
-    if ((proj.get("geometry") or {}).get("copper_source") or "kicad") == "kicad":
+    if ((proj.get("geometry") or {}).get("copper_source") or "kicad") == "kicad" and _kicad_cli():
+        # only where the mesh method would have used kicad-cli; without it both read the board the same way
         out.append("Copper was read by KiTherm's own board reader (the voxel method does not use the "
-                   "KiCad STEP export yet)")
+                   "KiCad export, kicad-cli, yet)")
     return out
+
+
+def _kicad_cli() -> bool:
+    """Whether kicad-cli is there (the mesh method's KiCad copper export would run)."""
+    try:
+        from ..kicad_step import find_cli
+        return bool(find_cli().get("cmd"))
+    except Exception:          # noqa: BLE001
+        return False

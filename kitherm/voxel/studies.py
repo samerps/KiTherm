@@ -205,7 +205,8 @@ def coupling(proj: dict, case: str, log=print, units: Units | None = None, solve
     data = dict(refs=refs, theta=theta, T_ref_C=t_ref, radiation=U.radiation, rad_linearised=U.radiation,
                 zero_solved=not A._uniform_boundaries(proj, t_ref), natural=U.natural, powers=powers,
                 solved_T_max_C=solved, heat_out_per_W=heat, method="voxel",
-                seconds=round(time.time() - t0, 1))
+                # with the unit solves handed in (the network), their time counts too
+                seconds=round(time.time() - t0 + (getattr(U, "seconds", 0.0) if units is not None else 0.0), 1))
     data["check"] = A.whatif(proj, case, powers, data=data)
     log(f"coupling matrix done in {data['seconds']} s; check against the case: "
         f"max difference {data['check']['max_diff_K']:.4f} K")
@@ -344,8 +345,10 @@ def heatpaths(proj: dict, case: str, log=print) -> dict:
     exact share."""
     from .. import analysis as A
     from .fv import face_conductances
-    _no_air(proj, "heat paths")
     c, res = _base(proj, case)
+    if res.get("airflow"):
+        raise RuntimeError("heat paths: not on a voxel case solved with the air yet (its grid holds the air box "
+                           "too); solve a case without the airflow to see them")
     r = build_raster(case_grid(proj, c), log=lambda *a: None)
     if r.model.grid.shape != c.Tc.shape:
         raise RuntimeError("the grid is not the one this case was solved on (the project changed): "

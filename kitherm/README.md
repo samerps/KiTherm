@@ -1789,7 +1789,7 @@ For a voxel project the steps adapt: step 7 *Mesh* becomes **Voxel
 grid**, and the settings that only mean something for a mesh are hidden
 (element sizes, a part's element size, the solver engine and its
 tolerance, the adaptive mesh, dense via arrays as blocks); the features the
-voxel method has no answer for yet are greyed out with a note (the KiCad
+voxel method has no answer for yet are replaced by a note (the KiCad
 copper export).
 
 **Voxel grid** (step 7) holds the grid's settings (`"voxel"` in the
@@ -1862,10 +1862,13 @@ What it needs and what it does not do yet:
 
 - **An Apple Silicon Mac** (Metal). Nothing to install: KiTherm talks to
   macOS's own Metal library directly. The solve runs only on the GPU; CUDA
-  is planned. On other computers the run stops and says so.
-- **Not yet:** the KiCad STEP export of the copper (copper is read by
-  KiTherm's own board reader; the results say so), and with the air
-  simulated, the studies other than the general solve and the grid check.
+  is planned. On other computers *Run* is off and the Solve step and
+  *Board › Method* say why. The tool list in the left column shows the GPU
+  (and dims Elmer, kicad-cli and SPARTA, which a voxel project doesn't use).
+- **Not yet:** the KiCad export of the copper (kicad-cli; copper is read by
+  KiTherm's own board reader, and the results say so when kicad-cli is
+  there), and with the air simulated: the coupling matrix, thermal network
+  and sweep (only the general solve runs), the grid check, and heat paths.
   A project that asks for one of them is stopped with a message (the
   method never simplifies a project quietly).
 - **Results** open in the same Results step: the cards and tables, the top
@@ -1883,7 +1886,7 @@ What it needs and what it does not do yet:
   the case once per value.
 - **Post-processing** (Results › Analysis): line profiles, component
   temperatures, heat paths (the heat down through each dielectric layer,
-  vias against resin), the report, and *Compare cases*, which also compares
+  vias against resin; not on air cases yet), the report, and *Compare cases*, which also compares
   a voxel case with a mesh case of the same board (the other case probed
   just inside each face of this one).
 - **Grid check** (Solve step, the voxel counterpart of the adaptive mesh):
@@ -1891,11 +1894,14 @@ What it needs and what it does not do yet:
   (about 2.8 × the cells a pass), until every source's Tmax moves by less
   than 0.5 % of its rise (the adaptive mesh's rule). The case keeps the
   finest grid, and the Results step lists its cell sizes; studies run
-  afterwards use that grid. Not with the air simulated yet.
+  afterwards use that grid. Its history is kept with the case after every
+  pass, so a check that is stopped still shows the passes it made. Not with
+  the air simulated yet: with Still air or Fan on, the row stays on show
+  greyed (untick it there to run with the air).
 - **Blender export**: the grid as tetrahedra (five per cell), node
   temperatures from the cells around each node, the case's own surface
   groups; the viewer's sections and layer cuts work as with a mesh. Up to
-  3 M cells.
+  3 M cells. (The Coil EM viewer's file is written for mesh cases only.)
 
 **Still air and fans** (*Boundary conditions › Airflow*): the board, its
 parts and a box of air around them are one grid, and the air's flow and
@@ -1913,11 +1919,12 @@ a voxel project always simulates the air. The flow is iterated, and every
 temperatures settle (4 checks within 0.1 K). Past tall parts a laminar flow
 may keep shedding eddies: the run then reports each part's mean with the
 range seen (*± K* in the sources table); LVEL settles it but reads cool.
-Fixed-temperature and heat-flux boundaries can't be combined with the air
-yet (the run stops). On the 4-layer buck DC-DC board, an Apple M4 took
-about 30–80 s per case at 0.8 mm air cells, and the hottest part read
-1.3–3.2 K above the mesh method's airflow simulation (about half of it from
-the voxel grid's coarser part cells; the caveats are listed in
+Fixed-temperature and heat-flux boundaries keep their faces, through their
+interface layers and the mask: the air doesn't touch them, as with the mesh
+method. On the 4-layer buck DC-DC board, an Apple M4 took about 30–80 s per
+case at 0.8 mm air cells; against the mesh method's airflow simulation Q2
+read −0.7 to +1.1 K and U1 −0.8 to +1.4 K, but Q1 and L4 read 1.0–2.9 K
+cooler, which is not explained yet (the caveats are listed in
 `kitherm/voxel/README.md`). The Results step shows the same air cards and
 air sections as the mesh method, and the h view per cell face.
 

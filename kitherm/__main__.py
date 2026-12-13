@@ -85,6 +85,10 @@ def cmd_blender_export(proj, case):
     from . import blender_export
     f = blender_export.export(proj, case, log=_log)
     _log(f"written {f}")
+    from .voxel.case import is_voxel
+    if is_voxel(P.output_dir(proj) / P.safe(case or proj.get("case") or "baseline")) or P.method(proj) == "voxel":
+        _log("the Coil EM viewer's file (coilsim_view.npz) is written for mesh cases only")
+        return
     f2 = blender_export.export_coilsim(proj, case, log=_log)
     _log(f"written for the Coil EM viewer {f2}")
 
@@ -178,7 +182,7 @@ def cmd_report(proj, case, as_json=False, limits=None):
     LOG["quiet"] = False                       # the report is the result: printed in full, also with --quiet
     err = "-" if r["energy_error_pct"] is None else f"{r['energy_error_pct']:+.2f} %"
     how = {"elmer": f"{'SPARTA' if r.get('engine') == 'own' else 'Elmer'} reaction heat",
-           "boundary law": "boundary laws"}.get(r.get("energy_from"), "gradient estimate")
+           "boundary law": "boundary laws"}.get(r.get("energy_from"), r.get("energy_from") or "gradient estimate")
     _log(f"case {case}: {r['power_in_W']:.3f} W in, {r['heat_out_W']:.3f} W out "
          f"(energy error {err}, {how}), reference {r['T_ref_C']:.1f} C")
     for n in r.get("notes") or []:

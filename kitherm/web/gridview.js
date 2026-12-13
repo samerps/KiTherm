@@ -122,7 +122,7 @@ async function gvLoad() {
   const r = (a, d = 3) => `${+a[0].toFixed(d)}–${+a[1].toFixed(d)} mm`;
   const M = (n) => n >= 1e6 ? `${(n / 1e6).toFixed(2)} M` : `${(n / 1e3).toFixed(0)} k`;
   const gi = (S.env && S.env.voxel) || {};
-  const vt = (G.via_types || []).map((t) => `<tr><td>${t.count} × ${fmt(t.drill, 2)} mm ${t.pth ? "plated hole" : "via"}</td><td>${fmt(t.k, 1)} W/mK</td><td class="hint">${esc(t.model)}</td></tr>`).join("");
+  const vt = (G.via_types || []).map((t) => `<tr><td>${t.count} × ${fmt(t.drill, 2)} mm ${t.pth ? "hole in a footprint" : "via"}</td><td>${fmt(t.k, 1)} W/mK</td><td class="hint">${esc(t.model)}</td></tr>`).join("");
   const au = G.auto && !G.auto.error ? G.auto : null;
   $("#gridStats").innerHTML = `<table>
 <tr><td>Cells</td><td><b>${nx} × ${ny} × ${nz} = ${M(st.cells)}</b></td><td class="hint">${M(st.active)} hold material and are solved</td></tr>` +

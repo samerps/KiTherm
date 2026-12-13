@@ -80,6 +80,11 @@ def run(proj: dict, case: str | None = None, passes: int | None = None, log=prin
                     done = True
                     row["stopped_by"] = "predicted"
         history.append(row)
+        # the history so far, kept with the case after every pass: a check stopped later still
+        # says which passes it made (the case folder holds this pass's grid until the next one ends)
+        _save(proj, case, dict(kind="grid", history=history, factor=factor, tol_pct=tol_pct, tol_K=tol_K,
+                               converged=False, stopped=f"after pass {i}, before it settled",
+                               cells=out["cells"], sizes=row["sizes"], partial=True))
         log(f"pass {i}: {row['active']:,} active cells, {row['solve_s']} s"
             + (f", Tmax changed {row['change_K']} K" if "change_K" in row else "")
             + (f" (further passes would move it about {row['remaining_K']} K more)" if "remaining_K" in row else "")
@@ -98,13 +103,18 @@ def run(proj: dict, case: str | None = None, passes: int | None = None, log=prin
             break
     summary = dict(kind="grid", history=history, factor=factor, tol_pct=tol_pct, tol_K=tol_K, converged=converged,
                    stopped=stopped, cells=out["cells"] if out else None, sizes=history[-1]["sizes"] if history else None)
+    _save(proj, case, summary)
+    return history
+
+
+def _save(proj: dict, case: str, summary: dict):
+    """adapt.json and results.json["adapt"] of the case folder."""
     d = P.output_dir(proj) / case
     (d / "adapt.json").write_text(json.dumps(summary, indent=1))
     f = d / "results.json"
     res = json.loads(f.read_text())
     res["adapt"] = summary
     f.write_text(json.dumps(res, indent=1))
-    return history
 
 
 # ------------------------------------------------------------------ the check of one size
