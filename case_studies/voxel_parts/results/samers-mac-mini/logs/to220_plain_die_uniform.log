@@ -1,0 +1,20 @@
+kitherm v0.3.0 · build 15 (794a6af) · 2026-12-13 · modified
+voxel method on the GPU (metal)
+voxel grid: 252 x 253 x 200 = 12,751,200 cells; dx 0.195-0.2 mm, dy 0.125-0.199 mm, dz 35 um-0.191 mm; 643,550 active (0.5 s)
+vias: 3 by plated hole (pth_fill_k) (via model: auto)
+solder mask: top_bare 108 of 63801 faces in openings
+solder mask: bottom_cu 253 of 313 faces in openings
+solder mask: bottom_bare 108 of 63801 faces in openings
+natural convection, solve 1: largest h change 43.3 % (5 linear solves so far)
+natural convection, solve 2: largest h change 4.2 % (9 linear solves so far)
+natural convection, solve 3: largest h change 0.3 % (13 linear solves so far)
+voxel case 'voxel_uniform': T max 118.73 C, energy error -0.000 %, 187.4 s
+case voxel_uniform: 1.000 W in, 1.000 W out (energy error -0.00 %, boundary laws), reference 25.0 C
+  note: Copper was read by KiTherm's own board reader (the voxel method does not use the KiCad STEP export yet)
+  note: Solved on the voxel grid (252 x 253 x 200 = 12,751,200 cells; dx 0.195-0.2 mm, dy 0.125-0.199 mm, dz 35 um-0.191 mm), 13 GPU solves, 187.4 s
+        Q1: 1.000 W  Tmax 118.73 C  rise 93.73 K  Rth 93.73 K/W
+              TO-220-3_Vertical: 0.000 W  Tmax 118.43 C  mean 109.23 C
+              TO-220-3_Vertical: silver parts (4): 0.000 W  Tmax 118.65 C  mean 115.39 C
+              die (added): 1.000 W  Tmax 118.73 C  mean 118.62 C
+  boundary 'Natural convection + radiation': 1.000 W out
+results -> /Users/sam/kitherm-parts/case_studies/to220_vertical/thermal_sim/plain_die/voxel_uniform/results.json
