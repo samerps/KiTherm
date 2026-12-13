@@ -26,10 +26,6 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 from study import GRIDS  # noqa: E402
 
-# convergence: fine cells under the part, laminate and part cells as thin (graded to 0.8 mm outside)
-GRIDS.update({f"conv_{h:g}".replace(".", "p"): {"cell_mm": 0.8, "cell_part_mm": h, "dz_dielectric_mm": h, "dz_part_mm": h}
-              for h in (0.1, 0.05, 0.025)})
-
 
 def mesh_fine(f):
     """The mesh method with the per-part sizes off and size f next to the part (its own sizes

@@ -49,6 +49,9 @@ GRIDS = {
     "local_coarse": {"cell_mm": 1.0, "cell_part_mm": 0.2},
     "local_dz": {"cell_mm": 0.8, "cell_part_mm": 0.1, "dz_part_max_mm": 0.5},   # + part cells growing in z
 }
+# convergence: fine cells under the parts, laminate and part cells as thin (graded to 0.8 mm outside)
+GRIDS.update({f"conv_{h:g}".replace(".", "p"): {"cell_mm": 0.8, "cell_part_mm": h, "dz_dielectric_mm": h, "dz_part_mm": h}
+              for h in (0.1, 0.05, 0.025)})
 
 
 def machine():

@@ -382,6 +382,11 @@
    "0.25mm": 219.16,
    "0.2mm": 218.35,
    "note": "plain SciPy 3D finite volumes, no KiTherm code"
+  },
+  "voxel_conv_0p025_cloud_shim": {
+   "rise_K": 213.2107,
+   "seconds": 1294.8,
+   "cells": 9137625
   }
  }
 }
