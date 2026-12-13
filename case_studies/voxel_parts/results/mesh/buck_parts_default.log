@@ -1,0 +1,223 @@
+kitherm v0.3.0 · build 49 (d57393c) · 2026-12-12 · modified
+[     0 s] board: buck_dcdc.kicad_pcb: 50.00 x 46.00 mm, 1.554 mm thick, 4 copper layers, 65 footprints, 278 vias, 29 zone polygons, 180 track segments
+[     0 s] stack-up (bottom -> top): B.Cu 71 um, dielectric 3 152 um, In2.Cu 71 um, dielectric 2 965 um, In1.Cu 71 um, dielectric 1 152 um, F.Cu 71 um
+[     0 s] dielectric slabs: 3
+[     0 s] note: copper from KiCad not available (kicad-cli not found (install KiCad 9 or later, or set its location in Tool locations)); using the built-in copper reader
+[     0 s] vias/plated holes: 289 in 4 drill size / span group(s) (3 of component holes)
+[     8 s] copper B.Cu: 91 shapes (240 pads/tracks inside zones skipped)
+[    28 s] copper In2.Cu: 108 shapes (161 pads/tracks inside zones skipped, 46 isolated via lands left out)
+[    45 s] copper In1.Cu: 11 shapes (116 pads/tracks inside zones skipped, 164 isolated via lands left out)
+[    85 s] copper F.Cu: 300 shapes (278 pads/tracks inside zones skipped)
+[   110 s] Q2: 8 pad(s) under flat-bottomed leads: solder up to the lead underside, no fillet
+[   110 s] Q2: 3D model TDSON-8-1.step: 4 solid group(s) kept, 0 left out, element size 0.1..0.202 mm
+[   136 s] Q1: 8 pad(s) under flat-bottomed leads: solder up to the lead underside, no fillet
+[   136 s] Q1: 3D model TDSON-8-1.step: 4 solid group(s) kept, 0 left out, element size 0.1..0.202 mm
+[   138 s] L4: 2 pad(s) under flat-bottomed leads: solder up to the lead underside, no fillet
+[   138 s] L4: 3D model 92754af439ef629c.step: 5 solid group(s) kept, 0 left out, element size 0.243..0.388 mm
+[   143 s] U1: 25 pad(s) under flat-bottomed leads: solder up to the lead underside, no fillet
+[   146 s] U1: solder fillets 0.50 mm high on 4 through-hole pad(s) on the far side
+[   146 s] U1: 3D model 26d0ebbcd12fef65.step: 22 solid group(s) kept, 0 left out, element size 0.1..0.144 mm
+[   146 s] heat sources: 4
+[   146 s] fragmenting 605 solids ...
+[   494 s] fragment done
+[   494 s] note: L4: 13.4 mm3 of 'solid 1' overlaps solid 2, solid 3 in the model; the overlap belongs to the latter
+[   505 s] surfaces: bottom_bare (385.05 mm2), bottom_cu (1978.92 mm2), edges (271.15 mm2), src_L4_sides (272.90 mm2), src_L4_top (111.42 mm2), src_Q1_sides (49.40 mm2), src_Q1_top (29.93 mm2), src_Q2_sides (49.41 mm2), src_Q2_top (29.93 mm2), src_U1_sides (37.87 mm2), src_U1_top (15.75 mm2), top_bare (518.83 mm2), top_cu (1799.73 mm2)
+[   505 s] element sizes: in heat sources as near them, near them 0.1, copper 0.5, max 2.265; pad edges Q2 0.025, Q1 0.025, L4 0.025, U1 0.025 mm
+[   505 s] geometry ready in 505 s; meshing surfaces ...
+[   560 s] surface mesh: 607182 triangles in 55 s; meshing volume ...
+[   560 s] volume mesher: Delaunay (HXT if it fails), Gmsh threads 4
+Warning : 1 ill-shaped tets are still in the mesh
+Warning : 1 ill-shaped tets are still in the mesh
+Warning : 26 ill-shaped tets are still in the mesh
+Warning : 1 ill-shaped tets are still in the mesh
+Warning : 18 ill-shaped tets are still in the mesh
+Warning : 14 ill-shaped tets are still in the mesh
+Warning : 153 ill-shaped tets are still in the mesh
+Warning : 153 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 7 ill-shaped tets are still in the mesh
+Warning : 7 ill-shaped tets are still in the mesh
+Warning : 7 ill-shaped tets are still in the mesh
+Warning : 7 ill-shaped tets are still in the mesh
+Warning : 5 ill-shaped tets are still in the mesh
+Warning : 6 ill-shaped tets are still in the mesh
+Warning : 6 ill-shaped tets are still in the mesh
+Warning : 6 ill-shaped tets are still in the mesh
+Warning : 6 ill-shaped tets are still in the mesh
+Warning : 6 ill-shaped tets are still in the mesh
+Warning : 6 ill-shaped tets are still in the mesh
+Warning : 6 ill-shaped tets are still in the mesh
+Warning : 6 ill-shaped tets are still in the mesh
+Warning : 6 ill-shaped tets are still in the mesh
+Warning : 6 ill-shaped tets are still in the mesh
+Warning : 9 ill-shaped tets are still in the mesh
+Warning : 7 ill-shaped tets are still in the mesh
+Warning : 7 ill-shaped tets are still in the mesh
+Warning : 12 ill-shaped tets are still in the mesh
+Warning : 7 ill-shaped tets are still in the mesh
+Warning : 7 ill-shaped tets are still in the mesh
+Warning : 7 ill-shaped tets are still in the mesh
+Warning : 9 ill-shaped tets are still in the mesh
+Warning : 5 ill-shaped tets are still in the mesh
+Warning : 9 ill-shaped tets are still in the mesh
+Warning : 4 ill-shaped tets are still in the mesh
+Warning : 5 ill-shaped tets are still in the mesh
+Warning : 4 ill-shaped tets are still in the mesh
+Warning : 3 ill-shaped tets are still in the mesh
+Warning : 2 ill-shaped tets are still in the mesh
+Warning : 7 ill-shaped tets are still in the mesh
+Warning : 19 ill-shaped tets are still in the mesh
+Warning : ------------------------------
+Warning : Mesh generation error summary
+Warning :    56 warnings
+Warning :     0 errors
+Warning : Check the full log for details
+Warning : ------------------------------
+Warning : 1 ill-shaped tets are still in the mesh
+Warning : 1 ill-shaped tets are still in the mesh
+Warning : 26 ill-shaped tets are still in the mesh
+Warning : 1 ill-shaped tets are still in the mesh
+Warning : 18 ill-shaped tets are still in the mesh
+Warning : 14 ill-shaped tets are still in the mesh
+Warning : 153 ill-shaped tets are still in the mesh
+Warning : 153 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 8 ill-shaped tets are still in the mesh
+Warning : 7 ill-shaped tets are still in the mesh
+Warning : 7 ill-shaped tets are still in the mesh
+Warning : 7 ill-shaped tets are still in the mesh
+Warning : 7 ill-shaped tets are still in the mesh
+Warning : 5 ill-shaped tets are still in the mesh
+Warning : 6 ill-shaped tets are still in the mesh
+Warning : 6 ill-shaped tets are still in the mesh
+Warning : 6 ill-shaped tets are still in the mesh
+Warning : 6 ill-shaped tets are still in the mesh
+Warning : 6 ill-shaped tets are still in the mesh
+Warning : 6 ill-shaped tets are still in the mesh
+Warning : 6 ill-shaped tets are still in the mesh
+Warning : 6 ill-shaped tets are still in the mesh
+Warning : 6 ill-shaped tets are still in the mesh
+Warning : 6 ill-shaped tets are still in the mesh
+Warning : 9 ill-shaped tets are still in the mesh
+Warning : 7 ill-shaped tets are still in the mesh
+Warning : 7 ill-shaped tets are still in the mesh
+Warning : 12 ill-shaped tets are still in the mesh
+Warning : 7 ill-shaped tets are still in the mesh
+Warning : 7 ill-shaped tets are still in the mesh
+Warning : 7 ill-shaped tets are still in the mesh
+Warning : 11 ill-shaped tets are still in the mesh
+Warning : 5 ill-shaped tets are still in the mesh
+Warning : 9 ill-shaped tets are still in the mesh
+Warning : 3 ill-shaped tets are still in the mesh
+Warning : 4 ill-shaped tets are still in the mesh
+Warning : 4 ill-shaped tets are still in the mesh
+Warning : 3 ill-shaped tets are still in the mesh
+Warning : 2 ill-shaped tets are still in the mesh
+Warning : 7 ill-shaped tets are still in the mesh
+Warning : 22 ill-shaped tets are still in the mesh
+[   634 s] volume mesh done in 129 s
+[   635 s] mesh quality check: no degenerate tetrahedra
+[   639 s] elements in 3D models: Q2 71493, Q1 71360, L4 90120, U1 47236
+[   641 s] mesh: 329833 nodes, 1726236 tetrahedra in 640.5 s, peak memory 2.2 GB -> /home/user/KiTherm/case_studies/voxel_parts/thermal_sim/buck_parts/model.msh
+kitherm v0.3.0 · build 49 (d57393c) · 2026-12-12 · modified
+SPARTA solver: SPARTA is not installed, using SciPy's direct solver on our own FE assembly (slower; pip install sparta-solver)
+converting mesh (binary) ...
+mesh converted: 329833 nodes, 1726236 elements, 181316 boundary elements
+vias: 3 type(s), 0 with a 2D cell (via model: auto)
+solder mask: exposed triangles top_cu 6061 of 50714, top_bare 5096 of 36431, bottom_cu 2522 of 24455, bottom_bare 1176 of 14047 (openings: top 146, bottom 58)
+running SPARTA for case 'mesh_default' (our own FE assembly, fem.py) ...
+329833 nodes, 1726236 tets, 181316 boundary faces, 0 fixed nodes, 4623352 nonzeros; solver scipy-direct
+  radiation Newton 1: max change 6.905e+01 K
+  radiation Newton 2: max change 3.796e+00 K
+  radiation Newton 3: max change 2.701e-02 K
+  radiation Newton 4: max change 1.393e-06 K
+  solver scipy-direct, nodes 329833, tets 1726236, nnz 4623352, read_s 0.0514, assemble_s 4.01, solve_s 636, Tmax_C 90.3, fixed_load_W 0, write_s 2.68
+natural convection, solve 1: h W/m²K top_bare_open +45.1 K -> 10.62, bottom_bare_open +41.6 K -> 5.21, edges +34.2 K -> 29.37, src_Q2_top +59.8 K -> 19.35, src_Q1_top +49.2 K -> 18.52, src_L4_top +51.5 K -> 15.96, src_U1_top +50.2 K -> 20.32, src_Q2_sides +58.7 K -> 41.35, src_Q1_sides +49.3 K -> 40.38, src_L4_sides +51.3 K -> 18.19, src_U1_sides +49.6 K -> 44.29, top_cu_open +38.9 K -> 10.26, bottom_cu_open +32.7 K -> 4.93, top_cu +40.4 K -> 10.35, top_bare +36.9 K -> 10.14, bottom_cu +40.9 K -> 5.19, bottom_bare +35.5 K -> 5.03 (largest change 28.9 %)
+running SPARTA (our FE assembly, fem.py) for case 'mesh_default' again with the updated h ...
+329833 nodes, 1726236 tets, 181316 boundary faces, 0 fixed nodes, 4623352 nonzeros; solver scipy-direct
+  radiation Newton 1: max change 6.448e+01 K
+  radiation Newton 2: max change 2.922e+00 K
+  radiation Newton 3: max change 1.452e-02 K
+  radiation Newton 4: max change 3.666e-07 K
+  solver scipy-direct, nodes 329833, tets 1726236, nnz 4623352, read_s 0.0661, assemble_s 4.05, solve_s 653, Tmax_C 86.6, fixed_load_W 0, write_s 3.34
+natural convection, solve 2: h W/m²K top_bare_open +41.6 K -> 10.43, bottom_bare_open +38.3 K -> 5.11, edges +31.1 K -> 29.00, src_Q2_top +55.9 K -> 19.06, src_Q1_top +45.5 K -> 18.20, src_L4_top +47.7 K -> 15.68, src_U1_top +46.7 K -> 19.99, src_Q2_sides +54.9 K -> 40.97, src_Q1_sides +45.7 K -> 39.97, src_L4_sides +47.5 K -> 17.96, src_U1_sides +46.0 K -> 43.87, top_cu_open +35.5 K -> 10.05, bottom_cu_open +29.7 K -> 4.82, top_cu +37.0 K -> 10.15, top_bare +33.7 K -> 9.93, bottom_cu +37.5 K -> 5.09, bottom_bare +32.4 K -> 4.92 (largest change 2.2 %)
+running SPARTA (our FE assembly, fem.py) for case 'mesh_default' again with the updated h ...
+329833 nodes, 1726236 tets, 181316 boundary faces, 0 fixed nodes, 4623352 nonzeros; solver scipy-direct
+  radiation Newton 1: max change 6.498e+01 K
+  radiation Newton 2: max change 3.014e+00 K
+  radiation Newton 3: max change 1.563e-02 K
+  radiation Newton 4: max change 4.325e-07 K
+  solver scipy-direct, nodes 329833, tets 1726236, nnz 4623352, read_s 0.0566, assemble_s 4.59, solve_s 700, Tmax_C 87, fixed_load_W 0, write_s 2.91
+natural convection, solve 3: h W/m²K top_bare_open +42.0 K -> 10.45, bottom_bare_open +38.7 K -> 5.13, edges +31.4 K -> 29.04, src_Q2_top +56.4 K -> 19.09, src_Q1_top +45.9 K -> 18.23, src_L4_top +48.1 K -> 15.71, src_U1_top +47.1 K -> 20.03, src_Q2_sides +55.3 K -> 41.02, src_Q1_sides +46.1 K -> 40.02, src_L4_sides +47.9 K -> 17.99, src_U1_sides +46.5 K -> 43.92, top_cu_open +35.9 K -> 10.08, bottom_cu_open +30.1 K -> 4.83, top_cu +37.4 K -> 10.17, top_bare +34.1 K -> 9.96, bottom_cu +37.9 K -> 5.10, bottom_bare +32.7 K -> 4.93 (largest change 0.3 %)
+SPARTA solver peak memory 7.5 GB (329833 nodes, own)
+case mesh_default: 3.500 W in, 3.500 W out (energy error -0.00 %, boundary laws), reference 25.0 C
+        Q2: 2.000 W  Tmax 86.98 C  rise 61.98 K  Rth 30.99 K/W
+              TDSON_8_1: silver parts (5): 0.000 W  Tmax 86.10 C  mean 83.75 C
+              TDSON_8_1: 0.000 W  Tmax 86.98 C  mean 81.76 C
+              die attach (added): 0.000 W  Tmax 86.74 C  mean 85.84 C
+              die (added): 2.000 W  Tmax 86.98 C  mean 86.43 C
+        Q1: 0.500 W  Tmax 76.50 C  rise 51.50 K  Rth 103.01 K/W
+              TDSON_8_1: silver parts (5): 0.000 W  Tmax 76.50 C  mean 73.28 C
+              TDSON_8_1: 0.000 W  Tmax 76.24 C  mean 71.34 C
+              die attach (added): 0.000 W  Tmax 74.82 C  mean 73.76 C
+              die (added): 0.500 W  Tmax 74.74 C  mean 73.90 C
+        L4: 0.500 W  Tmax 77.62 C  rise 52.62 K  Rth 105.24 K/W
+              solid 4: 0.000 W  Tmax 77.27 C  mean 77.00 C
+              solid 5: 0.000 W  Tmax 68.70 C  mean 68.42 C
+              solid 1: 0.500 W  Tmax 77.47 C  mean 73.23 C
+              solid 3: 0.000 W  Tmax 68.29 C  mean 68.13 C
+              solid 2: 0.000 W  Tmax 77.62 C  mean 77.29 C
+        U1: 0.500 W  Tmax 72.34 C  rise 47.34 K  Rth 94.68 K/W
+              BODY-QFN_AF0: 0.500 W  Tmax 72.34 C  mean 71.90 C
+              FRAME-RGY0020B_AF0_3: 0.000 W  Tmax 71.94 C  mean 71.53 C
+              FRAME-RGY0020B_AF0_4: 0.000 W  Tmax 71.15 C  mean 71.01 C
+              FRAME-RGY0020B_AF0_5: 0.000 W  Tmax 71.49 C  mean 71.44 C
+              FRAME-RGY0020B_AF0_6: 0.000 W  Tmax 71.50 C  mean 71.44 C
+              FRAME-RGY0020B_AF0_7: 0.000 W  Tmax 71.66 C  mean 71.61 C
+              FRAME-RGY0020B_AF0_8: 0.000 W  Tmax 71.82 C  mean 71.80 C
+              FRAME-RGY0020B_AF0_9: 0.000 W  Tmax 71.88 C  mean 71.84 C
+              FRAME-RGY0020B_AF0_10: 0.000 W  Tmax 71.59 C  mean 71.52 C
+              FRAME-RGY0020B_AF0_11: 0.000 W  Tmax 71.63 C  mean 71.60 C
+              FRAME-RGY0020B_AF0_12: 0.000 W  Tmax 71.37 C  mean 71.28 C
+              FRAME-RGY0020B_AF0_13: 0.000 W  Tmax 71.38 C  mean 71.30 C
+              FRAME-RGY0020B_AF0_14: 0.000 W  Tmax 71.82 C  mean 71.79 C
+              FRAME-RGY0020B_AF0_15: 0.000 W  Tmax 71.85 C  mean 71.80 C
+              FRAME-RGY0020B_AF0_16: 0.000 W  Tmax 71.98 C  mean 71.93 C
+              FRAME-RGY0020B_AF0_17: 0.000 W  Tmax 71.47 C  mean 71.40 C
+              FRAME-RGY0020B_AF0_18: 0.000 W  Tmax 71.60 C  mean 71.53 C
+              FRAME-RGY0020B_AF0_19: 0.000 W  Tmax 71.72 C  mean 71.64 C
+              FRAME-RGY0020B_AF0_20: 0.000 W  Tmax 71.79 C  mean 71.74 C
+              FRAME-RGY0020B_AF0_21: 0.000 W  Tmax 71.93 C  mean 71.89 C
+              FRAME-RGY0020B_AF0_22: 0.000 W  Tmax 71.70 C  mean 71.65 C
+              FRAME-RGY0020B_AF0_23: 0.000 W  Tmax 71.56 C  mean 71.51 C
+  boundary 'Natural convection + radiation': 3.500 W out
+results -> /home/user/KiTherm/case_studies/voxel_parts/thermal_sim/buck_parts/mesh_default/results.json

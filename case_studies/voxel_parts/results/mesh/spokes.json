@@ -1,0 +1,41 @@
+{
+ "default": {
+  "sources": {
+   "U1": {
+    "T_max_C": 67.925,
+    "rise_K": 42.925,
+    "rth_K_per_W": 85.849,
+    "solids": {}
+   }
+  },
+  "energy_error_pct": -0.0026792771342876165,
+  "elements": 62145,
+  "seconds": 9.7
+ },
+ "half": {
+  "sources": {
+   "U1": {
+    "T_max_C": 68.505,
+    "rise_K": 43.505,
+    "rth_K_per_W": 87.009,
+    "solids": {}
+   }
+  },
+  "energy_error_pct": -0.0008967143058535854,
+  "elements": 157564,
+  "seconds": 31.6
+ },
+ "adapt": {
+  "sources": {
+   "U1": {
+    "T_max_C": 68.903,
+    "rise_K": 43.903,
+    "rth_K_per_W": 87.807,
+    "solids": {}
+   }
+  },
+  "energy_error_pct": -0.0010841207730982738,
+  "elements": 90262,
+  "seconds": 50.4
+ }
+}

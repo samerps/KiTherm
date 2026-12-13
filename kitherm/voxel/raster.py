@@ -155,8 +155,11 @@ def mix(Lx, Ly, xf, yf, k_in, k_fill, s=4):
     covered lengths, k_fill elsewhere. Returns kx, ky, kz, fraction [ny, nx]."""
     ny, nx = len(yf) - 1, len(xf) - 1
     dx, dy = np.diff(xf), np.diff(yf)
-    fx = np.clip(Lx / dx[None, :], 0, 1).reshape(ny, s, nx)        # per sub-row
-    fy = np.clip(Ly / dy[None, :], 0, 1).reshape(nx, s, ny)        # per sub-column
+    # round-off slivers (an outline lying on a cell face leaves ~1e-12 of a cell) are none:
+    # such a cell would join the solid with no conductance and a whole face to the air
+    snap = lambda f: np.where(f < 1e-6, 0.0, np.where(f > 1 - 1e-6, 1.0, f))
+    fx = snap(np.clip(Lx / dx[None, :], 0, 1)).reshape(ny, s, nx)  # per sub-row
+    fy = snap(np.clip(Ly / dy[None, :], 0, 1)).reshape(nx, s, ny)  # per sub-column
     frac = fx.mean(axis=1)
     def series(f):
         with np.errstate(divide="ignore", invalid="ignore"):
@@ -308,7 +311,14 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
                 for pts in kicad.pad_polygons(p, (proj.get("geometry") or {}).get("custom_pads", True))]
         if src.get("contact") != "pads" or not pads:
             pads = [outline]
-        srcs.append(dict(ref=src["ref"], side=side, outline=outline, pads=pads, ta=max(0.0, a.get("t", 0.0)) * 1e-3,
+            fill_pads = [outline]
+        else:                       # the mesh method's rule (model.py): only pads on nets left out lack copper
+            keep = P.selected_nets(proj, board)
+            fill_pads = [_poly_m(pts, cx, cy) for p in fp.pads if top_cu in p.layers and keep is not None
+                         and p.net not in keep and kicad.pad_solderable(p)
+                         for pts in kicad.pad_polygons(p, (proj.get("geometry") or {}).get("custom_pads", True))]
+        srcs.append(dict(ref=src["ref"], side=side, outline=outline, pads=pads, fill_pads=fill_pads,
+                         ta=max(0.0, a.get("t", 0.0)) * 1e-3,
                          ka=float(a.get("k", 58)), tb=b["t"] * 1e-3, kb=float(b.get("k", 20)),
                          power=float(P.source_power(src))))
 
@@ -456,6 +466,15 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
                 kx[k][sel], ky[k][sel], kz[k][sel] = ax_[sel], ay_[sel], az_[sel]
                 fill[k][sel] = fa[sel]
                 att[k] = sel
+            # where no copper lies under the attach, it reaches down through the
+            # outer copper level to the laminate (as model.py does for box sources)
+            L = lv[-1] if up else lv[0]
+            if L["type"] == "copper" and sd["fill_pads"]:
+                cu = [[_poly_m(lp, cx, cy) for lp in loops] for loops in cu_polys.get(L["name"], [])]
+                for k in range(L["k0"], L["k1"]):
+                    m_ = _fill_gap([[p_] for p_ in sd["fill_pads"]], cu, k_cu, sd["ka"], g, k, s, kx, ky, kz, fill,
+                                   G_over if face_rows else None)
+                    att[k] |= m_
         Lx, Ly = coverage([[sd["outline"]]], xf, yf, s)
         fb = np.clip(Lx / g.dx[None, :], 0, 1).reshape(ny, s, nx).mean(axis=1)
         inside = fb >= 0.5
@@ -530,6 +549,70 @@ def via_conductivities(proj, levels, groups, log=print):
         out[key] = float(k)
         rows.append(dict(drill=d, z0=z0, z1=z1, pth=bool(pth), count=len(pts), k=round(float(k), 3), model=how))
     return out, rows
+
+
+def _fill_gap(fill_polys, cu_polys, k_cu, ka, g, k, s, kx, ky, kz, fill, G_over):
+    """Fill the outer copper level's cells under fill_polys with attach material
+    (conductivity ka) where they hold no copper. The cells are sampled on s x s
+    sub-cells (empty, copper or attach); a cell's kx is its sub-rows in parallel,
+    each a series of its sub-cells (an empty sub-cell blocks the row), ky the same,
+    kz every sub-cell in parallel, fill the share that holds material. The layer's
+    in-plane face conductances (G_over) are worked out again, sub-row by
+    sub-row, on the faces next to such a cell. Returns the cells that took
+    attach material."""
+    from .partgrid import _subcells, _window
+    nz, ny, nx = g.shape
+    out = np.zeros((ny, nx), bool)
+    pts = np.concatenate([np.asarray(p, float) for loops in fill_polys for p in loops])
+    i0, i1 = _window(g.xf, pts[:, 0].min(), pts[:, 0].max())
+    j0, j1 = _window(g.yf, pts[:, 1].min(), pts[:, 1].max())
+    i0, j0 = max(0, i0 - 1), max(0, j0 - 1)               # one cell more: the faces around it
+    i1, j1 = min(nx, i1 + 1), min(ny, j1 + 1)
+    wx, wy = g.xf[i0:i1 + 1], g.yf[j0:j1 + 1]
+    mx, my = i1 - i0, j1 - j0
+    t = (np.arange(s) + 0.5) / s
+    ys = (wy[:-1, None] + t[None, :] * np.diff(wy)[:, None]).ravel()
+    xs_f = np.append((wx[:-1, None] + (np.arange(s)[None, :] / s) * np.diff(wx)[:, None]).ravel(), wx[-1])
+    lab = np.zeros((my * s, mx * s), np.int8)
+    lab[_subcells(fill_polys, xs_f, ys, my * s)] = 2
+    if cu_polys:
+        lab[_subcells(cu_polys, xs_f, ys, my * s)] = 1     # copper wins
+    L = lab.reshape(my, s, mx, s)
+    has = (L == 2).any(axis=(1, 3))
+    if not has.any():
+        return out
+    K = np.array([0.0, k_cu, ka])[L]
+    with np.errstate(divide="ignore"):
+        inv = np.where(K > 0, 1.0 / np.where(K > 0, K, 1.0), np.inf)
+    kx_w = np.where(np.isfinite(inv.sum(3)), s / inv.sum(3), 0.0).mean(axis=1)
+    ky_w = np.where(np.isfinite(inv.sum(1)), s / inv.sum(1), 0.0).mean(axis=2)
+    kz_w = K.mean(axis=(1, 3))
+    fr = (L > 0).mean(axis=(1, 3))
+    win = (slice(j0, j1), slice(i0, i1))
+    for arr, val in ((kx, kx_w), (ky, ky_w), (kz, kz_w), (fill, fr)):
+        a = arr[k][win]
+        a[has] = val[has]
+    out[win] = has
+    if G_over is not None and k in G_over:
+        Gx, Gy = G_over[k]
+        dz = g.dz[k]
+        h2 = s // 2
+        dxs = np.repeat(np.diff(wx) / s, s)               # sub-cell widths along x
+        dys = np.repeat(np.diff(wy) / s, s)
+        # x faces: right half of cell i, left half of cell i+1, per sub-row
+        rx = inv * dxs.reshape(mx, s)[None, None, :, :]    # [my, s, mx, s]
+        Rr, Rl = rx[..., h2:].sum(-1), rx[..., :h2].sum(-1)
+        R = Rr[:, :, :-1] + Rl[:, :, 1:]                  # [my, s, mx-1]
+        gx = np.where(np.isfinite(R), dz * dys.reshape(my, s)[:, :, None] / R, 0.0).sum(1)
+        ry = inv * dys.reshape(my, s)[:, :, None, None]
+        Rt, Rb = ry[:, h2:].sum(1), ry[:, :h2].sum(1)     # [my, mx, s]
+        R = Rt[:-1] + Rb[1:]
+        gy = np.where(np.isfinite(R), dz * dxs.reshape(mx, s)[None] / R, 0.0).sum(-1)
+        fx = has[:, :-1] | has[:, 1:]
+        fy = has[:-1, :] | has[1:, :]
+        Gx[j0:j1, i0:i1 - 1][fx] = gx[fx]
+        Gy[j0:j1 - 1, i0:i1][fy] = gy[fy]
+    return out
 
 
 def _refine_zones(board, proj, srcs, parts, cx, cy, h_part, margin):

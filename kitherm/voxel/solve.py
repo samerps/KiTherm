@@ -283,6 +283,7 @@ def results(proj, case, res, r, theta, recs, prts, extra=None):
                sources=sources, boundaries=bcs, surfaces=by_group, bodies=bodies,
                cells=res["cells"], active_cells=res["active"], grid=res["grid"], voxel=res["settings"],
                timing=res["timing"], linear_solves=res["linear_solves"],
+               cg_iterations=[int(x.get("inner_iters", 0)) for x in res["solves"]],
                gpu=(res["solves"] or [{}])[-1].get("backend"), via_types=r.frame.get("via_types") or [])
     out["vtu"] = str(P_.output_dir(proj) / case / "grid.vtr")      # the ParaView file the Results step names
     out.update(extra or {})

@@ -44,6 +44,7 @@ GRIDS = {
     "uniform": {"cell_mm": 0.2},                                   # phase 2's default: 0.2 mm everywhere
     "local": {"cell_mm": 0.8, "cell_part_mm": 0.1},               # fine under the part, graded to 0.8 mm
     "uniform_fine": {"cell_mm": 0.1},
+    "uniform_dz": {"cell_mm": 0.2, "dz_dielectric_mm": 0.05},                   # thinner laminate cells
     "local_fine": {"cell_mm": 0.8, "cell_part_mm": 0.05, "dz_part_mm": 0.05, "dz_part_max_mm": 0.5},
     "local_coarse": {"cell_mm": 1.0, "cell_part_mm": 0.2},
     "local_dz": {"cell_mm": 0.8, "cell_part_mm": 0.1, "dz_part_max_mm": 0.5},   # + part cells growing in z

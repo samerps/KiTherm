@@ -1,0 +1,54 @@
+kitherm v0.3.0 · build 49 (d57393c) · 2026-12-12
+[     0 s] board: qfn.kicad_pcb: 30.00 x 30.00 mm, 1.600 mm thick, 2 copper layers, 1 footprints, 9 vias, 1 zone polygons, 32 track segments
+[     0 s] stack-up (bottom -> top): B.Cu 35 um, dielectric 1 1530 um, F.Cu 35 um
+[     0 s] dielectric slabs: 1
+[     0 s] vias/plated holes: 9 in 1 drill size / span group(s)
+[     0 s] copper B.Cu: 1 shapes (9 pads/tracks inside zones skipped)
+[     0 s] copper F.Cu: 74 shapes (0 pads/tracks inside zones skipped)
+[     0 s] U1: attach on 33 pad shapes, 16.49 mm²
+[     0 s] heat sources: 1
+[     0 s] fragmenting 110 solids ...
+[     1 s] fragment done
+[     1 s] surfaces: bottom_bare (278.50 mm2), bottom_cu (625.00 mm2), edges (183.60 mm2), src_U1_sides (33.81 mm2), src_U1_top (25.00 mm2), top_bare (874.66 mm2), top_cu (17.60 mm2)
+[     1 s] element sizes per part (mm): U1 near 0.5 inside 0.25; copper 0.21..0.265 (graded 2.8-14 mm from the heat sources), max 0.7; pad edges U1 0.125 mm
+[     1 s] geometry ready in 1 s; meshing surfaces ...
+[     4 s] surface mesh: 90122 triangles in 3 s; meshing volume ...
+[     4 s] volume mesher: Delaunay (HXT if it fails), Gmsh threads 4
+[    20 s] volume mesh done in 19 s
+[    20 s] mesh quality check: no degenerate tetrahedra
+[    21 s] mesh: 54219 nodes, 249727 tetrahedra in 21.1 s, peak memory 331 MB -> /home/user/KiTherm/case_studies/voxel_parts/thermal_sim/qfn_half/model.msh
+kitherm v0.3.0 · build 49 (d57393c) · 2026-12-12
+SPARTA solver: SPARTA is not installed, using SciPy's direct solver on our own FE assembly (slower; pip install sparta-solver)
+converting mesh (binary) ...
+mesh converted: 54219 nodes, 249727 elements, 50532 boundary elements
+vias: 1 type(s), 0 with a 2D cell (via model: auto)
+solder mask: exposed triangles top_bare 684 of 12224 (openings: top 33, bottom 0)
+running SPARTA for case 'mesh_half' (our own FE assembly, fem.py) ...
+54219 nodes, 249727 tets, 50532 boundary faces, 0 fixed nodes, 712676 nonzeros; solver scipy-direct
+  radiation Newton 1: max change 6.206e+01 K
+  radiation Newton 2: max change 2.514e+00 K
+  radiation Newton 3: max change 9.903e-03 K
+  radiation Newton 4: max change 1.769e-07 K
+  solver scipy-direct, nodes 54219, tets 249727, nnz 712676, read_s 0.01, assemble_s 0.607, solve_s 35.3, Tmax_C 84.6, fixed_load_W 0, write_s 0.45
+natural convection, solve 1: h W/m²K top_bare_open +58.6 K -> 12.66, edges +18.3 K -> 26.57, src_U1_top +59.5 K -> 19.88, src_U1_sides +59.0 K -> 42.21, top_cu +55.1 K -> 12.49, top_bare +30.1 K -> 10.87, bottom_cu +35.4 K -> 5.64, bottom_bare +23.4 K -> 5.12 (largest change 28.8 %)
+running SPARTA (our FE assembly, fem.py) for case 'mesh_half' again with the updated h ...
+54219 nodes, 249727 tets, 50532 boundary faces, 0 fixed nodes, 712676 nonzeros; solver scipy-direct
+  radiation Newton 1: max change 5.930e+01 K
+  radiation Newton 2: max change 2.126e+00 K
+  radiation Newton 3: max change 6.636e-03 K
+  radiation Newton 4: max change 7.520e-08 K
+  solver scipy-direct, nodes 54219, tets 249727, nnz 712676, read_s 0.0105, assemble_s 0.59, solve_s 34.3, Tmax_C 82.2, fixed_load_W 0, write_s 0.581
+natural convection, solve 2: h W/m²K top_bare_open +56.2 K -> 12.55, edges +17.1 K -> 26.36, src_U1_top +57.1 K -> 19.71, src_U1_sides +56.6 K -> 41.97, top_cu +52.7 K -> 12.37, top_bare +28.3 K -> 10.72, bottom_cu +33.4 K -> 5.57, bottom_bare +22.0 K -> 5.04 (largest change 1.5 %)
+running SPARTA (our FE assembly, fem.py) for case 'mesh_half' again with the updated h ...
+54219 nodes, 249727 tets, 50532 boundary faces, 0 fixed nodes, 712676 nonzeros; solver scipy-direct
+  radiation Newton 1: max change 5.957e+01 K
+  radiation Newton 2: max change 2.167e+00 K
+  radiation Newton 3: max change 6.963e-03 K
+  radiation Newton 4: max change 8.350e-08 K
+  solver scipy-direct, nodes 54219, tets 249727, nnz 712676, read_s 0.0112, assemble_s 0.591, solve_s 35.3, Tmax_C 82.4, fixed_load_W 0, write_s 0.583
+natural convection, solve 3: h W/m²K top_bare_open +56.5 K -> 12.56, edges +17.3 K -> 26.39, src_U1_top +57.3 K -> 19.72, src_U1_sides +56.9 K -> 42.00, top_cu +53.0 K -> 12.38, top_bare +28.6 K -> 10.74, bottom_cu +33.7 K -> 5.58, bottom_bare +22.2 K -> 5.06 (largest change 0.2 %)
+SPARTA solver peak memory 880 MB (54219 nodes, own)
+case mesh_half: 1.000 W in, 1.000 W out (energy error -0.00 %, boundary laws), reference 25.0 C
+        U1: 1.000 W  Tmax 82.42 C  rise 57.42 K  Rth 57.42 K/W
+  boundary 'Natural convection + radiation': 1.000 W out
+results -> /home/user/KiTherm/case_studies/voxel_parts/thermal_sim/qfn_half/mesh_half/results.json

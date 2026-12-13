@@ -88,3 +88,26 @@ def test_part_cells_grow_in_z():
     assert st.sum() == pytest.approx(10e-3)
     assert st[0] < 0.11e-3 and st[-1] < 0.11e-3 and st.max() <= 0.55e-3
     assert len(st) < 40
+
+
+def test_attach_fill_reaches_the_laminate():
+    """Where no copper lies under a box source's attach (contact: whole body,
+    no copper), the attach fills the outer copper level down to the laminate,
+    as the mesh method does; where copper lies, the copper stays."""
+    from kitherm.voxel.grid import Grid
+    from kitherm.voxel.raster import _fill_gap, face_G_inplane
+    g = Grid(np.arange(9) * 0.5e-3, np.arange(9) * 0.5e-3, np.array([0, 35e-6]))
+    sh = g.shape
+    kx, ky, kz, fill = np.zeros(sh), np.zeros(sh), np.zeros(sh), np.zeros(sh)
+    sq = lambda a, b: [np.array([[a, a], [b, a], [b, b], [a, b]])]
+    cu = [sq(0.0, 1e-3)]                                   # copper in the corner cells 0-1
+    att = [sq(0.5e-3, 3.5e-3)]                             # the attach over cells 1-6
+    Gx, Gy = face_G_inplane(cu, g.xf, g.yf, 4, 385.0, 0.0, 35e-6)
+    G = {0: (Gx, Gy)}
+    m = _fill_gap(att, cu, 385.0, 58.0, g, 0, 4, kx, ky, kz, fill, G)
+    assert m[3, 3] and kz[0, 3, 3] == pytest.approx(58.0) and fill[0, 3, 3] == pytest.approx(1.0)
+    assert not m[0, 0]                                     # copper only, no attach: left alone
+    assert not m[1, 1]                                     # all copper under the attach: the copper's cell stays
+    # in-plane between two attach cells: k t w / dx
+    assert G[0][0][3, 3] == pytest.approx(58.0 * 35e-6 * 0.5e-3 / 0.5e-3)
+    assert G[0][0][3, 6] == 0.0 and not m[3, 7]           # past the attach: air

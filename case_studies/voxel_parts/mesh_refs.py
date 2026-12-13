@@ -30,20 +30,35 @@ def summary(res):
     return dict(sources=out, energy_error_pct=res.get("energy_error_pct"), elements=res.get("elements"))
 
 
+def project_file(name):
+    """A board made here, or one of study.py's PROJECTS (the package studies)."""
+    if (HERE / f"{name}.thermal.json").exists():
+        return HERE / f"{name}.thermal.json"
+    sys.path.insert(0, str(HERE))
+    from study import PROJECTS
+    study, stem = PROJECTS[name]
+    return ROOT / "case_studies" / study / f"{stem}.thermal.json"
+
+
 def run(name, how, out):
-    src = HERE / f"{name}.thermal.json"
+    src = project_file(name)
     proj = json.loads(src.read_text())
     p = copy.deepcopy(proj)
+    if src.parent != HERE:
+        # the package studies read KiCad's copper export (kicad-cli); here the built-in
+        # reader, as the voxel method does, so the two differ only in how they discretise
+        p["geometry"]["copper_source"] = "builtin"
+        p["output_dir"] = proj["output_dir"] + "_builtin"
     p["method"] = "mesh"
     p["case"] = f"mesh_{how}"
     cmd = "run"
     if how == "half":
         p["mesh"] = {k: (v / 2 if isinstance(v, (int, float)) and not isinstance(v, bool) else v)
                      for k, v in proj["mesh"].items()}
-        p["output_dir"] = proj["output_dir"] + "_half"
+        p["output_dir"] = p["output_dir"] + "_half"
     elif how == "adapt":
         cmd = "adapt"
-    tmp = HERE / f"_mesh_{name}_{how}.thermal.json"
+    tmp = src.parent / f"_mesh_{name}_{how}.thermal.json"
     tmp.write_text(json.dumps(p, indent=1))
     log = out / f"{name}_{how}.log"
     t0 = time.time()
@@ -55,10 +70,20 @@ def run(name, how, out):
         tmp.unlink()
     if r.returncode:
         raise SystemExit(f"{name} {how} failed; see {log}")
-    res = json.loads((HERE / p["output_dir"] / p["case"] / "results.json").read_text())
+    res = json.loads((src.parent / p["output_dir"] / p["case"] / "results.json").read_text())
     d = summary(res)
     d["seconds"] = round(time.time() - t0, 1)
+    if how == "adapt":
+        d["further_K"] = further(log)
     return d
+
+
+def further(log):
+    """The adaptive run's own estimate of how far Tmax would still move with more
+    passes ('further passes would move it about X K more'), from its log."""
+    import re
+    m = re.findall(r"further passes would move it about ([-\d.eE+]+) K more", Path(log).read_text())
+    return float(m[-1]) if m else None
 
 
 def main():
