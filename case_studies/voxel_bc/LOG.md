@@ -39,3 +39,9 @@ Newest last. Times UTC, 12 Dec 2026.
   and an air cell; 12 masked faces (copper-layer side walls) carry no in-plane conductance to
   air (the copper conducts through the sub-row `G_over`), so the mask leaves them alone.
   Voxel tests 17 pass, 1 skipped.
+- 13 Dec 00:00–00:13 Mac M4 (Metal), 12.8 min: (1) voxel at 0.1 mm (12.4 M cells): natural Q2
+  90.29 (297 s), gap pad 46.84 (116 s); every part within 0.27 K of 0.2 mm, so the voxel side does
+  not converge towards the mesh. (2) phase 6's seven air cases with the mask fix: Q2 −1.85 to
+  −1.96 K, L4 −1.0 to −1.1, Q1/U1 −0.5 to −0.6; Q2 − mesh now −0.7 to +1.1 K (was +1.2 to +3.1),
+  but Q1 and L4 read 1.0 to 2.9 K below the mesh method. voxel_air README/deck and
+  kitherm/voxel/README.md updated (that README still said fixed/flux are refused with air).

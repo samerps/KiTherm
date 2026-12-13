@@ -21,6 +21,8 @@ HERE = Path(__file__).resolve().parent
 A = json.loads((HERE / "results/mac_m4/air_cases_20261212.json").read_text())["cases"]
 ST = json.loads((HERE.parent / "voxel_gpu/results/mac_m4/steady_runs_20261212.json").read_text())
 V, K = ST["voxel"], ST["kitherm"]
+# the same cases after phase 3's solder-mask fix (PR 50: the mask's t/k only on faces between a solid cell and air)
+AF = {f.stem: json.loads(f.read_text()) for f in sorted((HERE / "results/mac_m4_maskfix").glob("*.json"))}
 MESH = K["board_mesh_s"]
 APP, STUDY, KIT = "#c2410c", "#f0a37a", "#2a78d6"
 SRC = ("Q2", "Q1", "L4", "U1")
@@ -121,16 +123,23 @@ slide("23 to 68s a case, 20-30% faster than the study's PyTorch", fig_png(fig)
       + f"""<p class="big" style="margin-top:6px">On the four cases both methods finish: <b>{tot_app:.0f}s</b> against <b>{tot_kit:.0f}s</b> with the mesh method ({tot_kit / tot_app:.0f}× faster). The mesh method stalls on wake-only LVEL.</p>""",
       "Speed", "Same Mac for all three. Mesh method: its 122s board mesh plus the air mesh, SPARTA flow and board-air loop (REPORT 5.4 of case_studies/voxel_gpu).", zoom=0.92)
 
-# ---- 5 against the mesh method
-rows = []
-for k, lab, sk, kk in CASES:
-    if not (kk and K.get(kk, {}).get("sources")):
-        continue
-    rows.append([lab] + [f"{A[k]['T'][r] - K[kk]['sources'][r]:+.1f}".replace("-", "−") for r in SRC])
-slide(f"Against the mesh method: Q2 reads {min(A[k]['T']['Q2'] - K[kk]['sources']['Q2'] for k, _, _, kk in CASES if kk and K.get(kk, {}).get('sources')):.1f} to {max(A[k]['T']['Q2'] - K[kk]['sources']['Q2'] for k, _, _, kk in CASES if kk and K.get(kk, {}).get('sources')):.1f}K hotter", table(["Voxel minus mesh method, K", *SRC], rows)
-      + """<ul class="big"><li>About half of Q2's gap is the conduction gap also seen without air: the solder on the pads only, under-resolved in both methods (voxel cells in the parts 0.5mm here; 0.1mm closes part of it).</li>
+# ---- 5 against the mesh method (after the mask fix where its runs are there)
+R = AF if all(k in AF for k, *_ in CASES) else A
+both = [(k, lab, kk) for k, lab, sk, kk in CASES if kk and K.get(kk, {}).get("sources")]
+rows = [[lab] + [f"{R[k]['T'][r] - K[kk]['sources'][r]:+.1f}".replace("-", "−") for r in SRC]
+        + [f"{A[k]['T']['Q2'] - K[kk]['sources']['Q2']:+.1f}".replace("-", "−")] for k, lab, kk in both]
+d2 = [R[k]["T"]["Q2"] - K[kk]["sources"]["Q2"] for k, _, kk in both]
+dd = {r: [R[k]["T"][r] - K[kk]["sources"][r] for k, _, kk in both] for r in SRC}
+d_before = [A[k]["T"]["Q2"] - K[kk]["sources"]["Q2"] for k, _, kk in both]
+rng = lambda v: f"{min(v):+.1f} to {max(v):+.1f}K".replace("-", "−")
+CAVEAT_GAP = (f"After the mask fix Q2 reads {rng(dd['Q2'])} against the mesh method ({rng(d_before)} before it); "
+              f"Q1 and L4 read {rng(dd['Q1'] + dd['L4'])}.")
+slide(f"After the mask fix: Q2 and U1 within {max(abs(v) for v in dd['Q2'] + dd['U1']):.1f}K of the mesh method, Q1 and L4 {min(abs(v) for v in dd['Q1'] + dd['L4']):.0f} to {max(abs(v) for v in dd['Q1'] + dd['L4']):.0f}K cooler",
+      table(["Voxel minus mesh method, K", *SRC, "Q2 before the fix"], rows)
+      + """<ul class="big"><li>Phase 3 found the voxel air grid put the solder mask's t/k on faces between two solid cells too (768 of 1687): every part read too hot, Q2 by 1.9K, L4 by 1.1K, Q1 and U1 by 0.6K. Fixed in PR 50; the table has the runs after the fix.</li>
+<li>Q1 and L4 now read cooler than the mesh method: not explained yet (the mesh method's air box and h per face differ; phase 7's measured boards will tell).</li>
 <li><b>Neither method has been checked against a measured board in air yet.</b></li></ul>""", "Agreement",
-      "Mesh-method numbers from the study (same Mac). Positive: voxel hotter.", zoom=0.95)
+      "Mesh-method numbers from the study (same Mac). Positive: voxel hotter. Voxel runs after the fix: Apple M4, 13 Dec 2026.", zoom=0.92)
 
 # ---- 6 in the app
 slide("In the app", f"""<div class="cols" style="grid-template-columns:1fr 1fr"><div>{img('app_card.png', 'width:92%')}<p class="cap">Boundary conditions › Airflow, voxel project: no quick or saved-h method; air cells and iterations under Advanced.</p></div>
@@ -149,15 +158,15 @@ slide("0.8mm air cells and the default box are enough on this board", table(["Ch
 <li>The finer grid refines x and y only; z keeps its layers.</li></ul>""", "Checks", "Same Mac. The study's 0.3m/s case on 0.4mm cells moved 0.1K.")
 
 # ---- 7 caveats and next
-slide("Open caveats", """<div class="cols"><div><ul class="big">
-<li>Q2 reads 1.3 to 3.2K above the mesh method (half of it the part-cell conduction gap).</li>
+slide("Open caveats", f"""<div class="cols"><div><ul class="big">
+<li>{CAVEAT_GAP}</li>
 <li>LVEL settles the wakes but reads cool.</li>
 <li>Laminar 2m/s past tall parts: means ± range, not one steady flow.</li>
-<li>Laminar with obstacles may have stopped on a slow swing (mean 73.4 ± 0.6K); a longer run would show whether it holds.</li></ul></div>
+<li>Laminar with obstacles may have stopped on a slow swing (mean 71.5 ± 0.6K after the mask fix); a longer run would show whether it holds.</li></ul></div>
 <div><ul class="big"><li>Grid checks refined the air in x and y only, not in z.</li>
 <li>Buoyancy with a fan checked on the flat board at 0.3m/s only.</li>
 <li>Buoyancy also makes the box taller, so on/off differ in more than buoyancy.</li>
-<li>Fixed-temperature and heat-flux boundaries with air: phase 3.</li></ul></div></div>""", "Caveats",
+<li>Fixed-temperature and heat-flux boundaries with air: done in phase 3, checked on a coarse grid only.</li></ul></div></div>""", "Caveats",
       "Tracked in kitherm/voxel/README.md (Air flow).")
 
 CSS = (HERE.parent / "via_validation" / "slides.py").read_text().split('CSS = """', 1)[1].split('"""', 1)[0] + """

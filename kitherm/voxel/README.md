@@ -107,15 +107,21 @@ float32 round-off, LVEL to 4e-7, the energy to 1e-8 K).
 - Settings (project `"voxel"`): `air_cell_mm` 0.8 (in-plane cells near the
   board; they grow to 4 mm, ratio 1.15), `air_dz_part_mm` 0.5,
   `air_dz_wall_mm` (0: as the cell), `max_iterations`, `check_every`.
-- Refused with the air: fixed-temperature and heat-flux boundaries (as the
-  mesh method's airflow, phase 3 decides). The quick and saved-h methods
-  are mesh-method only: a voxel project always simulates the air.
+- Fixed-temperature and heat-flux boundaries keep their faces with the air
+  (`airdomain.held_faces`, as the mesh method's airflow): no air across
+  them, no radiation; a fixed temperature through interface layers or the
+  mask reaches the cell centre through A / (r_half + R″). The quick and
+  saved-h methods are mesh-method only: a voxel project always simulates
+  the air.
+- The solder mask's t/k goes in series only on faces between a solid cell
+  and air (per face, from `Faces.dirs`), never between two solid cells.
 
 Caveats still open (the study's, REPORT 5.4-5.5):
 
-1. The buck's hottest part (Q2) reads 1.3-3.2 K above the mesh method's
-   airflow simulation; about 1-1.5 K of it is the part-cell effect that
-   also shows without air (conduction gap, REPORT 5.5).
+1. Against the mesh method's airflow simulation, the buck's Q2 reads
+   −0.7 to +1.1 K and U1 −0.8 to +1.4 K, but Q1 and L4 read 1.0-2.9 K
+   cooler (case_studies/voxel_air, after phase 3's mask fix; 1.3-3.2 K
+   hotter for Q2 before it). Not explained yet.
 2. Laminar 2 m/s past the buck's tall parts never settles (shedding): it
    ends *swaying*, mean ± range. "Unsettled" can also be a step-size
    artefact (try a smaller cfl).

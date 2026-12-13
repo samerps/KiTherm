@@ -71,6 +71,10 @@ the gap-pad case was re-run with `python -m kitherm adapt` (3 passes, converged,
 
 With the same number of elements put where the error is, Q2 reads 0.6 K higher: the uniform mesh
 under-reads it, and the remaining gap is 0.6 K (2.8 % of the rise).
+
+The voxel side does not move with its grid: at 0.1 mm cells (12.4 M cells, Apple M4) Q2 reads
+46.84 °C under the gap pad (116 s) and 90.29 °C in natural convection (297 s), within 0.27 K of the
+0.2 mm runs for every part (`results/voxel_m4_0p1/`).
 `results/mesh_adaptive/cold_plate_gap_pad.json` has the passes.
 
 ## Also in this phase
@@ -81,10 +85,12 @@ under-reads it, and the remaining gap is 0.6 K (2.8 % of the rise).
 - **Bug fixed, voxel air grid:** the mask's t/k was put on the wrong faces for surface groups
   that hold faces in several directions (`top_bare`, `bottom_bare`), including 768 of 1687
   faces that sit between two solid cells (copper walls, laminate under partly filled copper
-  cells); now per face, and only where air is across the face. On a coarse cloud check
-  (2 mm air cells, 2 m/s, LVEL, obstacles) it made Q2 2.2 K too hot, and L4 and U1 1.2 to 1.4 K,
-  most of the 1.2 to 3.1 K gap to the mesh method that phase 6 reported
-  (`tests/test_voxel_bc.py::test_air_mask_only_on_solid_air_faces`).
+  cells); now per face, and only where air is across the face
+  (`tests/test_voxel_bc.py::test_air_mask_only_on_solid_air_faces`). Re-run of phase 6's seven
+  air cases on the M4 (`case_studies/voxel_air`, *After phase 3's solder-mask fix*): every part
+  reads cooler, Q2 by 1.9 K, L4 by 1.1 K, Q1 and U1 by 0.6 K. Against the mesh method Q2 now
+  reads −0.7 to +1.1 K (it was +1.2 to +3.1 K), but Q1 and L4 read 1.0 to 2.9 K cooler, which
+  is not explained yet.
 - **Bug fixed, mesh method with airflow:** a cold plate behind interface layers, or the masked part
   of any cold plate, is solved as a convection part (`via_interface`) and the airflow replaced it
   with air; now only true convection parts get the air (`airbox.air_bcs`).

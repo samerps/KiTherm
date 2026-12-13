@@ -55,6 +55,7 @@ def load(d):
 
 M, V = load("mesh"), load("voxel")
 ADAPT = load("mesh_adaptive")
+F = load("voxel_m4_0p1")                                     # the same cases at 0.1mm cells
 GPU_NAME = {"metal": "Apple M4 GPU (Metal)", "shim": "CPU test shim"}
 CASES = [c for _, cs in GROUPS for c in cs if c in M and c in V]
 CHART = [c for c in CASES if c != "heatsink"]
@@ -129,7 +130,8 @@ def airfix():
             except (KeyError, TypeError, ValueError):
                 pass
         if d:
-            return f"Q2 in air on the M4 GPU ({len(d)} cases): {min(d):+.1f} to {max(d):+.1f}K".replace("-", "−")
+            return (f"Re-run on the M4 GPU ({len(d)} air cases): Q2 {-max(d):.1f} to {-min(d):.1f}K cooler; against the mesh method "
+                    f"Q2 now reads −0.7 to +1.1K, was +1.2 to +3.1K; Q1 and L4 now 1 to 3K cooler (voxel_air deck)")
     return "Coarse check at 2m/s: Q2 was 2.2K too hot, L4 and U1 1.2-1.4K: most of phase 6's gap to the mesh method"
 
 
@@ -219,7 +221,8 @@ def main():
         o.append("</svg>")
         slide("An adaptive mesh closes half of Q2's gap under the gap pad", "".join(o)
               + f"<p class='note'>Q2's peak, cold plate through a 0.5mm gap pad. <code>kitherm adapt</code>: 3 passes, converged (next pass +0.04K predicted). "
-              f"About the uniform mesh's element count, put where the error is: Q2 {um:.2f} → {ps[-1]['Q2']:.2f}°C, gap to voxel {vx - um:.2f} → {vx - ps[-1]['Q2']:.2f}K.</p>",
+              f"About the uniform mesh's element count, put where the error is: Q2 {um:.2f} → {ps[-1]['Q2']:.2f}°C, gap to voxel {vx - um:.2f} → {vx - ps[-1]['Q2']:.2f}K."
+              + (f" Voxel at 0.1mm cells ({F[c]['cells'] / 1e6:.1f} M): {F[c]['sources']['Q2']['T_max_C']:.2f}°C, so the voxel side does not move." if c in F else "") + "</p>",
               "Which method moves", zoom=0.95)
 
     slide("Two bugs found on the way, both fixed", ("""<div class="cols"><div><h3>Voxel air grid (from phase 6)</h3>
