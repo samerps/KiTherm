@@ -45,7 +45,7 @@ it installs are on your PATH (`uv tool update-shell` adds them if not).
 address):
 
 ```bash
-uv tool install "kitherm @ git+https://github.com/samerps/KiTherm@v0.3.0"
+uv tool install "kitherm @ git+https://github.com/samerps/KiTherm@v0.4.0"
 ```
 
 **Your Python needs NumPy and SciPy, and Gmsh needs to be installed:**
@@ -98,7 +98,7 @@ kitherm env
   - **`KT_FIND_EXISTING=0`** uses only your settings, the Python KiTherm runs
     on, and the fetched copies.
 - **Rather have uv bring everything?**
-  `uv tool install "kitherm[all] @ git+https://github.com/samerps/KiTherm@v0.3.0"`
+  `uv tool install "kitherm[all] @ git+https://github.com/samerps/KiTherm@v0.4.0"`
   puts NumPy, SciPy, zstandard, Gmsh, SPARTA and matplotlib into KiTherm's
   own environment, and KiTherm then runs there.
 

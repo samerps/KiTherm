@@ -174,12 +174,52 @@ def main():
              if BV.get("backend") == "shim" else "<p class='note'>Different machines: the mesh method ran in a cloud container, the voxel method on the Mac mini's M4 GPU. On the same Mac the mesh method's full case took 202s in the GPU study (voxel_gpu deck).</p>")), "Time")
 
     if MEAS and MEAS.get("rows"):
-        rr = [r for r in MEAS["rows"] if r.get("voxel") is not None]
-        rows = [[r["set"], r["board"], f"{r.get('measured', float('nan')):.1f}", f"{r.get('mesh', float('nan')):.1f}", f"{r['voxel']:.1f}"] for r in rr]
-        slide("Measured boards", table(["Set", "Board", "Measured K/W", "Mesh", "Voxel"], rows, "t tight"), "Measured", zoom=0.7)
+        rr = [r for r in MEAS["rows"] if r["voxel"].get("ok") and r.get("mesh")]
+        air = lambda r: r["condition"] not in ("still air", "still")
+        grp = lambda r: ("AN-1520 Table 2, fan" if air(r) else "AN-1520 Table 2, still" if r["set"] == "AN-1520 Table 2" else r["set"] + ", still air")
+        order = ["AN-1520, still air", "LM1117, still air", "Nexperia AN50019, still air", "AN-1520 Table 2, still", "AN-1520 Table 2, fan"]
+        vm = [100 * (r["voxel"]["theta"] / r["mesh"] - 1) for r in rr]
+        rows = []
+        for g in order:
+            sub = [r for r in rr if grp(r) == g]
+            if not sub:
+                continue
+            e_v = [r["voxel"]["error_pct"] for r in sub]
+            e_m = [r["mesh_error_pct"] for r in sub]
+            d = [100 * (r["voxel"]["theta"] / r["mesh"] - 1) for r in sub]
+            rows.append([g, len(sub), f"{sum(map(abs, e_m)) / len(sub):.1f}%", f"{sum(map(abs, e_v)) / len(sub):.1f}%",
+                         f"{min(d):+.1f} to {max(d):+.1f}%".replace("-", "−")])
+        tot = sum(r["voxel"]["seconds"] for r in rr)
+        slide(f"{len(rr)} measured boards: voxel follows the mesh method within {min(vm):+.0f} to {max(vm):+.0f}%".replace("-", "−"), table(
+            ["Set", "Boards", "Mesh vs measured (mean |error|)", "Voxel vs measured", "Voxel vs mesh"], rows)
+            + "<p class='note'>θ<sub>JA</sub> against the published measurements: TI AN-1520 (HTSSOP boards, still air, and Table 2 at 200/400 LFPM), the LM1117 datasheet's TO-252 layouts, Nexperia AN50019's LFPAK boards. "
+            "In still air both methods miss the same way, board by board (the natural-convection correlations on small boards: natural_check). "
+            f"Voxel: 0.2mm cells, Apple M4 GPU, {tot / 60:.0f} min for all {len(rr)}; the fan cases on the air grid's own 0.8mm cells, the flow swaying within 0.01K.</p>",
+            "Measured boards", "case_studies/voxel_studies/measured.py", zoom=0.9)
+        # one dot a board: error against measured, mesh and voxel
+        x0, w, row, top = 430, 600, 17, 34
+        lo, hi = -25, 25
+        X = lambda v: x0 + (v - lo) / (hi - lo) * w
+        rs = [r for g in order for r in rr if grp(r) == g]
+        H = top + row * len(rs) + 30
+        o = [f'<svg viewBox="0 0 1136 {H}" style="width:100%;height:530px">',
+             f'<circle cx="{x0 + 10}" cy="12" r="6" fill="{MESH}"/><text x="{x0 + 22}" y="17" class="lg">mesh</text>'
+             f'<circle cx="{x0 + 110}" cy="12" r="6" fill="{VOX}"/><text x="{x0 + 122}" y="17" class="lg">voxel</text>']
+        for t in range(lo, hi + 1, 5):
+            o.append(f'<line x1="{X(t)}" y1="{top - 6}" x2="{X(t)}" y2="{H - 26}" stroke="{"#98a2b3" if t == 0 else "#e8ebf0"}"/>'
+                     f'<text x="{X(t)}" y="{H - 8}" class="ax" text-anchor="middle">{t:+d}%</text>'.replace("+0%", "0"))
+        for i, r in enumerate(rs):
+            y = top + i * row + row / 2
+            lab = f"{r['set'].replace('Nexperia AN50019', 'Nexperia').replace('AN-1520 Table 2', 'AN-1520 T2')} {r['board']}" + (f" {r['condition']}" if r["set"] == "AN-1520 Table 2" else "")
+            o.append(f'<text x="{x0 - 12}" y="{y + 5}" class="ax" text-anchor="end" style="font-size:12px">{lab}</text>')
+            o.append(f'<line x1="{X(r["mesh_error_pct"]):.1f}" x2="{X(r["voxel"]["error_pct"]):.1f}" y1="{y:.1f}" y2="{y:.1f}" stroke="#c9ced8" stroke-width="2"/>')
+            o.append(f'<circle cx="{X(r["mesh_error_pct"]):.1f}" cy="{y:.1f}" r="5" fill="{MESH}"/>'
+                     f'<circle cx="{X(r["voxel"]["error_pct"]):.1f}" cy="{y:.1f}" r="5" fill="{VOX}"/>')
+        slide("Board by board: the two methods sit side by side", "".join(o) + "</svg>", "Measured boards",
+              "Error of θJA against the measurement, %. Each row one board; the grey line joins the two methods.")
 
-    slide("What is left", """<div class="cols"><div><h3>Done in this phase so far</h3><ul class="big"><li>Coupling, network, heat paths on the voxel grid</li><li>Sweep, compare, components, profile, report, Blender export</li><li>Grid check (<code>kitherm adapt</code>) and its Solve-step row</li><li>Checked against the mesh method on two boards</li></ul></div>
-<div><h3>Still open</h3><ul class="big"><li>Buck studies at 0.2mm on the Mac GPU</li><li>Measured boards: AN-1520 (still air, 200/400 LFPM) and the 22 natural_check boards</li><li>Studies and grid check with the air simulated</li><li>Docs pages and release 0.4.0</li></ul></div></div>""", "Next")
+    slide("What is left", """<div class="cols"><div><h3>Done in this phase so far</h3><ul class="big"><li>Coupling, network, heat paths on the voxel grid</li><li>Sweep, compare, components, profile, report, Blender export</li><li>Grid check (<code>kitherm adapt</code>) and its Solve-step row</li><li>Checked against the mesh method on two boards and 30 measured boards</li></ul></div>
+<div><h3>Still open</h3><ul class="big"><li>Dielectric 1's resin share next to vias (buck)</li><li>U1's grid dependence (grid check not settled)</li><li>Studies and grid check with the air simulated</li><li>Docs pages and release 0.4.0</li></ul></div></div>""", "Next")
 
     CSS = (HERE.parent / "via_validation" / "slides.py").read_text().split('CSS = """', 1)[1].split('"""', 1)[0] + """
 svg text{font-family:inherit;fill:#1d2330} .ax{font-size:14px;fill:#667085!important} .lg{font-size:16px} .lb{font-size:16px}

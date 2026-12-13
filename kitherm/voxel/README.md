@@ -13,8 +13,9 @@ Mac, and what each next phase starts from.
 - **GPU only**: Metal now, CUDA later (through CuPy). **No PyTorch**, and
   **no CPU solve path**. The C++ shim (`msl_host.py`) exists only so tests
   can run the same kernels on machines without a GPU.
-- Behind *Settings › Experimental › Voxel method (GPU)* until the
-  measured-board checks pass.
+- Offered in *Board › Method* for every project since 0.4.0 (it was behind
+  *Settings › Experimental* until the measured-board checks,
+  `case_studies/voxel_studies`).
 - A feature the voxel method cannot do stops the run with a message; it is
   never simplified quietly (`__init__.unsupported`, `__init__.notes`).
 
@@ -73,8 +74,8 @@ Mac, and what each next phase starts from.
   buttons, KT_ZOOM zoom, and an isometric `createViewer` view with the
   three planes);
   `web/analysis_ui.js`: post-processing replaced by a note on voxel cases.
-- Settings: `elmer.FEATURES["voxel_method"]`. A voxel project's air needs
-  no other experimental switch (the mesh method's `airflow_simulation` and
+- Settings: no switch (an old settings.json `features.voxel_method` is
+  ignored). A voxel project's air needs no experimental switch (the mesh method's `airflow_simulation` and
   `buoyancy` do not apply).
 - Air: `solve.run` sends a project with `airflow.enabled` to `air.run`;
   `server.api_airbox` asks `air.box_info` for voxel projects (there is no

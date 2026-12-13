@@ -12,22 +12,39 @@ Documentation: <https://samerps.github.io/KiTherm/>. Videos: the
 [quick start](https://youtu.be/mEjBIi8OUYw) and more in
 [`docs/videos`](https://github.com/samerps/KiTherm/tree/main/docs/videos).
 
-## Unreleased
+## 0.4.0 (2026-12-13)
 
-### Added
+The voxel method: a second way to solve a project, on a grid on the GPU,
+beside the Gmsh mesh method. You choose the method for each project.
 
-- **The voxel method (experimental)**: a second way to solve a project, on
-  a rectilinear grid on the GPU, alongside the Gmsh mesh. Turn it on in
-  *Settings › Experimental › Voxel method (GPU)*, then pick *Board ›
-  Method › Voxel grid (GPU)*, or run `kitherm run ... --method voxel`. No
+### New
+
+- **The voxel method**: a second way to solve a project, on a rectilinear
+  grid on the GPU, alongside the Gmsh mesh. Pick *Board › Method › Voxel
+  grid (GPU)*, or run `kitherm run ... --method voxel`. No
   mesh to build; results open in the usual Results step, plus `grid.vtr`
   for ParaView. The steps adapt to the method: step 7 becomes *Voxel grid*
   (cell sizes and an openEMS-style view of the grid: a z plane or a
   section with every cell's material and the cell faces, beside a 3D view
-  showing where the planes are), and mesh-only
-  settings are hidden. Vias get the same conductivity as with the mesh.
+  showing where the planes are), and mesh-only settings are hidden. Every
+  boundary condition, the solder mask and interface layers (grease, gap
+  pad, contact) work as with the mesh; vias get the same conductivity.
   Apple Silicon Macs (Metal, nothing extra to install) for now. Existing
-  projects stay on the mesh method.
+  projects stay on the mesh method
+  ([#48](https://github.com/samerps/KiTherm/pull/48),
+  [#50](https://github.com/samerps/KiTherm/pull/50),
+  [#53](https://github.com/samerps/KiTherm/pull/53)).
+- **Still air and fans with the voxel method**: board, parts and a box of
+  air solved together on the GPU grid (steady flow, laminar or LVEL,
+  buoyancy, the parts in the air's way); no air mesh, no board-air loop.
+  Minutes a run; the Results step shows the usual air cards and sections
+  ([#49](https://github.com/samerps/KiTherm/pull/49)).
+- **Real part models and local refinement with the voxel method**: parts
+  set up in the *Part models* step (STEP solids, die, die attach) go onto
+  the voxel grid; where solids overlap the later one wins, as with the
+  mesh. The *Voxel grid* step gains finer cells under the parts that follow
+  their pads, graded outwards, and taller part cells (both off by default)
+  ([#52](https://github.com/samerps/KiTherm/pull/52)).
 - **Automatic voxel cell size**: a voxel project's in-plane cell size is
   now chosen from the board (`"cell_mm": "auto"`, the default; a number
   overrides it): the narrowest copper the heat must cross next to each heat
@@ -36,7 +53,8 @@ Documentation: <https://samerps.github.io/KiTherm/>. Videos: the
   budget, and **Check this cell size** solves at × 1.5 and × 0.75 and
   shows how far the finer grid moves each Tmax. CLI: `kitherm grid
   <project> [--check] [--json]`. Within 1.7 % of the finest grids on 12
-  boards (`case_studies/voxel_autosize`).
+  boards (`case_studies/voxel_autosize`)
+  ([#54](https://github.com/samerps/KiTherm/pull/54)).
 - **Studies and post-processing with the voxel method**: the coupling
   matrix and thermal network (the case made linear at its temperatures,
   then one GPU solve per heat source on the same grid; they give the case
@@ -44,38 +62,29 @@ Documentation: <https://samerps.github.io/KiTherm/>. Videos: the
   temperatures, heat paths, the report and *Compare cases*, which can also
   set a voxel case beside a mesh case of the same board. A **grid check**
   takes the adaptive mesh's place: finer grids until every Tmax settles.
-  The Blender export takes voxel cases too.
-- **Still air and fans with the voxel method**: board, parts and a box of
-  air solved together on the GPU grid (steady flow, laminar or LVEL,
-  buoyancy, the parts in the air's way); no air mesh, no board-air loop.
-  Minutes a run; the Results step shows the usual air cards and sections.
-- **Real part models and local refinement with the voxel method**: parts
-  set up in the *Part models* step (STEP solids, die, die attach) go onto
-  the voxel grid; where solids overlap the later one wins, as with the
-  mesh. The *Voxel grid* step gains finer cells under the parts that follow
-  their pads, graded outwards, and taller part cells (both off by default).
-  Package studies (TO-247, DPAK, TO-220) read 1.2-3.2 % above the mesh
-  method, the buck board with four STEP parts 1.8-2.8 %
-  (`case_studies/voxel_parts`, slide deck in Case studies).
+  The Blender export takes voxel cases too
+  ([#51](https://github.com/samerps/KiTherm/pull/51)).
 - **A logo**: a thermometer wired like a part on a board (pads, traces and
   vias), "Ki" in navy and "Therm" in the thermometer's orange. In the app's
   header and browser tab (the favicon the app was missing), the
   documentation site's header and tab, and the README; light and dark
-  versions, the source and every size in `docs/logo/`.
+  versions, the source and every size in `docs/logo/`
+  ([#46](https://github.com/samerps/KiTherm/pull/46)).
 - **Die inside, on a tab standing up** (Part models › Die inside › *Sits
   on*): for a TO-220 or TO-247 mounted upright, the die stands against the
   tab's face under the moulding, reaching into the body. Split the tab off
-  the body by colour first.
+  the body by colour first ([#40](https://github.com/samerps/KiTherm/pull/40)).
 - **Through-hole parts: solder in the holes and fillets.** A component's
   plated hole is filled with solder round its lead (Vias step, *Through-hole
   pad fill*, 58 W/mK for new projects; older projects keep it empty), and a
   STEP part's plated pads get a solder fillet on the far side (0.5 mm,
-  `body_model.fillet`). Meshes are rebuilt (model version 20).
-- **Case study:** a TO-220 standing upright (`case_studies/to220_vertical`,
-  slide deck in Case Studies & Educational).
-- **Case study:** TO-247 standing upright and DPAK (`case_studies/power_packages`,
-  slide deck in Case Studies & Educational): 38.4 K/W against a 40 K/W
-  rating, and 48.5 K/W on a one square inch pad against 50 K/W.
+  `body_model.fillet`). Meshes are rebuilt (model version 20)
+  ([#40](https://github.com/samerps/KiTherm/pull/40)).
+- **Part models:** a distinct colour for each solid, and an explode that
+  stacks the solids by height ([#43](https://github.com/samerps/KiTherm/pull/43)).
+- **Case studies in the left column** (Help & reading): preview cards in
+  topic groups, each with a link to its page on the documentation site;
+  the steps no longer list decks ([#42](https://github.com/samerps/KiTherm/pull/42)).
 
 ### Fixed
 
@@ -90,35 +99,76 @@ Documentation: <https://samerps.github.io/KiTherm/>. Videos: the
   unit solves; a stopped grid check keeps the passes it made; the air
   results chart how the parts settled (the numbers folded below); a JS
   error when switching to the cross-section; out-of-date notes on the air
-  accuracy, the cropped region, the studies and the copper reader.
-
+  accuracy, the cropped region, the studies and the copper reader
+  ([#53](https://github.com/samerps/KiTherm/pull/53)).
+- **Mesh method with a fan over a cold plate:** a cold plate behind an
+  interface layer or the solder mask was replaced by air on those faces;
+  only true convection faces get the air now
+  ([#50](https://github.com/samerps/KiTherm/pull/50)).
 - **A die on a pad is centred on the part of the pad the body covers**: on a
   DPAK, whose tab reaches out of one side of the moulding, the die hung
   0.37 mm past the tab's inner edge. Offsets count from there; centred pads
-  (QFN, HTSSOP) are unchanged.
+  (QFN, HTSSOP) are unchanged ([#40](https://github.com/samerps/KiTherm/pull/40)).
 - **A die on a tab stays inside the moulding**: on KiCad's TO-247 the default
-  put it in the mounting hole, in air. It now slides along the tab to fit.
+  put it in the mounting hole, in air. It now slides along the tab to fit
+  ([#40](https://github.com/samerps/KiTherm/pull/40)).
 - **Gmsh crash on oval through-hole pads** (KiCad's TO-247): the solder on a
   through-hole pad's own side now stays 50 µm inside the pad, so no crescents
-  of bare copper are left between its polygon and KiCad's arcs.
-
+  of bare copper are left between its polygon and KiCad's arcs
+  ([#40](https://github.com/samerps/KiTherm/pull/40)).
 - **Vias under a cold plate or heatsink:** a via's land on F.Cu or B.Cu is
   kept even when it touches no other copper (only inner-layer lands are left
   out). Without it the via met the plate through its drill-sized end only; on
   the buck DC-DC example with a cold plate, Q2 read 2.1 K too hot. Meshes are
-  rebuilt (model version 19).
+  rebuilt (model version 19) ([#37](https://github.com/samerps/KiTherm/pull/37)).
 - **Via tenting is read from the board:** each via's own setting, else the
   board's. An untented via's land touches a cold plate directly (through any
-  interface layers), not through the mask. Before, every via was tented.
+  interface layers), not through the mask. Before, every via was tented
+  ([#37](https://github.com/samerps/KiTherm/pull/37)).
 - **Vias step:** the 2D-cell value beside the area formula follows a change
-  of plating or fill at once.
+  of plating or fill at once ([#37](https://github.com/samerps/KiTherm/pull/37)).
+
+### Documentation
+
+- **The voxel method in one deck**: what it is, how it works (copper,
+  vias, boundaries, multigrid on the GPU) and its results
+  ([#55](https://github.com/samerps/KiTherm/pull/55)).
+- **Case studies of the voxel method**, each with a slide deck: the GPU
+  feasibility study ([#19](https://github.com/samerps/KiTherm/pull/19)),
+  still air and fans ([#49](https://github.com/samerps/KiTherm/pull/49)),
+  boundary conditions, solder mask and TIM against the mesh method
+  ([#50](https://github.com/samerps/KiTherm/pull/50)), STEP parts and local
+  refinement: power packages 1.2-3.2 % from the mesh method
+  ([#52](https://github.com/samerps/KiTherm/pull/52)), and the studies on
+  the grid ([#51](https://github.com/samerps/KiTherm/pull/51)).
+- **The voxel method against 30 measured boards** (TI AN-1520 in still air
+  and at 200/400 LFPM, the LM1117 datasheet's TO-252 layouts, Nexperia
+  AN50019's LFPAK boards): it follows the mesh method within −3.8 to
+  +5.2 %, and is within 4.8 % of measured with a fan. 16 min for all 30 on
+  an Apple M4 ([#56](https://github.com/samerps/KiTherm/pull/56)).
+- **Case studies:** a TO-220 standing upright (60.9 K/W against the
+  datasheet's 62), and TO-247 and DPAK (38.4 K/W against a 40 K/W rating,
+  48.5 K/W on a one square inch pad against 50 K/W)
+  ([#40](https://github.com/samerps/KiTherm/pull/40)).
+- **How via prisms are meshed**: a background page and a deck
+  ([#39](https://github.com/samerps/KiTherm/pull/39)).
+- **Documentation site:** a simpler site (one sidebar, a home page of
+  picture cards) and a wider sidebar
+  ([#35](https://github.com/samerps/KiTherm/pull/35),
+  [#38](https://github.com/samerps/KiTherm/pull/38)).
+- **Videos:** modelling vias ([#41](https://github.com/samerps/KiTherm/pull/41),
+  <https://youtu.be/AF-ohvBx88g>) and a short voiceless step-by-step spot
+  ([#47](https://github.com/samerps/KiTherm/pull/47)). Finished videos live
+  on YouTube; the repository keeps only the scripts that make them
+  ([#45](https://github.com/samerps/KiTherm/pull/45)).
 
 ### Project
 
 - *Run workflow* on the release workflow tags `main` with the version in
-  `kitherm/version.py` and publishes the release, so no tag push is needed.
+  `kitherm/version.py` and publishes the release, so no tag push is needed
+  ([#36](https://github.com/samerps/KiTherm/pull/36)).
 - Every GitHub release ends with links to the documentation and the videos
-  (`.github/release_footer.md`).
+  (`.github/release_footer.md`) ([#36](https://github.com/samerps/KiTherm/pull/36)).
 
 ## 0.3.0 (2026-12-10)
 
