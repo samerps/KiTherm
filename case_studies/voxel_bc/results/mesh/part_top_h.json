@@ -1,0 +1,55 @@
+{
+ "case": "part_top_h",
+ "method": "mesh",
+ "what": "natural elsewhere, Q2's top at h = 500 W/m2K (a part-top h)",
+ "wall_s": 113.0,
+ "T_ref_C": 25.0,
+ "energy_error_pct": -0.00043721961457013743,
+ "power_in_W": 3.5,
+ "heat_out_W": 3.49998469731349,
+ "sources": {
+  "Q2": {
+   "T_max_C": 73.86295560000002,
+   "T_mean_C": 72.49006783140359,
+   "rise_K": 48.86295560000002
+  },
+  "Q1": {
+   "T_max_C": 70.03871100000003,
+   "T_mean_C": 65.24130083195168,
+   "rise_K": 45.038711000000035
+  },
+  "L4": {
+   "T_max_C": 68.47318970000003,
+   "T_mean_C": 65.60912058705055,
+   "rise_K": 43.473189700000034
+  },
+  "U1": {
+   "T_max_C": 65.9123452,
+   "T_mean_C": 65.44388898535787,
+   "rise_K": 40.912345200000004
+  }
+ },
+ "boundaries": {
+  "Natural convection + radiation": {
+   "heat_out_W": 2.749144824826362,
+   "parts": {
+    "exposed": 0.8730348332287065,
+    "exposed copper": 0.10180886503949496,
+    "masked": 1.7743011265581605
+   }
+  },
+  "Q2 top": {
+   "heat_out_W": 0.750839872487128,
+   "parts": {
+    "all": 0.750839872487128
+   }
+  }
+ },
+ "grid": null,
+ "cells": null,
+ "gpu": null,
+ "timing": null,
+ "problems": [],
+ "left_out": [],
+ "region": null
+}

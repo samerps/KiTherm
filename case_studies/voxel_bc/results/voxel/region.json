@@ -1,0 +1,61 @@
+{
+ "case": "region",
+ "method": "voxel",
+ "what": "natural convection + radiation on a cropped region around Q1, Q2 and L4",
+ "wall_s": 9.3,
+ "T_ref_C": 25.0,
+ "energy_error_pct": 1.5004886222413916e-09,
+ "power_in_W": 3.0,
+ "heat_out_W": 3.0000000000450147,
+ "sources": {
+  "Q2": {
+   "T_max_C": 124.11905421510629,
+   "T_mean_C": 121.84489860693559,
+   "rise_K": 99.11905421510629
+  },
+  "Q1": {
+   "T_max_C": 116.62582609936027,
+   "T_mean_C": 110.9144102518417,
+   "rise_K": 91.62582609936027
+  },
+  "L4": {
+   "T_max_C": 111.73109147628658,
+   "T_mean_C": 106.012471169904,
+   "rise_K": 86.73109147628658
+  }
+ },
+ "boundaries": {
+  "Natural convection + radiation": {
+   "heat_out_W": 3.0000000000450147,
+   "parts": {
+    "exposed": 1.7817191459971604,
+    "exposed copper": 0.05900302699435639,
+    "masked": 1.1592778270534978
+   }
+  }
+ },
+ "grid": "125 x 100 x 53 = 662,500 cells; dx 0.188-0.199 mm, dy 0.181-0.2 mm, dz 50 um-0.193 mm",
+ "cells": 662500,
+ "gpu": "metal",
+ "timing": {
+  "raster": 0.26377087499713525,
+  "surfaces": 0.14308470799733186,
+  "assemble": 0.12233399798424216,
+  "solve": 8.246977542003151,
+  "total": 8.790302499997779
+ },
+ "problems": [],
+ "left_out": [
+  {
+   "ref": "U1",
+   "power_W": 0.5,
+   "why": "outside the region simulated"
+  }
+ ],
+ "region": [
+  132.72,
+  104.93,
+  157.13,
+  124.35
+ ]
+}

@@ -267,7 +267,7 @@ def results(proj, case, res, r, theta, recs, prts, extra=None):
              f"{res['timing']['total']:.1f} s"]
     out = dict(case=case, method="voxel", engine="voxel", T_ref_C=t_ref, T_max_C=float(T[act].max()),
                T_min_C=float(T[act].min()), problems=problems, power_in_W=p_in, heat_out_W=q_out, fixed_loads_W=None,
-               energy_error_pct=err_pct, energy_from="boundary law", notes=notes, adapt=None, left_out=[],
+               energy_error_pct=err_pct, energy_from="boundary law", notes=notes, adapt=None, left_out=r.frame.get("left_out") or [],
                sources=sources, boundaries=bcs, surfaces=by_group, bodies=bodies,
                cells=res["cells"], active_cells=res["active"], grid=res["grid"], voxel=res["settings"],
                timing=res["timing"], linear_solves=res["linear_solves"],

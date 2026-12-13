@@ -1,0 +1,56 @@
+{
+ "case": "cold_plate_grease",
+ "method": "mesh",
+ "what": "cold plate through 50 um grease (k 3)",
+ "wall_s": 73.4,
+ "T_ref_C": 25.0,
+ "energy_error_pct": 0.0006974624186893509,
+ "power_in_W": 3.5,
+ "heat_out_W": 3.500024411184654,
+ "sources": {
+  "Q2": {
+   "T_max_C": 42.04864620000001,
+   "T_mean_C": 40.12777072407236,
+   "rise_K": 17.048646200000007
+  },
+  "Q1": {
+   "T_max_C": 36.55740270000001,
+   "T_mean_C": 30.862927790959752,
+   "rise_K": 11.557402700000011
+  },
+  "L4": {
+   "T_max_C": 35.71357710000001,
+   "T_mean_C": 34.36019324275127,
+   "rise_K": 10.713577100000009
+  },
+  "U1": {
+   "T_max_C": 32.53168780000004,
+   "T_mean_C": 31.69310109043356,
+   "rise_K": 7.531687800000043
+  }
+ },
+ "boundaries": {
+  "Cold plate under the board": {
+   "heat_out_W": 3.350392067791884,
+   "parts": {
+    "exposed": 0.9469610373741597,
+    "masked": 2.403431030417724
+   }
+  },
+  "Natural convection + radiation": {
+   "heat_out_W": 0.14963234339277032,
+   "parts": {
+    "exposed": 0.12171315042349655,
+    "exposed copper": 0.0009134947334879561,
+    "masked": 0.0270056982357858
+   }
+  }
+ },
+ "grid": null,
+ "cells": null,
+ "gpu": null,
+ "timing": null,
+ "problems": [],
+ "left_out": [],
+ "region": null
+}

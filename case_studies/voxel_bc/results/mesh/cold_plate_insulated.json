@@ -1,0 +1,55 @@
+{
+ "case": "cold_plate_insulated",
+ "method": "mesh",
+ "what": "cold plate through grease, masked faces insulated (masked: none)",
+ "wall_s": 71.1,
+ "T_ref_C": 25.0,
+ "energy_error_pct": -1.322876246640752e-05,
+ "power_in_W": 3.5,
+ "heat_out_W": 3.4999995369933137,
+ "sources": {
+  "Q2": {
+   "T_max_C": 44.37899960000004,
+   "T_mean_C": 42.33775333260604,
+   "rise_K": 19.378999600000043
+  },
+  "Q1": {
+   "T_max_C": 38.5192131,
+   "T_mean_C": 32.769173044867685,
+   "rise_K": 13.519213100000002
+  },
+  "L4": {
+   "T_max_C": 37.38054030000001,
+   "T_mean_C": 35.93970731652744,
+   "rise_K": 12.380540300000007
+  },
+  "U1": {
+   "T_max_C": 35.98274230000004,
+   "T_mean_C": 35.26774420658832,
+   "rise_K": 10.98274230000004
+  }
+ },
+ "boundaries": {
+  "Cold plate under the board": {
+   "heat_out_W": 3.2650921322745163,
+   "parts": {
+    "exposed": 3.2650921322745163
+   }
+  },
+  "Natural convection + radiation": {
+   "heat_out_W": 0.23490740471879715,
+   "parts": {
+    "exposed": 0.16353269767626027,
+    "exposed copper": 0.0027256035370366847,
+    "masked": 0.06864910350550019
+   }
+  }
+ },
+ "grid": null,
+ "cells": null,
+ "gpu": null,
+ "timing": null,
+ "problems": [],
+ "left_out": [],
+ "region": null
+}

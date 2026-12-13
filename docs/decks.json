@@ -258,6 +258,19 @@
    "date": "2026-12-12"
   },
   {
+   "id": "voxel-bc",
+   "title": "Cold plates, interface layers and solder mask on the voxel grid",
+   "blurb": "15 boundary set-ups of one board, voxel against mesh: the same heat paths.",
+   "group": "Solver and mesh",
+   "docs": "case-studies/voxel_bc/",
+   "kind": "case study",
+   "file": "case_studies/voxel_bc/voxel_bc_slides.pdf",
+   "summary": "Phase 3 of the voxel plan: every boundary condition, the solder mask and thermal interface materials on the voxel grid, checked against the mesh method on the buck DC-DC board in 15 set-ups (natural and fixed h, radiation, vertical board, part-top h, cold plate with and without mask, mask k, grease, gap pad, contact conductance, masked faces insulated, heatsink, heat flux, region crop). Both methods turn the project into the same boundary parts; the main boundary's heat agrees within 0.3 %, part rises within 1 to 2.8 % with convection and 3 to 6.7 % (0.5 to 1.2 K) with a cold plate. Also: region crop and fixed/flux boundaries with air on the voxel grid, and two bugs fixed (mask faces in the voxel air grid; the mesh method's airflow replacing a cold plate behind a TIM).",
+   "source": "KiTherm's mesh method (Gmsh, SPARTA) on the same project files; an analytic series slab",
+   "steps": [4, 3, 6],
+   "date": "2026-12-12"
+  },
+  {
    "id": "to220-vertical",
    "title": "A TO-220 standing upright: through-hole parts",
    "blurb": "A TO-220 standing upright: through-hole parts against the datasheet.",

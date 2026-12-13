@@ -1215,7 +1215,6 @@ function renderStep3() {
   $$("#matTable [data-mm]").forEach((s) => s.addEventListener("change", () => { if (s.value) { setM(s.dataset.mm, parseFloat(s.value)); renderStep3(); } }));
   $("#cuSource").value = g.copper_source || "kicad";
   $("#cuSource").disabled = isVoxel();
-  $("#regCrop").disabled = isVoxel() && !g.region;
   $("#cuSource").onchange = (e) => { g.copper_source = e.target.value; changed(); renderStep3(); };
   const kc = (S.env || {}).kicad_cli || {};
   $("#cuSourceInfo").textContent = (g.copper_source || "kicad") !== "kicad" ? "pads, tracks and zones read from the board file"
@@ -1692,8 +1691,8 @@ function renderAirCardVoxel(a, mode, el) {
   const num = (k, val, ph) => `<input type="number" step="any" min="0" data-a="${k}" value="${val ?? ""}" placeholder="${ph}" style="width:4.5em">`;
   const vin = (k, ph, step) => `<input type="number" step="${step}" min="0" data-va="${k}" value="${v[k] ?? ""}" placeholder="${ph}" style="width:4.5em">`;
   const warn = [];
-  const stop = S.proj.boundaries.filter((b) => (b.type === "fixed" || b.type === "flux") && (b.surfaces || []).length);
-  if (stop.length) warn.push(`${stop.map((b) => `'${esc(b.name)}'`).join(", ")}: ${stop.length > 1 ? "fixed-temperature or heat-flux boundaries" : stop[0].type === "fixed" ? "a fixed-temperature boundary" : "a heat-flux boundary"}, which the voxel method can't combine with the airflow yet: the run stops. Turn ${stop.length > 1 ? "them" : "it"} off, or use the mesh method (Board › Method).`);
+  const held = S.proj.boundaries.filter((b) => (b.type === "fixed" || b.type === "flux") && (b.surfaces || []).length);
+  if (held.length) warn.push(`${held.map((b) => `'${esc(b.name)}'`).join(", ")}: ${held.length > 1 ? "fixed-temperature or heat-flux boundaries keep their" : held[0].type === "fixed" ? "a fixed temperature keeps its" : "a heat flux keeps its"} faces (through ${held.length > 1 ? "their" : "its"} interface layers and the mask); the air does not touch them, and only the convection faces get the air, as with the mesh method.`);
   if (!S.proj.boundaries.some((b) => b.type === "convection" && b.surfaces.length)) warn.push("The air replaces the convection boundaries, and there is none: add one (e.g. the still-air preset) on the faces the air reaches; they give the faces' emissivity and solder mask.");
   const turb = a.turbulence || "auto";
   el.innerHTML = (still

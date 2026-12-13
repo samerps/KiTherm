@@ -392,6 +392,6 @@ class Turbulence:
         d = self.dom
         kt = AIR["rho"] * AIR["cp"] * nut / airbox.PR_T * d["fluid"]
         k3 = tuple(a + kt for a in d["k"])
-        G, _ = conductances(d["grid"], k3, d["masked"], d["G_over"], d["solid"])
+        G, _ = conductances(d["grid"], k3, d["masked"], d["G_over"], d["solid"], d.get("insulated"))
         close_blocked(G, d.get("blocked"))
         return dict(d, k=k3, G=G)

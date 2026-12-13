@@ -318,11 +318,16 @@ def steady_energy(dom, flow, rhoc, B, newton=8, tol_K=1e-3, x0=None, tol=1e-8):
     if dom.get("blocked") is not None:                # obstacles: no heat in or out, keep the rows solvable
         ex0[dom["blocked"]] = 1.0
     q = np.asarray(dom["q"], float).reshape(g.shape)
+    if dom.get("bc_diag") is not None:                # fixed temperatures and heat fluxes (airdomain.held_terms)
+        ex0 = ex0 + dom["bc_diag"]
+    q_bc = dom.get("bc_rhs")
     Ta = dom["ambient"] + 273.15
     theta = np.zeros(g.size) if x0 is None else np.asarray(x0, float).ravel().copy()
     hist, M, gm = [], None, None
     for it in range(newton):
         diag, rhs = np.zeros(g.size), q.ravel().copy()
+        if q_bc is not None:
+            rhs += q_bc.ravel()
         for f, eps, _ in dom["rad_faces"]:
             Gr, tref = _rad(f, eps, theta, dom["T_in"], Ta)
             np.add.at(diag, f.cell, Gr); np.add.at(rhs, f.cell, Gr * tref)
@@ -349,5 +354,14 @@ def steady_energy(dom, flow, rhoc, B, newton=8, tol_K=1e-3, x0=None, tol=1e-8):
                       (w, 0, g.dy[:, None] * g.dx[None, :])):
         for i, sg in ((0, -1), (-1, 1)):
             q_adv += float((rhoc * np.maximum(sg * q_.take(i, ax), 0) * A * th.take(i, ax)).sum())
-    return th, dict(newton=hist, q_in=float(q.sum()), q_adv_out=q_adv, q_rad=q_rad, time_s=time.perf_counter() - t0,
+    q_flux = q_fixed = 0.0                            # heat in through fluxes, out through fixed temperatures
+    if dom.get("held"):
+        from .airdomain import held_heat
+        for d, qh, _ in held_heat(dom["held"], theta):
+            if d["kind"] == "flux":
+                q_flux -= float(qh.sum())
+            else:
+                q_fixed += float(qh.sum())
+    return th, dict(newton=hist, q_in=float(q.sum()) + q_flux, q_sources=float(q.sum()), q_flux_in=q_flux,
+                    q_fixed_out=q_fixed, q_adv_out=q_adv, q_rad=q_rad, time_s=time.perf_counter() - t0,
                     setup_s=M.setup_s if M else 0.0)

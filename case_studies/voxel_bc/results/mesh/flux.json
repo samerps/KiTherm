@@ -1,0 +1,55 @@
+{
+ "case": "flux",
+ "method": "mesh",
+ "what": "natural everywhere, plus 500 W/m2 into the bottom copper and laminate (a heater)",
+ "wall_s": 108.3,
+ "T_ref_C": 25.0,
+ "energy_error_pct": -0.0007105496455851933,
+ "power_in_W": 3.5,
+ "heat_out_W": 3.4999751307624045,
+ "sources": {
+  "Q2": {
+   "T_max_C": 113.3618313,
+   "T_mean_C": 111.14311015928612,
+   "rise_K": 88.3618313
+  },
+  "Q1": {
+   "T_max_C": 106.53461550000003,
+   "T_mean_C": 99.81662434954593,
+   "rise_K": 81.53461550000003
+  },
+  "L4": {
+   "T_max_C": 102.90303220000004,
+   "T_mean_C": 97.37400038956814,
+   "rise_K": 77.90303220000004
+  },
+  "U1": {
+   "T_max_C": 99.40050560000003,
+   "T_mean_C": 98.95041606959587,
+   "rise_K": 74.40050560000003
+  }
+ },
+ "boundaries": {
+  "Natural convection + radiation": {
+   "heat_out_W": 4.5771296698765775,
+   "parts": {
+    "exposed": 1.9280162685601485,
+    "exposed copper": 0.18191124084511512,
+    "masked": 2.467202160471314
+   }
+  },
+  "Heater": {
+   "heat_out_W": -1.077154539114173,
+   "parts": {
+    "all": -1.077154539114173
+   }
+  }
+ },
+ "grid": null,
+ "cells": null,
+ "gpu": null,
+ "timing": null,
+ "problems": [],
+ "left_out": [],
+ "region": null
+}
