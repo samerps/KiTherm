@@ -28,6 +28,15 @@ Documentation: <https://samerps.github.io/KiTherm/>. Videos: the
   settings are hidden. Vias get the same conductivity as with the mesh.
   Apple Silicon Macs (Metal, nothing extra to install) for now. Existing
   projects stay on the mesh method.
+- **Automatic voxel cell size**: a voxel project's in-plane cell size is
+  now chosen from the board (`"cell_mm": "auto"`, the default; a number
+  overrides it): the narrowest copper the heat must cross next to each heat
+  source over 2.5 cells and each source's size over 16, kept within what
+  the GPU can hold. The Voxel grid step shows the size, why and the cell
+  budget, and **Check this cell size** solves at × 1.5 and × 0.75 and
+  shows how far the finer grid moves each Tmax. CLI: `kitherm grid
+  <project> [--check] [--json]`. Within 1.7 % of the finest grids on 12
+  boards (`case_studies/voxel_autosize`).
 - **Studies and post-processing with the voxel method**: the coupling
   matrix and thermal network (the case made linear at its temperatures,
   then one GPU solve per heat source on the same grid; they give the case

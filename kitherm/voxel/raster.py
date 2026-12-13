@@ -265,25 +265,15 @@ def copper_polygons(board, proj):
     return out
 
 
-def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e-3,
-          xy_lines=(), air=None, face_rows=True, log=print, h_part=None, ratio=1.25, margin=1e-3,
-          dz_body_max=None):
-    """Rasterise a KiTherm project (dict from kitherm.project.load) onto a grid with
-    in-plane cell size h between mandatory lines (board bbox, source boxes, a
-    real part's box and die).
-
-    Local refinement (h_part, metres): cells of at most h_part under every
-    heat source and `margin` around it, growing by `ratio` per cell away from
-    it up to h; the pad edges of each source's footprint become grid lines
-    there too (local_lines). h_part None: uniform h. dz_body_max: part cells
-    grow in z from dz_body next to every flat face of a part up to this."""
-    import time
+def layout(proj, board=None, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e-3, air=None, ratio=1.25,
+           dz_body_max=None, log=print):
+    """Everything build() needs before it fills the cells: the board, its
+    stack levels, the region, the sources (boxes and STEP parts), the z
+    planes (zf, z_shift) and xy(h, h_part, margin, ratio) -> (xf, yf), the
+    in-plane faces for a cell size. Cheap next to build(): grid_counter
+    uses it to count cells for other cell sizes."""
     from .. import kicad, project as P, model as KM
-    t0 = time.perf_counter()
-    board = P.load_board(proj)
-    mat = proj.get("materials") or {}
-    k_cu = float(mat.get("copper_k", 385.0))
-    kd_map = {k: float(v) for k, v in (mat.get("dielectric_k") or {}).items()}
+    board = board or P.load_board(proj)
     levels = KM.stack_levels(board)                     # mm, bottom -> top
     bx0, by0, bx1, by1 = board.bbox
     region, left_out = crop_region(proj, board, log)
@@ -328,6 +318,7 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
                          ka=float(a.get("k", 58)), tb=b["t"] * 1e-3, kb=float(b.get("k", 20)),
                          power=float(P.source_power(src))))
 
+    from . import partgrid
     # ---- grid: x-y lines (board bbox, source body boxes), uniform h between them
     must_x = [-W / 2, W / 2] + [v for sdat in srcs for v in (sdat["outline"][:, 0].min(), sdat["outline"][:, 0].max())]
     must_y = [-H / 2, H / 2] + [v for sdat in srcs for v in (sdat["outline"][:, 1].min(), sdat["outline"][:, 1].max())]
@@ -338,18 +329,25 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
     if region:                          # a part across the region's edge: no grid lines past it
         must_x = [cl_x(v) for v in must_x]
         must_y = [cl_y(v) for v in must_y]
-    if h_part and h_part < h:
-        zones, pads = _refine_zones(board, proj, srcs, parts, cx, cy, h_part, margin)
-        if region:
-            pads = ([cl_x(v) for v in pads[0]], [cl_y(v) for v in pads[1]])
-            zones = [(cl_x(a), cl_x(b), cl_y(c), cl_y(d)) for a, b, c, d in zones]
-        xf = local_lines(must_x + pads[0], [(a, b) for a, b, _, _ in zones if b > a], h, h_part, ratio)
-        yf = local_lines(must_y + pads[1], [(c, d) for _, _, c, d in zones if d > c], h, h_part, ratio)
-    else:
-        xf = _lines(must_x, h); yf = _lines(must_y, h)
-    if air is not None:                 # the air box: graded cells out to its faces
-        xf = _extend_axis(xf, air["x0"], air["x1"], air.get("ratio", 1.15), air.get("far", 4e-3))
-        yf = _extend_axis(yf, air["y0"], air["y1"], air.get("ratio", 1.15), air.get("far", 4e-3))
+    zcache = {}
+
+    def xy(h, h_part=None, margin=1e-3, ratio=1.25):
+        if h_part and h_part < h:
+            if "zones" not in zcache or zcache["zones"][0] != (h_part, margin):
+                zcache["zones"] = ((h_part, margin), _refine_zones(board, proj, srcs, parts, cx, cy, h_part, margin))
+            zones, pads = zcache["zones"][1]
+            if region:
+                pads = ([cl_x(v) for v in pads[0]], [cl_y(v) for v in pads[1]])
+                zones = [(cl_x(a), cl_x(b), cl_y(c), cl_y(d)) for a, b, c, d in zones]
+            xf = local_lines(must_x + pads[0], [(a, b) for a, b, _, _ in zones if b > a], h, h_part, ratio)
+            yf = local_lines(must_y + pads[1], [(c, d) for _, _, c, d in zones if d > c], h, h_part, ratio)
+        else:
+            xf = _lines(must_x, h); yf = _lines(must_y, h)
+        if air is not None:                 # the air box: graded cells out to its faces
+            xf = _extend_axis(xf, air["x0"], air["x1"], air.get("ratio", 1.15), air.get("far", 4e-3))
+            yf = _extend_axis(yf, air["y0"], air["y1"], air.get("ratio", 1.15), air.get("far", 4e-3))
+        return xf, yf
+
     # z: board layers, then attach + body cells above (top parts) / below (bottom parts)
     zl, lev_cells = [], []
     for L in levels:
@@ -369,6 +367,54 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
                           h0=air.get("dz_wall", None))
     z_shift = -zf[0]
     zf = zf + z_shift                                  # z = 0 at the lowest cell
+    return dict(board=board, levels=levels, region=region, left_out=left_out, cx=cx, cy=cy, W=W, H=H,
+                srcs=srcs, parts=parts, z_top=z_top, zf=zf, z_shift=z_shift, xy=xy)
+
+
+def grid_counter(proj, board=None, settings=None, log=lambda *_: None):
+    """-> cells(cell_mm): the grid's cell count for an in-plane cell size (mm),
+    the other settings as `settings` (solve.settings' keys, defaults where
+    missing), without rasterising anything."""
+    from .solve import DEFAULTS
+    s = dict(DEFAULTS)
+    s.update({k: v for k, v in (settings or {}).items() if isinstance(v, (int, float)) and v})
+    L = layout(proj, board, dz_diel=s["dz_dielectric_mm"] * 1e-3, dz_body=s["dz_part_mm"] * 1e-3,
+               ratio=s["grading"], dz_body_max=(s["dz_part_max_mm"] * 1e-3) or None, log=log)
+    nz = len(L["zf"]) - 1
+    hp = (s.get("cell_part_mm") or 0) * 1e-3 or None
+
+    def cells(cell_mm):
+        xf, yf = L["xy"](cell_mm * 1e-3, hp, s["margin_mm"] * 1e-3, s["grading"])
+        return (len(xf) - 1) * (len(yf) - 1) * nz
+    return cells
+
+
+def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e-3,
+          xy_lines=(), air=None, face_rows=True, log=print, h_part=None, ratio=1.25, margin=1e-3,
+          dz_body_max=None):
+    """Rasterise a KiTherm project (dict from kitherm.project.load) onto a grid with
+    in-plane cell size h between mandatory lines (board bbox, source boxes, a
+    real part's box and die).
+
+    Local refinement (h_part, metres): cells of at most h_part under every
+    heat source and `margin` around it, growing by `ratio` per cell away from
+    it up to h; the pad edges of each source's footprint become grid lines
+    there too (local_lines). h_part None: uniform h. dz_body_max: part cells
+    grow in z from dz_body next to every flat face of a part up to this."""
+    import time
+    from .. import kicad
+    t0 = time.perf_counter()
+    mat = proj.get("materials") or {}
+    k_cu = float(mat.get("copper_k", 385.0))
+    kd_map = {k: float(v) for k, v in (mat.get("dielectric_k") or {}).items()}
+    L_ = layout(proj, None, nz_cu=nz_cu, dz_diel=dz_diel, n_attach=n_attach, dz_body=dz_body, air=air, ratio=ratio,
+                dz_body_max=dz_body_max, log=log)
+    board, levels, region, left_out = L_["board"], L_["levels"], L_["region"], L_["left_out"]
+    cx, cy, W, H = L_["cx"], L_["cy"], L_["W"], L_["H"]
+    srcs, parts, zf, z_shift = L_["srcs"], L_["parts"], L_["zf"], L_["z_shift"]
+    xf, yf = L_["xy"](h, h_part, margin, ratio)
+    if parts:
+        from . import partgrid
     g = G.Grid(xf, yf, zf)
     nz, ny, nx = g.shape
     kx = np.zeros(g.shape); ky = np.zeros(g.shape); kz = np.zeros(g.shape); q = np.zeros(g.shape)

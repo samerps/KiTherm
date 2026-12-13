@@ -21,22 +21,54 @@ from .fv import assemble, energy_balance
 
 SIGMA = 5.670374419e-8
 
-# grid defaults (mm): 0.2 in-plane, 0.2 mm dielectric cells, 0.1 mm cells
-# inside the parts (the Q2 gap check: 0.35 -> 0.1 mm took Q2's gap to the
-# mesh method from 1.9 to 1.4 K, case_studies/voxel_gpu REPORT 5.5)
-DEFAULTS = {"cell_mm": 0.2, "dz_dielectric_mm": 0.2, "dz_part_mm": 0.1, "cell_part_mm": 0.0, "grading": 1.25,
+# grid defaults (mm): the in-plane cell size automatic (autosize.py: from the
+# copper the heat must pass through next to each source and the sources'
+# sizes, within the GPU's memory; 0.2 mm on the buck board); 0.2 mm dielectric
+# cells, 0.1 mm cells inside the parts (the Q2 gap check: 0.35 -> 0.1 mm took
+# Q2's gap to the mesh method from 1.9 to 1.4 K, case_studies/voxel_gpu
+# REPORT 5.5)
+DEFAULTS = {"cell_mm": "auto", "dz_dielectric_mm": 0.2, "dz_part_mm": 0.1, "cell_part_mm": 0.0, "grading": 1.25,
             "margin_mm": 1.0, "dz_part_max_mm": 0.0}
 
 
-def settings(proj: dict) -> dict:
+def is_auto(v) -> bool:
+    """Is a cell_mm value the automatic size? ("auto", or missing / 0 / empty)."""
+    if isinstance(v, str):
+        return v.strip().lower() in ("", "auto")
+    return not v
+
+
+def settings(proj: dict, resolve: bool = True, log=None) -> dict:
     """The project's voxel grid settings ("voxel": {...}) over the defaults.
-    cell_part_mm: the in-plane cell size under the heat sources (local
-    refinement, raster.local_lines; 0 = the same as cell_mm everywhere),
-    grading: how fast cells grow away from them, margin_mm: how far the fine
-    cells reach past a source, dz_part_max_mm: the tallest part cell (cells
-    grow from dz_part_mm next to each flat face of a part; 0 = no growth)."""
+    cell_mm: the in-plane cell size, a number (mm) or "auto" (the default:
+    autosize.choose; resolved to a number here unless resolve is False, and
+    then "auto" holds autosize's answer: the size, why, the cell count and
+    budget), cell_part_mm: the in-plane cell size under the heat sources
+    (local refinement, raster.local_lines; 0 = the same as cell_mm
+    everywhere), grading: how fast cells grow away from them, margin_mm: how
+    far the fine cells reach past a source, dz_part_max_mm: the tallest part
+    cell (cells grow from dz_part_mm next to each flat face of a part; 0 = no
+    growth)."""
     s = dict(DEFAULTS)
-    s.update({k: float(v) for k, v in ((proj.get("voxel") or {}).items()) if k in DEFAULTS and v})
+    for k, v in (proj.get("voxel") or {}).items():
+        if k not in DEFAULTS:
+            continue
+        if k == "cell_mm" and is_auto(v):
+            s[k] = "auto"
+            continue
+        try:
+            v = float(v)
+        except (TypeError, ValueError):
+            raise ValueError(f"voxel grid: {k} must be a number in mm, not {v!r}") from None
+        if v:
+            s[k] = v
+    if s["cell_mm"] == "auto" and resolve:
+        from . import autosize
+        a = autosize.choose(proj, settings={k: v for k, v in s.items() if k != "cell_mm"})
+        s["cell_mm"] = a["cell_mm"]
+        s["auto"] = autosize.brief(a)
+        if log:
+            log(autosize.summary(a))
     return s
 
 
@@ -75,7 +107,9 @@ def solve_project(proj, solver=None, tol=1e-9, log=print, frozen_h=None, rad_tol
     (Tf + Ta), frozen), so the problem is linear and one solve settles it
     (the studies' unit solves, kitherm.voxel.studies; as elmer's _rad_lin)."""
     from .. import natural as N
-    g = dict(settings(proj), **(grid or {}))
+    g = dict(settings(proj, log=log), **(grid or {}))
+    if grid and "cell_mm" in grid:
+        g.pop("auto", None)                      # a size given here is not the automatic one
     t0 = time.perf_counter()
     r = RA.build(proj, log=log, **build_args(g))
     t1 = time.perf_counter()
@@ -292,6 +326,10 @@ def results(proj, case, res, r, theta, recs, prts, extra=None):
     from . import notes as _notes
     notes = _notes(proj) + [f"Solved on the voxel grid ({res['grid']}), {res['linear_solves']} GPU solves, "
              f"{res['timing']['total']:.1f} s"]
+    au = (res.get("settings") or {}).get("auto")
+    if au:
+        notes.append(f"Cell size {au['cell_mm']:g} mm, automatic: {au['why']}"
+                     + (f" (the board asked for {au['coarsened']['from_mm']:g} mm; coarsened to fit the GPU)" if au.get("coarsened") else ""))
     out = dict(case=case, method="voxel", engine="voxel", T_ref_C=t_ref, T_max_C=float(T[act].max()),
                T_min_C=float(T[act].min()), problems=problems, power_in_W=p_in, heat_out_W=q_out, fixed_loads_W=None,
                energy_error_pct=err_pct, energy_from="boundary law", notes=notes, adapt=None, left_out=r.frame.get("left_out") or [],

@@ -79,9 +79,29 @@ def build(proj: dict, log=lambda *_: None) -> dict:
                  vias=r.frame.get("vias", 0))
     out = dict(xf=g.xf * 1e3, yf=g.yf * 1e3, zf=g.zf * 1e3, cls=cls, levels=levels, parts=parts,
                stats=stats, settings=s, via_types=r.frame.get("via_types") or [],
-               frame=dict(cx=float(r.frame["frame"]["cx_mm"]), cy=float(r.frame["frame"]["cy_mm"])))
+               frame=dict(cx=float(r.frame["frame"]["cx_mm"]), cy=float(r.frame["frame"]["cy_mm"])),
+               auto=auto_info(proj, s))
     _CACHE.update(key=key, grid=out)
     return out
+
+
+def auto_info(proj: dict, s: dict) -> dict | None:
+    """What the automatic cell size picks for the project (also when the
+    project sets its own size: the step shows both), with every feature
+    looked at and the GPU's cell budget."""
+    from . import autosize
+    from .solve import settings
+    try:
+        base = settings(proj, resolve=False)
+        a = autosize.choose(proj, settings={k: v for k, v in base.items() if k != "cell_mm"})
+    except Exception as e:                    # noqa: BLE001  (the grid itself is still shown)
+        return dict(error=str(e))
+    feats = [dict(ref=f["ref"], kind=f["kind"], width_mm=f["width_mm"], cell_mm=round(f["cell_mm"], 4), why=f["why"])
+             for f in a["features"]]
+    return dict(on=bool(s.get("auto")), cell_mm=a["cell_mm"], wanted_mm=a["wanted_mm"], why=a["why"],
+                cells=a["cells"], max_cells=a["max_cells"], max_cells_why=a["max_cells_why"],
+                coarsened=a["coarsened"], over_budget=a["over_budget"], features=feats, rule=a["rule"],
+                driver=(a.get("driver") or {}).get("ref"))
 
 
 def describe(proj: dict) -> dict:
@@ -90,7 +110,7 @@ def describe(proj: dict) -> dict:
     r = lambda a: [round(float(v), 4) for v in a]
     return dict(xf=r(G["xf"]), yf=r(G["yf"]), zf=r(G["zf"]), levels=G["levels"], parts=G["parts"],
                 stats=G["stats"], settings=G["settings"], classes=CLASSES, via_types=G["via_types"],
-                frame=G["frame"])
+                frame=G["frame"], auto=G.get("auto"))
 
 
 def plane(proj: dict, ax: str, idx: int) -> dict:

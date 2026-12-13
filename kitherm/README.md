@@ -1793,8 +1793,8 @@ voxel method has no answer for yet are replaced by a note (the KiCad
 copper export).
 
 **Voxel grid** (step 7) holds the grid's settings (`"voxel"` in the
-project file): the **cell size** in the board's plane (`cell_mm`, 0.2 mm),
-the largest **dielectric cell** height (`dz_dielectric_mm`, 0.2 mm), and
+project file): the **cell size** in the board's plane (`cell_mm`,
+automatic by default), the largest **dielectric cell** height (`dz_dielectric_mm`, 0.2 mm), and
 the cell height **inside the parts** (`dz_part_mm`, 0.1 mm). Two more
 refine the grid locally, off by default: **cells under the parts**
 (`cell_part_mm`): finer lines under each heat source and 1 mm round it
@@ -1803,7 +1803,27 @@ refine the grid locally, off by default: **cells under the parts**
 (`dz_part_max_mm`): part cells that grow upwards from the board instead of
 keeping one height. Local refinement pays for one small part on a large
 board; with several parts the long thin cells it makes between them slow
-the solve, so uniform 0.2 mm stays the default (`case_studies/voxel_parts`).
+the solve, so one uniform size stays the default (`case_studies/voxel_parts`).
+
+The **automatic cell size** (`"cell_mm": "auto"`, the *auto* tick box;
+a number overrides it) comes from the board: the narrowest copper the
+heat must pass through next to each heat source, on its pads' layer and
+within 2 mm (a track, the spokes of a thermal relief, a neck) over 2.5
+cells, and each source's smaller side over 16 cells. The smallest is
+rounded down to a common size within 0.05 to 0.5 mm, then grown until the
+grid fits 60 % of the GPU's working set at 400 bytes a cell (19.1 M cells
+on a 16 GB Apple M4; `voxel.max_cells` in millions sets it by hand). The
+step shows the size, why, the cell count against the budget and every
+feature found (*How it is chosen*); `kitherm grid <project>` prints the
+same. On 12 boards it lands within 1.7 % of the finest grids, where a
+fixed 0.2 mm was off by up to 4.8 % on thin tracks
+(`case_studies/voxel_autosize`). **Check this cell size** solves the case
+again with cells × 1.5 and × 0.75 and shows how far the finer grid moves
+each source's Tmax (about the error left; fine within 1 % of the rise);
+the run keeps the answer at the chosen size (`kitherm grid <project>
+--check`). The answer jumps a little with the cell size, as copper edges
+fall on one side of a cell face or the other, so the check reports the
+change rather than extrapolating.
 It shows the grid's size, its memory, the GPU, the
 via conductivities, and the grid itself, like openEMS shows its mesh:
 one plane at a time (buttons switch between a z plane seen from above and

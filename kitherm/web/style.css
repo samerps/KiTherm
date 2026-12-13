@@ -746,3 +746,9 @@ body:not(.voxel) .voxelonly { display: none !important; }
 #gridStats table td { padding: 1px 8px 1px 0; }
 .vform > .meshonly, .vform > .voxelonly { display: contents; }
 #v3dGrid.viewer:not(.expanded) { aspect-ratio: auto; width: 100%; height: clamp(27rem, 52vh, 60rem) !important; }
+
+/* Voxel grid step: the automatic cell size and the check of one size */
+.gvauto p { margin: 0.4em 0; }
+.gvauto details summary { cursor: pointer; color: var(--muted); }
+.gvauto table tr.on td, #gvCheck table b { font-weight: 650; }
+.gvchk { margin-top: 0.75rem; }

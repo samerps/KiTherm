@@ -1,0 +1,12 @@
+kitherm v0.3.0 · build 66 (13a08ee) · 2026-12-13
+voxel method on the GPU (metal)
+voxel grid: 300 x 300 x 21 = 1,890,000 cells; dx 0.1-0.1 mm, dy 0.1-0.1 mm, dz 35 um-0.191 mm; 776,468 active (0.0 s)
+solder mask: top_bare 152 of 52031 faces in openings
+natural convection, solve 1: largest h change 22.6 % (4 linear solves so far)
+natural convection, solve 2: largest h change 0.7 % (8 linear solves so far)
+voxel case 'sweep_0p1': T max 72.48 C, energy error +0.000 %, 3.7 s
+case sweep_0p1: 0.500 W in, 0.500 W out (energy error +0.00 %, boundary laws), reference 25.0 C
+  note: Solved on the voxel grid (300 x 300 x 21 = 1,890,000 cells; dx 0.1-0.1 mm, dy 0.1-0.1 mm, dz 35 um-0.191 mm), 8 GPU solves, 3.7 s
+        U1: 0.500 W  Tmax 72.48 C  rise 47.48 K  Rth 94.95 K/W
+  boundary 'Natural convection + radiation': 0.500 W out
+results -> case_studies/voxel_autosize/thermal_sim/spokes45/autosize_sweep/sweep_0p1/results.json

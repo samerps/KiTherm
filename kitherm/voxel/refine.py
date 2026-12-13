@@ -115,3 +115,86 @@ def _save(proj: dict, case: str, summary: dict):
     res = json.loads(f.read_text())
     res["adapt"] = summary
     f.write_text(json.dumps(res, indent=1))
+
+
+# ------------------------------------------------------------------ the check of one size
+CHECK_FACTORS = (1.5, 0.75)        # coarser and finer than the project's grid
+CHECK_TOL_PCT = 1.0                # fine when the finer grid moves every source's Tmax by at most this % of its rise
+
+
+def estimate(tc, t0, tf):
+    """(the grid error of T(h), how it was found, steady) from Tmax on cells x 1.5 (tc),
+    x 1 (t0) and x 0.75 (tf): the change to the finer grid, t0 - tf. On boards
+    the answer does not converge smoothly with the cell size: it jumps up and down
+    by about as much as the error itself, as copper edges fall on one side of a
+    cell face or the other (case_studies/voxel_autosize: spokes, a narrow track,
+    a DPAK). Richardson extrapolation from three such grids over- or under-shoots
+    by several times; the change to the next finer grid is about the size of the
+    error left, so that is what is reported. steady: the coarser grid's change is
+    larger and of the same sign (the answer is settling, not jumping)."""
+    d_f, d_c = t0 - tf, tc - t0
+    steady = d_f * d_c > 0 and abs(d_c) >= abs(d_f)
+    return d_f, "change to the finer grid", steady
+
+
+def check(proj: dict, case: str | None = None, factors=CHECK_FACTORS, tol_pct=CHECK_TOL_PCT, log=print,
+          solver=None) -> dict:
+    """Is the project's grid fine enough? Solve the case on grids with every cell
+    size x factors[0] (coarser) and x factors[1] (finer), then on the project's own
+    grid (last, so the case folder holds it). A source is fine when the finer
+    grid moves its Tmax by at most tol_pct of its rise (estimate()).
+    results.json gets "grid_check"."""
+    from . import solve as S
+    if (proj.get("airflow") or {}).get("enabled"):
+        raise RuntimeError("grid check: the voxel grid with the air simulated is not checked yet; turn the airflow off")
+    case = P.safe(case or proj.get("case") or "baseline")
+    base = S.settings(proj, log=log)
+    auto = base.get("auto")
+    if solver is None or isinstance(solver, str):
+        from .native import backend
+        solver = backend(solver)
+    a, b = factors
+    rows = {}
+    for f in (a, b, 1.0):
+        sizes = {k: base[k] * f for k in SCALED if k in base and base[k]}
+        q = copy.deepcopy(proj)
+        q["voxel"] = dict(q.get("voxel") or {}, **sizes)
+        what = "the project's grid" if f == 1.0 else f"cells x {f:g}"
+        log(f"=== grid check: {what}: cells {sizes['cell_mm']:.3g} mm in-plane, {sizes['dz_dielectric_mm']:.3g} mm in the "
+            f"dielectric, {sizes['dz_part_mm']:.3g} mm in the parts ===")
+        t0 = time.time()
+        if f == 1.0:
+            q["voxel"] = dict(proj.get("voxel") or {})   # as the project has it (auto stays auto)
+        _, out = S.run(q, case, log=log, solver=solver)
+        rows[f] = dict(factor=f, cells=out["cells"], active=out["active_cells"], grid=out["grid"],
+                       sizes={k: round(v, 5) for k, v in sizes.items()}, solve_s=round(time.time() - t0, 1),
+                       T_max={s["ref"]: round(s["T_max_C"], 3) for s in out["sources"]},
+                       rise={s["ref"]: round(s["rise_K"], 3) for s in out["sources"]})
+    srcs = []
+    for ref, t0_ in rows[1.0]["T_max"].items():
+        tc, tf = rows[a]["T_max"].get(ref, t0_), rows[b]["T_max"].get(ref, t0_)
+        err, how, steady = estimate(tc, t0_, tf)
+        rise = rows[1.0]["rise"].get(ref) or 0.0
+        pct = 100 * err / rise if rise > 1e-9 else 0.0
+        srcs.append(dict(ref=ref, T_coarse=tc, T=t0_, T_fine=tf, rise=rise, error_K=round(err, 3), error_pct=round(pct, 2),
+                         how=how, steady=steady, ok=abs(pct) <= tol_pct))
+    ok = all(s["ok"] for s in srcs)
+    worst = max(srcs, key=lambda s: abs(s["error_pct"])) if srcs else None
+    summary = dict(kind="sizes", factors=[a, b], tol_pct=tol_pct, ok=ok, cell_mm=base["cell_mm"],
+                   auto=bool(auto), sizes={k: base[k] for k in SCALED if k in base and base[k]},
+                   rows=[rows[a], rows[1.0], rows[b]], sources=srcs,
+                   seconds=round(sum(r["solve_s"] for r in rows.values()), 1))
+    for s in srcs:
+        log(f"{s['ref']}: Tmax {s['T_coarse']:.2f} / {s['T']:.2f} / {s['T_fine']:.2f} C (cells x {a:g} / x 1 / x {b:g}); "
+            f"the finer grid moves it {-s['error_K']:+.2f} K ({-s['error_pct']:+.1f} % of the rise"
+            + ("" if s["steady"] else "; the three grids jump rather than settle") + ")")
+    if worst:
+        log(f"grid check: {'fine' if ok else 'too coarse'}: the finer grid moves {worst['ref']}'s Tmax most, by "
+            f"{abs(worst['error_pct']):.1f} % of its rise (limit {tol_pct:g} %)")
+    d = P.output_dir(proj) / case
+    (d / "grid_check.json").write_text(json.dumps(summary, indent=1))
+    f_ = d / "results.json"
+    res = json.loads(f_.read_text())
+    res["grid_check"] = summary
+    f_.write_text(json.dumps(res, indent=1))
+    return summary

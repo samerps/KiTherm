@@ -44,7 +44,9 @@ Mac, and what each next phase starts from.
 | `airdomain.py` | the air box around the board (KiTherm's rules: `airbox.settings`), the grid through it, obstacles (blocked cells), face conductances with the mask in series, open-face radiation |
 | `turb.py` | the wall distance for LVEL |
 | `studies.py` | the studies and post-processing on a voxel case (`kitherm.analysis` calls them): `Units` (the case linearised at its temperatures, one operator and one multigrid set-up, a field with no power and one per source at 1 W), `coupling`, `network` / `network_of` (heat between cell sets from the face conductances), `heatpaths`, `surface_cells` (components), `compare_faces` / `face_map` (compare, also against a mesh case), `case_grid` (a case's own grid settings) |
-| `refine.py` | the grid check: finer grids (× `grid_factor`) until every Tmax settles, by `kitherm.adapt`'s rule; `results.json` gets `adapt` (kind `grid`) |
+| `refine.py` | the grid check: finer grids (× `grid_factor`) until every Tmax settles, by `kitherm.adapt`'s rule; `results.json` gets `adapt` (kind `grid`). `check`: one cell size at × 1.5, × 1, × 0.75 (*Check this cell size*, `kitherm grid --check`), reporting the change to the finer grid; `results.json` gets `grid_check` |
+| `autosize.py` | the automatic in-plane cell size (`cell_mm: "auto"`): copper bottleneck next to each source (`bottleneck`, an opening on a 20 µm raster) / 2.5, source size / 16, nice sizes, the GPU cell budget (`gpu_cells`: 60 % of Metal's working set, 400 B a cell); `choose` (cached), `features`, `brief` |
+| `raster.layout`, `raster.grid_counter` | the grid's lines without rasterising (`build` uses `layout`); `grid_counter(proj)(cell_mm)` counts the cells of any size, for the budget |
 | `blender.py` | the Blender viewer's `view.npz` from a voxel case: five tetrahedra per cell, node temperatures, the case's surface groups |
 | `air.py` | the air run: `solve_air` (iterate the flow, solve the temperatures every `check_every` iterations, `Settle`), `face_heat`, `results` (results.json with `airflow` for the Results step), `write`, `run`, and `box_info` (the Airflow card before any run) |
 
@@ -201,6 +203,11 @@ included).
   method in `case_studies/voxel_studies`). With the air simulated only the
   general study runs (board, parts and air together are not linear in the
   powers); the grid check does not refine the air yet.
+- **Automatic cell size**: done (`autosize.py`, the Voxel grid step's
+  *auto* box and *Check this cell size*, `kitherm grid`;
+  `tests/test_voxel_autosize.py`). Calibrated on 12 boards on the M4: within
+  1.7 % of the finest grids (fixed 0.2 mm: up to 4.8 %)
+  (`case_studies/voxel_autosize`).
 
 ## Studies on the grid (phase 7)
 

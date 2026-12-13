@@ -325,14 +325,15 @@ class Job:
         retried = set()
         while self.queue:
             self.stage = self.queue.pop(0)
-            cli = {"readapt": "adapt", "vias-all": "vias", "airflow-loop": "airflow",
+            cli = {"readapt": "adapt", "vias-all": "vias", "airflow-loop": "airflow", "gridcheck": "grid",
                    "airflow-frozen": "airflow", "airflow-mesh": "airflow"}.get(self.stage, self.stage)
             cmd = [sys.executable, "-m", "kitherm", cli, project_path] + \
                 (["--again"] if self.stage == "readapt" else ["--all"] if self.stage == "vias-all"
+                 else ["--check"] if self.stage == "gridcheck"
                  else ["--loop"] if self.stage == "airflow-loop"
                  else ["--frozen"] if self.stage == "airflow-frozen"
                  else ["--mesh-only"] if self.stage == "airflow-mesh" else [])
-            if case and self.stage in ("solve", "report", "blender-export", "adapt", "readapt",
+            if case and self.stage in ("solve", "report", "blender-export", "adapt", "readapt", "gridcheck",
                                        "coupling", "sweep", "report-pdf", "network", "airflow", "airflow-loop",
                                        "airflow-frozen"):
                 cmd += ["--case", case]
@@ -790,13 +791,16 @@ class Handler(BaseHTTPRequestHandler):
         air_mesh = ["airflow-mesh"] if air_.get("needed") and not (ms_.get("fresh") and air_.get("exists")) else []
         stages = {"parts": ["parts"], "blender": ["blender-export"],
                   "mesh": ["build"] + (["airflow-mesh"] if air_.get("needed") else []), "solve": ["solve", "report"],
-                  "readapt": ["readapt", "report"],
+                  "readapt": ["readapt", "report"], "gridcheck": ["gridcheck", "report"],
                   "coupling": ["coupling"], "sweep": ["sweep"], "report-pdf": ["report-pdf"],
                   "vias": ["vias"], "vias-all": ["vias-all"],
                   "all": (["solve", "report"] if mesh_state(proj)["fresh"] else ["build", "solve", "report"])}[stage]
         if P.method(proj) == "voxel":         # the voxel method: no mesh; the grid is built with each solve
             if stage == "mesh":
                 raise ValueError("A voxel project has no mesh to build: the grid is made when it solves")
+            if stage == "gridcheck":          # Voxel grid step: is this cell size fine enough? (voxel.refine.check)
+                JOB.start(["gridcheck", "report"], proj["_path"], body.get("case") or proj.get("case"))
+                return dict(started=["gridcheck", "report"])
             if stage in ("all", "solve"):
                 sv_ = proj.get("solver") or {}
                 st_ = ((sv_.get("study") or {}).get("type")) or "general"
@@ -805,6 +809,8 @@ class Handler(BaseHTTPRequestHandler):
                 stages = first + ["report"] + ([st_] if st_ in ("coupling", "network", "sweep") else [])
                 JOB.start(stages, proj["_path"], body.get("case") or proj.get("case"))
                 return dict(started=stages)
+        if stage == "gridcheck":
+            raise ValueError("The grid check of one cell size is for the voxel method (Board › Method)")
         study = (((proj.get("solver") or {}).get("study") or {}).get("type")) or "general"
         af = proj.get("airflow") or {}
         method = af.get("method") or "simulation"

@@ -1,0 +1,45 @@
+kitherm v0.3.0 · build 66 (13a08ee) · 2026-12-13
+voxel method on the GPU (metal)
+voxel grid: 135 x 174 x 28 = 657,720 cells; dx 0.492-0.499 mm, dy 0.485-0.498 mm, dz 25 um-0.2 mm; 245,126 active (0.3 s)
+vias: 21 by area formula (via model: auto)
+voxel case 'sweep_0p5': T max 69.59 C, energy error +0.000 %, 1.0 s
+case sweep_0p5: 2.000 W in, 2.000 W out (energy error +0.00 %, boundary laws), reference 25.0 C
+  note: Solved on the voxel grid (135 x 174 x 28 = 657,720 cells; dx 0.492-0.499 mm, dy 0.485-0.498 mm, dz 25 um-0.2 mm), 4 GPU solves, 1.0 s
+        U1: 2.000 W  Tmax 69.59 C  rise 44.59 K  Rth 22.30 K/W
+              mould: 0.500 W  Tmax 69.51 C  mean 60.67 C
+              lead 1: 0.000 W  Tmax 55.55 C  mean 54.79 C
+              lead 1: 0.000 W  Tmax 55.55 C  mean 55.04 C
+              lead 1: 0.000 W  Tmax 55.16 C  mean 55.02 C
+              lead 1: 0.000 W  Tmax 58.87 C  mean 56.12 C
+              lead 1: 0.000 W  Tmax 58.87 C  mean 56.06 C
+              lead 1: 0.000 W  Tmax 54.41 C  mean 54.34 C
+              lead 1: 0.000 W  Tmax 60.64 C  mean 56.35 C
+              lead 1: 0.000 W  Tmax 60.64 C  mean 56.35 C
+              lead 1: 0.000 W  Tmax 54.41 C  mean 54.34 C
+              lead 1: 0.000 W  Tmax 58.87 C  mean 56.06 C
+              lead 1: 0.000 W  Tmax 58.87 C  mean 56.12 C
+              lead 1: 0.000 W  Tmax 55.16 C  mean 55.02 C
+              lead 1: 0.000 W  Tmax 55.55 C  mean 55.04 C
+              lead 1: 0.000 W  Tmax 55.55 C  mean 54.79 C
+              lead 1: 0.000 W  Tmax 55.55 C  mean 54.79 C
+              lead 1: 0.000 W  Tmax 55.55 C  mean 55.04 C
+              lead 1: 0.000 W  Tmax 55.16 C  mean 55.02 C
+              lead 1: 0.000 W  Tmax 58.87 C  mean 56.12 C
+              lead 1: 0.000 W  Tmax 58.87 C  mean 56.06 C
+              lead 1: 0.000 W  Tmax 54.41 C  mean 54.34 C
+              lead 1: 0.000 W  Tmax 60.64 C  mean 56.35 C
+              lead 1: 0.000 W  Tmax 60.64 C  mean 56.35 C
+              lead 1: 0.000 W  Tmax 54.41 C  mean 54.34 C
+              lead 1: 0.000 W  Tmax 58.87 C  mean 56.06 C
+              lead 1: 0.000 W  Tmax 58.87 C  mean 56.12 C
+              lead 1: 0.000 W  Tmax 55.16 C  mean 55.02 C
+              lead 1: 0.000 W  Tmax 55.55 C  mean 55.04 C
+              lead 1: 0.000 W  Tmax 55.55 C  mean 54.79 C
+              exposed pad / paddle: 0.000 W  Tmax 63.45 C  mean 62.31 C
+              die attach: 0.000 W  Tmax 66.40 C  mean 65.81 C
+              die: 1.500 W  Tmax 69.59 C  mean 68.86 C
+  boundary 'Package': 0.071 W out
+  boundary 'Up-facing board': 1.132 W out
+  boundary 'Down-facing board': 0.716 W out
+  boundary 'Edges': 0.081 W out
+results -> case_studies/ti_an1520_htssop/thermal_sim/an1520_real1/autosize_sweep/sweep_0p5/results.json
