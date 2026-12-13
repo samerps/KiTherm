@@ -79,26 +79,40 @@ def load(proj: dict, case: str, kind: str | None = None) -> dict:
 
 
 def _case(proj: dict, case: str):
+    """A solved case: results.Case (mesh) or voxel.case.VoxelCase (voxel grid)."""
     from . import results
-    return results.Case(P.output_dir(proj), case)
+    return results.open_case(P.output_dir(proj), case)
 
 
-def _variant(proj: dict, tag: str, edit, log=print, nat_h: dict | None = None, rad_lin=None):
+def _is_voxel(proj: dict, case: str) -> bool:
+    """Was the case solved on the voxel grid? (its studies run there too: kitherm.voxel.studies)"""
+    from .voxel.case import is_voxel
+    return is_voxel(P.output_dir(proj) / case)
+
+
+def _variant(proj: dict, tag: str, edit, log=print, nat_h: dict | None = None, rad_lin=None, voxel: bool = False):
     """Solve a copy of the project changed by edit(copy) as case "_<tag>" on
     the existing mesh; -> (results.Case, project copy). Call _drop after.
     nat_h: natural-convection h frozen at a case's values (superposition:
     the unit solves are linearised at that case's temperatures).
     rad_lin: a solved results.Case whose temperatures linearise radiation
     (elmer.write_sif: radiation h = eps sigma (T^2 + Tr^2)(T + Tr) frozen at
-    them, on every face; the variant is then exactly linear)."""
+    them, on every face; the variant is then exactly linear).
+    voxel: solve it on the voxel grid (nat_h and rad_lin are for the mesh
+    method; the voxel studies linearise in kitherm.voxel.studies)."""
     from . import elmer
     q = copy.deepcopy(proj)
     edit(q)
+    name = "_" + P.safe(tag)
+    if voxel:                              # the voxel grid: a full voxel solve of the variant
+        from .voxel.solve import run
+        q["method"] = "voxel"
+        run(q, name, log=log)
+        return _case(q, name), q
     if nat_h:
         q["_natural_h"] = nat_h
     if rad_lin is not None:
         q["_rad_lin"] = dict(T_C=rad_lin.temp, X=rad_lin.X)
-    name = "_" + P.safe(tag)
     elmer.solve(q, name, log=log)
     return _case(q, name), q
 
@@ -213,7 +227,11 @@ def coupling(proj: dict, case: str, log=print, on_unit=None, linearise_radiation
     uses them). Natural h and radiation are frozen at the case's
     temperatures, so the unit solves are linear and superpose exactly to the
     case at its own powers. linearise_radiation=False leaves radiation
-    non-linear in the unit solves (the old behaviour; for comparison only)."""
+    non-linear in the unit solves (the old behaviour; for comparison only).
+    A voxel case: kitherm.voxel.studies.coupling (one operator, one solve per source)."""
+    if _is_voxel(proj, case):
+        from .voxel import studies
+        return studies.coupling(proj, case, log=log)
     t0 = time.time()
     _drop_left(proj, f"cpl_{case}_")
     base = _case(proj, case)
@@ -448,7 +466,11 @@ def _elements(n: dict, P_w: float) -> dict:
 def network(proj: dict, case: str, log=print) -> dict:
     """Thermal network of every heat source from its own 1 W solve (the
     others off); the same solves give the coupling matrix. With one source
-    and no other heat input, the case itself scaled to 1 W."""
+    and no other heat input, the case itself scaled to 1 W. A voxel case:
+    kitherm.voxel.studies.network (exact face heat between the cell sets)."""
+    if _is_voxel(proj, case):
+        from .voxel import studies
+        return studies.network(proj, case, log=log)
     t0 = time.time()
     base = _case(proj, case)
     res = base.analyse()
@@ -616,6 +638,12 @@ def sweep(proj: dict, case: str, pid: str, values: list[float], log=print) -> di
     if not par:
         raise ValueError(f"unknown sweep parameter {pid}")
     values = [float(v) for v in values]
+    vox = _is_voxel(proj, case)
+    if vox and (proj.get("airflow") or {}).get("enabled"):
+        raise RuntimeError("sweep: on the voxel grid with the airflow simulation, run the general study per value")
+    if vox:                                # the case's own grid (a grid check refines it)
+        from .voxel.studies import case_grid
+        proj = case_grid(proj, _case(proj, case))
     _drop_left(proj, f"swp_{case}_")
     if not values or len(values) > 40:
         raise ValueError("give 1 to 40 values")
@@ -623,7 +651,7 @@ def sweep(proj: dict, case: str, pid: str, values: list[float], log=print) -> di
     for n, v in enumerate(values, 1):
         log(f"=== sweep: {par['label']} = {v:g} {par['unit']} ({n} of {len(values)}) ===")
         tag = f"swp_{case}_{n}"
-        c, _ = _variant(proj, tag, lambda q, v=v: _set_param(q, pid, v), log)
+        c, _ = _variant(proj, tag, lambda q, v=v: _set_param(q, pid, v), log, voxel=vox)
         r = c.analyse()
         rows.append(dict(value=v, T_max_C={s["ref"]: s["T_max_C"] for s in r["sources"]},
                          rise_K={s["ref"]: s["rise_K"] for s in r["sources"]},
@@ -631,7 +659,7 @@ def sweep(proj: dict, case: str, pid: str, values: list[float], log=print) -> di
                          T_ref_C=r["T_ref_C"], energy_error_pct=r["energy_error_pct"]))
         _drop(proj, tag)
         log(f"  {par['label']} {v:g}: " + ", ".join(f"{k} {t:.2f} C" for k, t in rows[-1]["T_max_C"].items()))
-    data = dict(param=par, rows=rows, seconds=round(time.time() - t0, 1))
+    data = dict(param=par, rows=rows, seconds=round(time.time() - t0, 1), method="voxel" if vox else "mesh")
     log(f"sweep done in {data['seconds']} s")
     return save(proj, case, "sweep", data)
 
@@ -673,7 +701,12 @@ def components(proj: dict, case: str, bins: int = 40) -> dict:
     src = {s["ref"]: s for s in res["sources"]}
     rows = []
     cache = {}
+    vox = _is_voxel(proj, case)
     for side in ("top", "bottom"):
+        if vox:                           # the grid's faces: one temperature per face
+            from .voxel.studies import surface_cells
+            cache[side] = surface_cells(c, side)
+            continue
         ti = c.surface_tris(side)
         P3 = c.X[c.tri[ti]]
         zc = P3[:, :, 2].mean(axis=1)
@@ -745,7 +778,20 @@ def compare(proj: dict, case: str, other: str) -> dict:
         rows.append(dict(ref=ref, A_T_max_C=x and x["T_max_C"], B_T_max_C=y and y["T_max_C"],
                          A_power_W=x and x["power_W"], B_power_W=y and y["power_W"],
                          diff_K=(y["T_max_C"] - x["T_max_C"]) if x and y else None))
-    same_mesh = len(a.X) == len(b.X) and np.allclose(a.X, b.X, atol=1e-6)
+    if _is_voxel(proj, case):              # a voxel case against any case (voxel or mesh)
+        from .voxel.studies import compare_faces, face_map
+        maps, fin, same = {}, [], False
+        for side in ("top", "bottom"):
+            d, same = compare_faces(a, b, side)
+            maps[side] = face_map(a, side, d)
+            fin.append(d[np.isfinite(d)])
+        fin = np.concatenate(fin)
+        r = dict(other=other, sources=rows, same_mesh=bool(same), methods=[_method_of(a), _method_of(b)],
+                 d_min=float(fin.min()) if len(fin) else 0.0, d_max=float(fin.max()) if len(fin) else 0.0)
+        save(proj, case, "compare", r)
+        return dict(r, case=case, maps=maps)
+    bX = getattr(b, "X", None)             # a voxel case has no nodes: probed below
+    same_mesh = bX is not None and len(a.X) == len(bX) and np.allclose(a.X, bX, atol=1e-6)
     if same_mesh:
         dT = b.temp - a.temp
     else:
@@ -763,10 +809,14 @@ def compare(proj: dict, case: str, other: str) -> dict:
         maps[side] = dict(side=side, xy=np.round(np.stack([bx, by], axis=2).reshape(-1), 4).tolist(),
                           T=[None if not np.isfinite(v) else round(float(v), 4) for v in d])
     fin = dT[np.isfinite(dT)]
-    r = dict(other=other, sources=rows, same_mesh=bool(same_mesh),
+    r = dict(other=other, sources=rows, same_mesh=bool(same_mesh), methods=[_method_of(a), _method_of(b)],
              d_min=float(fin.min()) if len(fin) else 0.0, d_max=float(fin.max()) if len(fin) else 0.0)
     save(proj, case, "compare", r)             # the table (for the report), not the maps
     return dict(r, case=case, maps=maps)
+
+
+def _method_of(c) -> str:
+    return "voxel" if hasattr(c, "Tc") else "mesh"
 
 
 # ---------------------------------------------------------------- heat paths
@@ -811,7 +861,10 @@ def _flux_pre(c) -> dict:
 def heatpaths(proj: dict, case: str) -> dict:
     """Net downward heat through each dielectric layer, split
     by what carries it (vias, resin, ...), and the heat out of every
-    boundary / surface."""
+    boundary / surface. A voxel case: kitherm.voxel.studies.heatpaths."""
+    if _is_voxel(proj, case):
+        from .voxel import studies
+        return studies.heatpaths(proj, case)
     c = _case(proj, case)
     res = c.analyse()
     vols = c.model.get("volumes", {})

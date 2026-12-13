@@ -1,0 +1,86 @@
+{
+ "start_cell_mm": 1.0,
+ "passes": 2,
+ "total_s": 381.0,
+ "backend": "shim",
+ "machine": "Linux x86_64",
+ "converged": false,
+ "history": [
+  {
+   "pass_": 0,
+   "cells": 143100,
+   "active": 36759,
+   "grid": "54 x 50 x 53 = 143,100 cells; dx 0.78-0.993 mm, dy 0.54-0.997 mm, dz 50 um-0.193 mm",
+   "sizes": {
+    "cell_mm": 1.0,
+    "dz_dielectric_mm": 0.2,
+    "dz_part_mm": 0.1
+   },
+   "solve_s": 18.8,
+   "T_max": {
+    "Q2": 88.972,
+    "Q1": 80.882,
+    "L4": 77.713,
+    "U1": 75.54
+   },
+   "rise": {
+    "Q2": 63.972,
+    "Q1": 55.882,
+    "L4": 52.713,
+    "U1": 50.54
+   }
+  },
+  {
+   "pass_": 1,
+   "cells": 372368,
+   "active": 92647,
+   "grid": "74 x 68 x 74 = 372,368 cells; dx 0.585-0.7 mm, dy 0.54-0.701 mm, dz 50 um-0.138 mm",
+   "sizes": {
+    "cell_mm": 0.70711,
+    "dz_dielectric_mm": 0.14142,
+    "dz_part_mm": 0.07071
+   },
+   "solve_s": 77.6,
+   "T_max": {
+    "Q2": 89.498,
+    "Q1": 81.383,
+    "L4": 78.56,
+    "U1": 75.098
+   },
+   "rise": {
+    "Q2": 64.498,
+    "Q1": 56.383,
+    "L4": 53.56,
+    "U1": 50.098
+   },
+   "change_K": 0.847,
+   "small": false
+  },
+  {
+   "pass_": 2,
+   "cells": 988800,
+   "active": 225312,
+   "grid": "103 x 96 x 100 = 988,800 cells; dx 0.468-0.5 mm, dy 0.36-0.499 mm, dz 43.3 um-0.0965 mm",
+   "sizes": {
+    "cell_mm": 0.5,
+    "dz_dielectric_mm": 0.1,
+    "dz_part_mm": 0.05
+   },
+   "solve_s": 284.4,
+   "T_max": {
+    "Q2": 89.894,
+    "Q1": 82.239,
+    "L4": 79.319,
+    "U1": 74.426
+   },
+   "rise": {
+    "Q2": 64.894,
+    "Q1": 57.239,
+    "L4": 54.319,
+    "U1": 49.426
+   },
+   "change_K": 0.856,
+   "small": false
+  }
+ ]
+}

@@ -11,12 +11,12 @@ const AN = {
   compare: null,       // last comparison (with maps)
 };
 const AN_CARDS = [
-  ["coupling", "Coupling matrix", "One extra solve per heat source at 1 W (the others off), on the same mesh. Gives each source's self heating and how much it heats the others (K/W), and recomputes every temperature instantly for any mix of powers."],
+  ["coupling", "Coupling matrix", "One extra solve per heat source at 1 W (the others off), on the same mesh or voxel grid. Gives each source's self heating and how much it heats the others (K/W), and recomputes every temperature instantly for any mix of powers."],
   ["network", "Thermal network", "A junction-to-ambient resistance ladder for each heat source, from the 3D solution: junction → case, solder, PCB, board surface → ambient (and the part's own surface as a parallel path). Each source is solved on its own at 1 W (the same solves give the coupling matrix); the heating from the other parts is shown separately. Run from the Solve step."],
   ["profile", "Line profiles", "Draw lines on the Top / Bottom map or on a cross-section and plot the temperature along them."],
   ["components", "Component temperatures", "The board temperature under every footprint (heat sources: their modelled body), with a threshold to flag hot parts, and how much of the board is above a temperature."],
   ["compare", "Compare cases", "Another solved case against this one: each source's Tmax side by side, and the temperature difference on the map."],
-  ["sweep", "Parameter sweep", "Vary one setting over a list of values and solve each on the same mesh: Tmax of every source against it."],
+  ["sweep", "Parameter sweep", "Vary one setting over a list of values and solve each on the same mesh (or voxel grid): Tmax of every source against it."],
   ["heatpaths", "Heat paths", "How the heat crosses the board: the heat flowing down through each dielectric layer, carried by vias vs resin, and where it leaves."],
   ["report", "Report", "PNG plots and a PDF of this case and of every analysis above that was run (needs matplotlib)."],
 ];
@@ -27,12 +27,6 @@ async function anaLoad() {
   if (!c) return;
   if (AN.case !== c) { AN.lines = []; AN.pending = null; AN.hlPart = null; AN.drawing = false; }
   AN.case = c;
-  if (S.result && S.result.case === c && S.result.method === "voxel") {      // post-processing reads the mesh: not for voxel cases yet
-    AN.data = null; AN.open = null; AN.compare = null;
-    $("#anaBtns").innerHTML = `<div class="anagroup"><span class="hint">Post-processing</span><span class="hint" data-keep>Line profiles, component temperatures, compare cases, heat paths and the report work on mesh cases only for now; this case was solved on the voxel grid. Its maps, sections, 3D view and h map above all work.</span></div>`;
-    renderAnaCard();
-    return;
-  }
   try { AN.data = await api("analysis", { project_path: S.path, case: c, kind: "load" }); }
   catch (e) { $("#anaCard").innerHTML = `<p class="hint">${esc(e.message)}</p>`; return; }
   if (AN.compare && AN.compare.case !== c) { AN.compare = null; S.diffMaps = null; }

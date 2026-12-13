@@ -590,7 +590,7 @@ def validate(project: dict, board: kicad.Board | None = None) -> list[str]:
         elif study != "general":
             errs.append(f"Airflow: only the general study runs with the airflow simulated (not '{study}'); "
                         "set Airflow to Off in Boundary conditions or pick the general study (Solve step)")
-        if method != "quick" and (sv.get("adapt") or {}).get("enabled"):
+        if method != "quick" and (sv.get("adapt") or {}).get("enabled") and (project.get("method") or "mesh").lower() != "voxel":
             errs.append("Airflow: the adaptive mesh is not combined with the airflow simulation yet; turn one "
                         "of them off, or use the quick method")
         if not any(b.get("type") == "convection" and b.get("surfaces") for b in project.get("boundaries") or []):

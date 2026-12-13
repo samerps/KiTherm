@@ -1789,8 +1789,8 @@ For a voxel project the steps adapt: step 7 *Mesh* becomes **Voxel
 grid**, and the settings that only mean something for a mesh are hidden
 (element sizes, a part's element size, the solver engine and its
 tolerance, the adaptive mesh, dense via arrays as blocks); the features the
-voxel method has no answer for yet are greyed out with a note (KiCad copper
-export, a cropped region, the studies, the post-processing tools).
+voxel method has no answer for yet are greyed out with a note (the KiCad
+copper export).
 
 **Voxel grid** (step 7) holds the grid's settings (`"voxel"` in the
 project file): the **cell size** in the board's plane (`cell_mm`, 0.2 mm),
@@ -1843,17 +1843,39 @@ What it needs and what it does not do yet:
 - **An Apple Silicon Mac** (Metal). Nothing to install: KiTherm talks to
   macOS's own Metal library directly. The solve runs only on the GPU; CUDA
   is planned. On other computers the run stops and says so.
-- **Not yet:** a cropped region, and the coupling, network and sweep
-  studies. A project that uses
-  one of them is stopped with a message (the method never simplifies a
-  project quietly). Natural convection from the correlations and radiation
-  work. Copper is read by KiTherm's own board reader, not the KiCad
-  STEP export; the results say so.
+- **Not yet:** the KiCad STEP export of the copper (copper is read by
+  KiTherm's own board reader; the results say so), and with the air
+  simulated, the studies other than the general solve and the grid check.
+  A project that asks for one of them is stopped with a message (the
+  method never simplifies a project quietly).
 - **Results** open in the same Results step: the cards and tables, the top
   and bottom maps, the cross-section (one rectangle per cell, no
   interpolation) and the 3D view. The case folder also holds `grid.vtr`, a
-  rectilinear VTK file for ParaView. The post-processing tools (line
-  profiles, components, compare, heat paths, report) are mesh-only so far.
+  rectilinear VTK file for ParaView.
+- **Studies** (Solve step, *What to run*): the coupling matrix and the
+  thermal network make the case linear at its own temperatures (natural h
+  and radiation frozen there, as the mesh method does), then solve once
+  with no power and once per heat source at 1 W on the same grid and the
+  same GPU set-up; superposed at the case's powers they give the case back
+  to within the solver's tolerance. The network takes the heat between the
+  part, its solder and the board from the exact heat across each cell face
+  (finite volumes are conservative face by face). A parameter sweep solves
+  the case once per value.
+- **Post-processing** (Results › Analysis): line profiles, component
+  temperatures, heat paths (the heat down through each dielectric layer,
+  vias against resin), the report, and *Compare cases*, which also compares
+  a voxel case with a mesh case of the same board (the other case probed
+  just inside each face of this one).
+- **Grid check** (Solve step, the voxel counterpart of the adaptive mesh):
+  solves on the project's grid, then again with every cell size × 0.71
+  (about 2.8 × the cells a pass), until every source's Tmax moves by less
+  than 0.5 % of its rise (the adaptive mesh's rule). The case keeps the
+  finest grid, and the Results step lists its cell sizes; studies run
+  afterwards use that grid. Not with the air simulated yet.
+- **Blender export**: the grid as tetrahedra (five per cell), node
+  temperatures from the cells around each node, the case's own surface
+  groups; the viewer's sections and layer cuts work as with a mesh. Up to
+  3 M cells.
 
 **Still air and fans** (*Boundary conditions › Airflow*): the board, its
 parts and a box of air around them are one grid, and the air's flow and
