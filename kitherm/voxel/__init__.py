@@ -46,7 +46,10 @@ _GPU: dict = {}
 
 
 def gpu_info() -> dict:
-    """{available, device, why} for the app, without compiling the kernels (cached)."""
+    """{available, device, why, working_set_bytes} for the app, without
+    compiling the kernels (cached). working_set_bytes: Metal's
+    recommendedMaxWorkingSetSize (0 when unknown; the automatic cell size's
+    cell budget, autosize.gpu_cells)."""
     if _GPU:
         return _GPU
     import os
@@ -58,7 +61,8 @@ def gpu_info() -> dict:
     else:
         try:
             from .metal import Metal
-            _GPU.update(available=True, device=Metal().name, why="")
+            m_ = Metal()
+            _GPU.update(available=True, device=m_.name, why="", working_set_bytes=getattr(m_, "working_set", 0) or 0)
         except Exception as e:          # noqa: BLE001
             _GPU.update(available=False, device=None, why=f"the Metal GPU could not be used: {e}")
     return _GPU

@@ -296,6 +296,36 @@ def cmd_adapt(proj, case, passes=None, again=False):
         sys.exit(str(e))
 
 
+def cmd_grid(proj, case, check=False, as_json=False):
+    """The voxel grid's automatic cell size and why (no GPU needed); with
+    --check, solve the case on grids x 1.5 and x 0.75 as well and estimate the
+    grid error (kitherm.voxel.refine.check)."""
+    from .voxel import VoxelUnavailable, autosize, refine, solve as VS
+    if check:
+        _log(f"kitherm {__import__('kitherm.version', fromlist=['text']).text()}")
+        errs = P.validate(dict(proj, method="voxel"))
+        if errs:
+            sys.exit("project problems:\n  " + "\n  ".join(errs))
+        try:
+            r = refine.check(dict(proj, method="voxel"), _case_name(proj, case), log=_log)
+        except (VoxelUnavailable, RuntimeError, ValueError) as e:
+            sys.exit(f"error: {e}")
+        if as_json:
+            print(json.dumps(r, indent=1))
+        return
+    s = VS.settings(proj, resolve=False)
+    a = autosize.choose(proj, settings={k: v for k, v in s.items() if k != "cell_mm"})
+    if as_json:
+        print(json.dumps(dict(a, project_cell_mm=s["cell_mm"]), indent=1, default=str))
+        return
+    print(autosize.summary(a))
+    if s["cell_mm"] != "auto":
+        print(f"(the project sets cell_mm = {s['cell_mm']:g} mm, so its runs use that)")
+    for f in a["features"]:
+        print(f"  {f['ref']:>8}  {f['kind']:7s} {f['width_mm']:7.3f} mm -> {f['cell_mm']:.3f} mm  {f['why']}")
+    print(f"  budget: {a['max_cells'] / 1e6:.1f} M cells ({a['max_cells_why']})")
+
+
 def _case_name(proj, case):
     return P.safe(case or proj.get("case") or "baseline")
 
@@ -533,7 +563,7 @@ def main(argv=None):
         from . import parts3d
         return parts3d.main(argv[1:])
     cmds = {"ui", "init", "check", "build", "solve", "report", "run", "adapt", "env", "parts", "clean", "blender-export",
-            "coupling", "sweep", "report-pdf", "network", "vias", "airflow", "setup", "sources"}
+            "coupling", "sweep", "report-pdf", "network", "vias", "airflow", "setup", "sources", "grid"}
     if not argv or argv[0] not in cmds:
         argv = ["ui"] + argv
     ap = argparse.ArgumentParser(prog="python -m kitherm")
@@ -545,7 +575,9 @@ def main(argv=None):
                     "(default: the project's \"method\", else mesh)")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--no-browser", action="store_true")
-    ap.add_argument("--json", action="store_true", help="env, report, run: the report as JSON")
+    ap.add_argument("--json", action="store_true", help="env, report, run, grid: the report as JSON")
+    ap.add_argument("--check", action="store_true",
+                    help="grid: solve on grids x 1.5 and x 0.75 too and estimate the grid error (voxel method)")
     ap.add_argument("--limit", action="append",
                     help='report, run: Tmax limits in C, e.g. "Q*=125,U1=100"; exit code 3 when over one')
     ap.add_argument("-q", "--quiet", action="store_true", help="build, solve, run, ...: problems and summaries only")
@@ -628,6 +660,7 @@ def main(argv=None):
          "run": lambda: cmd_run(proj, a.case, a.json, a.limit),
          "sources": lambda: cmd_sources(proj, a.words, a.power, a.preset),
          "adapt": lambda: cmd_adapt(proj, a.case, a.passes, a.again),
+         "grid": lambda: cmd_grid(proj, a.case, a.check, a.json),
          "coupling": lambda: cmd_coupling(proj, a.case),
          "network": lambda: cmd_network(proj, a.case),
          "sweep": lambda: (print("\n".join(f"{x['id']:28s} {x['label']} ({x['value']:g} {x['unit']})"

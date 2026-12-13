@@ -105,3 +105,105 @@ def run(proj: dict, case: str | None = None, passes: int | None = None, log=prin
     res["adapt"] = summary
     f.write_text(json.dumps(res, indent=1))
     return history
+
+
+# ------------------------------------------------------------------ the check of one size
+CHECK_FACTORS = (1.5, 0.75)        # coarser and finer than the project's grid
+CHECK_TOL_PCT = 1.0                # a source whose estimated grid error is within this % of its rise is fine
+
+
+def _order(tc, t0, tf, a=1.5, b=0.75):
+    """The observed order p of T(h) = T* + C h^p from three grids a h, h, b h
+    (None when the changes do not shrink one way): (T(ah) - T(h)) / (T(h) - T(bh))
+    = (a^p - 1) / (1 - b^p), solved by bisection on p in [0.3, 4]."""
+    d1, d2 = tc - t0, t0 - tf
+    if abs(d2) < 1e-9 or d1 * d2 <= 0:
+        return None
+    ratio = d1 / d2
+    f = lambda p: (a ** p - 1) / (1 - b ** p) - ratio
+    lo, hi = 0.3, 4.0
+    if f(lo) * f(hi) > 0:
+        return None
+    for _ in range(60):
+        m = (lo + hi) / 2
+        if f(lo) * f(m) <= 0:
+            hi = m
+        else:
+            lo = m
+    return (lo + hi) / 2
+
+
+def estimate(tc, t0, tf, a=1.5, b=0.75):
+    """(error of T(h) against a much finer grid, the order used, how): Richardson from
+    the three grids when they converge one way (the observed order, kept within 0.5-2),
+    else first order from the finer pair, the larger of that and the change to the
+    coarser grid (a bound, not an estimate)."""
+    p = _order(tc, t0, tf, a, b)
+    if p is not None:
+        p = min(max(p, 0.5), 2.0)
+        return (t0 - tf) / (1 - b ** p), p, "three grids"
+    e1 = (t0 - tf) / (1 - b)                  # first order from h and b h
+    return (e1 if abs(e1) >= abs(tc - t0) else (t0 - tc)), 1.0, "not one way: bound"
+
+
+def check(proj: dict, case: str | None = None, factors=CHECK_FACTORS, tol_pct=CHECK_TOL_PCT, log=print,
+          solver=None) -> dict:
+    """Is the project's grid fine enough? Solve the case on grids with every cell
+    size x factors[0] (coarser) and x factors[1] (finer), then on the project's own
+    grid (last, so the case folder holds it), and estimate from the three how far
+    each source's Tmax still is from a much finer grid's. A source within
+    tol_pct of its rise is fine. results.json gets "grid_check"."""
+    from . import solve as S
+    if (proj.get("airflow") or {}).get("enabled"):
+        raise RuntimeError("grid check: the voxel grid with the air simulated is not checked yet; turn the airflow off")
+    case = P.safe(case or proj.get("case") or "baseline")
+    base = S.settings(proj, log=log)
+    auto = base.get("auto")
+    if solver is None or isinstance(solver, str):
+        from .native import backend
+        solver = backend(solver)
+    a, b = factors
+    rows = {}
+    for f in (a, b, 1.0):
+        sizes = {k: base[k] * f for k in SCALED if k in base and base[k]}
+        q = copy.deepcopy(proj)
+        q["voxel"] = dict(q.get("voxel") or {}, **sizes)
+        what = "the project's grid" if f == 1.0 else f"cells x {f:g}"
+        log(f"=== grid check: {what}: cells {sizes['cell_mm']:.3g} mm in-plane, {sizes['dz_dielectric_mm']:.3g} mm in the "
+            f"dielectric, {sizes['dz_part_mm']:.3g} mm in the parts ===")
+        t0 = time.time()
+        if f == 1.0:
+            q["voxel"] = dict(proj.get("voxel") or {})   # as the project has it (auto stays auto)
+        _, out = S.run(q, case, log=log, solver=solver)
+        rows[f] = dict(factor=f, cells=out["cells"], active=out["active_cells"], grid=out["grid"],
+                       sizes={k: round(v, 5) for k, v in sizes.items()}, solve_s=round(time.time() - t0, 1),
+                       T_max={s["ref"]: round(s["T_max_C"], 3) for s in out["sources"]},
+                       rise={s["ref"]: round(s["rise_K"], 3) for s in out["sources"]})
+    srcs = []
+    for ref, t0_ in rows[1.0]["T_max"].items():
+        tc, tf = rows[a]["T_max"].get(ref, t0_), rows[b]["T_max"].get(ref, t0_)
+        err, p, how = estimate(tc, t0_, tf, a, b)
+        rise = rows[1.0]["rise"].get(ref) or 0.0
+        pct = 100 * err / rise if rise > 1e-9 else 0.0
+        srcs.append(dict(ref=ref, T_coarse=tc, T=t0_, T_fine=tf, rise=rise, error_K=round(err, 3), error_pct=round(pct, 2),
+                         order=round(p, 2), how=how, ok=abs(pct) <= tol_pct))
+    ok = all(s["ok"] for s in srcs)
+    worst = max(srcs, key=lambda s: abs(s["error_pct"])) if srcs else None
+    summary = dict(kind="sizes", factors=[a, b], tol_pct=tol_pct, ok=ok, cell_mm=base["cell_mm"],
+                   auto=bool(auto), sizes={k: base[k] for k in SCALED if k in base and base[k]},
+                   rows=[rows[a], rows[1.0], rows[b]], sources=srcs,
+                   seconds=round(sum(r["solve_s"] for r in rows.values()), 1))
+    for s in srcs:
+        log(f"{s['ref']}: Tmax {s['T_coarse']:.2f} / {s['T']:.2f} / {s['T_fine']:.2f} C (cells x {a:g} / x 1 / x {b:g}); "
+            f"a much finer grid would move it about {s['error_K']:+.2f} K ({s['error_pct']:+.1f} % of the rise; {s['how']}"
+            + (f", order {s['order']:.2g}" if s["how"] == "three grids" else "") + ")")
+    if worst:
+        log(f"grid check: {'fine' if ok else 'too coarse'}: the largest estimated grid error is {worst['ref']}'s, "
+            f"{worst['error_pct']:+.1f} % of its rise (limit {tol_pct:g} %)")
+    d = P.output_dir(proj) / case
+    (d / "grid_check.json").write_text(json.dumps(summary, indent=1))
+    f_ = d / "results.json"
+    res = json.loads(f_.read_text())
+    res["grid_check"] = summary
+    f_.write_text(json.dumps(res, indent=1))
+    return summary
