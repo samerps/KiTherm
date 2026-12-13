@@ -14,7 +14,8 @@ voxel numbers against the mesh method's on the same projects.
 | `slides.py` | the deck, every number from the JSON files | `voxel_studies_slides.pdf` |
 
 Without a GPU, `KITHERM_VOXEL_BACKEND=shim` runs the voxel kernels on the
-CPU (same numbers, slower). The cloud runs here used the shim.
+CPU (same numbers, slower). The cloud runs here used the shim; the `_m4` files come from the
+Mac mini's M4 GPU.
 
 ## How the voxel studies work
 
@@ -54,38 +55,48 @@ layer, not the method.
 
 ## Buck DC-DC board (4 layers, 3.5 W in four parts, natural convection + radiation)
 
-Mesh: 2.73 M tetrahedra (cloud, 668 s to build, 799 s to solve). Voxel: 0.5 mm
-cells, 132 k active cells (CPU shim, 100 s).
+Mesh: 2.73 M tetrahedra (cloud container: 668 s to build, 799 s to solve).
+Voxel: 0.2 mm cells, 786 k active, Apple M4 GPU (Metal): 34 s to solve.
 
 | Part | Tmax mesh / voxel (°C) | R_ja mesh / voxel (K/W) | jc | solder | pcb | exit |
 |---|---|---|---|---|---|---|
-| Q2 | 88.5 / 89.9 | 21.87 / 22.39 | 2.40 / 2.47 | 0.10 / 0.10 | 8.81 / 9.06 | 11.78 / 12.00 |
-| Q1 | 81.4 / 82.1 | 19.78 / 20.29 | 1.69 / 1.66 | 0.08 / 0.08 | 7.04 / 7.37 | 11.94 / 12.17 |
-| L4 | 79.0 / 79.3 | 21.63 / 21.57 | 3.85 / 3.49 | 0.13 / 0.17 | 9.80 / 9.73 | 13.13 / 13.42 |
-| U1 | 73.3 / 74.5 | 26.59 / 28.27 | 3.39 / 3.09 | 0.20 / 0.24 | 11.80 / 13.58 | 12.44 / 12.69 |
+| Q2 | 88.5 / 90.3 | 21.87 / 22.57 (+3.2 %) | 2.40 / 2.65 | 0.10 / 0.13 | 8.81 / 9.09 | 11.78 / 11.98 |
+| Q1 | 81.4 / 82.1 | 19.78 / 20.27 (+2.5 %) | 1.69 / 1.73 | 0.08 / 0.11 | 7.04 / 7.24 | 11.94 / 12.17 |
+| L4 | 79.0 / 79.8 | 21.63 / 22.12 (+2.3 %) | 3.85 / 3.96 | 0.13 / 0.15 | 9.80 / 10.16 | 13.13 / 13.41 |
+| U1 | 73.3 / 74.3 | 26.59 / 27.96 (+5.1 %) | 3.39 / 3.56 | 0.20 / 0.25 | 11.80 / 12.75 | 12.44 / 12.69 |
 
-The coupling terms between parts agree within 0.4 K/W. Heat paths (W down
-through each dielectric, mesh / voxel): d3 0.99 / 0.95, d2 1.13 / 1.14,
-d1 1.27 / 1.38; the via share in d2 0.84 / 0.84. Times for the studies:
-coupling 62 s (mesh) vs 81 s (voxel on the CPU shim), network 100 vs 74 s,
-heat paths 28 vs 0.6 s. On the Mac GPU the voxel studies should take seconds
-(to come: 0.2 mm cells on the M4).
+The coupling terms between parts agree within 0.26 K/W (0.4 K/W at 0.5 mm on
+the shim, `results_buck_voxel_shim_0p5.json`). Heat paths (W down through
+each dielectric, mesh / voxel): d3 0.99 / 0.95, d2 1.13 / 1.13, d1 1.27 / 1.38.
+The via share in d2 is 0.84 / 0.83. Dielectric 1's +8.6 % is the same at
+0.5 mm (1.383 W) and 0.2 mm (1.379 W), so it is not the cell size: the voxel
+grid passes more heat through the resin next to the vias under the top copper
+(0.12 vs 0.05 W). This is still open.
 
-## Grid check on the buck (CPU shim, from 1 mm cells)
+Times for the studies: coupling 62 s (mesh, cloud) vs 30 s (voxel, M4), network
+100 vs 30 s, heat paths 28 vs 0.4 s. These ran on different machines. On the
+same Mac, the mesh method's full case took 202 s in the GPU study.
 
-| Pass | Cells (active) | Q2 | Q1 | L4 | U1 | Largest change |
-|---|---|---|---|---|---|---|
-| 1 mm | 36,759 | 88.97 | 80.88 | 77.71 | 75.54 | |
-| 0.71 mm | 92,647 | 89.50 | 81.38 | 78.56 | 75.10 | 0.85 K |
-| 0.5 mm | 225,312 | 89.89 | 82.24 | 79.32 | 74.43 | 0.86 K |
+## Grid check on the buck
 
-Not settled after two passes from 1 mm, as expected this coarse: the check
-is meant to start from the project's grid (0.2 mm on the GPU). It stops
-before a grid would pass 40 M cells.
+M4 GPU, starting from 0.4 mm cells (`results_gridcheck_m4.json`):
+
+| Pass | Cells (active) | Q2 | Q1 | L4 | U1 | Largest change | Time |
+|---|---|---|---|---|---|---|---|
+| 0.4 mm | 199,503 | 90.38 | 82.10 | 79.90 | 74.89 | | 7 s |
+| 0.28 mm | 547,544 | 90.24 | 82.08 | 79.82 | 74.76 | 0.14 K | 21 s |
+| 0.2 mm | 1,341,136 | 90.13 | 82.16 | 79.83 | 74.30 | 0.46 K | 84 s |
+
+The check did not settle. U1 moved 0.46 K on the last pass and the others 0.11 K
+or less. The 0.2 mm run above has the same in-plane cells with coarser
+through-thickness cells, and its U1 (74.34) is almost the same, so the
+in-plane cell size under U1 drives the change. The CPU shim run from 1 mm
+(`results_gridcheck_shim.json`: 37 k → 93 k → 225 k cells, changes of 0.85 and
+0.86 K) shows the same trend from a coarser start.
 
 ## Open
 
-- Buck at 0.2 mm on the Mac GPU (`compare_buck.py --method voxel --cell 0.2 --tag _m4_0p2`).
+- U1's grid dependence (one more grid check pass, 0.14 mm in-plane) and dielectric 1's resin share.
 - Measured boards (`measured.py`) after the STEP-part fixes of phases 4-5 are on main.
 - Studies with the air simulated (only the general study runs then), and the
   grid check with air: refused for now, with a message.

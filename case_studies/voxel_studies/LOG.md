@@ -25,5 +25,9 @@ Newest last, 13 Dec 2026.
   R_ja within 2.4 % except U1 (+6 %, pcb term 13.6 vs 11.8), coupling terms within 0.4 K/W.
 - `gridcheck.py` on the shim from 1 mm: 37 k → 93 k → 225 k cells, Tmax changes 0.85 and
   0.86 K: not settled from so coarse a start (381 s).
-- Waiting: the Mac GPU is the phases 4-5 thread's until it says done; the measured boards need
-  their STEP-part fix (DPAK moulding over the tab) on main.
+- Mac M4 (Metal), after the phases 4-5 thread freed the GPU: buck at 0.2 mm, 786 k active cells:
+  solve 34 s, coupling 30 s, network 30 s; R_ja +2.3 to +3.2 % (U1 +5.1 %), coupling within
+  0.26 K/W. Dielectric 1 still +8.6 %, the same as at 0.5 mm: not the cell size.
+- Mac grid check from 0.4 mm: 0.14 then 0.46 K (U1), not settled; 113 s in total.
+- Waiting: the measured boards need the phases 4-5 STEP-part fix (DPAK moulding over the tab)
+  on main.

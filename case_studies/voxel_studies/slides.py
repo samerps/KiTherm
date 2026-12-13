@@ -97,7 +97,7 @@ def main():
     off = max(abs(BV["theta"][a][b] - BM["theta"][a][b]) for a in SRC for b in SRC if a != b)
     slides.append(f"""<section class="slide title"><div class="kicker">Voxel method · phase 7</div>
 <h1 class="big">Coupling, thermal network, heat paths and the grid check on the voxel grid</h1>
-<p class="lead">Every study and post-processing tool now runs on a voxel case. On the buck board the thermal network matches the mesh method's within {100 * dmax:.1f}% for three of the four parts, the coupling between parts within {off:.1f}K/W, and the heat through each layer within 9%.</p>
+<p class="lead">Every study and post-processing tool now runs on a voxel case. On the buck board the thermal network matches the mesh method's within {100 * dmax:.1f}% for three of the four parts, the coupling between parts within {off:.1f}K/W, and the heat through each layer within 9% (the same at 0.5 and 0.2mm cells).</p>
 <p class="meta">KiTherm · December 2026</p></section>""")
 
     slide("What runs on a voxel case now", table(
@@ -134,7 +134,7 @@ def main():
 
     rows = [[s, f"{BM['T_max_C'][s]:.1f}", f"{BV['T_max_C'][s]:.1f}", f"{nm[s]['R_ja']:.2f}", f"{nv[s]['R_ja']:.2f}", pct(nv[s]['R_ja'], nm[s]['R_ja'])]
             + [f"{nm[s]['series'][t]:.2f} / {nv[s]['series'][t]:.2f}" for t in TERMS] for s in SRC]
-    slide("Buck board: the network matches; U1's board term is 15% higher", table(
+    slide(f"Buck board: the network matches; U1's board term is {100 * (nv['U1']['series']['pcb'] / nm['U1']['series']['pcb'] - 1):.0f}% higher", table(
         ["Part", "Tmax mesh", "voxel", "R<sub>ja</sub> mesh", "voxel", ""] + [f"{t}" for t in TERMS], rows, "t tight"),
         "Check 2", f"Buck DC-DC, 3.5W, natural convection + radiation. Mesh: {BM['size'] / 1e6:.2f}M tetrahedra. Voxel: {BV['cell_mm']}mm cells, {BV['size'] / 1e3:.0f}k active, {vb}.", zoom=1.0)
 
@@ -151,23 +151,27 @@ def main():
     rows = [[k, f"{hm[k]['down_W']:.3f}", f"{hv[k]['down_W']:.3f}", pct(hv[k]['down_W'], hm[k]['down_W']), f"{via(hm[k]):.3f}", f"{via(hv[k]):.3f}"]
             for k in hm if k in hv]
     slide("Heat paths through the layers", table(["Layer", "W down, mesh", "voxel", "", "through vias, mesh", "voxel"], rows)
-          + "<p class='note'>The heat crossing each dielectric towards the bottom. Dielectric 1 sits under the top copper: voxel cells there are 0.5mm, coarse against the 0.3mm vias (Mac run at 0.2mm to come).</p>",
+          + "<p class='note'>The heat crossing each dielectric towards the bottom. Dielectric 1 sits under the top copper. Its 9% does not shrink from 0.5 to 0.2mm cells (1.383 → 1.379W), so it is not the cell size: the voxel grid lets more heat through the resin next to the vias there. Open.</p>",
           "Heat paths")
 
     if GC:
         h = GC["history"]
         rows = [[f"{r['sizes']['cell_mm']:.2f}mm", f"{r['active']:,}"] + [f"{r['T_max'][s]:.2f}" for s in SRC]
                 + [f"{r.get('change_K', 0):.2f}K" if "change_K" in r else "", f"{r['solve_s']:.0f}s"] for r in h]
+        lastd = {k: h[-1]["T_max"][k] - h[-2]["T_max"][k] for k in h[-1]["T_max"]} if len(h) > 1 else {"": 0.0}
+        lastw = max(lastd, key=lambda k: abs(lastd[k]))
         slide("Grid check: the voxel side's adaptive mesh", table(["Cells", "Active", *SRC, "Largest change", "Time"], rows)
-              + f"<p class='note'>Buck from {GC['start_cell_mm']}mm cells, {BACKEND.get(GC['backend'], GC['backend'])}. Not settled after {GC['passes']} passes from so coarse a start ({'converged' if GC['converged'] else 'tolerance 0.5% of the rise'}). Same rule as <code>kitherm adapt</code> on a mesh; stops before 40M cells. In the app: Solve step, General study.</p>",
+              + f"<p class='note'>Buck from {GC['start_cell_mm']}mm cells, {BACKEND.get(GC['backend'], GC['backend'])}. "
+              + ("Settled." if GC["converged"] else f"Not settled after {GC['passes']} passes (tolerance 0.5% of the rise, at least 0.05K): {lastw} moved {lastd[lastw]:.2f}K on the last pass, the others {max(abs(x) for k, x in lastd.items() if k != lastw):.2f}K or less. ")
+              + "Same rule as <code>kitherm adapt</code> on a mesh; stops before 40M cells. In the app: Solve step, General study.</p>",
               "Grid check", "case_studies/voxel_studies/gridcheck.py")
 
     t = [["Build", f"{BM['build_s']:.0f}s", "–"], ["Solve", f"{BM['solve_s']:.0f}s", f"{BV['solve_s']:.0f}s"],
          ["Coupling", f"{BM['coupling_s']:.0f}s", f"{BV['coupling_s']:.0f}s"], ["Network", f"{BM['network_s']:.0f}s", f"{BV['network_s']:.0f}s"],
          ["Heat paths", f"{BM['heatpaths_s']:.1f}s", f"{BV['heatpaths_s']:.1f}s"]]
     slide("Time on the buck board", table(["Step", f"Mesh ({BM['machine']})", f"Voxel ({vb})"], t)
-          + ("<p class='note'>The voxel numbers here are the CPU test shim, which runs the GPU kernels on one core. On the M4 GPU the solve at 0.2mm took 16s in phase 2; the studies' Mac timings come next.</p>"
-             if BV.get("backend") == "shim" else ""), "Time")
+          + (("<p class='note'>The voxel numbers here are the CPU test shim, which runs the GPU kernels on one core.</p>"
+             if BV.get("backend") == "shim" else "<p class='note'>Different machines: the mesh method ran in a cloud container, the voxel method on the Mac mini's M4 GPU. On the same Mac the mesh method's full case took 202s in the GPU study (voxel_gpu deck).</p>")), "Time")
 
     if MEAS and MEAS.get("rows"):
         rr = [r for r in MEAS["rows"] if r.get("voxel") is not None]
