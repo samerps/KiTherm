@@ -2,6 +2,19 @@
  "_about": "Catalog of the PDF slide decks shown in the tool (Help & reading › Case studies, opened from the left column) and on the documentation site's Case studies page. Every new deck gets an entry here in the same change (CLAUDE.md). blurb: one short sentence for the card. group: Overview, Vias, Packages, Cooling or Solver and mesh. docs (optional): the deck's page on the documentation site, relative to https://samerps.github.io/KiTherm/. Thumbnail: docs/deck_thumbs/<id>.jpg (python manual/tools/deck_thumbs.py). steps: internal step ids (1 Board, 2 Heat sources, 9 Part models, 3 Materials & geometry, 10 Vias, 4 Boundary conditions, 5 Mesh, 6 Solve, 7 Results).",
  "decks": [
   {
+   "id": "voxel-method",
+   "title": "The voxel method: solving a board on a grid of cells, on the GPU",
+   "blurb": "One deck on the voxel method: what it is, how it works, how fast and how close it is to the mesh method.",
+   "group": "Overview",
+   "docs": "case-studies/voxel_method/",
+   "kind": "educational",
+   "file": "case_studies/voxel_method/voxel_method_slides.pdf",
+   "summary": "The seven voxel decks condensed into one, with an introduction and diagrams. The voxel method solves a KiTherm project on a rectilinear grid on the Mac's GPU instead of a Gmsh mesh: the grid follows the board's edges, the parts and the stack-up; copper fills its share of each cell (sub-rows along the layer); vias keep the mesh method's conductivity (area formula or 2D via cell) spread over the cells by area share; parts as boxes or STEP solids; boundaries, solder mask and interface layers through the mesh method's own code; multigrid-preconditioned CG in float32 on Metal with float64 correction; air in the same grid (SIMPLEC, buoyancy, LVEL); an automatic cell size. Results on the buck board: 7 to 17 times faster on the same Mac, part rises 1-3 % above the mesh method with convection (up to 6.6 % on a cold plate), the two closing in from both sides when refined; checks against analytic cases, via cells and a channel flow; open caveats.",
+   "source": "The voxel case studies (voxel_gpu, voxel_air, voxel_bc, voxel_parts, voxel_studies, voxel_autosize) and KiTherm's mesh method",
+   "steps": [1, 3, 10, 4, 5, 6, 7],
+   "date": "2026-12-13"
+  },
+  {
    "id": "natural-convection",
    "title": "Natural convection and the heat split",
    "blurb": "How still air cools a board, and the h the tool gives every surface.",

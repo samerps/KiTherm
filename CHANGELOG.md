@@ -130,6 +130,9 @@ beside the Gmsh mesh method. You choose the method for each project.
 
 ### Documentation
 
+- **The voxel method in one deck**: what it is, how it works (copper,
+  vias, boundaries, multigrid on the GPU) and its results
+  ([#55](https://github.com/samerps/KiTherm/pull/55)).
 - **Case studies of the voxel method**, each with a slide deck: the GPU
   feasibility study ([#19](https://github.com/samerps/KiTherm/pull/19)),
   still air and fans ([#49](https://github.com/samerps/KiTherm/pull/49)),
