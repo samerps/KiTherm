@@ -1,4 +1,4 @@
-kitherm v0.3.0 · build 6 (f56b98d) · 2026-12-12
+kitherm v0.3.0 · build 15 (794a6af) · 2026-12-13 · modified
 voxel method on the GPU (metal)
 voxel grid: 331 x 222 x 48 = 3,527,136 cells; dx 0.025-0.798 mm, dy 0.025-0.801 mm, dz 5 um-0.22 mm; 1,325,332 active (1.1 s)
 vias: 278 by area formula, 11 by plated hole (pth_fill_k) (via model: auto)
@@ -9,10 +9,10 @@ solder mask: bottom_bare 995 of 20245 faces in openings
 natural convection, solve 1: largest h change 29.6 % (4 linear solves so far)
 natural convection, solve 2: largest h change 2.2 % (8 linear solves so far)
 natural convection, solve 3: largest h change 0.3 % (12 linear solves so far)
-voxel case 'voxel_local_dz': T max 88.83 C, energy error +0.000 %, 214.9 s
+voxel case 'voxel_local_dz': T max 88.83 C, energy error +0.000 %, 215.5 s
 case voxel_local_dz: 3.500 W in, 3.500 W out (energy error +0.00 %, boundary laws), reference 25.0 C
   note: Copper was read by KiTherm's own board reader (the voxel method does not use the KiCad STEP export yet)
-  note: Solved on the voxel grid (331 x 222 x 48 = 3,527,136 cells; dx 0.025-0.798 mm, dy 0.025-0.801 mm, dz 5 um-0.22 mm), 12 GPU solves, 214.9 s
+  note: Solved on the voxel grid (331 x 222 x 48 = 3,527,136 cells; dx 0.025-0.798 mm, dy 0.025-0.801 mm, dz 5 um-0.22 mm), 12 GPU solves, 215.5 s
         Q2: 2.000 W  Tmax 88.83 C  rise 63.83 K  Rth 31.91 K/W
               TDSON_8_1: 0.025 W  Tmax 88.69 C  mean 83.20 C
               TDSON_8_1: silver parts (5): 0.000 W  Tmax 87.89 C  mean 85.55 C
@@ -53,4 +53,4 @@ case voxel_local_dz: 3.500 W in, 3.500 W out (energy error +0.00 %, boundary law
               FRAME-RGY0020B_AF0_22: 0.000 W  Tmax 72.94 C  mean 72.91 C
               FRAME-RGY0020B_AF0_23: 0.000 W  Tmax 72.73 C  mean 72.70 C
   boundary 'Natural convection + radiation': 3.500 W out
-results -> /Users/sam/kitherm-voxel/case_studies/voxel_parts/thermal_sim/buck_parts/voxel_local_dz/results.json
+results -> /Users/sam/kitherm-parts/case_studies/voxel_parts/thermal_sim/buck_parts/voxel_local_dz/results.json

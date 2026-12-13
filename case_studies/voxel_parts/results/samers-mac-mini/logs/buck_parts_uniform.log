@@ -1,6 +1,6 @@
-kitherm v0.3.0 · build 6 (f56b98d) · 2026-12-12
+kitherm v0.3.0 · build 15 (794a6af) · 2026-12-13 · modified
 voxel method on the GPU (metal)
-voxel grid: 255 x 238 x 59 = 3,580,710 cells; dx 0.187-0.199 mm, dy 0.114-0.199 mm, dz 5 um-0.193 mm; 817,940 active (3.9 s)
+voxel grid: 255 x 238 x 59 = 3,580,710 cells; dx 0.187-0.199 mm, dy 0.114-0.199 mm, dz 5 um-0.193 mm; 817,940 active (0.9 s)
 vias: 278 by area formula, 11 by plated hole (pth_fill_k) (via model: auto)
 solder mask: top_cu 6264 of 50366 faces in openings
 solder mask: top_bare 1960 of 26002 faces in openings
@@ -9,10 +9,10 @@ solder mask: bottom_bare 677 of 18971 faces in openings
 natural convection, solve 1: largest h change 29.6 % (4 linear solves so far)
 natural convection, solve 2: largest h change 2.2 % (8 linear solves so far)
 natural convection, solve 3: largest h change 0.3 % (12 linear solves so far)
-voxel case 'voxel_uniform': T max 88.73 C, energy error +0.000 %, 44.2 s
+voxel case 'voxel_uniform': T max 88.73 C, energy error +0.000 %, 41.1 s
 case voxel_uniform: 3.500 W in, 3.500 W out (energy error +0.00 %, boundary laws), reference 25.0 C
   note: Copper was read by KiTherm's own board reader (the voxel method does not use the KiCad STEP export yet)
-  note: Solved on the voxel grid (255 x 238 x 59 = 3,580,710 cells; dx 0.187-0.199 mm, dy 0.114-0.199 mm, dz 5 um-0.193 mm), 12 GPU solves, 44.2 s
+  note: Solved on the voxel grid (255 x 238 x 59 = 3,580,710 cells; dx 0.187-0.199 mm, dy 0.114-0.199 mm, dz 5 um-0.193 mm), 12 GPU solves, 41.1 s
         Q2: 2.000 W  Tmax 88.73 C  rise 63.73 K  Rth 31.86 K/W
               TDSON_8_1: 0.000 W  Tmax 88.57 C  mean 83.07 C
               TDSON_8_1: silver parts (5): 0.000 W  Tmax 87.79 C  mean 85.37 C
@@ -53,4 +53,4 @@ case voxel_uniform: 3.500 W in, 3.500 W out (energy error +0.00 %, boundary laws
               FRAME-RGY0020B_AF0_22: 0.000 W  Tmax 72.55 C  mean 72.52 C
               FRAME-RGY0020B_AF0_23: 0.000 W  Tmax 72.42 C  mean 72.39 C
   boundary 'Natural convection + radiation': 3.500 W out
-results -> /Users/sam/kitherm-voxel/case_studies/voxel_parts/thermal_sim/buck_parts/voxel_uniform/results.json
+results -> /Users/sam/kitherm-parts/case_studies/voxel_parts/thermal_sim/buck_parts/voxel_uniform/results.json

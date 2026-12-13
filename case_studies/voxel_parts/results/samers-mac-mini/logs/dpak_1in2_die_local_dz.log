@@ -1,14 +1,14 @@
-kitherm v0.3.0 · build 6 (f56b98d) · 2026-12-12
+kitherm v0.3.0 · build 15 (794a6af) · 2026-12-13 · modified
 voxel method on the GPU (metal)
-voxel grid: 188 x 152 x 33 = 943,008 cells; dx 0.0875-0.794 mm, dy 0.0875-0.798 mm, dz 20 um-0.191 mm; 335,296 active (0.5 s)
+voxel grid: 188 x 152 x 33 = 943,008 cells; dx 0.0875-0.794 mm, dy 0.0875-0.798 mm, dz 20 um-0.191 mm; 335,296 active (0.1 s)
 solder mask: top_bare 220 of 16795 faces in openings
 natural convection, solve 1: largest h change 24.4 % (4 linear solves so far)
 natural convection, solve 2: largest h change 1.7 % (8 linear solves so far)
 natural convection, solve 3: largest h change 0.1 % (12 linear solves so far)
-voxel case 'voxel_local_dz': T max 74.40 C, energy error +0.000 %, 9.3 s
+voxel case 'voxel_local_dz': T max 74.40 C, energy error +0.000 %, 8.7 s
 case voxel_local_dz: 1.000 W in, 1.000 W out (energy error +0.00 %, boundary laws), reference 25.0 C
   note: Copper was read by KiTherm's own board reader (the voxel method does not use the KiCad STEP export yet)
-  note: Solved on the voxel grid (188 x 152 x 33 = 943,008 cells; dx 0.0875-0.794 mm, dy 0.0875-0.798 mm, dz 20 um-0.191 mm), 12 GPU solves, 9.3 s
+  note: Solved on the voxel grid (188 x 152 x 33 = 943,008 cells; dx 0.0875-0.794 mm, dy 0.0875-0.798 mm, dz 20 um-0.191 mm), 12 GPU solves, 8.7 s
         Q1: 1.000 W  Tmax 74.40 C  rise 49.40 K  Rth 49.40 K/W
               body (moulding): 0.000 W  Tmax 74.22 C  mean 67.06 C
               tab: 0.000 W  Tmax 74.27 C  mean 73.44 C
@@ -18,4 +18,4 @@ case voxel_local_dz: 1.000 W in, 1.000 W out (energy error +0.00 %, boundary law
               die attach (added): 0.000 W  Tmax 74.31 C  mean 74.04 C
               die (added): 1.000 W  Tmax 74.40 C  mean 74.13 C
   boundary 'Natural convection + radiation': 1.000 W out
-results -> /Users/sam/kitherm-voxel/case_studies/power_packages/thermal_sim/dpak_1in2_die/voxel_local_dz/results.json
+results -> /Users/sam/kitherm-parts/case_studies/power_packages/thermal_sim/dpak_1in2_die/voxel_local_dz/results.json
