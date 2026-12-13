@@ -1,0 +1,9 @@
+kitherm v0.3.0 · build 51 (9db4b74) · 2026-12-12 · modified
+voxel method on the GPU (shim)
+voxel grid: 103 x 103 x 29 = 307,661 cells; dx 0.099-0.797 mm, dy 0.099-0.797 mm, dz 35 um-0.1 mm; 188,944 active (0.1 s)
+voxel case 'voxel_c1': T max 240.50 C, energy error -0.000 %, 5.2 s
+case voxel_c1: 0.500 W in, 0.500 W out (energy error -0.00 %, boundary laws), reference 25.0 C
+  note: Solved on the voxel grid (103 x 103 x 29 = 307,661 cells; dx 0.099-0.797 mm, dy 0.099-0.797 mm, dz 35 um-0.1 mm), 1 GPU solves, 5.2 s
+        U1: 0.500 W  Tmax 240.50 C  rise 215.50 K  Rth 431.00 K/W
+  boundary 'Fixed h': 0.500 W out
+results -> /home/user/KiTherm/case_studies/voxel_parts/thermal_sim/bias_nocu_fixed/voxel_c1/results.json

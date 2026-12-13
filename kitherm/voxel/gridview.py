@@ -37,11 +37,10 @@ def build(proj: dict, log=lambda *_: None) -> dict:
     if _CACHE.get("key") == key:
         return _CACHE["grid"]
     from . import raster as RA
-    from .solve import settings
+    from .solve import settings, build_args
     s = settings(proj)
     t0 = time.perf_counter()
-    r = RA.build(proj, h=s["cell_mm"] * 1e-3, dz_diel=s["dz_dielectric_mm"] * 1e-3,
-                 dz_body=s["dz_part_mm"] * 1e-3, log=log)
+    r = RA.build(proj, log=log, **build_args(s))
     dt = time.perf_counter() - t0
     m, g = r.model, r.model.grid
     act = m.active

@@ -1,0 +1,150 @@
+{
+ "dpak_1in2_die/local": {
+  "theta_JA": 49.4,
+  "mesh_theta_JA": 48.51,
+  "diff_pct": 1.83,
+  "solids": {
+   "body (moulding)": 74.22,
+   "tab": 74.27,
+   "lead 1": 55.4,
+   "lead 2 (cut)": 61.7,
+   "lead 3": 55.44,
+   "die attach (added)": 74.3,
+   "die (added)": 74.4
+  },
+  "mesh_solids": {
+   "die attach (added)": 73.44,
+   "die (added)": 73.51,
+   "body (moulding)": 73.51,
+   "lead 3": 55.94,
+   "lead 2 (cut)": 62.02,
+   "lead 1": 56.01,
+   "tab": 73.4
+  },
+  "grid": "188 x 152 x 38 = 1,085,888 cells; dx 0.0875-0.794 mm, dy 0.0875-0.798 mm, dz 20 um-0.191 mm",
+  "energy_error_pct": 4.9866888396366e-09,
+  "seconds": 126.0,
+  "mesh_seconds": 11.8,
+  "settings": {
+   "cell_mm": 0.8,
+   "cell_part_mm": 0.1
+  }
+ },
+ "dpak_1in2_die/local_dz": {
+  "theta_JA": 49.4,
+  "mesh_theta_JA": 48.51,
+  "diff_pct": 1.84,
+  "solids": {
+   "body (moulding)": 74.22,
+   "tab": 74.27,
+   "lead 1": 55.4,
+   "lead 2 (cut)": 61.69,
+   "lead 3": 55.43,
+   "die attach (added)": 74.31,
+   "die (added)": 74.4
+  },
+  "mesh_solids": {
+   "die attach (added)": 73.44,
+   "die (added)": 73.51,
+   "body (moulding)": 73.51,
+   "lead 3": 55.94,
+   "lead 2 (cut)": 62.02,
+   "lead 1": 56.01,
+   "tab": 73.4
+  },
+  "grid": "188 x 152 x 33 = 943,008 cells; dx 0.0875-0.794 mm, dy 0.0875-0.798 mm, dz 20 um-0.191 mm",
+  "energy_error_pct": 4.852251933584739e-09,
+  "seconds": 98.5,
+  "mesh_seconds": 11.8,
+  "settings": {
+   "cell_mm": 0.8,
+   "cell_part_mm": 0.1,
+   "dz_part_max_mm": 0.5
+  }
+ },
+ "dpak_min_die/local_dz": {
+  "theta_JA": 128.15,
+  "mesh_theta_JA": 126.61,
+  "diff_pct": 1.22,
+  "solids": {
+   "body (moulding)": 152.72,
+   "tab": 153.03,
+   "lead 1": 97.52,
+   "lead 2 (cut)": 116.06,
+   "lead 3": 97.62,
+   "die attach (added)": 153.06,
+   "die (added)": 153.15
+  },
+  "mesh_solids": {
+   "die attach (added)": 151.54,
+   "die (added)": 151.61,
+   "body (moulding)": 151.61,
+   "lead 3": 99.59,
+   "lead 2 (cut)": 117.71,
+   "lead 1": 99.67,
+   "tab": 151.5
+  },
+  "grid": "187 x 152 x 33 = 937,992 cells; dx 0.0875-0.801 mm, dy 0.0875-0.798 mm, dz 20 um-0.191 mm",
+  "energy_error_pct": 3.2761571233663744e-09,
+  "seconds": 101.0,
+  "mesh_seconds": 9.4,
+  "settings": {
+   "cell_mm": 0.8,
+   "cell_part_mm": 0.1,
+   "dz_part_max_mm": 0.5
+  }
+ },
+ "to220_pour_edited_die/local_dz": {
+  "theta_JA": 62.1,
+  "mesh_theta_JA": 60.88,
+  "diff_pct": 2.01,
+  "solids": {
+   "body (moulding)": 86.98,
+   "outer lead 1": 67.33,
+   "outer lead 2": 67.12,
+   "tab + centre lead": 87.04,
+   "die (added)": 87.1
+  },
+  "mesh_solids": {
+   "body (moulding)": 85.88,
+   "die attach (added)": 85.83,
+   "die (added)": 85.88,
+   "outer lead 1": 67.42,
+   "tab + centre lead": 85.81,
+   "outer lead 2": 66.91
+  },
+  "grid": "185 x 132 x 94 = 2,295,480 cells; dx 0.0907-0.8 mm, dy 0.0833-0.799 mm, dz 35 um-0.494 mm",
+  "energy_error_pct": 1.2236147650668272e-07,
+  "seconds": 998.3,
+  "mesh_seconds": 8.0,
+  "settings": {
+   "cell_mm": 0.8,
+   "cell_part_mm": 0.1,
+   "dz_part_max_mm": 0.5
+  }
+ },
+ "spokes/uniform": {
+  "rise_K": 44.892,
+  "mesh_rise_K": 43.903,
+  "diff_pct": 2.25,
+  "sources": {
+   "U1": {
+    "rise_K": 44.892,
+    "mesh_rise_K": 43.903,
+    "diff_pct": 2.25,
+    "solids": {},
+    "mesh_solids": {}
+   }
+  },
+  "mesh_from": "mesh_refs.py adapt",
+  "grid": "150 x 150 x 21 = 472,500 cells; dx 0.2-0.2 mm, dy 0.2-0.2 mm, dz 35 um-0.191 mm",
+  "cells": 472500,
+  "active_cells": 194300,
+  "energy_error_pct": 1.5845103007450234e-10,
+  "seconds": 12.2,
+  "mesh_seconds": 50.4,
+  "settings": {
+   "cell_mm": 0.2
+  }
+ }
+}

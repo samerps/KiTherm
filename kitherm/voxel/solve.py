@@ -24,14 +24,27 @@ SIGMA = 5.670374419e-8
 # grid defaults (mm): 0.2 in-plane, 0.2 mm dielectric cells, 0.1 mm cells
 # inside the parts (the Q2 gap check: 0.35 -> 0.1 mm took Q2's gap to the
 # mesh method from 1.9 to 1.4 K, case_studies/voxel_gpu REPORT 5.5)
-DEFAULTS = {"cell_mm": 0.2, "dz_dielectric_mm": 0.2, "dz_part_mm": 0.1}
+DEFAULTS = {"cell_mm": 0.2, "dz_dielectric_mm": 0.2, "dz_part_mm": 0.1, "cell_part_mm": 0.0, "grading": 1.25,
+            "margin_mm": 1.0, "dz_part_max_mm": 0.0}
 
 
 def settings(proj: dict) -> dict:
-    """The project's voxel grid settings ("voxel": {...}) over the defaults."""
+    """The project's voxel grid settings ("voxel": {...}) over the defaults.
+    cell_part_mm: the in-plane cell size under the heat sources (local
+    refinement, raster.local_lines; 0 = the same as cell_mm everywhere),
+    grading: how fast cells grow away from them, margin_mm: how far the fine
+    cells reach past a source, dz_part_max_mm: the tallest part cell (cells
+    grow from dz_part_mm next to each flat face of a part; 0 = no growth)."""
     s = dict(DEFAULTS)
     s.update({k: float(v) for k, v in ((proj.get("voxel") or {}).items()) if k in DEFAULTS and v})
     return s
+
+
+def build_args(s: dict) -> dict:
+    """raster.build's grid arguments (metres) from settings()."""
+    return dict(h=s["cell_mm"] * 1e-3, dz_diel=s["dz_dielectric_mm"] * 1e-3, dz_body=s["dz_part_mm"] * 1e-3,
+                h_part=(s["cell_part_mm"] * 1e-3) or None, ratio=s["grading"], margin=s["margin_mm"] * 1e-3,
+                dz_body_max=(s["dz_part_max_mm"] * 1e-3) or None)
 
 
 def face_theta(f, theta, p):
@@ -58,8 +71,7 @@ def solve_project(proj, solver=None, tol=1e-9, log=print, frozen_h=None, rad_tol
     from .. import natural as N
     g = dict(settings(proj), **(grid or {}))
     t0 = time.perf_counter()
-    r = RA.build(proj, h=g["cell_mm"] * 1e-3, dz_diel=g["dz_dielectric_mm"] * 1e-3, dz_body=g["dz_part_mm"] * 1e-3,
-                 log=log)
+    r = RA.build(proj, log=log, **build_args(g))
     t1 = time.perf_counter()
     log(f"voxel grid: {r.model.grid.describe()}; {int(r.model.active.sum()):,} active ({t1 - t0:.1f} s)")
     vt = r.frame.get("via_types") or []
@@ -242,7 +254,7 @@ def results(proj, case, res, r, theta, recs, prts, extra=None):
         solids = []
         for i, c in (rs.get("solids") or {}).items():
             if c.any():
-                solids.append(dict(name=str(i), id=i, power_W=float(m.q[c].sum()), T_max_C=float(T[c].max()), T_min_C=float(T[c].min()),
+                solids.append(dict(name=(rs.get("names") or {}).get(i, str(i)), id=i, power_W=float(m.q[c].sum()), T_max_C=float(T[c].max()), T_min_C=float(T[c].min()),
                                    T_mean_C=float((T[c] * vol[c]).sum() / vol[c].sum())))
         sources.append(dict(ref=s["ref"], power_W=pw, T_max_C=tmax,
                             T_mean_C=float((T[body] * vol[body]).sum() / vol[body].sum()),
@@ -271,6 +283,7 @@ def results(proj, case, res, r, theta, recs, prts, extra=None):
                sources=sources, boundaries=bcs, surfaces=by_group, bodies=bodies,
                cells=res["cells"], active_cells=res["active"], grid=res["grid"], voxel=res["settings"],
                timing=res["timing"], linear_solves=res["linear_solves"],
+               cg_iterations=[int(x.get("inner_iters", 0)) for x in res["solves"]],
                gpu=(res["solves"] or [{}])[-1].get("backend"), via_types=r.frame.get("via_types") or [])
     out["vtu"] = str(P_.output_dir(proj) / case / "grid.vtr")      # the ParaView file the Results step names
     out.update(extra or {})

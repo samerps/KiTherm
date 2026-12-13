@@ -33,6 +33,14 @@ Documentation: <https://samerps.github.io/KiTherm/>. Videos: the
   air solved together on the GPU grid (steady flow, laminar or LVEL,
   buoyancy, the parts in the air's way); no air mesh, no board-air loop.
   Minutes a run; the Results step shows the usual air cards and sections.
+- **Real part models and local refinement with the voxel method**: parts
+  set up in the *Part models* step (STEP solids, die, die attach) go onto
+  the voxel grid; where solids overlap the later one wins, as with the
+  mesh. The *Voxel grid* step gains finer cells under the parts that follow
+  their pads, graded outwards, and taller part cells (both off by default).
+  Package studies (TO-247, DPAK, TO-220) read 1.2-3.2 % above the mesh
+  method, the buck board with four STEP parts 1.8-2.8 %
+  (`case_studies/voxel_parts`, slide deck in Case studies).
 - **A logo**: a thermometer wired like a part on a board (pads, traces and
   vias), "Ki" in navy and "Therm" in the thermometer's orange. In the app's
   header and browser tab (the favicon the app was missing), the

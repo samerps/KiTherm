@@ -1,0 +1,56 @@
+kitherm v0.3.0 · build 15 (794a6af) · 2026-12-13 · modified
+voxel method on the GPU (metal)
+voxel grid: 331 x 222 x 48 = 3,527,136 cells; dx 0.025-0.798 mm, dy 0.025-0.801 mm, dz 5 um-0.22 mm; 1,325,332 active (1.1 s)
+vias: 278 by area formula, 11 by plated hole (pth_fill_k) (via model: auto)
+solder mask: top_cu 6086 of 57687 faces in openings
+solder mask: top_bare 3059 of 30263 faces in openings
+solder mask: bottom_cu 5607 of 69706 faces in openings
+solder mask: bottom_bare 995 of 20245 faces in openings
+natural convection, solve 1: largest h change 29.6 % (4 linear solves so far)
+natural convection, solve 2: largest h change 2.2 % (8 linear solves so far)
+natural convection, solve 3: largest h change 0.3 % (12 linear solves so far)
+voxel case 'voxel_local_dz': T max 88.83 C, energy error +0.000 %, 215.5 s
+case voxel_local_dz: 3.500 W in, 3.500 W out (energy error +0.00 %, boundary laws), reference 25.0 C
+  note: Copper was read by KiTherm's own board reader (the voxel method does not use the KiCad STEP export yet)
+  note: Solved on the voxel grid (331 x 222 x 48 = 3,527,136 cells; dx 0.025-0.798 mm, dy 0.025-0.801 mm, dz 5 um-0.22 mm), 12 GPU solves, 215.5 s
+        Q2: 2.000 W  Tmax 88.83 C  rise 63.83 K  Rth 31.91 K/W
+              TDSON_8_1: 0.025 W  Tmax 88.69 C  mean 83.20 C
+              TDSON_8_1: silver parts (5): 0.000 W  Tmax 87.89 C  mean 85.55 C
+              die attach (added): 0.000 W  Tmax 88.25 C  mean 87.68 C
+              die (added): 1.975 W  Tmax 88.83 C  mean 88.32 C
+        Q1: 0.500 W  Tmax 77.60 C  rise 52.60 K  Rth 105.20 K/W
+              TDSON_8_1: 0.006 W  Tmax 77.13 C  mean 72.25 C
+              TDSON_8_1: silver parts (5): 0.000 W  Tmax 77.60 C  mean 74.45 C
+              die attach (added): 0.000 W  Tmax 75.95 C  mean 74.92 C
+              die (added): 0.494 W  Tmax 75.92 C  mean 75.08 C
+        L4: 0.500 W  Tmax 79.05 C  rise 54.05 K  Rth 108.11 K/W
+              solid 1: 0.500 W  Tmax 78.83 C  mean 74.37 C
+              solid 2: 0.000 W  Tmax 79.05 C  mean 78.76 C
+              solid 3: 0.000 W  Tmax 69.10 C  mean 69.01 C
+              solid 4: 0.000 W  Tmax 78.71 C  mean 78.44 C
+              solid 5: 0.000 W  Tmax 69.52 C  mean 69.31 C
+        U1: 0.500 W  Tmax 73.52 C  rise 48.52 K  Rth 97.04 K/W
+              BODY-QFN_AF0: 0.499 W  Tmax 73.52 C  mean 73.08 C
+              FRAME-RGY0020B_AF0_3: 0.000 W  Tmax 73.04 C  mean 72.64 C
+              FRAME-RGY0020B_AF0_4: 0.000 W  Tmax 72.15 C  mean 72.03 C
+              FRAME-RGY0020B_AF0_5: 0.000 W  Tmax 72.59 C  mean 72.55 C
+              FRAME-RGY0020B_AF0_6: 0.000 W  Tmax 72.58 C  mean 72.54 C
+              FRAME-RGY0020B_AF0_7: 0.000 W  Tmax 72.76 C  mean 72.74 C
+              FRAME-RGY0020B_AF0_8: 0.000 W  Tmax 72.97 C  mean 72.96 C
+              FRAME-RGY0020B_AF0_9: 0.000 W  Tmax 73.13 C  mean 73.11 C
+              FRAME-RGY0020B_AF0_10: 0.000 W  Tmax 72.80 C  mean 72.75 C
+              FRAME-RGY0020B_AF0_11: 0.000 W  Tmax 72.83 C  mean 72.81 C
+              FRAME-RGY0020B_AF0_12: 0.000 W  Tmax 72.52 C  mean 72.45 C
+              FRAME-RGY0020B_AF0_13: 0.000 W  Tmax 72.59 C  mean 72.54 C
+              FRAME-RGY0020B_AF0_14: 0.000 W  Tmax 72.97 C  mean 72.96 C
+              FRAME-RGY0020B_AF0_15: 0.000 W  Tmax 72.98 C  mean 72.95 C
+              FRAME-RGY0020B_AF0_16: 0.000 W  Tmax 73.14 C  mean 73.10 C
+              FRAME-RGY0020B_AF0_17: 0.000 W  Tmax 72.73 C  mean 72.68 C
+              FRAME-RGY0020B_AF0_18: 0.000 W  Tmax 72.86 C  mean 72.83 C
+              FRAME-RGY0020B_AF0_19: 0.000 W  Tmax 73.00 C  mean 72.95 C
+              FRAME-RGY0020B_AF0_20: 0.000 W  Tmax 73.02 C  mean 72.99 C
+              FRAME-RGY0020B_AF0_21: 0.000 W  Tmax 73.10 C  mean 73.08 C
+              FRAME-RGY0020B_AF0_22: 0.000 W  Tmax 72.94 C  mean 72.91 C
+              FRAME-RGY0020B_AF0_23: 0.000 W  Tmax 72.73 C  mean 72.70 C
+  boundary 'Natural convection + radiation': 3.500 W out
+results -> /Users/sam/kitherm-parts/case_studies/voxel_parts/thermal_sim/buck_parts/voxel_local_dz/results.json

@@ -1,0 +1,28 @@
+kitherm v0.3.0 · build 51 (9db4b74) · 2026-12-12 · modified
+=== adaptive mesh: pass 0 (coarse start) ===
+[     0 s] copper nets: 0 of 1 nets (0 % of the zone area), 0 of 0 vias: NO_SUCH_NET
+[     0 s] board: spokes.kicad_pcb: 30.00 x 30.00 mm, 1.600 mm thick, 2 copper layers, 1 footprints, 0 vias, 4 zone polygons, 4 track segments
+[     0 s] stack-up (bottom -> top): B.Cu 35 um, dielectric 1 1530 um, F.Cu 35 um
+[     0 s] dielectric slabs: 1
+[     0 s] vias/plated holes: 0 in 0 drill size / span group(s)
+[     0 s] heat sources: 1
+[     0 s] fragmenting 2 solids ...
+[     0 s] fragment done
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import sys; from kitherm import adapt; adapt._child_build(sys.argv[1])
+                                           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "/home/user/KiTherm/kitherm/adapt.py", line 126, in _child_build
+    model.build(proj, log=lambda m: print(m, flush=True), mesh_override=spec.get("mesh_override"),
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                size_map=sm, adapt=spec.get("adapt"))
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/KiTherm/kitherm/model.py", line 2199, in build
+    _check_box_sources(gmsh, owner, kinds)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/KiTherm/kitherm/model.py", line 1428, in _check_box_sources
+    raise ValueError(f"heat source {', '.join(lone)} touches nothing that leads to the board (a gap between "
+                     "its body or attach and the copper / laminate): its heat would have nowhere to go. "
+                     "Check its contact (pads / whole body) and that the copper under it is in the model.")
+ValueError: heat source U1 touches nothing that leads to the board (a gap between its body or attach and the copper / laminate): its heat would have nowhere to go. Check its contact (pads / whole body) and that the copper under it is in the model.
+meshing failed (exit code 1)

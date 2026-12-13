@@ -1,0 +1,44 @@
+kitherm v0.3.0 · build 47 (f56b98d) · 2026-12-12
+[     0 s] board: spokes.kicad_pcb: 30.00 x 30.00 mm, 1.600 mm thick, 2 copper layers, 1 footprints, 0 vias, 4 zone polygons, 4 track segments
+[     0 s] stack-up (bottom -> top): B.Cu 35 um, dielectric 1 1530 um, F.Cu 35 um
+[     0 s] dielectric slabs: 1
+[     0 s] vias/plated holes: 0 in 0 drill size / span group(s)
+[     0 s] copper F.Cu: 9 shapes (0 pads/tracks inside zones skipped)
+[     0 s] heat sources: 1
+[     0 s] fragmenting 9 solids ...
+[     0 s] fragment done
+[     0 s] surfaces: bottom_bare (900.00 mm2), edges (183.60 mm2), src_U1_sides (23.60 mm2), src_U1_top (16.00 mm2), top_bare (508.55 mm2), top_cu (386.20 mm2)
+[     0 s] element sizes per part (mm): U1 near 0.4 inside 0.25; copper 0.42..0.53 (graded 2.8-14 mm from the heat sources), max 1.4; pad edges U1 0.1 mm
+[     0 s] geometry ready in 0 s; meshing surfaces ...
+[     0 s] surface mesh: 21264 triangles in 0 s; meshing volume ...
+[     0 s] volume mesher: Delaunay (HXT if it fails), Gmsh threads 4
+[     2 s] volume mesh done in 2 s
+[     2 s] mesh quality check: no degenerate tetrahedra
+[     2 s] mesh: 13540 nodes, 62145 tetrahedra in 2.3 s, peak memory 121 MB -> /home/user/KiTherm/case_studies/voxel_parts/thermal_sim/spokes/model.msh
+kitherm v0.3.0 · build 47 (f56b98d) · 2026-12-12
+SPARTA solver: SPARTA is not installed, using SciPy's direct solver on our own FE assembly (slower; pip install sparta-solver)
+converting mesh (binary) ...
+mesh converted: 13540 nodes, 62145 elements, 12958 boundary elements
+solder mask: exposed triangles top_bare 104 of 2942 (openings: top 1, bottom 0)
+note: boundary 'Natural convection + radiation': surfaces not in this model (skipped): bottom_cu
+running SPARTA for case 'mesh_default' (our own FE assembly, fem.py) ...
+13540 nodes, 62145 tets, 12958 boundary faces, 0 fixed nodes, 177866 nonzeros; solver scipy-direct
+  radiation Newton 1: max change 4.416e+01 K
+  radiation Newton 2: max change 1.022e+00 K
+  radiation Newton 3: max change 1.319e-03 K
+  radiation Newton 4: max change 2.891e-09 K
+  solver scipy-direct, nodes 13540, tets 62145, nnz 177866, read_s 0.00436, assemble_s 0.246, solve_s 2.45, Tmax_C 68.2, fixed_load_W 0, write_s 0.0989
+natural convection, solve 1: h W/m²K top_bare_open +42.1 K -> 11.75, edges +6.7 K -> 23.65, src_U1_top +43.0 K -> 19.54, src_U1_sides +42.8 K -> 40.44, top_cu +23.8 K -> 10.28, top_bare +11.9 K -> 8.70, bottom_bare +16.2 K -> 4.69 (largest change 19.7 %)
+running SPARTA (our FE assembly, fem.py) for case 'mesh_default' again with the updated h ...
+13540 nodes, 62145 tets, 12958 boundary faces, 0 fixed nodes, 177866 nonzeros; solver scipy-direct
+  radiation Newton 1: max change 4.386e+01 K
+  radiation Newton 2: max change 1.024e+00 K
+  radiation Newton 3: max change 1.359e-03 K
+  radiation Newton 4: max change 3.009e-09 K
+  solver scipy-direct, nodes 13540, tets 62145, nnz 177866, read_s 0.00348, assemble_s 0.144, solve_s 2.76, Tmax_C 67.9, fixed_load_W 0, write_s 0.183
+natural convection, solve 2: h W/m²K top_bare_open +41.9 K -> 11.74, edges +7.1 K -> 23.80, src_U1_top +42.7 K -> 19.51, src_U1_sides +42.5 K -> 40.40, top_cu +23.7 K -> 10.28, top_bare +12.1 K -> 8.74, bottom_bare +16.4 K -> 4.70 (largest change 0.6 %)
+SPARTA solver peak memory 223 MB (13540 nodes, own)
+case mesh_default: 0.500 W in, 0.500 W out (energy error -0.00 %, boundary laws), reference 25.0 C
+        U1: 0.500 W  Tmax 67.92 C  rise 42.92 K  Rth 85.85 K/W
+  boundary 'Natural convection + radiation': 0.500 W out
+results -> /home/user/KiTherm/case_studies/voxel_parts/thermal_sim/spokes/mesh_default/results.json
