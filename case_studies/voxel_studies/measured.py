@@ -60,6 +60,9 @@ def still_projects(sets):
 
 def air_projects():
     sys.path.insert(0, str(ROOT / "case_studies" / "airflow_verification"))
+    sys.modules.pop("study", None)           # the still-air sets may have loaded another example's study.py
+    sys.modules.pop("an1520_airflow", None)
+    sys.path.insert(0, str(ROOT / "case_studies" / "ti_an1520_htssop"))
     import an1520_airflow as K
     import tempfile
     tmp = Path(tempfile.mkdtemp())
@@ -97,10 +100,13 @@ def run_one(work: Path, set_name, board, cond, q, measured, cell, extra_voxel):
     if r.returncode or not res_f.exists():
         return dict(ok=False, log=str(d / "run.log"), tail=(r.stdout + r.stderr)[-800:])
     res = json.loads(res_f.read_text())
+    air = bool((q.get("airflow") or {}).get("enabled"))
     th = res["sources"][0]["rth_K_per_W"]
     return dict(ok=True, theta=th, error_pct=100 * (th / measured - 1), seconds=round(time.time() - t0, 1),
                 energy_error_pct=res.get("energy_error_pct"), cells=res.get("active_cells"), grid=res.get("grid"),
-                band_K=(res["sources"][0].get("band_K")), gpu=res.get("gpu"))
+                band_K=(res["sources"][0].get("band_K")), gpu=res.get("gpu"),
+                air_cell_mm=((q.get("voxel") or {}).get("air_cell_mm", 0.8) if air else None),
+                flow_status=((res.get("airflow") or {}).get("status") if air else None))
 
 
 def main():

@@ -31,3 +31,11 @@ Newest last, 13 Dec 2026.
 - Mac grid check from 0.4 mm: 0.14 then 0.46 K (U1), not settled; 113 s in total.
 - Waiting: the measured boards need the phases 4-5 STEP-part fix (DPAK moulding over the tab)
   on main.
+- After PRs 51-53 merged: `measured.py` on the M4 GPU (KiCad's 3D models from the Mac's own
+  kicad-packages3D), all 30 boards in 941 s with no failures. Voxel follows the mesh method within
+  −3.8 to +5.2 %. With a fan, voxel is within 4.8 % of measured (mesh 1.5 %). In still air both
+  methods share the same correlation error, 9-15 % mean. The fan cases stopped "swaying" (band
+  below 0.01 K) on the air grid's 0.8 mm cells.
+- `measured.py` crashed when the still-air and fan sets ran in one go: `an1520_airflow` imported
+  Nexperia's `study.py`. It now clears that module first. Rows also record the air cell size and the
+  flow status.

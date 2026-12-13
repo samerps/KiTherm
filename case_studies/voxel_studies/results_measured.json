@@ -499,7 +499,9 @@
     "cells": 105025,
     "grid": "115 x 185 x 53 = 1,127,575 cells; dx 0.711-3.98 mm, dy 0.746-4 mm, dz 25 um-2.66 mm",
     "band_K": 0.0038050435035827945,
-    "gpu": "metal"
+    "gpu": "metal",
+    "air_cell_mm": 0.8,
+    "flow_status": "swaying (band below 0.01 K)"
    },
    "mesh": 18.43968910000001,
    "mesh_error_pct": 0.7633284153006015
@@ -520,7 +522,9 @@
     "cells": 105025,
     "grid": "115 x 185 x 53 = 1,127,575 cells; dx 0.711-3.98 mm, dy 0.746-4 mm, dz 25 um-2.66 mm",
     "band_K": 0.007522560613587359,
-    "gpu": "metal"
+    "gpu": "metal",
+    "air_cell_mm": 0.8,
+    "flow_status": "swaying (band below 0.01 K)"
    },
    "mesh": 16.992316300000027,
    "mesh_error_pct": 1.1447398809525389
@@ -541,7 +545,9 @@
     "cells": 105025,
     "grid": "148 x 141 x 53 = 1,106,004 cells; dx 0.711-4.09 mm, dy 0.746-4.08 mm, dz 25 um-2.66 mm",
     "band_K": 0.004271297248031658,
-    "gpu": "metal"
+    "gpu": "metal",
+    "air_cell_mm": 0.8,
+    "flow_status": "swaying (band below 0.01 K)"
    },
    "mesh": 16.571216800000002,
    "mesh_error_pct": -1.3618047619047502
@@ -583,7 +589,9 @@
     "cells": 86273,
     "grid": "115 x 185 x 53 = 1,127,575 cells; dx 0.711-3.98 mm, dy 0.746-4 mm, dz 25 um-2.66 mm",
     "band_K": 0.0017869330530153604,
-    "gpu": "metal"
+    "gpu": "metal",
+    "air_cell_mm": 0.8,
+    "flow_status": "swaying (band below 0.01 K)"
    },
    "mesh": 26.6964337,
    "mesh_error_pct": -1.1243196296296332
@@ -604,7 +612,9 @@
     "cells": 86273,
     "grid": "115 x 185 x 53 = 1,127,575 cells; dx 0.711-3.98 mm, dy 0.746-4 mm, dz 25 um-2.66 mm",
     "band_K": 0.0015723566813576895,
-    "gpu": "metal"
+    "gpu": "metal",
+    "air_cell_mm": 0.8,
+    "flow_status": "swaying (band below 0.01 K)"
    },
    "mesh": 25.371550500000012,
    "mesh_error_pct": -0.5037235294117148
@@ -625,7 +635,9 @@
     "cells": 86273,
     "grid": "148 x 141 x 53 = 1,106,004 cells; dx 0.711-4.09 mm, dy 0.746-4.08 mm, dz 25 um-2.66 mm",
     "band_K": 0.0031286110543291556,
-    "gpu": "metal"
+    "gpu": "metal",
+    "air_cell_mm": 0.8,
+    "flow_status": "swaying (band below 0.01 K)"
    },
    "mesh": 25.10567980000002,
    "mesh_error_pct": -1.5463537254901238

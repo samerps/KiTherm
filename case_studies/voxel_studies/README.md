@@ -10,7 +10,7 @@ voxel numbers against the mesh method's on the same projects.
 | `compare_small.py` | two-pad board of `coupling_radiation`, three boundary sets, both methods | `results_small.json` (0.25 mm), `results_small_fine.json` (fixed case, finer both sides) |
 | `compare_buck.py` | buck DC-DC board, natural convection + radiation, one method a run | `results_buck_mesh.json`, `results_buck_voxel<tag>.json` |
 | `gridcheck.py` | `kitherm adapt` on a voxel project (the grid check) | `results_gridcheck<tag>.json` |
-| `measured.py` | voxel against measured boards (AN-1520 still air and 200/400 LFPM, the 22 boards of `natural_check`) | `results_measured.json` (to come, Mac GPU) |
+| `measured.py` | voxel against measured boards (AN-1520 still air and 200/400 LFPM, the 22 boards of `natural_check`) | `results_measured.json` (M4 GPU) |
 | `slides.py` | the deck, every number from the JSON files | `voxel_studies_slides.pdf` |
 
 Without a GPU, `KITHERM_VOXEL_BACKEND=shim` runs the voxel kernels on the
@@ -94,10 +94,41 @@ in-plane cell size under U1 drives the change. The CPU shim run from 1 mm
 (`results_gridcheck_shim.json`: 37 k → 93 k → 225 k cells, changes of 0.85 and
 0.86 K) shows the same trend from a coarser start.
 
+## Measured boards (Apple M4 GPU, 0.2 mm cells)
+
+These are 30 boards with published θJA, the same ones the mesh method is checked
+against in `natural_check` and `airflow_verification`. The table gives the
+mean |error| against the measurement.
+
+| Set | Boards | Mesh | Voxel | Voxel vs mesh |
+|---|---|---|---|---|
+| TI AN-1520 (HTSSOP), still air | 6 | 14.5 % | 13.4 % | +2.2 to +5.2 % |
+| LM1117 datasheet (TO-252), still air | 4 | 9.0 % | 9.5 % | −0.2 to +2.4 % |
+| Nexperia AN50019 (LFPAK), still air | 12 | 10.6 % | 13.6 % | +0.1 to +4.6 % |
+| AN-1520 Table 2, still air | 2 | 6.0 % | 7.5 % | −3.8 to +0.6 % |
+| AN-1520 Table 2, 200 / 400 LFPM | 6 | 1.1 % | 2.7 % | −3.3 to +1.2 % |
+
+In still air both methods miss the measurements the same way, board by board.
+That error comes from the natural-convection correlations on small boards
+(see `natural_check`), not from the method: the voxel method follows the mesh
+method within −3.8 to +5.2 % on all 30 boards. With a fan, the voxel air on
+the GPU grid is within 4.8 % of the measurements.
+
+All 30 boards took 16 min on the M4. The still-air boards take 4 to 34 s each,
+the fan cases 70 to 104 s.
+
+Notes:
+
+- The fan cases run on the air grid's own cells (0.8 mm by default, about
+  0.7 mm in-plane at the board), not on the 0.2 mm board cells.
+- None of the 6 fan cases settled to a steady flow. They stopped as
+  "swaying", and the reported temperature is the mean over the last checks,
+  with a band below 0.01 K.
+
 ## Open
 
 - U1's grid dependence (one more grid check pass, 0.14 mm in-plane) and dielectric 1's resin share.
-- Measured boards (`measured.py`) after the STEP-part fixes of phases 4-5 are on main.
+- Why the fan cases sway rather than settle (the band is tiny, but the flow is not steady).
 - Studies with the air simulated (only the general study runs then), and the
   grid check with air: refused for now, with a message.
 
