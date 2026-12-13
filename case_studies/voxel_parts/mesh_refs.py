@@ -1,6 +1,6 @@
 """Mesh-method references for the boards made here (make_fine_boards.py,
-make_buck_parts.py): the default mesh, the same at half the sizes, and an
-adaptive run (3 passes), so the voxel results can be set against a mesh
+make_buck_parts.py): the default mesh, the same at half the sizes, an
+adaptive run (3 passes) and runs with a forced size next to the parts (fine_*), so the voxel results can be set against a mesh
 answer whose own convergence is known.
 
     python case_studies/voxel_parts/mesh_refs.py spokes qfn
@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-RUNS = ("default", "half", "adapt")
+RUNS = ("default", "half", "adapt", "fine_0.1", "fine_0.05", "fine_0.03")
 
 
 def summary(res):
@@ -58,6 +58,13 @@ def run(name, how, out):
         p["output_dir"] = p["output_dir"] + "_half"
     elif how == "adapt":
         cmd = "adapt"
+    elif how.startswith("fine_"):
+        # per-part sizes off and a forced size next to the parts: the per-part sizes do not
+        # follow the mesh card, and the adaptive runs did not refine there (bias.py, LOG.md)
+        f = float(how[5:])
+        p["mesh"] = dict(proj["mesh"], fine=f, source=2 * f, copper=min(float(proj["mesh"]["copper"]), 0.1),
+                         per_part=False)
+        p["output_dir"] = p["output_dir"] + "_" + how
     tmp = src.parent / f"_mesh_{name}_{how}.thermal.json"
     tmp.write_text(json.dumps(p, indent=1))
     log = out / f"{name}_{how}.log"

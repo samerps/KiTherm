@@ -109,6 +109,45 @@
      "T_mean": 41.225
     }
    }
+  },
+  "mesh_fine_0.1": {
+   "rise_K": 43.94,
+   "tets": 604612
+  },
+  "mesh_fine_0.05": {
+   "rise_K": 44.146,
+   "T_mean_C": 68.7012,
+   "seconds": 529.0,
+   "surfaces": {
+    "bottom_bare": {
+     "q": 0.15633,
+     "T_mean": 41.321
+    },
+    "edges": {
+     "q": 0.03697,
+     "T_mean": 31.901
+    },
+    "src_U1_sides": {
+     "q": 0.04886,
+     "T_mean": 68.753
+    },
+    "src_U1_top": {
+     "q": 0.01855,
+     "T_mean": 68.917
+    },
+    "top_bare": {
+     "q": 0.0858,
+     "T_mean": 36.709
+    },
+    "top_bare_open": {
+     "q": 0.00015,
+     "T_mean": 68.022
+    },
+    "top_cu": {
+     "q": 0.15334,
+     "T_mean": 49.16
+    }
+   }
   }
  },
  "fixed_h": {

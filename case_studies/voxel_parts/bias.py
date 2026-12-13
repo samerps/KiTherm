@@ -52,7 +52,7 @@ def variant(name):
 def run(name, method, grid=None, fine=None):
     p = variant(name)
     p["method"] = method
-    p["case"] = f"{method}_{grid or (f'fine_{fine:g}' if fine else 'adapt')}"
+    p["case"] = f"{method}_{grid or (f'fine_{fine:g}' if fine else 'adapt')}".replace(".", "_")
     if fine:
         p["mesh"] = mesh_fine(fine)
     if grid:
