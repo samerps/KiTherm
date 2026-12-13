@@ -143,7 +143,7 @@ beside the Gmsh mesh method. You choose the method for each project.
   and at 200/400 LFPM, the LM1117 datasheet's TO-252 layouts, Nexperia
   AN50019's LFPAK boards): it follows the mesh method within −3.8 to
   +5.2 %, and is within 4.8 % of measured with a fan. 16 min for all 30 on
-  an Apple M4 ([#54](https://github.com/samerps/KiTherm/pull/54)).
+  an Apple M4 ([#56](https://github.com/samerps/KiTherm/pull/56)).
 - **Case studies:** a TO-220 standing upright (60.9 K/W against the
   datasheet's 62), and TO-247 and DPAK (38.4 K/W against a 40 K/W rating,
   48.5 K/W on a one square inch pad against 50 K/W)
