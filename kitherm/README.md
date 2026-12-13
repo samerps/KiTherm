@@ -1768,10 +1768,10 @@ says which: `volume mesher: HXT (Delaunay if it fails), Gmsh threads 12`.
 The nightly changes every night and may break a build; if it does, switch
 it off and report the build log.
 
-## Voxel method (experimental)
+## Voxel method
 
-*Settings › Experimental › Voxel method (GPU)*, then *Board › Method ›
-Voxel grid (GPU)*. A project can be solved two ways:
+*Board › Method › Voxel grid (GPU)* (since 0.4.0 no longer behind
+*Settings › Experimental*). A project can be solved two ways:
 
 - **Gmsh mesh** (the default): Gmsh meshes the board and the parts, Elmer
   or SPARTA solves. Every feature, on any computer.

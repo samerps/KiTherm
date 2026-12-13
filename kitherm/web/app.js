@@ -93,9 +93,6 @@ function offInUse() {
   if (ad.enabled && !feat("adaptive_mesh") && p.method !== "voxel")      // a voxel project's grid check needs no switch
     out.push({ key: "adaptive_mesh", what: "the adaptive mesh", where: "Solve › Adaptive mesh", fixLabel: "Run this board without the adaptive mesh",
       fix: () => { p.solver.adapt = { ...ad, enabled: false }; } });
-  if (p.method === "voxel" && !feat("voxel_method"))
-    out.push({ key: "voxel_method", what: "the voxel method", where: "Board › Method", fixLabel: "Switch this board to the mesh method",
-      fix: () => { p.method = undefined; } });
   if (g.via_mode === "blocks" && !feat("via_blocks"))
     out.push({ key: "via_blocks", what: "dense via arrays as one block", where: "Vias", fixLabel: "Switch to the usual via model",
       fix: () => { delete g.via_mode; } });
@@ -273,7 +270,7 @@ function renderEnvBox() {
   $("#envBox").innerHTML =
     row("Python", !e.py?.advice, e.python) + row("numpy", e.numpy, e.numpy ? "ok" : "not installed") +
     (e.py?.advice ? `<div class="envwarn" title="${esc(e.executable)}">${esc(e.py.advice)}</div>` : "") +
-    (vx || feat("voxel_method") ? `<div title="${esc(gi.available ? `the voxel method runs on ${gi.device || "the GPU"}` : gi.why || "")}"><span>GPU</span><span class="${gi.available ? "ok" : vx ? "bad" : ""}">${gi.available ? "✓" : vx ? "✗" : "·"} ${esc(String(gi.available ? gi.device || "Metal" : "none usable").slice(0, 18))}</span></div>` : "") +
+    `<div title="${esc(gi.available ? `the voxel method runs on ${gi.device || "the GPU"}` : gi.why || "")}"><span>GPU</span><span class="${gi.available ? "ok" : vx ? "bad" : ""}">${gi.available ? "✓" : vx ? "✗" : "·"} ${esc(String(gi.available ? gi.device || "Metal" : "none usable").slice(0, 18))}</span></div>` +
     row("Gmsh", !!e.gmsh, e.gmsh || "not found — see Settings › Tool locations") +
     row("Elmer", !!e.elmer.mode, e.elmer.mode ? e.elmer.version || "found" : "not found", vx) +
     row("kicad-cli", !!e.kicad_cli?.found, e.kicad_cli?.found ? e.kicad_cli.version : "not found (optional)", vx) +
@@ -339,8 +336,6 @@ const FEATURES = [
     "Solve › <i>Adaptive mesh</i>: starts from a coarse mesh and re-meshes where the estimated error is largest, pass by pass, until every source's Tmax moves by less than 0.5 % of its rise; each pass costs one mesh and one solve. The adapted mesh is kept for later solves."],
   ["gmsh_nightly", "Gmsh nightly (5.0, unreleased)",
     "Meshes with Gmsh's nightly development build (5.0) from gmsh.info instead of the released Gmsh 4.x. It meshed a 9 M-tetrahedron board 39 % faster with the same temperatures (see the user guide), but it changes every night and may break a build: meshes made with it are kept apart from 4.x meshes, and switching it off goes back to the released Gmsh. Ticking it fetches the nightly into KiTherm's own folder, beside your Gmsh (or point Tool locations at a Gmsh 5 of your own); update it now and then (below, or <code>kitherm setup --gmsh-nightly</code>)."],
-  ["voxel_method", "Voxel method (GPU)",
-    "Board › <i>Method</i>: solve a project on a rectilinear grid on the GPU instead of a Gmsh mesh: no mesh to build, about 12× faster on the 4-layer buck DC-DC board (Apple M4). Apple Silicon Macs (Metal) only for now; still air and fans solve board, parts and air together on the grid; STEP part models, a cropped region, every study and a grid check in place of the adaptive mesh. Each project keeps its own method; the mesh method stays the default."],
   ["via_blocks", "Dense via arrays as one block",
     "Vias › each dense via array becomes one block of the equivalent conductivity: fewer elements; the mesh is rebuilt."],
 ];
@@ -554,9 +549,8 @@ function renderMethod() {
   if (!el) return;
   const p = S.proj, m = p.method || "mesh";
   applyMethod();
-  if (!feat("voxel_method") && m !== "voxel") { el.innerHTML = ""; return; }
   const gi = (S.env && S.env.voxel) || {};
-  el.innerHTML = `<div class="box"><h3>Method</h3>` + offNotice(["voxel_method"]) +
+  el.innerHTML = `<div class="box"><h3>Method</h3>` +
     `<div class="seg" id="methodSeg">${METHODS.map(([k, l]) => `<button data-m="${k}" class="${m === k ? "on" : ""}">${l}</button>`).join("")}</div>` +
     `<p class="hint">${METHODS.find(([k]) => k === m)[2]} Switching keeps every setting; only a new run is needed.</p>` +
     (m === "voxel" ? `<p class="hint" data-keep>${gi.available ? `Runs on <b>${esc(gi.device || "the GPU")}</b>. ` : ""}Cell sizes and a view of the grid: <a href="#" id="goGrid">Voxel grid ›</a></p>` : "") +

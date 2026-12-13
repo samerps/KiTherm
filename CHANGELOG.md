@@ -19,10 +19,9 @@ beside the Gmsh mesh method. You choose the method for each project.
 
 ### New
 
-- **The voxel method (experimental)**: a second way to solve a project, on
-  a rectilinear grid on the GPU, alongside the Gmsh mesh. Turn it on in
-  *Settings › Experimental › Voxel method (GPU)*, then pick *Board ›
-  Method › Voxel grid (GPU)*, or run `kitherm run ... --method voxel`. No
+- **The voxel method**: a second way to solve a project, on a rectilinear
+  grid on the GPU, alongside the Gmsh mesh. Pick *Board › Method › Voxel
+  grid (GPU)*, or run `kitherm run ... --method voxel`. No
   mesh to build; results open in the usual Results step, plus `grid.vtr`
   for ParaView. The steps adapt to the method: step 7 becomes *Voxel grid*
   (cell sizes and an openEMS-style view of the grid: a z plane or a
