@@ -133,6 +133,10 @@ class Metal:
         if not self.device:
             raise MetalError("no Metal GPU found")
         self.name = self.objc.text(self.objc(self.device, "name"))
+        try:                            # bytes the GPU can use without hurting the system (unified memory)
+            self.working_set = int(self.objc(self.device, "recommendedMaxWorkingSetSize", restype=ctypes.c_uint64))
+        except Exception:               # noqa: BLE001
+            self.working_set = 0
         self.queue = self.objc(self.device, "newCommandQueue")
         self._cmd = self._enc = self._pool = None
 

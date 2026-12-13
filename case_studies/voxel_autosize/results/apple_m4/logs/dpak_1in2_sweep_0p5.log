@@ -1,0 +1,22 @@
+kitherm v0.3.0 · build 66 (13a08ee) · 2026-12-13
+voxel method on the GPU (metal)
+voxel grid: 102 x 102 x 38 = 395,352 cells; dx 0.405-0.5 mm, dy 0.437-0.5 mm, dz 20 um-0.191 mm; 91,068 active (0.0 s)
+solder mask: top_cu 4 of 2602 faces in openings
+solder mask: top_bare 60 of 8118 faces in openings
+natural convection, solve 1: largest h change 24.7 % (4 linear solves so far)
+natural convection, solve 2: largest h change 1.8 % (8 linear solves so far)
+natural convection, solve 3: largest h change 0.1 % (12 linear solves so far)
+voxel case 'sweep_0p5': T max 75.52 C, energy error +0.000 %, 2.0 s
+case sweep_0p5: 1.000 W in, 1.000 W out (energy error +0.00 %, boundary laws), reference 25.0 C
+  note: Copper was read by KiTherm's own board reader (the voxel method does not use the KiCad STEP export yet)
+  note: Solved on the voxel grid (102 x 102 x 38 = 395,352 cells; dx 0.405-0.5 mm, dy 0.437-0.5 mm, dz 20 um-0.191 mm), 12 GPU solves, 2.0 s
+        Q1: 1.000 W  Tmax 75.52 C  rise 50.52 K  Rth 50.52 K/W
+              body (moulding): 0.000 W  Tmax 75.31 C  mean 67.70 C
+              tab: 0.000 W  Tmax 75.39 C  mean 74.48 C
+              lead 1: 0.000 W  Tmax 54.23 C  mean 53.91 C
+              lead 2 (cut): 0.000 W  Tmax 61.43 C  mean 61.41 C
+              lead 3: 0.000 W  Tmax 54.23 C  mean 53.91 C
+              die attach (added): 0.000 W  Tmax 75.43 C  mean 75.17 C
+              die (added): 1.000 W  Tmax 75.52 C  mean 75.26 C
+  boundary 'Natural convection + radiation': 1.000 W out
+results -> case_studies/power_packages/thermal_sim/dpak_1in2_die/autosize_sweep/sweep_0p5/results.json

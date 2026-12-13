@@ -52,6 +52,9 @@ def _no_air(proj: dict, what: str):
 def case_grid(proj: dict, c) -> dict:
     """proj with the voxel settings the case was solved with (a grid check refines them)."""
     v = (c.meta.get("project") or {}).get("voxel")
+    used = c.meta.get("voxel") or {}
+    if used.get("auto") and isinstance(used.get("cell_mm"), (int, float)):
+        v = dict(v or {}, cell_mm=used["cell_mm"])     # the automatic size it was solved with, not today's
     return dict(proj, voxel=v) if v is not None else proj
 
 
