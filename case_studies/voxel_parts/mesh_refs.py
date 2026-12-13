@@ -50,7 +50,7 @@ def run(name, how, out):
         p["geometry"]["copper_source"] = "builtin"
         p["output_dir"] = proj["output_dir"] + "_builtin"
     p["method"] = "mesh"
-    p["case"] = f"mesh_{how}"
+    p["case"] = f"mesh_{how}".replace(".", "_")
     cmd = "run"
     if how == "half":
         p["mesh"] = {k: (v / 2 if isinstance(v, (int, float)) and not isinstance(v, bool) else v)
