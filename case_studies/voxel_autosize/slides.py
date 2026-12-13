@@ -197,6 +197,46 @@ slide("The answer jumps with the cell size: check it on the board", f"""<ul>
 {img(HERE / 'img' / 'app_grid_check.png')}<p class="cap">The Voxel grid step: the automatic size and why, the GPU's budget, and the check (45° spokes board, cloud CPU shim).</p>""",
       "In the app", zoom=0.85)
 
+# ---- vias
+def via_fig():
+    from kitherm.voxel import raster as R
+    from kitherm import kicad
+    d = 0.3
+    fig, ax0 = plt.subplots(figsize=(4.4, 4.6))
+    sums = {}
+    for h, off in [(0.4, 0.13), (0.2, 0.07), (0.1, 0.0)]:
+        n = int(round(1.2 / h))
+        xf = (np.arange(n + 1) * h - 0.6) * 1e-3; yf = xf.copy()
+        poly = [[R._poly_m(kicad.circle_points(off, -off, d / 2, 64), 0, 0)]]
+        Lx, _ = R.coverage(poly, xf, yf, 16)
+        phi = np.clip(Lx / np.diff(xf)[None, :], 0, 1).reshape(n, 16, n).mean(axis=1)
+        sums[h] = (phi * h * h).sum() / (np.pi * d * d / 4)
+        if h != 0.4:
+            continue
+        ax = ax0
+        ax.imshow(phi, origin="lower", extent=(-0.6, 0.6, -0.6, 0.6), cmap="Oranges", vmin=0, vmax=1)
+        for v in np.arange(n + 1) * h - 0.6:
+            ax.axvline(v, color="#98a2b3", lw=0.6); ax.axhline(v, color="#98a2b3", lw=0.6)
+        t = np.linspace(0, 2 * np.pi, 100)
+        ax.plot(off + d / 2 * np.cos(t), off + d / 2 * np.sin(t), color="#1d2330", lw=1.4)
+        for j in range(n):
+            for i in range(n):
+                if phi[j, i] > 0.005 and h >= 0.2:
+                    ax.text(-0.6 + (i + 0.5) * h, -0.6 + (j + 0.5) * h, f"{phi[j, i]:.2f}", ha="center", va="center", fontsize=9)
+        ax.set_xlim(-0.6, 0.6); ax.set_ylim(-0.6, 0.6); ax.set_xticks([]); ax.set_yticks([])
+        ax.set_title(f"0.3 mm via on 0.4 mm cells", fontsize=12)
+    fig.tight_layout()
+    return fig_png(fig), sums
+
+
+VF, VS = via_fig()
+slide("Vias on the voxel grid", f"""<div class="cols" style="grid-template-columns:1.9fr 1fr"><div><ul>
+<li><b>The same k per via type as the mesh method</b>, by the same rules (<code>raster.via_conductivities</code>): <code>materials.via_k</code> first; a plated hole in a footprint: the area formula with the lead's solder (<code>pth_fill_k</code>); then the <b>2D via cell</b> (r-z, KiTherm's own solver) where <code>materials.via_model</code> asks for it (auto: blind, micro, buried and types with options; <code>2d</code>: all); else the <b>area formula</b>. Both via models are still there; the Voxel grid step lists each via type's k and its model.</li>
+<li><b>What differs is the geometry.</b> The mesh meshes every via as its own prism. The voxel grid spreads each drill disk over the cells it covers by area share φ: in the dielectric <i>k<sub>z</sub></i> = φ·k<sub>via</sub> + (1 − φ)·k<sub>d</sub> (parallel: the column keeps the via's conductance at any cell size), in-plane Maxwell-Garnett. Lands are the copper layers' own polygons; a barrel through an inner clearance keeps at least its k<sub>z</sub>.</li>
+<li>So a via smaller than a cell still carries its whole conductance, and the <b>automatic size does not look at vias</b>. A coarse cell blurs only the spreading from the land into the barrel.</li></ul></div>
+<div>{VF}<p class="cap">Each cell's share φ of the drill (numbers). The shares times the cell areas add up to the drill area: {VS[0.4]:.3f}, {VS[0.2]:.3f} and {VS[0.1]:.3f} of it on 0.4, 0.2 and 0.1 mm cells.</p></div></div>""",
+      "Vias", "kitherm/voxel/raster.py (vias), kitherm/via_cell.py (the 2D cell), case_studies/via_validation (the 2D cell against 3D barrels)", zoom=0.9)
+
 # ---- 7 limits
 slide("What it does not do yet", """<div class="cols"><div><ul class="big">
 <li>Only the in-plane cell size is automatic; the z cells keep their defaults (0.2 mm in the dielectric, 0.1 mm in the parts).</li>

@@ -38,6 +38,20 @@ along a sub-row. A thin track at 45° falls in and out of that: the 45° spokes 
 +147 %. Two cells across left +3.5 % on the 45° track; 2.5 keeps the four thin-copper boards
 within 1.7 %.
 
+## Vias, and why they don't set the size
+
+Vias get the same conductivity per via type as in the mesh method, by the same rules
+(`raster.via_conductivities`): `materials.via_k` first; a plated hole in a footprint, the area
+formula with the lead's solder (`pth_fill_k`); then the 2D via cell (r-z) where
+`materials.via_model` asks for it (auto: blind, micro and buried vias and types with options;
+`2d`: all); else the area formula. The Voxel grid step lists each via type's k and its model.
+Only the geometry differs: the mesh method meshes every via as its own prism, while the voxel grid
+spreads each drill disk over the cells it covers by its area share φ, with k_z = φ·k_via +
+(1 − φ)·k_d in the dielectric (in parallel) and Maxwell-Garnett in the plane. The shares add up
+to the drill area on any grid (0.3 mm via: 1.003, 0.996 and 0.999 on 0.4, 0.2 and 0.1 mm cells),
+so a via smaller than a cell keeps its whole conductance and the automatic size ignores vias.
+A coarse cell blurs only the spreading from the land into the barrel.
+
 ## Results (Apple M4, Metal; 108 runs, 66 min)
 
 Each board solved on uniform in-plane cells from 0.5 to 0.05 mm (z cells as the defaults:
