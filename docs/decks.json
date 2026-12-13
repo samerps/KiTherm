@@ -284,6 +284,19 @@
    "date": "2026-12-13"
   },
   {
+   "id": "voxel-studies",
+   "title": "Coupling, thermal network and heat paths on the voxel grid",
+   "blurb": "Every study and post-processing tool now runs on a voxel case, checked against the mesh method.",
+   "group": "Solver and mesh",
+   "docs": "case-studies/voxel_studies/",
+   "kind": "case study",
+   "file": "case_studies/voxel_studies/voxel_studies_slides.pdf",
+   "summary": "Phase 7 of the voxel plan: the coupling matrix (unit solves at 1W on one operator and multigrid set-up, natural h frozen, radiation linearised), the thermal network (face-wise heats between part, solder and board cells), the heat paths, the sweep, compare, components, profile, report and Blender export on a voxel case, plus the grid check (kitherm adapt on a voxel project). Against the mesh method: a two-pad board in three boundary sets (heat paths within 1.3 %, voxel R_ja 2K/W higher in the board spreading, the gap halves when both are refined) and the buck DC-DC board on an Apple M4 GPU at 0.2mm cells (R_ja +2.3 to +3.2 % for Q2, Q1 and L4, U1 +5 %; coupling between parts within 0.3K/W; heat through each layer within 9 %, the top layer's gap not from the cell size; studies in 30s each). The grid check from 0.4mm did not settle: U1 still moved 0.46K.",
+   "source": "KiTherm's mesh method (Gmsh, KiTherm's own solver) on the same project files",
+   "steps": [6, 7],
+   "date": "2026-12-13"
+  },
+  {
    "id": "to220-vertical",
    "title": "A TO-220 standing upright: through-hole parts",
    "blurb": "A TO-220 standing upright: through-hole parts against the datasheet.",

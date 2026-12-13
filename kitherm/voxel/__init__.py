@@ -76,9 +76,12 @@ def unsupported(proj: dict) -> list[str]:
         if air.get("walls") not in (None, "slip", "wall"):
             out.append(f"Voxel method: air box walls '{air.get('walls')}' are not known (slip or wall)")
     st = (((proj.get("solver") or {}).get("study") or {}).get("type")) or "general"
-    if st != "general":
-        out.append(f"Voxel method: only the general study runs on the voxel grid so far (not '{st}'); "
-                   "pick the general study (Solve step) or use the mesh method")
+    if air.get("enabled") and ((proj.get("solver") or {}).get("adapt") or {}).get("enabled"):
+        out.append("Voxel method: the grid check (finer grids until Tmax settles) does not refine the air yet; "
+                   "turn the grid check off (Solve step) or the airflow off")
+    if st != "general" and air.get("enabled"):
+        out.append(f"Voxel method: with the air simulated, only the general study runs (not '{st}'): board, "
+                   "parts and air together are not linear in the powers. Pick the general study (Solve step)")
     return out
 
 

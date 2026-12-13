@@ -58,7 +58,8 @@ def export(proj: dict, case: str, log=print) -> list[Path]:
     title = f"{Path(proj.get('board', '')).stem or 'board'} - case '{case}'"
     lines = [title, "", time.strftime("%Y-%m-%d %H:%M"),
              f"power in {res['power_in_W']:.3f} W, heat out {res['heat_out_W']:.3f} W, "
-             f"reference {res['T_ref_C']:.1f} C, mesh {res['elements']:,} tetrahedra", ""]
+             f"reference {res['T_ref_C']:.1f} C, " + (f"voxel grid {res.get('grid', '')}, {res.get('active_cells', 0):,} cells"
+                                            if res.get("method") == "voxel" else f"mesh {res['elements']:,} tetrahedra"), ""]
     ax.text(0.02, 0.98, "\n".join(lines), va="top", fontsize=11, family="sans-serif", transform=ax.transAxes)
     rows = [[s["ref"], f"{s['power_W']:.3f}", f"{s['T_max_C']:.2f}", f"{s['rise_K']:.2f}",
              "-" if s["rth_K_per_W"] is None else f"{s['rth_K_per_W']:.2f}"] for s in res["sources"]]
