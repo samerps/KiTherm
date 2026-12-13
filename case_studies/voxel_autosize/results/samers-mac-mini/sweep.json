@@ -6,11 +6,11 @@
  },
  "trace0": {
   "auto": {
-   "cell_mm": 0.15,
-   "wanted_mm": 0.15,
-   "raw_mm": 0.15,
-   "why": "the heat leaves U1's pad 1 through copper 0.3 mm wide on F.Cu (a track, spokes or a neck) / 2 cells across",
-   "cells": 848421,
+   "cell_mm": 0.12,
+   "wanted_mm": 0.12,
+   "raw_mm": 0.1375,
+   "why": "the heat leaves U1's pad 1 through copper 0.28 mm wide on F.Cu (a track, spokes or a neck) / 2 cells across",
+   "cells": 1323021,
    "max_cells": 19069673,
    "coarsened": null,
    "features": [
@@ -23,8 +23,8 @@
     {
      "ref": "U1",
      "kind": "copper",
-     "width_mm": 0.3,
-     "cell_mm": 0.15
+     "width_mm": 0.275,
+     "cell_mm": 0.1375
     }
    ]
   },
@@ -172,6 +172,38 @@
     "energy_error_pct": 1.1415146605742166e-08,
     "seconds": 31.3,
     "solve_s": 30.3
+   },
+   "0.06": {
+    "cell_mm": 0.06,
+    "sources": {
+     "U1": {
+      "T_max_C": 128.3034,
+      "rise_K": 103.3034,
+      "solids": {}
+     }
+    },
+    "cells": 5292084,
+    "active": 2131124,
+    "grid": "502 x 502 x 21 = 5,292,084 cells; dx 0.0595-0.0598 mm, dy 0.0595-0.0598 mm, dz 35 um-0.191 mm",
+    "energy_error_pct": 1.0011343605971964e-08,
+    "seconds": 39.7,
+    "solve_s": 38.0
+   },
+   "0.05": {
+    "cell_mm": 0.05,
+    "sources": {
+     "U1": {
+      "T_max_C": 126.5273,
+      "rise_K": 101.5273,
+      "solids": {}
+     }
+    },
+    "cells": 7560000,
+    "active": 3042960,
+    "grid": "600 x 600 x 21 = 7,560,000 cells; dx 0.05-0.05 mm, dy 0.05-0.05 mm, dz 35 um-0.191 mm",
+    "energy_error_pct": -1.7678543814033294e-08,
+    "seconds": 38.1,
+    "solve_s": 35.9
    }
   }
  },
@@ -179,8 +211,8 @@
   "auto": {
    "cell_mm": 0.12,
    "wanted_mm": 0.12,
-   "raw_mm": 0.13,
-   "why": "the heat leaves U1's pad 1 through copper 0.26 mm wide on F.Cu (a track, spokes or a neck) / 2 cells across",
+   "raw_mm": 0.1175,
+   "why": "the heat leaves U1's pad 1 through copper 0.24 mm wide on F.Cu (a track, spokes or a neck) / 2 cells across",
    "cells": 1323021,
    "max_cells": 19069673,
    "coarsened": null,
@@ -194,8 +226,8 @@
     {
      "ref": "U1",
      "kind": "copper",
-     "width_mm": 0.26,
-     "cell_mm": 0.13
+     "width_mm": 0.235,
+     "cell_mm": 0.11750000000000001
     }
    ]
   },
@@ -343,6 +375,38 @@
     "energy_error_pct": 9.91701165631298e-09,
     "seconds": 33.1,
     "solve_s": 32.2
+   },
+   "0.06": {
+    "cell_mm": 0.06,
+    "sources": {
+     "U1": {
+      "T_max_C": 127.7358,
+      "rise_K": 102.7358,
+      "solids": {}
+     }
+    },
+    "cells": 5292084,
+    "active": 2138309,
+    "grid": "502 x 502 x 21 = 5,292,084 cells; dx 0.0595-0.0598 mm, dy 0.0595-0.0598 mm, dz 35 um-0.191 mm",
+    "energy_error_pct": 5.738668799419126e-09,
+    "seconds": 37.1,
+    "solve_s": 35.6
+   },
+   "0.05": {
+    "cell_mm": 0.05,
+    "sources": {
+     "U1": {
+      "T_max_C": 127.4345,
+      "rise_K": 102.4345,
+      "solids": {}
+     }
+    },
+    "cells": 7560000,
+    "active": 3053202,
+    "grid": "600 x 600 x 21 = 7,560,000 cells; dx 0.05-0.05 mm, dy 0.05-0.05 mm, dz 35 um-0.191 mm",
+    "energy_error_pct": 8.566554872876015e-09,
+    "seconds": 31.5,
+    "solve_s": 29.4
    }
   }
  },
@@ -350,8 +414,8 @@
   "auto": {
    "cell_mm": 0.2,
    "wanted_mm": 0.2,
-   "raw_mm": 0.21,
-   "why": "the heat leaves U1's pad 1 through copper 0.42 mm wide on F.Cu (a track, spokes or a neck) / 2 cells across",
+   "raw_mm": 0.1975,
+   "why": "the heat leaves U1's pad 1 through copper 0.4 mm wide on F.Cu (a track, spokes or a neck) / 2 cells across",
    "cells": 472500,
    "max_cells": 19069673,
    "coarsened": null,
@@ -365,8 +429,8 @@
     {
      "ref": "U1",
      "kind": "copper",
-     "width_mm": 0.42,
-     "cell_mm": 0.21
+     "width_mm": 0.395,
+     "cell_mm": 0.1975
     }
    ]
   },
@@ -514,6 +578,38 @@
     "energy_error_pct": 3.9180214628231624e-09,
     "seconds": 18.2,
     "solve_s": 17.3
+   },
+   "0.06": {
+    "cell_mm": 0.06,
+    "sources": {
+     "U1": {
+      "T_max_C": 70.1396,
+      "rise_K": 45.1396,
+      "solids": {}
+     }
+    },
+    "cells": 5271021,
+    "active": 2166524,
+    "grid": "501 x 501 x 21 = 5,271,021 cells; dx 0.0597-0.0599 mm, dy 0.0597-0.0599 mm, dz 35 um-0.191 mm",
+    "energy_error_pct": 9.178124926734199e-09,
+    "seconds": 13.1,
+    "solve_s": 11.6
+   },
+   "0.05": {
+    "cell_mm": 0.05,
+    "sources": {
+     "U1": {
+      "T_max_C": 70.1557,
+      "rise_K": 45.1557,
+      "solids": {}
+     }
+    },
+    "cells": 7560000,
+    "active": 3105680,
+    "grid": "600 x 600 x 21 = 7,560,000 cells; dx 0.05-0.05 mm, dy 0.05-0.05 mm, dz 35 um-0.191 mm",
+    "energy_error_pct": -2.599709336692513e-09,
+    "seconds": 21.1,
+    "solve_s": 19.1
    }
   }
  },
@@ -521,7 +617,7 @@
   "auto": {
    "cell_mm": 0.2,
    "wanted_mm": 0.2,
-   "raw_mm": 0.21,
+   "raw_mm": 0.2075,
    "why": "the heat leaves U1's pad 1 through copper 0.42 mm wide on F.Cu (a track, spokes or a neck) / 2 cells across",
    "cells": 472500,
    "max_cells": 19069673,
@@ -536,8 +632,8 @@
     {
      "ref": "U1",
      "kind": "copper",
-     "width_mm": 0.42,
-     "cell_mm": 0.21
+     "width_mm": 0.415,
+     "cell_mm": 0.20750000000000002
     }
    ]
   },
@@ -685,6 +781,38 @@
     "energy_error_pct": 3.740341369962152e-09,
     "seconds": 18.1,
     "solve_s": 17.2
+   },
+   "0.06": {
+    "cell_mm": 0.06,
+    "sources": {
+     "U1": {
+      "T_max_C": 70.9739,
+      "rise_K": 45.9739,
+      "solids": {}
+     }
+    },
+    "cells": 5271021,
+    "active": 2166620,
+    "grid": "501 x 501 x 21 = 5,271,021 cells; dx 0.0597-0.0599 mm, dy 0.0597-0.0599 mm, dz 35 um-0.191 mm",
+    "energy_error_pct": 8.978662258130043e-09,
+    "seconds": 13.6,
+    "solve_s": 12.0
+   },
+   "0.05": {
+    "cell_mm": 0.05,
+    "sources": {
+     "U1": {
+      "T_max_C": 70.9729,
+      "rise_K": 45.9729,
+      "solids": {}
+     }
+    },
+    "cells": 7560000,
+    "active": 3105840,
+    "grid": "600 x 600 x 21 = 7,560,000 cells; dx 0.05-0.05 mm, dy 0.05-0.05 mm, dz 35 um-0.191 mm",
+    "energy_error_pct": -2.6554314302984494e-09,
+    "seconds": 22.2,
+    "solve_s": 20.2
    }
   }
  },
@@ -850,6 +978,38 @@
     "energy_error_pct": 1.9282342389459476e-08,
     "seconds": 22.9,
     "solve_s": 21.9
+   },
+   "0.06": {
+    "cell_mm": 0.06,
+    "sources": {
+     "U1": {
+      "T_max_C": 85.1883,
+      "rise_K": 60.1883,
+      "solids": {}
+     }
+    },
+    "cells": 5292084,
+    "active": 2279512,
+    "grid": "502 x 502 x 21 = 5,292,084 cells; dx 0.0595-0.0598 mm, dy 0.0595-0.0598 mm, dz 35 um-0.191 mm",
+    "energy_error_pct": -1.0043188503061629e-09,
+    "seconds": 59.3,
+    "solve_s": 57.7
+   },
+   "0.05": {
+    "cell_mm": 0.05,
+    "sources": {
+     "U1": {
+      "T_max_C": 84.7668,
+      "rise_K": 59.7668,
+      "solids": {}
+     }
+    },
+    "cells": 7560000,
+    "active": 3251128,
+    "grid": "600 x 600 x 21 = 7,560,000 cells; dx 0.05-0.05 mm, dy 0.05-0.05 mm, dz 35 um-0.191 mm",
+    "energy_error_pct": -1.1028544744107194e-08,
+    "seconds": 52.6,
+    "solve_s": 50.4
    }
   }
  },
@@ -1815,16 +1975,40 @@
     "energy_error_pct": 5.357159160723768e-09,
     "seconds": 102.8,
     "solve_s": 101.1
+   },
+   "0.08": {
+    "cell_mm": 0.08,
+    "sources": {
+     "Q1": {
+      "T_max_C": 151.0899,
+      "rise_K": 126.0899,
+      "solids": {
+       "body (moulding)": 150.6749,
+       "tab": 150.9696,
+       "lead 1": 96.0691,
+       "lead 2 (cut)": 114.7294,
+       "lead 3": 96.0694,
+       "die attach (added)": 151.0043,
+       "die (added)": 151.0899
+      }
+     }
+    },
+    "cells": 14915076,
+    "active": 3321552,
+    "grid": "627 x 626 x 38 = 14,915,076 cells; dx 0.0771-0.08 mm, dy 0.0789-0.08 mm, dz 20 um-0.191 mm",
+    "energy_error_pct": 3.8074210451100035e-09,
+    "seconds": 161.5,
+    "solve_s": 158.7
    }
   }
  },
  "to220_pour": {
   "auto": {
-   "cell_mm": 0.25,
-   "wanted_mm": 0.25,
+   "cell_mm": 0.3,
+   "wanted_mm": 0.3,
    "raw_mm": 0.2784,
    "why": "Q1's body, 4.46 mm across its smaller side / 16",
-   "cells": 8201604,
+   "cells": 5774730,
    "max_cells": 19069673,
    "coarsened": null,
    "features": [
