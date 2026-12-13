@@ -56,6 +56,31 @@ seen.
   rose for 6 checks, then dipped once; the last two 8-check means were
   0.18 K apart); a longer run would show whether 73.4 holds.
 
+## After phase 3's solder-mask fix
+
+Phase 3 (`case_studies/voxel_bc`, PR 50) found that the air grid put the
+solder mask's t/k on the wrong faces of the bare-laminate groups, 768 of
+1687 of them between two solid cells. The same seven cases on the same Mac
+after the fix, 13 Dec 2026 (`results/mac_m4_maskfix/<case>.json`):
+
+| Case | Q2 °C | Q1 | L4 | U1 | Stopped | Iterations | Time | Q2 change | Q2 − mesh method |
+|---|---|---|---|---|---|---|---|---|---|
+| 2 m/s laminar | 73.70 ± 0.29 | 64.39 | 61.43 | 58.59 | swaying | 360 | 52 s | −1.88 | −0.7 |
+| 2 m/s LVEL | 70.52 | 61.24 | 58.15 | 55.63 | settled | 180 | 23 s | −1.87 | +0.9 |
+| 2 m/s wake-only LVEL | 71.58 | 62.32 | 59.23 | 56.75 | settled | 360 | 38 s | −1.86 | – |
+| LVEL, obstacles | 70.63 ± 0.04 | 61.32 | 58.37 | 55.60 | swaying | 340 | 44 s | −1.85 | – |
+| laminar, obstacles | 71.52 ± 0.63 | 62.12 | 59.50 | 56.15 | swaying | 380 | 69 s | −1.88 | – |
+| 0.3 m/s, buoyancy | 94.98 | 85.49 | 82.50 | 79.82 | settled | 380 | 64 s | −1.95 | +1.1 |
+| still air | 104.29 | 94.84 | 92.52 | 87.98 | settled | 460 | 64 s | −1.96 | −0.1 |
+
+Every part reads cooler: Q2 by about 1.9 K, L4 by 1.0-1.1 K, Q1 and U1 by
+0.5-0.6 K. Against the mesh method, Q2 now reads −0.7 to +1.1 K (it was
++1.2 to +3.1 K) and U1 −0.8 to +1.4 K, while Q1 and L4 read 1.0 to 2.9 K
+cooler, which is not explained yet. The same cases settle or sway as
+before; the energy balance closes to 0.0002 % or better. The tables above
+are the runs before the fix (the port check against the study, which had
+the same faces).
+
 ## Grid and box checks
 
 `results/mac_m4/checks_20261212.json` (same Mac):

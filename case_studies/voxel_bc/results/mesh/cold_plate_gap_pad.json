@@ -1,0 +1,56 @@
+{
+ "case": "cold_plate_gap_pad",
+ "method": "mesh",
+ "what": "cold plate through a 0.5 mm gap pad (k 3)",
+ "wall_s": 72.1,
+ "T_ref_C": 25.0,
+ "energy_error_pct": 0.001558518427266112,
+ "power_in_W": 3.5,
+ "heat_out_W": 3.5000545481449543,
+ "sources": {
+  "Q2": {
+   "T_max_C": 45.497040500000026,
+   "T_mean_C": 43.30454071919002,
+   "rise_K": 20.497040500000026
+  },
+  "Q1": {
+   "T_max_C": 39.28274250000004,
+   "T_mean_C": 32.36417413725825,
+   "rise_K": 14.28274250000004
+  },
+  "L4": {
+   "T_max_C": 38.422968300000036,
+   "T_mean_C": 36.060801681594334,
+   "rise_K": 13.422968300000036
+  },
+  "U1": {
+   "T_max_C": 33.17535760000004,
+   "T_mean_C": 32.3699368313917,
+   "rise_K": 8.17535760000004
+  }
+ },
+ "boundaries": {
+  "Cold plate under the board": {
+   "heat_out_W": 3.3132838377185365,
+   "parts": {
+    "exposed": 0.5443209874915962,
+    "masked": 2.7689628502269406
+   }
+  },
+  "Natural convection + radiation": {
+   "heat_out_W": 0.18677071042641794,
+   "parts": {
+    "exposed": 0.14852730522917396,
+    "exposed copper": 0.0013070438657977355,
+    "masked": 0.03693636133144623
+   }
+  }
+ },
+ "grid": null,
+ "cells": null,
+ "gpu": null,
+ "timing": null,
+ "problems": [],
+ "left_out": [],
+ "region": null
+}

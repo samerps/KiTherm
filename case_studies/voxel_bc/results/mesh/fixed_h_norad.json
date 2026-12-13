@@ -1,0 +1,49 @@
+{
+ "case": "fixed_h_norad",
+ "method": "mesh",
+ "what": "fixed h = 15 W/m2K, no radiation",
+ "wall_s": 29.7,
+ "T_ref_C": 25.0,
+ "energy_error_pct": 7.256123321245208e-08,
+ "power_in_W": 3.5,
+ "heat_out_W": 3.500000002539643,
+ "sources": {
+  "Q2": {
+   "T_max_C": 94.75298930000002,
+   "T_mean_C": 92.30431115515084,
+   "rise_K": 69.75298930000002
+  },
+  "Q1": {
+   "T_max_C": 87.35353280000004,
+   "T_mean_C": 78.96241709303672,
+   "rise_K": 62.35353280000004
+  },
+  "L4": {
+   "T_max_C": 85.38170720000005,
+   "T_mean_C": 80.77205311848704,
+   "rise_K": 60.38170720000005
+  },
+  "U1": {
+   "T_max_C": 78.69513120000005,
+   "T_mean_C": 78.0167015401518,
+   "rise_K": 53.69513120000005
+  }
+ },
+ "boundaries": {
+  "Fixed h": {
+   "heat_out_W": 3.500000002539643,
+   "parts": {
+    "exposed": 0.6445311827153212,
+    "exposed copper": 0.2438508505363667,
+    "masked": 2.6116179692879555
+   }
+  }
+ },
+ "grid": null,
+ "cells": null,
+ "gpu": null,
+ "timing": null,
+ "problems": [],
+ "left_out": [],
+ "region": null
+}

@@ -1,0 +1,55 @@
+{
+ "case": "heatsink",
+ "method": "mesh",
+ "what": "the app's heatsink preset: 45 C on every part top through grease, natural elsewhere",
+ "wall_s": 70.0,
+ "T_ref_C": 45.0,
+ "energy_error_pct": 0.08669720388881126,
+ "power_in_W": 3.5,
+ "heat_out_W": 3.5030344021361084,
+ "sources": {
+  "Q2": {
+   "T_max_C": 47.178434100000004,
+   "T_mean_C": 46.58277313241986,
+   "rise_K": 2.178434100000004
+  },
+  "Q1": {
+   "T_max_C": 46.186517200000026,
+   "T_mean_C": 45.16430185448685,
+   "rise_K": 1.1865172000000257
+  },
+  "L4": {
+   "T_max_C": 45.8529236,
+   "T_mean_C": 45.15006860734513,
+   "rise_K": 0.8529235999999969
+  },
+  "U1": {
+   "T_max_C": 45.634305900000015,
+   "T_mean_C": 45.38463424527871,
+   "rise_K": 0.6343059000000153
+  }
+ },
+ "boundaries": {
+  "Heatsink on the components": {
+   "heat_out_W": 2.325740252016529,
+   "parts": {
+    "all": 2.325740252016529
+   }
+  },
+  "Still air elsewhere": {
+   "heat_out_W": 1.1772941501195793,
+   "parts": {
+    "exposed": 0.3305119791811091,
+    "exposed copper": 0.044946461361649426,
+    "masked": 0.8018357095768207
+   }
+  }
+ },
+ "grid": null,
+ "cells": null,
+ "gpu": null,
+ "timing": null,
+ "problems": [],
+ "left_out": [],
+ "region": null
+}

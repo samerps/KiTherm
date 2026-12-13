@@ -286,14 +286,20 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
     kd_map = {k: float(v) for k, v in (mat.get("dielectric_k") or {}).items()}
     levels = KM.stack_levels(board)                     # mm, bottom -> top
     bx0, by0, bx1, by1 = board.bbox
+    region, left_out = crop_region(proj, board, log)
+    if region:                          # the grid covers the region only; its edges are cut faces ("edges")
+        bx0, by0, bx1, by1 = region
     cx, cy = (bx0 + bx1) / 2, (by0 + by1) / 2
     W, H = (bx1 - bx0) * 1e-3, (by1 - by0) * 1e-3
+    skip = {d["ref"] for d in left_out}
 
     # ---- sources: body boxes and attach (KiTherm box model)
     srcs = []
     z_top = levels[-1]["z1"]
     parts = []
     for src in proj.get("sources", []):
+        if src["ref"] in skip:
+            continue
         if P.step_model(src):                           # a real part, from its STEP model
             from . import partgrid
             parts.append(partgrid.read_part(proj, board, src, cx, cy, z_top))
@@ -327,10 +333,18 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
     must_y = [-H / 2, H / 2] + [v for sdat in srcs for v in (sdat["outline"][:, 1].min(), sdat["outline"][:, 1].max())]
     must_x += [v for p in parts for v in p["lines"][0]]
     must_y += [v for p in parts for v in p["lines"][1]]
+    cl_x = lambda v: min(max(v, -W / 2), W / 2)
+    cl_y = lambda v: min(max(v, -H / 2), H / 2)
+    if region:                          # a part across the region's edge: no grid lines past it
+        must_x = [cl_x(v) for v in must_x]
+        must_y = [cl_y(v) for v in must_y]
     if h_part and h_part < h:
         zones, pads = _refine_zones(board, proj, srcs, parts, cx, cy, h_part, margin)
-        xf = local_lines(must_x + pads[0], [(a, b) for a, b, _, _ in zones], h, h_part, ratio)
-        yf = local_lines(must_y + pads[1], [(c, d) for _, _, c, d in zones], h, h_part, ratio)
+        if region:
+            pads = ([cl_x(v) for v in pads[0]], [cl_y(v) for v in pads[1]])
+            zones = [(cl_x(a), cl_x(b), cl_y(c), cl_y(d)) for a, b, c, d in zones]
+        xf = local_lines(must_x + pads[0], [(a, b) for a, b, _, _ in zones if b > a], h, h_part, ratio)
+        yf = local_lines(must_y + pads[1], [(c, d) for _, _, c, d in zones if d > c], h, h_part, ratio)
     else:
         xf = _lines(must_x, h); yf = _lines(must_y, h)
     if air is not None:                 # the air box: graded cells out to its faces
@@ -511,11 +525,61 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
                 via_groups=len(groups), z_shift=z_shift,
                 frame=dict(cx_mm=cx, cy_mm=cy, W=W, H=H))
     info["inside_board"] = inside_board
+    info["region"] = list(region) if region else None
+    info["left_out"] = left_out
     info["via_cells"] = via_cell_mask
     info["via_types"] = via_rows
     info["walls"] = walls
     return Raster(m, lv, frac=frac, sources=sources, frame=info,
                   timings=dict(read_grid=t1 - t0, vias=t2 - t1, copper=t3 - t2, sources=t4 - t3, total=t4 - t0))
+
+
+REGION_MARGIN = 0.5      # mm: a part this close to the region still counts as inside (model.py's rule)
+
+
+def extent(proj, board):
+    """(x0, y0, x1, y1, refs left out) in board mm: what the grid covers in x-y (the board's box, or the
+    region within it) and the heat sources wholly outside the region."""
+    reg, left = crop_region(proj, board, log=lambda *a: None)
+    return (*(reg or board.bbox), {d["ref"] for d in left})
+
+
+def crop_region(proj, board, log=print):
+    """(region, left_out) for geometry.region, as the mesh method takes it
+    (model.py): the rectangle [x0, y0, x1, y1] in board mm, kept within the
+    board's box; heat sources whose body lies wholly outside it (by more than
+    0.5 mm) are left out, with their heat; a part that crosses an edge is cut
+    there (its heat stays in the part inside). (None, []) without a region."""
+    from .. import project as P
+    reg = (proj.get("geometry") or {}).get("region")
+    if not reg:
+        return None, []
+    bx0, by0, bx1, by1 = board.bbox
+    rx0, ry0, rx1, ry1 = (float(v) for v in reg)
+    rx0, ry0, rx1, ry1 = max(rx0, bx0), max(ry0, by0), min(rx1, bx1), min(ry1, by1)
+    if rx1 <= rx0 or ry1 <= ry0:
+        raise ValueError("Region: the rectangle does not overlap the board")
+    m = REGION_MARGIN
+    left_out, crossed = [], []
+    for src in proj.get("sources", []):
+        fp = board.footprint(src["ref"])
+        b = src.get("body") or {}
+        if fp is None or not (b.get("w", 0) > 0 and b.get("h", 0) > 0):
+            continue
+        ol = fp.box_board((b["cx"] - b["w"] / 2, b["cy"] - b["h"] / 2, b["cx"] + b["w"] / 2, b["cy"] + b["h"] / 2))
+        xs, ys = [p[0] for p in ol], [p[1] for p in ol]
+        if max(xs) < rx0 - m or min(xs) > rx1 + m or max(ys) < ry0 - m or min(ys) > ry1 + m:
+            left_out.append(dict(ref=src["ref"], power_W=P.source_power(src), why="outside the region simulated"))
+        elif min(xs) < rx0 - 1e-6 or max(xs) > rx1 + 1e-6 or min(ys) < ry0 - 1e-6 or max(ys) > ry1 + 1e-6:
+            crossed.append(src["ref"])
+    if left_out:
+        log("note: outside the region simulated, left out (not on the grid, their heat is not in the model): "
+            + ", ".join(f"{d['ref']} ({d['power_W']:.3g} W)" for d in left_out))
+    if crossed:
+        log(f"warning: {', '.join(crossed)} cross{'es' if len(crossed) == 1 else ''} the edge of the region simulated: "
+            "only the part inside the region is on the grid, with all of its heat")
+    log(f"cropped to region x {rx0:g}..{rx1:g}, y {ry0:g}..{ry1:g} mm")
+    return (rx0, ry0, rx1, ry1), left_out
 
 
 def via_conductivities(proj, levels, groups, log=print):

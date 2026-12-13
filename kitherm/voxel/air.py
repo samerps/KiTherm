@@ -196,7 +196,7 @@ def solve_air(proj, B, log=print, settle=None, grid=None, cfl=None, relax=None, 
         srcs = report_sources(dom, new)
         hist.append(dict(it=i, res=res, sources=srcs, t=time.perf_counter() - t0))
         log(f"  it {i}: residual {res:.2e}, " + ", ".join(f"{k} {v:.2f}" for k, v in srcs.items())
-            + f"; heat in {einfo['q_in']:.3f} W, out {einfo['q_adv_out'] + einfo['q_rad']:.3f} W; "
+            + f"; heat in {einfo['q_in']:.3f} W, out {einfo['q_adv_out'] + einfo['q_rad'] + einfo.get('q_fixed_out', 0.0):.3f} W; "
             f"{time.perf_counter() - t0:.0f} s (energy {t_energy:.0f} s)")
         if not np.isfinite(res) or not all(np.isfinite(v) for v in srcs.values()):
             status = "diverged"
@@ -318,9 +318,29 @@ def results(proj, case, out_air):
         with np.errstate(divide="ignore", invalid="ignore"):
             hf = np.where(wet & (tc > 1e-3) & (A > 0), q / (A * tc), np.nan)
         faces_h[gname] = hf
+    # fixed temperatures and heat fluxes keep their faces (airdomain.held_faces): their own heat
+    held_bcs = {}
+    for d, qh, tf in AD.held_heat(dom.get("held") or [], theta):
+        f = d["faces"]
+        A = f.area
+        drawn = f.dirs >= 0
+        qs = float(qh.sum())
+        surfaces[d["group"]] = dict(heat_out_W=qs, area_mm2=float(A[drawn].sum() * 1e6),
+                                    T_mean_C=float((tf * A).sum() / A.sum()) + T_in if A.sum() > 0 else None,
+                                    T_max_C=float(tf.max()) + T_in if len(tf) else None)
+        faces_h[d["group"]] = np.full(len(f.cell), np.nan)
+        b = held_bcs.setdefault(d["name"], dict(name=d["name"], type="flux" if d["kind"] == "flux" else "fixed",
+                                                groups=[], heat_out_W=0.0, parts={}, conv_W=None, rad_W=None,
+                                                h_mode="fixed"))
+        b["groups"].append(d["group"])
+        b["heat_out_W"] += qs
+        key = d.get("part") or "all"
+        b["parts"][key] = b["parts"].get(key, 0.0) + qs
+    held_groups = {d["group"] for d in dom.get("held") or []}
     p_in = float(np.asarray(dom["q"]).sum())
     einfo = res["energy"]
-    q_out = float(einfo.get("q_adv_out", 0.0) + einfo.get("q_rad", 0.0))
+    p_in += float(einfo.get("q_flux_in", 0.0))
+    q_out = float(einfo.get("q_adv_out", 0.0) + einfo.get("q_rad", 0.0) + einfo.get("q_fixed_out", 0.0))
     err_pct = 100 * (q_out - p_in) / p_in if p_in else None
     st = dom["settings"]
     U = float(dom["U"])
@@ -367,7 +387,7 @@ def results(proj, case, out_air):
                      "temperatures are means over the last checks, ± the half range seen (band_K); the maps and "
                      "sections show the last check")
     faces = [dict(name=k, conv_W=v["conv_W"], rad_W=v["rad_W"], h_W_m2K=v["h_W_m2K"], T_mean_C=v["T_mean_C"])
-             for k, v in sorted(surfaces.items(), key=lambda kv: -kv[1]["conv_W"])]
+             for k, v in sorted(((k, v) for k, v in surfaces.items() if k not in held_groups), key=lambda kv: -kv[1]["conv_W"])]
     flowinfo = dict(engine="voxel", method="voxel " + res["turbulence"], status=res["status"],
                     settled=res["settled"], iterations=res["iterations"], cfl=res["cfl"], scheme=res["scheme"],
                     turbulence=res["turbulence"], nut_over_nu_max=res["nut_over_nu_max"], U=U,
@@ -397,8 +417,8 @@ def results(proj, case, out_air):
     airflow["parts"] = parts
     airflow["frame"] = dict(cx=fr["cx_mm"], cy=fr["cy_mm"])
     airflow["axis"] = ax
-    bcs = [dict(name="air", type="airflow", groups=sorted(surfaces), heat_out_W=q_conv + q_rad, parts={"all": q_conv + q_rad},
-                conv_W=q_conv, rad_W=q_rad, h_mode="airflow")]
+    bcs = [dict(name="air", type="airflow", groups=sorted(set(surfaces) - held_groups), heat_out_W=q_conv + q_rad,
+                parts={"all": q_conv + q_rad}, conv_W=q_conv, rad_W=q_rad, h_mode="airflow")] + list(held_bcs.values())
     t_hot = float(T[act].max())
     if res["status"] == "swaying" and sources:      # the parts' means (the field is the last check's)
         t_hot = t_hot - max(s_["T_max_last_C"] for s_ in sources) + max(s_["T_max_C"] for s_ in sources)

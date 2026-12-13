@@ -143,6 +143,10 @@ def board_info(r, proj):
     board = P.load_board(proj)
     cx, cy = r.frame["frame"]["cx_mm"], r.frame["frame"]["cy_mm"]
     outline = [[(x - cx, cy - y) for x, y in lp] for lp in board.outline]
+    reg = r.frame.get("region")
+    if reg:                             # the region's rectangle, as model.py adds it to the outline
+        x0, y0, x1, y1 = reg
+        outline.append([(x0 - cx, cy - y1), (x1 - cx, cy - y1), (x1 - cx, cy - y0), (x0 - cx, cy - y0)])
     return dict(thickness=board.thickness, outline=outline)
 
 

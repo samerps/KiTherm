@@ -1,0 +1,53 @@
+{
+ "case": "cold_plate_nomask",
+ "method": "mesh",
+ "what": "as cold_plate, solder mask off (geometry.solder_mask none)",
+ "wall_s": 66.2,
+ "T_ref_C": 25.0,
+ "energy_error_pct": 0.0004521712843390852,
+ "power_in_W": 3.5,
+ "heat_out_W": 3.500015825994952,
+ "sources": {
+  "Q2": {
+   "T_max_C": 40.93243620000004,
+   "T_mean_C": 39.032897761474366,
+   "rise_K": 15.93243620000004
+  },
+  "Q1": {
+   "T_max_C": 35.561084100000016,
+   "T_mean_C": 30.221888060926112,
+   "rise_K": 10.561084100000016
+  },
+  "L4": {
+   "T_max_C": 34.807585700000004,
+   "T_mean_C": 33.759299957029214,
+   "rise_K": 9.807585700000004
+  },
+  "U1": {
+   "T_max_C": 32.15079250000002,
+   "T_mean_C": 31.28787193835632,
+   "rise_K": 7.150792500000023
+  }
+ },
+ "boundaries": {
+  "Cold plate under the board": {
+   "heat_out_W": 3.3639183161862847,
+   "parts": {
+    "all": 3.3639183161862847
+   }
+  },
+  "Natural convection + radiation": {
+   "heat_out_W": 0.13609750980866703,
+   "parts": {
+    "all": 0.13609750980866703
+   }
+  }
+ },
+ "grid": null,
+ "cells": null,
+ "gpu": null,
+ "timing": null,
+ "problems": [],
+ "left_out": [],
+ "region": null
+}
