@@ -332,6 +332,56 @@
      "T_mean": 49.433
     }
    }
+  },
+  "mesh_fine_0.1": {
+   "rise_K": 207.991,
+   "seconds": 16.7,
+   "tets": 164961,
+   "note": "max 1.0 mm (others 0.8)"
+  },
+  "mesh_fine_0.05": {
+   "rise_K": 209.787,
+   "seconds": 43.4,
+   "tets": 305430
+  },
+  "mesh_fine_0.03": {
+   "rise_K": 210.446,
+   "seconds": 308.9,
+   "tets": 808267,
+   "note": "4.5 GB, SciPy direct"
+  },
+  "mesh_fine_0.05_max0.4": {
+   "rise_K": 209.961,
+   "seconds": 75.4,
+   "tets": 397223
+  },
+  "mesh_conv_default": {
+   "rise_K": 203.33,
+   "tets": 11353
+  },
+  "mesh_conv_quarter": {
+   "rise_K": 203.35,
+   "tets": 197015,
+   "note": "all mesh-card sizes x0.25; per-part sizes unchanged"
+  },
+  "mesh_conv_adapt6": {
+   "rise_K": 203.04,
+   "further_K": 0.45
+  },
+  "voxel_conv_0p1_cloud_shim": {
+   "rise_K": 215.4997,
+   "seconds": 5.9,
+   "cells": 307661
+  },
+  "voxel_conv_0p05_cloud_shim": {
+   "rise_K": 213.9896,
+   "seconds": 92.5,
+   "cells": 1542294
+  },
+  "independent_fv": {
+   "0.25mm": 219.16,
+   "0.2mm": 218.35,
+   "note": "plain SciPy 3D finite volumes, no KiTherm code"
   }
  }
 }
