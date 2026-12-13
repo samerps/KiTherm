@@ -1,0 +1,116 @@
+kitherm v0.3.0 · build 51 (9db4b74) · 2026-12-12 · modified
+=== adaptive mesh: pass 0 (coarse start) ===
+[     0 s] copper nets: 0 of 1 nets (0 % of the zone area), 0 of 0 vias: NO_SUCH_NET
+[     0 s] board: spokes.kicad_pcb: 30.00 x 30.00 mm, 1.600 mm thick, 2 copper layers, 1 footprints, 0 vias, 4 zone polygons, 4 track segments
+[     0 s] stack-up (bottom -> top): B.Cu 35 um, dielectric 1 1530 um, F.Cu 35 um
+[     0 s] geometry from cache (4 volumes): board construction and fragment skipped
+[     0 s] surfaces: bottom_bare (900.00 mm2), edges (183.60 mm2), src_U1_sides (17.36 mm2), src_U1_top (16.00 mm2), top_bare (884.00 mm2)
+[     0 s] element sizes per part (mm): U1 near 0.4 inside 0.25; copper 0.84, max 1.4
+[     0 s] geometry ready in 0 s; meshing surfaces ...
+[     0 s] surface mesh: 6810 triangles in 0 s; meshing volume ...
+[     0 s] volume mesher: Delaunay (HXT if it fails), Gmsh threads 4
+[     0 s] volume mesh done in 0 s
+[     0 s] mesh quality check: no degenerate tetrahedra
+[     1 s] mesh: 4280 nodes, 17128 tetrahedra in 0.5 s, peak memory 78 MB -> /home/user/KiTherm/case_studies/voxel_parts/thermal_sim/bias_nocu_fixed/model.msh
+SPARTA solver: SPARTA is not installed, using SciPy's direct solver on our own FE assembly (slower; pip install sparta-solver)
+converting mesh (binary) ...
+mesh converted: 4280 nodes, 17128 elements, 5704 boundary elements
+note: boundary 'Fixed h': surfaces not in this model (skipped): top_cu, bottom_cu
+running SPARTA for case 'conv_adapt6' (our own FE assembly, fem.py) ...
+4280 nodes, 17128 tets, 5704 boundary faces, 0 fixed nodes, 52798 nonzeros; solver scipy-direct
+  solver scipy-direct, nodes 4280, tets 17128, nnz 52798, read_s 0.00271, assemble_s 0.126, solve_s 0.0986, Tmax_C 223, fixed_load_W 0, write_s 0.0289
+SPARTA solver peak memory 93 MB (4280 nodes, own)
+pass 0: 17128 tets, 4280 nodes, mesh 0.8 s, solve 0.4 s, estimated error 23.67 %; Tmax U1 223.26 C
+next sizes: 0.263..1.4 mm (5-95 %), about 1.80 x the elements, estimated error 23.7 -> 12.4 %
+=== adaptive mesh: pass 1 (refinement 1) ===
+[     0 s] copper nets: 0 of 1 nets (0 % of the zone area), 0 of 0 vias: NO_SUCH_NET
+[     0 s] board: spokes.kicad_pcb: 30.00 x 30.00 mm, 1.600 mm thick, 2 copper layers, 1 footprints, 0 vias, 4 zone polygons, 4 track segments
+[     0 s] stack-up (bottom -> top): B.Cu 35 um, dielectric 1 1530 um, F.Cu 35 um
+[     0 s] geometry from cache (4 volumes): board construction and fragment skipped
+[     0 s] surfaces: bottom_bare (900.00 mm2), edges (183.60 mm2), src_U1_sides (17.36 mm2), src_U1_top (16.00 mm2), top_bare (884.00 mm2)
+[     0 s] element sizes: from the error estimate on the previous mesh (17128 tets), 0.285..1.4 mm (5-95 %), max 1.4
+[     0 s] geometry ready in 0 s; meshing surfaces ...
+[     0 s] surface mesh: 6009 triangles in 0 s; meshing volume ...
+[     0 s] volume mesher: Delaunay (HXT if it fails), Gmsh threads 4
+[     0 s] volume mesh done in 0 s
+[     0 s] mesh quality check: no degenerate tetrahedra
+[     0 s] mesh: 3726 nodes, 14725 tetrahedra in 0.5 s, peak memory 94 MB -> /home/user/KiTherm/case_studies/voxel_parts/thermal_sim/bias_nocu_fixed/model.msh
+SPARTA solver: SPARTA is not installed, using SciPy's direct solver on our own FE assembly (slower; pip install sparta-solver)
+converting mesh (binary) ...
+mesh converted: 3726 nodes, 14725 elements, 5134 boundary elements
+note: boundary 'Fixed h': surfaces not in this model (skipped): top_cu, bottom_cu
+running SPARTA for case 'conv_adapt6' (our own FE assembly, fem.py) ...
+3726 nodes, 14725 tets, 5134 boundary faces, 0 fixed nodes, 45760 nonzeros; solver scipy-direct
+  solver scipy-direct, nodes 3726, tets 14725, nnz 45760, read_s 0.00171, assemble_s 0.0349, solve_s 0.0507, Tmax_C 227, fixed_load_W 0, write_s 0.025
+SPARTA solver peak memory 105 MB (3726 nodes, own)
+pass 1: 14725 tets, 3726 nodes, mesh 0.6 s, solve 0.2 s, estimated error 20.51 %, Tmax changed 4.505 K; Tmax U1 227.32 C
+next sizes: 0.2..1.4 mm (5-95 %), about 1.80 x the elements, estimated error 20.5 -> 11.8 %
+=== adaptive mesh: pass 2 (refinement 2) ===
+[     0 s] copper nets: 0 of 1 nets (0 % of the zone area), 0 of 0 vias: NO_SUCH_NET
+[     0 s] board: spokes.kicad_pcb: 30.00 x 30.00 mm, 1.600 mm thick, 2 copper layers, 1 footprints, 0 vias, 4 zone polygons, 4 track segments
+[     0 s] stack-up (bottom -> top): B.Cu 35 um, dielectric 1 1530 um, F.Cu 35 um
+[     0 s] geometry from cache (4 volumes): board construction and fragment skipped
+[     0 s] surfaces: bottom_bare (900.00 mm2), edges (183.60 mm2), src_U1_sides (17.36 mm2), src_U1_top (16.00 mm2), top_bare (884.00 mm2)
+[     0 s] element sizes: from the error estimate on the previous mesh (14725 tets), 0.227..1.4 mm (5-95 %), max 1.4
+[     0 s] geometry ready in 0 s; meshing surfaces ...
+[     0 s] surface mesh: 5501 triangles in 0 s; meshing volume ...
+[     0 s] volume mesher: Delaunay (HXT if it fails), Gmsh threads 4
+[     0 s] volume mesh done in 0 s
+[     0 s] mesh quality check: no degenerate tetrahedra
+[     0 s] mesh: 3316 nodes, 12844 tetrahedra in 0.4 s, peak memory 105 MB -> /home/user/KiTherm/case_studies/voxel_parts/thermal_sim/bias_nocu_fixed/model.msh
+SPARTA solver: SPARTA is not installed, using SciPy's direct solver on our own FE assembly (slower; pip install sparta-solver)
+converting mesh (binary) ...
+mesh converted: 3316 nodes, 12844 elements, 4660 boundary elements
+note: boundary 'Fixed h': surfaces not in this model (skipped): top_cu, bottom_cu
+running SPARTA for case 'conv_adapt6' (our own FE assembly, fem.py) ...
+3316 nodes, 12844 tets, 4660 boundary faces, 0 fixed nodes, 40294 nonzeros; solver scipy-direct
+  solver scipy-direct, nodes 3316, tets 12844, nnz 40294, read_s 0.00164, assemble_s 0.0296, solve_s 0.0363, Tmax_C 228, fixed_load_W 0, write_s 0.0168
+SPARTA solver peak memory 105 MB (3316 nodes, own)
+pass 2: 12844 tets, 3316 nodes, mesh 0.6 s, solve 0.1 s, estimated error 19.74 %, Tmax changed 1.216 K (further passes would move it about 0.4507 K more); Tmax U1 228.46 C
+next sizes: 0.167..1.4 mm (5-95 %), about 1.80 x the elements, estimated error 19.7 -> 12.0 %
+=== adaptive mesh: pass 3 (refinement 3) ===
+[     0 s] copper nets: 0 of 1 nets (0 % of the zone area), 0 of 0 vias: NO_SUCH_NET
+[     0 s] board: spokes.kicad_pcb: 30.00 x 30.00 mm, 1.600 mm thick, 2 copper layers, 1 footprints, 0 vias, 4 zone polygons, 4 track segments
+[     0 s] stack-up (bottom -> top): B.Cu 35 um, dielectric 1 1530 um, F.Cu 35 um
+[     0 s] geometry from cache (4 volumes): board construction and fragment skipped
+[     0 s] surfaces: bottom_bare (900.00 mm2), edges (183.60 mm2), src_U1_sides (17.36 mm2), src_U1_top (16.00 mm2), top_bare (884.00 mm2)
+[     0 s] element sizes: from the error estimate on the previous mesh (12844 tets), 0.193..1.4 mm (5-95 %), max 1.4
+[     0 s] geometry ready in 0 s; meshing surfaces ...
+[     0 s] surface mesh: 5131 triangles in 0 s; meshing volume ...
+[     0 s] volume mesher: Delaunay (HXT if it fails), Gmsh threads 4
+[     0 s] volume mesh done in 0 s
+[     0 s] mesh quality check: no degenerate tetrahedra
+[     0 s] mesh: 2990 nodes, 11297 tetrahedra in 0.4 s, peak memory 105 MB -> /home/user/KiTherm/case_studies/voxel_parts/thermal_sim/bias_nocu_fixed/model.msh
+SPARTA solver: SPARTA is not installed, using SciPy's direct solver on our own FE assembly (slower; pip install sparta-solver)
+converting mesh (binary) ...
+mesh converted: 2990 nodes, 11297 elements, 4368 boundary elements
+note: boundary 'Fixed h': surfaces not in this model (skipped): top_cu, bottom_cu
+running SPARTA for case 'conv_adapt6' (our own FE assembly, fem.py) ...
+2990 nodes, 11297 tets, 4368 boundary faces, 0 fixed nodes, 35930 nonzeros; solver scipy-direct
+  solver scipy-direct, nodes 2990, tets 11297, nnz 35930, read_s 0.00217, assemble_s 0.0421, solve_s 0.0383, Tmax_C 228, fixed_load_W 0, write_s 0.03
+SPARTA solver peak memory 105 MB (2990 nodes, own)
+pass 3: 11297 tets, 2990 nodes, mesh 0.6 s, solve 0.2 s, estimated error 19.85 %, Tmax changed 0.115 K; Tmax U1 228.45 C
+next sizes: 0.152..1.4 mm (5-95 %), about 1.80 x the elements, estimated error 19.8 -> 12.6 %
+=== adaptive mesh: pass 4 (refinement 4) ===
+[     0 s] copper nets: 0 of 1 nets (0 % of the zone area), 0 of 0 vias: NO_SUCH_NET
+[     0 s] board: spokes.kicad_pcb: 30.00 x 30.00 mm, 1.600 mm thick, 2 copper layers, 1 footprints, 0 vias, 4 zone polygons, 4 track segments
+[     0 s] stack-up (bottom -> top): B.Cu 35 um, dielectric 1 1530 um, F.Cu 35 um
+[     0 s] geometry from cache (4 volumes): board construction and fragment skipped
+[     0 s] surfaces: bottom_bare (900.00 mm2), edges (183.60 mm2), src_U1_sides (17.36 mm2), src_U1_top (16.00 mm2), top_bare (884.00 mm2)
+[     0 s] element sizes: from the error estimate on the previous mesh (11297 tets), 0.181..1.4 mm (5-95 %), max 1.4
+[     0 s] geometry ready in 0 s; meshing surfaces ...
+[     0 s] surface mesh: 4833 triangles in 0 s; meshing volume ...
+[     0 s] volume mesher: Delaunay (HXT if it fails), Gmsh threads 4
+[     0 s] volume mesh done in 0 s
+[     0 s] mesh quality check: no degenerate tetrahedra
+[     0 s] mesh: 2730 nodes, 10031 tetrahedra in 0.4 s, peak memory 105 MB -> /home/user/KiTherm/case_studies/voxel_parts/thermal_sim/bias_nocu_fixed/model.msh
+SPARTA solver: SPARTA is not installed, using SciPy's direct solver on our own FE assembly (slower; pip install sparta-solver)
+converting mesh (binary) ...
+mesh converted: 2730 nodes, 10031 elements, 4126 boundary elements
+note: boundary 'Fixed h': surfaces not in this model (skipped): top_cu, bottom_cu
+running SPARTA for case 'conv_adapt6' (our own FE assembly, fem.py) ...
+2730 nodes, 10031 tets, 4126 boundary faces, 0 fixed nodes, 32376 nonzeros; solver scipy-direct
+  solver scipy-direct, nodes 2730, tets 10031, nnz 32376, read_s 0.00201, assemble_s 0.0288, solve_s 0.0312, Tmax_C 228, fixed_load_W 0, write_s 0.0263
+SPARTA solver peak memory 105 MB (2730 nodes, own)
+pass 4: 10031 tets, 2730 nodes, mesh 0.6 s, solve 0.1 s, estimated error 20.41 %, Tmax changed 0.414 K; Tmax U1 228.04 C
+adaptive mesh converged after 4 refinement pass(es)

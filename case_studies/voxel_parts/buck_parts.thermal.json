@@ -1,0 +1,667 @@
+{
+ "version": 1,
+ "board": "../../examples/buck_dcdc/buck_dcdc.kicad_pcb",
+ "output_dir": "thermal_sim/buck_parts",
+ "case": "baseline",
+ "materials": {
+  "copper_k": 398,
+  "dielectric_k": {
+   "dielectric 1": 0.3,
+   "dielectric 2": 0.3,
+   "dielectric 3": 0.3
+  },
+  "via_plating": 0.025,
+  "via_fill_k": 0,
+  "finish": "hasl",
+  "mask_k": 0.25
+ },
+ "geometry": {
+  "copper_source": "kicad",
+  "nets": {
+   "mode": "all"
+  },
+  "include_tracks": true,
+  "include_zones": true,
+  "include_vias": true,
+  "custom_pads": true,
+  "region": null,
+  "solder_mask": "board"
+ },
+ "sources": [
+  {
+   "ref": "Q2",
+   "power": 2,
+   "preset": "smd_package",
+   "contact": "pads",
+   "body": {
+    "w": 6.15,
+    "h": 5.15,
+    "cx": 0,
+    "cy": 0,
+    "t": 1.03,
+    "k": 20
+   },
+   "attach": {
+    "t": 0.05,
+    "k": 58
+   },
+   "body_model": {
+    "enabled": true,
+    "file": "",
+    "split": {
+     "1": [
+      "d2d1c7"
+     ],
+     "die": {}
+    },
+    "solids": [
+     {
+      "id": "s1",
+      "name": "TDSON_8_1",
+      "rgb": [
+       38,
+       37,
+       37
+      ],
+      "volume_mm3": 24.042274036279597,
+      "role": "conductor",
+      "material": "Mold compound (package)",
+      "k": 0.8,
+      "power": 0.0
+     },
+     {
+      "id": "s1cd2d1c7",
+      "name": "TDSON_8_1: silver parts (5)",
+      "rgb": [
+       210,
+       209,
+       199
+      ],
+      "volume_mm3": 5.13644234742269,
+      "role": "conductor",
+      "material": "Copper alloy leadframe (C194)",
+      "k": 260.0,
+      "power": 0.0
+     },
+     {
+      "id": "die",
+      "name": "die (added)",
+      "rgb": [
+       70,
+       70,
+       90
+      ],
+      "volume_mm3": 1.3673250000000001,
+      "role": "source",
+      "material": "Silicon",
+      "k": 149.0,
+      "power": 2.0
+     },
+     {
+      "id": "die_attach",
+      "name": "die attach (added)",
+      "rgb": [
+       200,
+       200,
+       205
+      ],
+      "volume_mm3": 0.13673250000000015,
+      "role": "conductor",
+      "material": "Silver epoxy",
+      "k": 11.0,
+      "power": 0.0
+     }
+    ],
+    "key": "/tmp/kicad3d/Package_TO_SOT_SMD.3dshapes/TDSON-8-1.step|1797114421320709878|120487",
+    "path": "${KICAD10_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/TDSON-8-1.step"
+   }
+  },
+  {
+   "ref": "Q1",
+   "power": 0.5,
+   "preset": "smd_package",
+   "contact": "pads",
+   "body": {
+    "w": 6.15,
+    "h": 5.15,
+    "cx": 0,
+    "cy": 0,
+    "t": 1.03,
+    "k": 20
+   },
+   "attach": {
+    "t": 0.05,
+    "k": 58
+   },
+   "body_model": {
+    "enabled": true,
+    "file": "",
+    "split": {
+     "1": [
+      "d2d1c7"
+     ],
+     "die": {}
+    },
+    "solids": [
+     {
+      "id": "s1",
+      "name": "TDSON_8_1",
+      "rgb": [
+       38,
+       37,
+       37
+      ],
+      "volume_mm3": 24.042274036279597,
+      "role": "conductor",
+      "material": "Mold compound (package)",
+      "k": 0.8,
+      "power": 0.0
+     },
+     {
+      "id": "s1cd2d1c7",
+      "name": "TDSON_8_1: silver parts (5)",
+      "rgb": [
+       210,
+       209,
+       199
+      ],
+      "volume_mm3": 5.13644234742269,
+      "role": "conductor",
+      "material": "Copper alloy leadframe (C194)",
+      "k": 260.0,
+      "power": 0.0
+     },
+     {
+      "id": "die",
+      "name": "die (added)",
+      "rgb": [
+       70,
+       70,
+       90
+      ],
+      "volume_mm3": 1.3673250000000001,
+      "role": "source",
+      "material": "Silicon",
+      "k": 149.0,
+      "power": 0.5
+     },
+     {
+      "id": "die_attach",
+      "name": "die attach (added)",
+      "rgb": [
+       200,
+       200,
+       205
+      ],
+      "volume_mm3": 0.13673250000000015,
+      "role": "conductor",
+      "material": "Silver epoxy",
+      "k": 11.0,
+      "power": 0.0
+     }
+    ],
+    "key": "/tmp/kicad3d/Package_TO_SOT_SMD.3dshapes/TDSON-8-1.step|1797114421320709878|120487",
+    "path": "${KICAD10_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/TDSON-8-1.step"
+   }
+  },
+  {
+   "ref": "L4",
+   "power": 0.5,
+   "preset": "smd_package",
+   "contact": "pads",
+   "body": {
+    "w": 10.92,
+    "h": 10.3,
+    "cx": 0,
+    "cy": 0,
+    "t": 4,
+    "k": 20
+   },
+   "attach": {
+    "t": 0.05,
+    "k": 58
+   },
+   "body_model": {
+    "enabled": true,
+    "file": "",
+    "split": {},
+    "solids": [
+     {
+      "id": "s1",
+      "name": "solid 1",
+      "rgb": [
+       128,
+       128,
+       128
+      ],
+      "volume_mm3": 413.7510000000001,
+      "role": "source",
+      "material": "Moulded inductor body (effective)",
+      "k": 5.0,
+      "power": 0.5
+     },
+     {
+      "id": "s2",
+      "name": "solid 2",
+      "rgb": [
+       192,
+       192,
+       192
+      ],
+      "volume_mm3": 8.580000000000005,
+      "role": "conductor",
+      "material": "Copper",
+      "k": 398.0,
+      "power": 0.0
+     },
+     {
+      "id": "s3",
+      "name": "solid 3",
+      "rgb": [
+       192,
+       192,
+       192
+      ],
+      "volume_mm3": 8.580000000000005,
+      "role": "conductor",
+      "material": "Copper",
+      "k": 398.0,
+      "power": 0.0
+     },
+     {
+      "id": "s4",
+      "name": "solid 4",
+      "rgb": [
+       192,
+       192,
+       192
+      ],
+      "volume_mm3": 3.4658000000000055,
+      "role": "conductor",
+      "material": "Copper",
+      "k": 398.0,
+      "power": 0.0
+     },
+     {
+      "id": "s5",
+      "name": "solid 5",
+      "rgb": [
+       192,
+       192,
+       192
+      ],
+      "volume_mm3": 3.4658000000000015,
+      "role": "conductor",
+      "material": "Copper",
+      "k": 398.0,
+      "power": 0.0
+     }
+    ],
+    "key": "embed:IHLP-4040DZ.step:92754af439ef629c",
+    "path": "kicad-embed://IHLP-4040DZ.step"
+   }
+  },
+  {
+   "ref": "U1",
+   "power": 0.5,
+   "preset": "smd_package",
+   "contact": "pads",
+   "body": {
+    "w": 3.5,
+    "h": 4.5,
+    "cx": 0,
+    "cy": 0,
+    "t": 0.9,
+    "k": 20
+   },
+   "attach": {
+    "t": 0.05,
+    "k": 58
+   },
+   "body_model": {
+    "enabled": true,
+    "file": "",
+    "split": {},
+    "solids": [
+     {
+      "id": "s1",
+      "name": "BODY-QFN_AF0",
+      "rgb": [
+       70,
+       70,
+       70
+      ],
+      "volume_mm3": 12.242497075878427,
+      "role": "source",
+      "material": "IC package body (effective)",
+      "k": 20.0,
+      "power": 0.5
+     },
+     {
+      "id": "s2",
+      "name": "FRAME-RGY0020B_AF0_3",
+      "rgb": [
+       211,
+       84,
+       17
+      ],
+      "volume_mm3": 1.244875,
+      "role": "conductor",
+      "material": "Copper alloy leadframe (C194)",
+      "k": 260.0,
+      "power": 0.0
+     },
+     {
+      "id": "s3",
+      "name": "FRAME-RGY0020B_AF0_4",
+      "rgb": [
+       211,
+       84,
+       17
+      ],
+      "volume_mm3": 0.017658738521234042,
+      "role": "conductor",
+      "material": "Copper alloy leadframe (C194)",
+      "k": 260.0,
+      "power": 0.0
+     },
+     {
+      "id": "s4",
+      "name": "FRAME-RGY0020B_AF0_5",
+      "rgb": [
+       211,
+       84,
+       17
+      ],
+      "volume_mm3": 0.017658738521234042,
+      "role": "conductor",
+      "material": "Copper alloy leadframe (C194)",
+      "k": 260.0,
+      "power": 0.0
+     },
+     {
+      "id": "s5",
+      "name": "FRAME-RGY0020B_AF0_6",
+      "rgb": [
+       211,
+       84,
+       17
+      ],
+      "volume_mm3": 0.017658738521234046,
+      "role": "conductor",
+      "material": "Copper alloy leadframe (C194)",
+      "k": 260.0,
+      "power": 0.0
+     },
+     {
+      "id": "s6",
+      "name": "FRAME-RGY0020B_AF0_7",
+      "rgb": [
+       211,
+       84,
+       17
+      ],
+      "volume_mm3": 0.017658738521234046,
+      "role": "conductor",
+      "material": "Copper alloy leadframe (C194)",
+      "k": 260.0,
+      "power": 0.0
+     },
+     {
+      "id": "s7",
+      "name": "FRAME-RGY0020B_AF0_8",
+      "rgb": [
+       211,
+       84,
+       17
+      ],
+      "volume_mm3": 0.017658738521234046,
+      "role": "conductor",
+      "material": "Copper alloy leadframe (C194)",
+      "k": 260.0,
+      "power": 0.0
+     },
+     {
+      "id": "s8",
+      "name": "FRAME-RGY0020B_AF0_9",
+      "rgb": [
+       211,
+       84,
+       17
+      ],
+      "volume_mm3": 0.017658738521234042,
+      "role": "conductor",
+      "material": "Copper alloy leadframe (C194)",
+      "k": 260.0,
+      "power": 0.0
+     },
+     {
+      "id": "s9",
+      "name": "FRAME-RGY0020B_AF0_10",
+      "rgb": [
+       211,
+       84,
+       17
+      ],
+      "volume_mm3": 0.017658738521234042,
+      "role": "conductor",
+      "material": "Copper alloy leadframe (C194)",
+      "k": 260.0,
+      "power": 0.0
+     },
+     {
+      "id": "s10",
+      "name": "FRAME-RGY0020B_AF0_11",
+      "rgb": [
+       211,
+       84,
+       17
+      ],
+      "volume_mm3": 0.017658738521234046,
+      "role": "conductor",
+      "material": "Copper alloy leadframe (C194)",
+      "k": 260.0,
+      "power": 0.0
+     },
+     {
+      "id": "s11",
+      "name": "FRAME-RGY0020B_AF0_12",
+      "rgb": [
+       211,
+       84,
+       17
+      ],
+      "volume_mm3": 0.017658738521234046,
+      "role": "conductor",
+      "material": "Copper alloy leadframe (C194)",
+      "k": 260.0,
+      "power": 0.0
+     },
+     {
+      "id": "s12",
+      "name": "FRAME-RGY0020B_AF0_13",
+      "rgb": [
+       211,
+       84,
+       17
+      ],
+      "volume_mm3": 0.017658738521234046,
+      "role": "conductor",
+      "material": "Copper alloy leadframe (C194)",
+      "k": 260.0,
+      "power": 0.0
+     },
+     {
+      "id": "s13",
+      "name": "FRAME-RGY0020B_AF0_14",
+      "rgb": [
+       211,
+       84,
+       17
+      ],
+      "volume_mm3": 0.017658738521234046,
+      "role": "conductor",
+      "material": "Copper alloy leadframe (C194)",
+      "k": 260.0,
+      "power": 0.0
+     },
+     {
+      "id": "s14",
+      "name": "FRAME-RGY0020B_AF0_15",
+      "rgb": [
+       211,
+       84,
+       17
+      ],
+      "volume_mm3": 0.017658738521234042,
+      "role": "conductor",
+      "material": "Copper alloy leadframe (C194)",
+      "k": 260.0,
+      "power": 0.0
+     },
+     {
+      "id": "s15",
+      "name": "FRAME-RGY0020B_AF0_16",
+      "rgb": [
+       211,
+       84,
+       17
+      ],
+      "volume_mm3": 0.017658738521234042,
+      "role": "conductor",
+      "material": "Copper alloy leadframe (C194)",
+      "k": 260.0,
+      "power": 0.0
+     },
+     {
+      "id": "s16",
+      "name": "FRAME-RGY0020B_AF0_17",
+      "rgb": [
+       211,
+       84,
+       17
+      ],
+      "volume_mm3": 0.017658738521234046,
+      "role": "conductor",
+      "material": "Copper alloy leadframe (C194)",
+      "k": 260.0,
+      "power": 0.0
+     },
+     {
+      "id": "s17",
+      "name": "FRAME-RGY0020B_AF0_18",
+      "rgb": [
+       211,
+       84,
+       17
+      ],
+      "volume_mm3": 0.017658738521234042,
+      "role": "conductor",
+      "material": "Copper alloy leadframe (C194)",
+      "k": 260.0,
+      "power": 0.0
+     },
+     {
+      "id": "s18",
+      "name": "FRAME-RGY0020B_AF0_19",
+      "rgb": [
+       211,
+       84,
+       17
+      ],
+      "volume_mm3": 0.017658738521234042,
+      "role": "conductor",
+      "material": "Copper alloy leadframe (C194)",
+      "k": 260.0,
+      "power": 0.0
+     },
+     {
+      "id": "s19",
+      "name": "FRAME-RGY0020B_AF0_20",
+      "rgb": [
+       211,
+       84,
+       17
+      ],
+      "volume_mm3": 0.01765873852123405,
+      "role": "conductor",
+      "material": "Copper alloy leadframe (C194)",
+      "k": 260.0,
+      "power": 0.0
+     },
+     {
+      "id": "s20",
+      "name": "FRAME-RGY0020B_AF0_21",
+      "rgb": [
+       211,
+       84,
+       17
+      ],
+      "volume_mm3": 0.01765873852123405,
+      "role": "conductor",
+      "material": "Copper alloy leadframe (C194)",
+      "k": 260.0,
+      "power": 0.0
+     },
+     {
+      "id": "s21",
+      "name": "FRAME-RGY0020B_AF0_22",
+      "rgb": [
+       211,
+       84,
+       17
+      ],
+      "volume_mm3": 0.01765873852123405,
+      "role": "conductor",
+      "material": "Copper alloy leadframe (C194)",
+      "k": 260.0,
+      "power": 0.0
+     },
+     {
+      "id": "s22",
+      "name": "FRAME-RGY0020B_AF0_23",
+      "rgb": [
+       211,
+       84,
+       17
+      ],
+      "volume_mm3": 0.01765873852123405,
+      "role": "conductor",
+      "material": "Copper alloy leadframe (C194)",
+      "k": 260.0,
+      "power": 0.0
+     }
+    ],
+    "key": "embed:RGY0020B_ASM.stp:26d0ebbcd12fef65",
+    "path": "kicad-embed://RGY0020B_ASM.stp"
+   }
+  }
+ ],
+ "boundaries": [
+  {
+   "name": "Natural convection + radiation",
+   "type": "convection",
+   "h_mode": "natural",
+   "h": 10,
+   "emissivity": 0.9,
+   "surfaces": [
+    "top_cu",
+    "top_bare",
+    "bottom_cu",
+    "bottom_bare",
+    "edges",
+    "sources_top",
+    "sources_sides"
+   ]
+  }
+ ],
+ "ambient_C": 25,
+ "solver": {
+  "linear_tolerance": "auto"
+ },
+ "mesh": {
+  "fine": 0.1,
+  "copper": 0.5,
+  "max": 2.265
+ }
+}

@@ -70,6 +70,10 @@ def read_part(proj, board, src, cx, cy, z_top):
         q = (p @ T[:, :3].T + T[:, 3]) * 1e-3
         solids.append(dict(id=w["id"], name=w["name"], k=float(w["k"]), tri=q[t],
                            power=float(w.get("power") or 0) if w["role"] == "source" else 0.0))
+    # overlap order: the STEP file's order (the mesh method's fragment: later
+    # solids win), the added die and its attach last (cut out of the others)
+    order = {r["id"]: n for n, r in enumerate(info["rows"])}
+    solids.sort(key=lambda sd: (sd["id"] in ("die_attach", "die"), sd["id"] == "die", order.get(sd["id"], 1 << 20)))
     side = fp.side
     sgn = 1 if side == "top" else -1
     base = z_top * 1e-3 if side == "top" else 0.0
@@ -129,51 +133,104 @@ def merge_levels(levels, tol=5e-6):
     return out
 
 
-def fill_part(part, g, zc, xf, yf, s, kx, ky, kz, q, fill, coverage):
+def _subcells(edges_list, xs_f, ys, n_rows):
+    """Sub-cells inside an outline: [len(ys), len(xs_f) - 1] booleans, a sub-cell
+    being inside when its sub-row's even-odd intervals cover half of it."""
+    from .raster import row_intervals, cell_lengths
+    r, a, b = row_intervals(edges_list, ys)
+    L = cell_lengths(r, a, b, xs_f, n_rows)
+    return L >= 0.5 * np.diff(xs_f)[None, :]
+
+
+def _window(f, lo, hi):
+    """Cell index range [i0, i1) of faces f that overlaps [lo, hi]."""
+    i0 = max(0, int(np.searchsorted(f, lo, side="right")) - 1)
+    i1 = min(len(f) - 1, int(np.searchsorted(f, hi, side="left")))
+    return i0, max(i0 + 1, i1)
+
+
+def fill_part(part, g, zc, xf, yf, s, kx, ky, kz, q, fill, coverage=None):
     """Write one part into the grid. zc: cell mid-heights from the board's bottom (m).
-    Returns the masks {solid id: cells} and the solder's cells."""
+
+    Each cell layer is sampled on s x s sub-cells per cell (at the layer's
+    mid-height). A sub-cell belongs to the last solid (in the Part models
+    step's order, the added die and its attach last) whose outline covers it,
+    else to the solder: where solids overlap, the later one wins, as in the
+    mesh method's fragment (model.py: later groups win overlaps; the die is cut
+    out of the solids it sits in). A cell at least half filled is part of the
+    part; its empty sub-cells take the cell's main material, and its
+    conductivities mix the materials it holds the way the copper does
+    (raster.mix): along x, sub-rows in parallel, each a series of its sub-cells;
+    along y the same; along z every sub-cell in parallel. A heat-making solid's
+    power goes to its sub-cells' volume share.
+
+    Returns the masks {solid id: cells where it is the main material}, the
+    solder's cells and {solid id: volume share per cell} for the solids that
+    make heat."""
     nz, ny, nx = kx.shape
     vol = g.volumes()
-    own = {sd["id"]: np.zeros(kx.shape, bool) for sd in part["solids"]}
+    sol = part["solids"]
+    ns = len(sol)
+    own = {sd["id"]: np.zeros(kx.shape, bool) for sd in sol}
+    share = {sd["id"]: np.zeros(kx.shape) for sd in sol if sd["power"] > 0}
     att = np.zeros(kx.shape, bool)
     base_side = part["side"] == "top"
     z0, z1 = part["box"][0][2], part["box"][1][2]
     zs = [h for _, h in part["solder"]]
     reach = max(zs) if zs else 0.0
     zb = part["zb"]
+    # the window of cells the part (and its solder) can reach
+    pts = [p for p, _ in part["solder"]] + [sd["tri"][..., :2].reshape(-1, 2) for sd in sol]
+    allp = np.concatenate(pts)
+    i0, i1 = _window(xf, allp[:, 0].min(), allp[:, 0].max())
+    j0, j1 = _window(yf, allp[:, 1].min(), allp[:, 1].max())
+    wx, wy = xf[i0:i1 + 1], yf[j0:j1 + 1]
+    mx, my = i1 - i0, j1 - j0
+    t = (np.arange(s) + 0.5) / s
+    ys = (wy[:-1, None] + t[None, :] * np.diff(wy)[:, None]).ravel()           # sub-row centres
+    xs_f = np.concatenate([wx[:-1, None] + (np.arange(s)[None, :] / s) * np.diff(wx)[:, None], ]).ravel()
+    xs_f = np.append(xs_f, wx[-1])                                             # sub-column faces
+    ks_all = np.array([sd["k"] for sd in sol] + [part["ks"]])
+    win = (slice(j0, j1), slice(i0, i1))
     for k in range(nz):
         z = zc[k]
         h = (z - zb) if base_side else (zb - z)
         if h <= 0 or (h > reach and not (z0 < z < z1)):
             continue
-        shares = []
-        for sd in part["solids"]:
-            e = slice_edges(sd["tri"], z)
-            if len(e):
-                Lx, _ = coverage([e], xf, yf, s)
-                shares.append(np.clip(Lx / g.dx[None, :], 0, 1).reshape(ny, s, nx).mean(axis=1))
-            else:
-                shares.append(np.zeros((ny, nx)))
-        F = np.stack(shares)
-        tot = F.sum(0)
-        solid = tot >= 0.5
-        who = F.argmax(0)
-        for n, sd in enumerate(part["solids"]):
-            m = solid & (who == n)
-            own[sd["id"]][k] = m
-            kx[k][m] = ky[k][m] = kz[k][m] = sd["k"]
-            fill[k][m] = 1.0
+        lab = np.full((my * s, mx * s), -1, np.int16)
         here = [[p] for p, top in part["solder"] if h < top]
         if here:
-            Lx, _ = coverage(here, xf, yf, s)
-            f = np.clip(Lx / g.dx[None, :], 0, 1).reshape(ny, s, nx).mean(axis=1)
-            m = (f >= 0.5) & ~solid
-            att[k] = m
-            kx[k][m] = ky[k][m] = kz[k][m] = part["ks"]
-            fill[k][m] = 1.0
-    for sd in part["solids"]:
+            lab[_subcells(here, xs_f, ys, my * s)] = ns
+        for n, sd in enumerate(sol):
+            e = slice_edges(sd["tri"], z)
+            if len(e):
+                lab[_subcells([e], xs_f, ys, my * s)] = n
+        if (lab < 0).all():
+            continue
+        L = lab.reshape(my, s, mx, s)
+        cnt = np.stack([(L == n).sum(axis=(1, 3)) for n in range(ns + 1)])       # [ns + 1, my, mx]
+        filled = cnt.sum(0) >= 0.5 * s * s
+        if not filled.any():
+            continue
+        main = cnt.argmax(0)
+        # empty sub-cells of a filled cell take its main material
+        Lf = np.where(L < 0, main[:, None, :, None], L)
+        K = ks_all[Lf]                                                          # [my, s, mx, s]
+        kx_w = (s / (1.0 / K).sum(axis=3)).mean(axis=1)                         # rows of series, in parallel
+        ky_w = (s / (1.0 / K).sum(axis=1)).mean(axis=2)
+        kz_w = K.mean(axis=(1, 3))
+        for arr, val in ((kx, kx_w), (ky, ky_w), (kz, kz_w)):
+            a = arr[k][win]
+            a[filled] = val[filled]
+        fill[k][win][filled] = 1.0
+        for n, sd in enumerate(sol):
+            own[sd["id"]][k][win] = filled & (main == n)
+            if sd["id"] in share:
+                share[sd["id"]][k][win] = np.where(filled, cnt[n] / (s * s), 0.0)
+        att[k][win] = filled & (main == ns)
+    for sd in sol:
         if sd["power"] > 0:
-            v = vol * own[sd["id"]]
+            v = vol * share[sd["id"]]
             if v.sum() <= 0:
                 raise ValueError(f"{part['ref']}: '{sd['name']}' makes heat but fills no cell; use smaller cells")
             q += sd["power"] * v / v.sum()

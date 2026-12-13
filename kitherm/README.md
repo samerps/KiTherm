@@ -1792,10 +1792,19 @@ tolerance, the adaptive mesh, dense via arrays as blocks); the features the
 voxel method has no answer for yet are greyed out with a note (the KiCad
 copper export).
 
-**Voxel grid** (step 7) holds the grid's three settings (`"voxel"` in the
-project file): the **cell size** in the board's plane (0.2 mm), the
-largest **dielectric cell** height (0.2 mm), and the cell height **inside
-the parts** (0.1 mm). It shows the grid's size, its memory, the GPU, the
+**Voxel grid** (step 7) holds the grid's settings (`"voxel"` in the
+project file): the **cell size** in the board's plane (`cell_mm`, 0.2 mm),
+the largest **dielectric cell** height (`dz_dielectric_mm`, 0.2 mm), and
+the cell height **inside the parts** (`dz_part_mm`, 0.1 mm). Two more
+refine the grid locally, off by default: **cells under the parts**
+(`cell_part_mm`): finer lines under each heat source and 1 mm round it
+(`margin_mm`), its pads' edges on grid lines, growing by 1.25 a cell
+(`grading`) to the cell size; and the **tallest part cells**
+(`dz_part_max_mm`): part cells that grow upwards from the board instead of
+keeping one height. Local refinement pays for one small part on a large
+board; with several parts the long thin cells it makes between them slow
+the solve, so uniform 0.2 mm stays the default (`case_studies/voxel_parts`).
+It shows the grid's size, its memory, the GPU, the
 via conductivities, and the grid itself, like openEMS shows its mesh:
 one plane at a time (buttons switch between a z plane seen from above and
 the sections at y and at x), each cell painted with what fills it
@@ -1807,6 +1816,21 @@ and a click on a plane in 3D shows it. Zoom as in the other viewers
 (Ctrl/⌘ + scroll, or pinch; Settings › Appearance), drag to pan. The grid is made the same way the solve makes it
 (about a second for the buck board at 0.2 mm), so what you see is what is
 solved.
+
+**Parts from their STEP models** (*Part models* step) go onto the grid
+too, with the same roles, materials, die and die attach. Each solid is cut
+at every cell's mid-height and sampled on 4 × 4 sub-cells; where solids
+overlap the later one wins, as the mesh method's fragments do (KiCad's
+DPAK draws the moulding over the tab), with the die attach and die last.
+A cell takes the material that fills most of it, and a cell shared by two
+materials conducts like the copper layers' mixed cells (in series along
+the heat's path, in parallel across it). The die's heat goes to the cells
+it fills, by share. Where no copper lies under a part, its attach or
+solder fills the copper layer's height down to the laminate, as the mesh
+method's attach volume does. On the package studies (TO-247, DPAK,
+TO-220) the voxel grid reads 1.6–3.2 % above the mesh method (1.2–2.1 % with
+local refinement), and on the
+buck board with Q1, Q2, U1 and L4 as STEP parts 1.8–2.8 %.
 
 Vias get the same conductivity as with the mesh method: `materials.via_k`
 for a drill first, the solder (`pth_fill_k`) in components' plated holes,

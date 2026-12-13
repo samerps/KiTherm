@@ -1,0 +1,11 @@
+kitherm v0.3.0 · build 51 (9db4b74) · 2026-12-12 · modified
+voxel method on the GPU (shim)
+voxel grid: 150 x 150 x 21 = 472,500 cells; dx 0.2-0.2 mm, dy 0.2-0.2 mm, dz 35 um-0.191 mm; 194,196 active (0.1 s)
+solder mask: top_cu 4 of 9692 faces in openings
+solder mask: top_bare 50 of 13408 faces in openings
+voxel case 'voxel_uniform': T max 82.48 C, energy error -0.000 %, 2.8 s
+case voxel_uniform: 0.500 W in, 0.500 W out (energy error -0.00 %, boundary laws), reference 25.0 C
+  note: Solved on the voxel grid (150 x 150 x 21 = 472,500 cells; dx 0.2-0.2 mm, dy 0.2-0.2 mm, dz 35 um-0.191 mm), 1 GPU solves, 2.8 s
+        U1: 0.500 W  Tmax 82.48 C  rise 57.48 K  Rth 114.96 K/W
+  boundary 'Fixed h': 0.500 W out
+results -> /home/user/KiTherm/case_studies/voxel_parts/thermal_sim/bias_fixed_h/voxel_uniform/results.json

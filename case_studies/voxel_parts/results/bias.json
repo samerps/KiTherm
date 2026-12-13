@@ -1,0 +1,722 @@
+{
+ "full": {
+  "mesh_adapt": {
+   "rise_K": 43.8953,
+   "T_mean_C": 68.4507,
+   "seconds": 40.9,
+   "surfaces": {
+    "bottom_bare": {
+     "q": 0.15654,
+     "T_mean": 41.34
+    },
+    "edges": {
+     "q": 0.03683,
+     "T_mean": 31.876
+    },
+    "src_U1_sides": {
+     "q": 0.04853,
+     "T_mean": 68.497
+    },
+    "src_U1_top": {
+     "q": 0.01843,
+     "T_mean": 68.676
+    },
+    "top_bare": {
+     "q": 0.08583,
+     "T_mean": 36.713
+    },
+    "top_bare_open": {
+     "q": 0.00014,
+     "T_mean": 67.788
+    },
+    "top_cu": {
+     "q": 0.1537,
+     "T_mean": 49.207
+    }
+   },
+   "further_K": 0.0967
+  },
+  "voxel_uniform_cloud_shim": {
+   "rise_K": 44.8806,
+   "T_mean_C": 69.449,
+   "seconds": 11.1,
+   "surfaces": {
+    "top_bare_open": {
+     "q": 0.00053,
+     "T_mean": 66.106
+    },
+    "edges": {
+     "q": 0.03581,
+     "T_mean": 31.703
+    },
+    "src_U1_top": {
+     "q": 0.01894,
+     "T_mean": 69.66
+    },
+    "src_U1_sides": {
+     "q": 0.04849,
+     "T_mean": 68.934
+    },
+    "top_cu_open": {
+     "q": 4e-05,
+     "T_mean": 66.183
+    },
+    "top_cu": {
+     "q": 0.15814,
+     "T_mean": 49.789
+    },
+    "top_bare": {
+     "q": 0.08159,
+     "T_mean": 36.2
+    },
+    "bottom_bare": {
+     "q": 0.15646,
+     "T_mean": 41.318
+    }
+   }
+  },
+  "voxel_uniform_fine_cloud_shim": {
+   "rise_K": 45.4803,
+   "T_mean_C": 70.0263,
+   "seconds": 38.7,
+   "surfaces": {
+    "top_bare_open": {
+     "q": 0.00045,
+     "T_mean": 69.285
+    },
+    "edges": {
+     "q": 0.03567,
+     "T_mean": 31.679
+    },
+    "src_U1_top": {
+     "q": 0.01924,
+     "T_mean": 70.236
+    },
+    "src_U1_sides": {
+     "q": 0.05062,
+     "T_mean": 70.122
+    },
+    "top_cu": {
+     "q": 0.15675,
+     "T_mean": 49.602
+    },
+    "top_bare": {
+     "q": 0.08185,
+     "T_mean": 36.218
+    },
+    "bottom_bare": {
+     "q": 0.15542,
+     "T_mean": 41.225
+    }
+   }
+  },
+  "mesh_fine_0.1": {
+   "rise_K": 43.94,
+   "tets": 604612
+  },
+  "mesh_fine_0.05": {
+   "rise_K": 44.146,
+   "T_mean_C": 68.7012,
+   "seconds": 529.0,
+   "surfaces": {
+    "bottom_bare": {
+     "q": 0.15633,
+     "T_mean": 41.321
+    },
+    "edges": {
+     "q": 0.03697,
+     "T_mean": 31.901
+    },
+    "src_U1_sides": {
+     "q": 0.04886,
+     "T_mean": 68.753
+    },
+    "src_U1_top": {
+     "q": 0.01855,
+     "T_mean": 68.917
+    },
+    "top_bare": {
+     "q": 0.0858,
+     "T_mean": 36.709
+    },
+    "top_bare_open": {
+     "q": 0.00015,
+     "T_mean": 68.022
+    },
+    "top_cu": {
+     "q": 0.15334,
+     "T_mean": 49.16
+    }
+   }
+  },
+  "voxel_conv_0p1_gpu": {
+   "rise_K": 45.2577,
+   "T_mean_C": 69.8035,
+   "seconds": 3.1,
+   "surfaces": {
+    "top_bare_open": {
+     "q": 0.0003,
+     "T_mean": 69.058
+    },
+    "edges": {
+     "q": 0.03626,
+     "T_mean": 31.778
+    },
+    "src_U1_top": {
+     "q": 0.01912,
+     "T_mean": 70.014
+    },
+    "src_U1_sides": {
+     "q": 0.05033,
+     "T_mean": 69.899
+    },
+    "top_cu": {
+     "q": 0.15556,
+     "T_mean": 49.376
+    },
+    "top_bare": {
+     "q": 0.08292,
+     "T_mean": 36.327
+    },
+    "bottom_bare": {
+     "q": 0.15551,
+     "T_mean": 41.239
+    }
+   }
+  },
+  "voxel_conv_0p05_gpu": {
+   "rise_K": 44.8369,
+   "T_mean_C": 69.3856,
+   "seconds": 26.3,
+   "surfaces": {
+    "top_bare_open": {
+     "q": 0.0003,
+     "T_mean": 68.651
+    },
+    "edges": {
+     "q": 0.03641,
+     "T_mean": 31.804
+    },
+    "src_U1_top": {
+     "q": 0.01891,
+     "T_mean": 69.598
+    },
+    "src_U1_sides": {
+     "q": 0.04978,
+     "T_mean": 69.468
+    },
+    "top_cu": {
+     "q": 0.15571,
+     "T_mean": 49.365
+    },
+    "top_bare": {
+     "q": 0.08319,
+     "T_mean": 36.371
+    },
+    "bottom_bare": {
+     "q": 0.15572,
+     "T_mean": 41.258
+    }
+   }
+  },
+  "voxel_conv_0p025_gpu": {
+   "rise_K": 44.6819,
+   "T_mean_C": 69.2322,
+   "seconds": 381.2,
+   "surfaces": {
+    "top_bare_open": {
+     "q": 0.00029,
+     "T_mean": 68.502
+    },
+    "edges": {
+     "q": 0.03643,
+     "T_mean": 31.808
+    },
+    "src_U1_top": {
+     "q": 0.01883,
+     "T_mean": 69.446
+    },
+    "src_U1_sides": {
+     "q": 0.04957,
+     "T_mean": 69.309
+    },
+    "top_cu": {
+     "q": 0.1558,
+     "T_mean": 49.378
+    },
+    "top_bare": {
+     "q": 0.08328,
+     "T_mean": 36.381
+    },
+    "bottom_bare": {
+     "q": 0.1558,
+     "T_mean": 41.266
+    }
+   }
+  }
+ },
+ "fixed_h": {
+  "mesh_adapt": {
+   "rise_K": 56.1702,
+   "T_mean_C": 80.5828,
+   "seconds": 20.3,
+   "surfaces": {
+    "bottom_bare": {
+     "q": 0.22213,
+     "T_mean": 49.691
+    },
+    "edges": {
+     "q": 0.02526,
+     "T_mean": 38.76
+    },
+    "src_U1_sides": {
+     "q": 0.01314,
+     "T_mean": 80.69
+    },
+    "src_U1_top": {
+     "q": 0.00893,
+     "T_mean": 80.836
+    },
+    "top_bare": {
+     "q": 0.09814,
+     "T_mean": 44.313
+    },
+    "top_bare_open": {
+     "q": 0.0001,
+     "T_mean": 79.848
+    },
+    "top_cu": {
+     "q": 0.13229,
+     "T_mean": 59.267
+    }
+   },
+   "further_K": 0.1232
+  },
+  "voxel_uniform_cloud_shim": {
+   "rise_K": 57.4807,
+   "T_mean_C": 81.8949,
+   "seconds": 3.3,
+   "surfaces": {
+    "top_bare_open": {
+     "q": 0.00037,
+     "T_mean": 78.275
+    },
+    "edges": {
+     "q": 0.02472,
+     "T_mean": 38.466
+    },
+    "src_U1_top": {
+     "q": 0.00914,
+     "T_mean": 82.134
+    },
+    "src_U1_sides": {
+     "q": 0.01311,
+     "T_mean": 81.285
+    },
+    "top_cu_open": {
+     "q": 4e-05,
+     "T_mean": 78.269
+    },
+    "top_cu": {
+     "q": 0.13546,
+     "T_mean": 60.097
+    },
+    "top_bare": {
+     "q": 0.09498,
+     "T_mean": 43.653
+    },
+    "bottom_bare": {
+     "q": 0.22217,
+     "T_mean": 49.695
+    }
+   }
+  },
+  "voxel_uniform_fine_cloud_shim": {
+   "rise_K": 58.3196,
+   "T_mean_C": 82.7069,
+   "seconds": 10.4,
+   "surfaces": {
+    "top_bare_open": {
+     "q": 0.00031,
+     "T_mean": 81.875
+    },
+    "edges": {
+     "q": 0.02471,
+     "T_mean": 38.458
+    },
+    "src_U1_top": {
+     "q": 0.00927,
+     "T_mean": 82.945
+    },
+    "src_U1_sides": {
+     "q": 0.01366,
+     "T_mean": 82.875
+    },
+    "top_cu": {
+     "q": 0.13497,
+     "T_mean": 59.962
+    },
+    "top_bare": {
+     "q": 0.09541,
+     "T_mean": 43.716
+    },
+    "bottom_bare": {
+     "q": 0.22167,
+     "T_mean": 49.64
+    }
+   }
+  },
+  "voxel_conv_0p1_gpu": {
+   "rise_K": 57.9763,
+   "T_mean_C": 82.3644,
+   "seconds": 1.1,
+   "surfaces": {
+    "top_bare_open": {
+     "q": 0.00021,
+     "T_mean": 81.529
+    },
+    "edges": {
+     "q": 0.02501,
+     "T_mean": 38.624
+    },
+    "src_U1_top": {
+     "q": 0.00922,
+     "T_mean": 82.603
+    },
+    "src_U1_sides": {
+     "q": 0.01358,
+     "T_mean": 82.531
+    },
+    "top_cu": {
+     "q": 0.13418,
+     "T_mean": 59.635
+    },
+    "top_bare": {
+     "q": 0.09614,
+     "T_mean": 43.834
+    },
+    "bottom_bare": {
+     "q": 0.22166,
+     "T_mean": 49.639
+    }
+   }
+  },
+  "voxel_conv_0p05_gpu": {
+   "rise_K": 57.436,
+   "T_mean_C": 81.8312,
+   "seconds": 6.5,
+   "surfaces": {
+    "top_bare_open": {
+     "q": 0.0002,
+     "T_mean": 81.011
+    },
+    "edges": {
+     "q": 0.02508,
+     "T_mean": 38.658
+    },
+    "src_U1_top": {
+     "q": 0.00913,
+     "T_mean": 82.072
+    },
+    "src_U1_sides": {
+     "q": 0.01345,
+     "T_mean": 81.982
+    },
+    "top_cu": {
+     "q": 0.13419,
+     "T_mean": 59.584
+    },
+    "top_bare": {
+     "q": 0.09625,
+     "T_mean": 43.878
+    },
+    "bottom_bare": {
+     "q": 0.2217,
+     "T_mean": 49.643
+    }
+   }
+  },
+  "voxel_conv_0p025_gpu": {
+   "rise_K": 57.2421,
+   "T_mean_C": 81.64,
+   "seconds": 101.1,
+   "surfaces": {
+    "top_bare_open": {
+     "q": 0.0002,
+     "T_mean": 80.826
+    },
+    "edges": {
+     "q": 0.02508,
+     "T_mean": 38.66
+    },
+    "src_U1_top": {
+     "q": 0.0091,
+     "T_mean": 81.881
+    },
+    "src_U1_sides": {
+     "q": 0.0134,
+     "T_mean": 81.784
+    },
+    "top_cu": {
+     "q": 0.1342,
+     "T_mean": 59.588
+    },
+    "top_bare": {
+     "q": 0.09629,
+     "T_mean": 43.886
+    },
+    "bottom_bare": {
+     "q": 0.22172,
+     "T_mean": 49.645
+    }
+   }
+  }
+ },
+ "nocu_fixed": {
+  "mesh_adapt": {
+   "rise_K": 203.3274,
+   "T_mean_C": 227.6824,
+   "seconds": 3.9,
+   "surfaces": {
+    "bottom_bare": {
+     "q": 0.22101,
+     "T_mean": 49.566
+    },
+    "edges": {
+     "q": 0.0112,
+     "T_mean": 31.102
+    },
+    "src_U1_sides": {
+     "q": 0.03511,
+     "T_mean": 227.235
+    },
+    "src_U1_top": {
+     "q": 0.03247,
+     "T_mean": 227.949
+    },
+    "top_bare": {
+     "q": 0.20021,
+     "T_mean": 47.657
+    }
+   },
+   "further_K": 0.6731
+  },
+  "voxel_uniform_cloud_shim": {
+   "rise_K": 218.3682,
+   "T_mean_C": 242.8657,
+   "seconds": 2.5,
+   "surfaces": {
+    "edges": {
+     "q": 0.01129,
+     "T_mean": 31.147
+    },
+    "src_U1_top": {
+     "q": 0.03489,
+     "T_mean": 243.051
+    },
+    "src_U1_sides": {
+     "q": 0.03776,
+     "T_mean": 242.527
+    },
+    "top_bare": {
+     "q": 0.19639,
+     "T_mean": 47.225
+    },
+    "bottom_bare": {
+     "q": 0.21967,
+     "T_mean": 49.418
+    }
+   }
+  },
+  "voxel_uniform_fine_cloud_shim": {
+   "rise_K": 217.0647,
+   "T_mean_C": 241.5555,
+   "seconds": 6.4,
+   "surfaces": {
+    "edges": {
+     "q": 0.0113,
+     "T_mean": 31.153
+    },
+    "src_U1_top": {
+     "q": 0.03468,
+     "T_mean": 241.741
+    },
+    "src_U1_sides": {
+     "q": 0.03753,
+     "T_mean": 241.207
+    },
+    "top_bare": {
+     "q": 0.19671,
+     "T_mean": 47.261
+    },
+    "bottom_bare": {
+     "q": 0.21978,
+     "T_mean": 49.43
+    }
+   }
+  },
+  "voxel_uniform_dz_cloud_shim": {
+   "rise_K": 216.7345,
+   "T_mean_C": 241.223,
+   "seconds": 4.0,
+   "surfaces": {
+    "edges": {
+     "q": 0.0113,
+     "T_mean": 31.153
+    },
+    "src_U1_top": {
+     "q": 0.03463,
+     "T_mean": 241.409
+    },
+    "src_U1_sides": {
+     "q": 0.03748,
+     "T_mean": 240.871
+    },
+    "top_bare": {
+     "q": 0.19679,
+     "T_mean": 47.271
+    },
+    "bottom_bare": {
+     "q": 0.21981,
+     "T_mean": 49.433
+    }
+   }
+  },
+  "mesh_fine_0.1": {
+   "rise_K": 207.991,
+   "seconds": 16.7,
+   "tets": 164961,
+   "note": "max 1.0 mm (others 0.8)"
+  },
+  "mesh_fine_0.05": {
+   "rise_K": 209.787,
+   "seconds": 43.4,
+   "tets": 305430
+  },
+  "mesh_fine_0.03": {
+   "rise_K": 210.446,
+   "seconds": 308.9,
+   "tets": 808267,
+   "note": "4.5 GB, SciPy direct"
+  },
+  "mesh_fine_0.05_max0.4": {
+   "rise_K": 209.961,
+   "seconds": 75.4,
+   "tets": 397223
+  },
+  "mesh_conv_default": {
+   "rise_K": 203.33,
+   "tets": 11353
+  },
+  "mesh_conv_quarter": {
+   "rise_K": 203.35,
+   "tets": 197015,
+   "note": "all mesh-card sizes x0.25; per-part sizes unchanged"
+  },
+  "mesh_conv_adapt6": {
+   "rise_K": 203.04,
+   "further_K": 0.45
+  },
+  "voxel_conv_0p1_cloud_shim": {
+   "rise_K": 215.4997,
+   "seconds": 5.9,
+   "cells": 307661
+  },
+  "voxel_conv_0p05_cloud_shim": {
+   "rise_K": 213.9896,
+   "seconds": 92.5,
+   "cells": 1542294
+  },
+  "independent_fv": {
+   "0.25mm": 219.16,
+   "0.2mm": 218.35,
+   "note": "plain SciPy 3D finite volumes, no KiTherm code"
+  },
+  "voxel_conv_0p025_cloud_shim": {
+   "rise_K": 213.2107,
+   "seconds": 1294.8,
+   "cells": 9137625
+  },
+  "voxel_conv_0p1_gpu": {
+   "rise_K": 215.4997,
+   "T_mean_C": 239.9813,
+   "seconds": 1.0,
+   "surfaces": {
+    "edges": {
+     "q": 0.01135,
+     "T_mean": 31.183
+    },
+    "src_U1_top": {
+     "q": 0.03443,
+     "T_mean": 240.168
+    },
+    "src_U1_sides": {
+     "q": 0.03726,
+     "T_mean": 239.618
+    },
+    "top_bare": {
+     "q": 0.19708,
+     "T_mean": 47.303
+    },
+    "bottom_bare": {
+     "q": 0.21989,
+     "T_mean": 49.442
+    }
+   }
+  },
+  "voxel_conv_0p05_gpu": {
+   "rise_K": 213.9896,
+   "T_mean_C": 238.463,
+   "seconds": 6.1,
+   "surfaces": {
+    "edges": {
+     "q": 0.01136,
+     "T_mean": 31.189
+    },
+    "src_U1_top": {
+     "q": 0.03418,
+     "T_mean": 238.652
+    },
+    "src_U1_sides": {
+     "q": 0.03699,
+     "T_mean": 238.086
+    },
+    "top_bare": {
+     "q": 0.19745,
+     "T_mean": 47.345
+    },
+    "bottom_bare": {
+     "q": 0.22001,
+     "T_mean": 49.455
+    }
+   }
+  },
+  "voxel_conv_0p025_gpu": {
+   "rise_K": 213.2107,
+   "T_mean_C": 237.6803,
+   "seconds": 82.2,
+   "surfaces": {
+    "edges": {
+     "q": 0.01137,
+     "T_mean": 31.193
+    },
+    "src_U1_top": {
+     "q": 0.03406,
+     "T_mean": 237.87
+    },
+    "src_U1_sides": {
+     "q": 0.03685,
+     "T_mean": 237.297
+    },
+    "top_bare": {
+     "q": 0.19764,
+     "T_mean": 47.367
+    },
+    "bottom_bare": {
+     "q": 0.22007,
+     "T_mean": 49.462
+    }
+   }
+  }
+ }
+}

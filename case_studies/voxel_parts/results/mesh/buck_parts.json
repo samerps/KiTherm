@@ -1,0 +1,72 @@
+{
+ "default": {
+  "sources": {
+   "Q2": {
+    "T_max_C": 86.983,
+    "rise_K": 61.983,
+    "rth_K_per_W": 30.992,
+    "solids": {
+     "TDSON_8_1: silver parts (5)": 86.095,
+     "TDSON_8_1": 86.983,
+     "die attach (added)": 86.744,
+     "die (added)": 86.983
+    }
+   },
+   "Q1": {
+    "T_max_C": 76.505,
+    "rise_K": 51.505,
+    "rth_K_per_W": 103.01,
+    "solids": {
+     "TDSON_8_1: silver parts (5)": 76.505,
+     "TDSON_8_1": 76.244,
+     "die attach (added)": 74.816,
+     "die (added)": 74.744
+    }
+   },
+   "L4": {
+    "T_max_C": 77.618,
+    "rise_K": 52.618,
+    "rth_K_per_W": 105.236,
+    "solids": {
+     "solid 4": 77.273,
+     "solid 5": 68.695,
+     "solid 1": 77.466,
+     "solid 3": 68.291,
+     "solid 2": 77.618
+    }
+   },
+   "U1": {
+    "T_max_C": 72.338,
+    "rise_K": 47.338,
+    "rth_K_per_W": 94.675,
+    "solids": {
+     "BODY-QFN_AF0": 72.338,
+     "FRAME-RGY0020B_AF0_3": 71.944,
+     "FRAME-RGY0020B_AF0_4": 71.154,
+     "FRAME-RGY0020B_AF0_5": 71.488,
+     "FRAME-RGY0020B_AF0_6": 71.503,
+     "FRAME-RGY0020B_AF0_7": 71.656,
+     "FRAME-RGY0020B_AF0_8": 71.82,
+     "FRAME-RGY0020B_AF0_9": 71.876,
+     "FRAME-RGY0020B_AF0_10": 71.593,
+     "FRAME-RGY0020B_AF0_11": 71.627,
+     "FRAME-RGY0020B_AF0_12": 71.374,
+     "FRAME-RGY0020B_AF0_13": 71.38,
+     "FRAME-RGY0020B_AF0_14": 71.822,
+     "FRAME-RGY0020B_AF0_15": 71.85,
+     "FRAME-RGY0020B_AF0_16": 71.978,
+     "FRAME-RGY0020B_AF0_17": 71.474,
+     "FRAME-RGY0020B_AF0_18": 71.596,
+     "FRAME-RGY0020B_AF0_19": 71.717,
+     "FRAME-RGY0020B_AF0_20": 71.79,
+     "FRAME-RGY0020B_AF0_21": 71.931,
+     "FRAME-RGY0020B_AF0_22": 71.704,
+     "FRAME-RGY0020B_AF0_23": 71.563
+    }
+   }
+  },
+  "energy_error_pct": -0.0006784445545550609,
+  "elements": 1726236,
+  "seconds": 2685.1
+ }
+}

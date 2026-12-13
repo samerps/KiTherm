@@ -53,7 +53,7 @@ def build(msl: str, cxx="g++"):
                 params.append(a.replace("device", "").replace("constant", ""))
                 call.append(a.split()[-1].lstrip("*"))
         wrappers.append(f'extern "C" void run_{name}({", ".join(params + ["int n_threads"])}) '
-                        f'{{ for (int g = 0; g < n_threads; g++) {name}({", ".join(call)}); }}')
+                        f'{{\n#pragma omp parallel for if(n_threads > 8192)\n for (int g = 0; g < n_threads; g++) {name}({", ".join(call)}); }}')
         sigs[name] = parts
     code = SHIM + src + "\n" + "\n".join(wrappers) + "\n"
     h = hashlib.sha1(code.encode()).hexdigest()[:12]
@@ -63,7 +63,11 @@ def build(msl: str, cxx="g++"):
     if not os.path.exists(so):
         cpp = os.path.join(d, f"src_{h}.cpp")
         open(cpp, "w").write(code)
-        subprocess.run([cxx, "-O2", "-shared", "-fPIC", "-std=c++17", "-w", cpp, "-o", so], check=True)
+        # GPU threads run in no set order, so the grid loop may run on every CPU core
+        # (OpenMP where the compiler has it; OMP_NUM_THREADS=1 for one core)
+        base = [cxx, "-O2", "-shared", "-fPIC", "-std=c++17", "-w", cpp, "-o", so]
+        if subprocess.run(base[:1] + ["-fopenmp"] + base[1:], capture_output=True).returncode:
+            subprocess.run(base, check=True)
     return HostLib(ctypes.CDLL(so), sigs)
 
 

@@ -1,0 +1,12 @@
+mesh is up to date, skipping build
+kitherm v0.3.0 · build 51 (9db4b74) · 2026-12-12 · modified
+SPARTA solver: SPARTA is not installed, using SciPy's direct solver on our own FE assembly (slower; pip install sparta-solver)
+note: boundary 'Fixed h': surfaces not in this model (skipped): top_cu, bottom_cu
+running SPARTA for case 'conv_default' (our own FE assembly, fem.py) ...
+2997 nodes, 11353 tets, 4364 boundary faces, 0 fixed nodes, 36059 nonzeros; solver scipy-direct
+  solver scipy-direct, nodes 2997, tets 11353, nnz 36059, read_s 0.00238, assemble_s 0.127, solve_s 0.073, Tmax_C 228, fixed_load_W 0, write_s 0.0246
+SPARTA solver peak memory 87 MB (2997 nodes, own)
+case conv_default: 0.500 W in, 0.500 W out (energy error +0.00 %, boundary laws), reference 25.0 C
+        U1: 0.500 W  Tmax 228.33 C  rise 203.33 K  Rth 406.65 K/W
+  boundary 'Fixed h': 0.500 W out
+results -> /home/user/KiTherm/case_studies/voxel_parts/thermal_sim/bias_nocu_fixed/conv_default/results.json

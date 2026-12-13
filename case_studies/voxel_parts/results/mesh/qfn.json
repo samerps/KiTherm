@@ -1,0 +1,62 @@
+{
+ "default": {
+  "sources": {
+   "U1": {
+    "T_max_C": 81.661,
+    "rise_K": 56.661,
+    "rth_K_per_W": 56.661,
+    "solids": {}
+   }
+  },
+  "energy_error_pct": -0.0019432679558284427,
+  "elements": 104615,
+  "seconds": 40.1
+ },
+ "half": {
+  "sources": {
+   "U1": {
+    "T_max_C": 82.42,
+    "rise_K": 57.42,
+    "rth_K_per_W": 57.42,
+    "solids": {}
+   }
+  },
+  "energy_error_pct": -0.0007714913313083827,
+  "elements": 249727,
+  "seconds": 134.2
+ },
+ "adapt": {
+  "sources": {
+   "U1": {
+    "T_max_C": 82.892,
+    "rise_K": 57.892,
+    "rth_K_per_W": 57.892,
+    "solids": {}
+   }
+  },
+  "energy_error_pct": -0.0005633703500484977,
+  "elements": 177358,
+  "seconds": 189.9
+ },
+ "fine_0.1": {
+  "sources": {
+   "U1": {
+    "rise_K": 57.41
+   }
+  },
+  "elements": 489479
+ },
+ "fine_0.05": {
+  "sources": {
+   "U1": {
+    "T_max_C": 82.49,
+    "rise_K": 57.49,
+    "rth_K_per_W": 57.49,
+    "solids": {}
+   }
+  },
+  "energy_error_pct": -0.0018852167758431904,
+  "elements": 897385,
+  "seconds": 1839.1
+ }
+}

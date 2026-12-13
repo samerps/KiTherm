@@ -271,6 +271,19 @@
    "date": "2026-12-12"
   },
   {
+   "id": "voxel-parts",
+   "title": "Real part models and finer cells on the voxel grid",
+   "blurb": "STEP parts on the GPU grid: power packages within 1.2-3.2 % of the mesh method.",
+   "group": "Solver and mesh",
+   "docs": "case-studies/voxel_parts/",
+   "kind": "case study",
+   "file": "case_studies/voxel_parts/voxel_parts_slides.pdf",
+   "summary": "Phases 4-5 of the voxel plan: parts from their STEP models (later solid wins where solids overlap, mixed cells, die heat by share, attach down to the laminate) and graded local refinement under the parts. Six TO-247, DPAK and TO-220 cases read 1.6-3.2 % above the mesh method at 0.2 mm and 1.2-2.1 % with local refinement; the buck board with Q1, Q2, U1 and L4 as STEP parts 1.8-2.8 %, in 42 s on an Apple M4. On a thermal-relief board and a QFN board, refining both methods next to the part moves the voxel answer down and the mesh answer up, to 1.2-2.1 % apart: the mesh method's per-part sizes and adaptive mesh leave it 1-4 % low.",
+   "source": "KiTherm's mesh method (Gmsh, KiTherm FE) on the same project files, the TO-247/DPAK/TO-220 case studies, and an independent finite-volume code",
+   "steps": [9, 5, 6],
+   "date": "2026-12-13"
+  },
+  {
    "id": "voxel-studies",
    "title": "Coupling, thermal network and heat paths on the voxel grid",
    "blurb": "Every study and post-processing tool now runs on a voxel case, checked against the mesh method.",
