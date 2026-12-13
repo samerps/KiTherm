@@ -270,9 +270,11 @@ def part_heights(proj, board, left_out=()):
     return tops, bots
 
 
-def build(proj, h=0.4e-3, far=4e-3, ratio=1.15, dz_wall=None, log=print, obstacles=True, **raster_kw):
-    """obstacles: put KiTherm's obstacles in the air (blocked, no heat; the board under them is insulated),
-    as the project's airflow settings ask (airbox.settings: obstacles.enabled, min_height_mm, exclude)."""
+def air_raster(proj, h=0.4e-3, far=4e-3, ratio=1.15, dz_wall=None, obstacles=True, **raster_kw):
+    """The board and its parts rasterised on the grid of the air box (the grid build() solves on, and
+    the one the app's Voxel grid step shows with the air simulated: kitherm.voxel.gridview).
+    -> dict(raster, settings (airbox.settings), box (x0 x1 y0 y1 z0 z1, m), axis, sign,
+    obstacles (obstacle_boxes, [] without them))."""
     from .. import airbox, project as P
     st = airbox.settings(proj)
     board = P.load_board(proj)
@@ -286,6 +288,15 @@ def build(proj, h=0.4e-3, far=4e-3, ratio=1.15, dz_wall=None, log=print, obstacl
     air = dict(x0=box[0], x1=box[1], y0=box[2], y1=box[3], zb=box[4], zt=box[5], far=far, ratio=ratio,
                dz_wall=dz_wall or min(h, 0.2e-3))
     r = RA.build(proj, h=h, air=air, **raster_kw)
+    return dict(raster=r, settings=st, box=box, axis=ax, sign=sg, obstacles=obst)
+
+
+def build(proj, h=0.4e-3, far=4e-3, ratio=1.15, dz_wall=None, log=print, obstacles=True, **raster_kw):
+    """obstacles: put KiTherm's obstacles in the air (blocked, no heat; the board under them is insulated),
+    as the project's airflow settings ask (airbox.settings: obstacles.enabled, min_height_mm, exclude)."""
+    from .. import airbox
+    ar = air_raster(proj, h=h, far=far, ratio=ratio, dz_wall=dz_wall, obstacles=obstacles, **raster_kw)
+    r, st, box, ax, sg, obst = ar["raster"], ar["settings"], ar["box"], ar["axis"], ar["sign"], ar["obstacles"]
     m = r.model
     solid = m.active.copy()
     fluid = ~solid

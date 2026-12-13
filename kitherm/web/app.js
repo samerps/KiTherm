@@ -470,6 +470,7 @@ async function openPath(path) {
   try {
     const r = await api("open", { path });
     S.data = r; S.proj = r.project; S.path = r.project_path; S.activeBc = 0; applyThickness();
+    if (typeof gvReset === "function") gvReset();
     $("#pathInput").value = path;
     $("#projName").textContent = r.project_path;
     $("#saveState").textContent = r.saved ? "saved" : "new project (saved on first change)";

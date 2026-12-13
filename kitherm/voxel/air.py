@@ -50,6 +50,13 @@ def settings(proj: dict) -> dict:
     return s
 
 
+def grid_args(s: dict) -> dict:
+    """airdomain.build's / air_raster's grid arguments (metres) from settings(): the air run's grid,
+    which the Voxel grid step shows with the air simulated (kitherm.voxel.gridview)."""
+    return dict(h=s["air_cell_mm"] * 1e-3, dz_wall=(s["air_dz_wall_mm"] or 0) * 1e-3 or None,
+                dz_body=s["air_dz_part_mm"] * 1e-3)
+
+
 def turbulence(st: dict) -> str:
     """The flow model: "laminar", "lvel-wake" or "lvel" ("auto" runs laminar, as the mesh method)."""
     t = st.get("turbulence") or "auto"
@@ -146,9 +153,7 @@ def solve_air(proj, B, log=print, settle=None, grid=None, cfl=None, relax=None, 
     from .. import airbox
     s = dict(settings(proj), **(grid or {}))
     t0 = time.perf_counter()
-    h = s["air_cell_mm"] * 1e-3
-    dom = AD.build(proj, h=h, log=lambda *a: None, obstacles=True, dz_wall=(s["air_dz_wall_mm"] or 0) * 1e-3 or None,
-                   dz_body=s["air_dz_part_mm"] * 1e-3)
+    dom = AD.build(proj, log=lambda *a: None, obstacles=True, **grid_args(s))
     g, buoy = dom["grid"], dom["buoyancy"]
     t_build = time.perf_counter() - t0
     cfl = cfl or (2.0 if buoy else 5.0)              # still air drives itself: smaller steps, relaxed feedback

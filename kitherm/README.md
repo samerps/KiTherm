@@ -1835,7 +1835,14 @@ layer or a part, a click on the plane moves the other two planes there,
 and a click on a plane in 3D shows it. Zoom as in the other viewers
 (Ctrl/⌘ + scroll, or pinch; Settings › Appearance), drag to pan. The grid is made the same way the solve makes it
 (about a second for the buck board at 0.2 mm), so what you see is what is
-solved.
+solved. With the air simulated (*Boundary conditions › Airflow*) that is
+the air run's grid: the air box round the board (light blue cells), the
+parts in the air's way (blocked, slate grey) and the air cells' own sizes
+(*Air cells near the board* and *in the parts*, also on the Airflow
+card), which take the place of the sizes above; the step then also gives
+the air box's size and the air cells' count, and the 3D view outlines the
+box. Saved again in KiCad while the step is on show, the board and its
+grid are made again within a couple of seconds.
 
 **Parts from their STEP models** (*Part models* step) go onto the grid
 too, with the same roles, materials, die and die attach. Each solid is cut
