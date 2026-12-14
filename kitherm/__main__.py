@@ -27,6 +27,8 @@
     python -m kitherm parts project.thermal.json     # component sizes from the 3D models
     python -m kitherm clean project.thermal.json [--all]   # free disk space
     python -m kitherm blender-export project.thermal.json [--case NAME]
+    python -m kitherm vdb-export project.thermal.json [--case NAME] [--voxel MM] [--frame kicad|centred]
+                                                           # OpenVDB grids for Blender (Volume, Geometry Nodes)
     python -m kitherm part-inspect project.thermal.json REF [--file F.step] [--split JSON]
                                                            # list the solids of a part's STEP model
     python -m kitherm env [--json]                   # what is installed and missing, with how to add it
@@ -85,12 +87,16 @@ def cmd_blender_export(proj, case):
     from . import blender_export
     f = blender_export.export(proj, case, log=_log)
     _log(f"written {f}")
-    from .voxel.case import is_voxel
-    if is_voxel(P.output_dir(proj) / P.safe(case or proj.get("case") or "baseline")) or P.method(proj) == "voxel":
-        _log("the Coil EM viewer's file (coilsim_view.npz) is written for mesh cases only")
-        return
     f2 = blender_export.export_coilsim(proj, case, log=_log)
     _log(f"written for the Coil EM viewer {f2}")
+
+
+def cmd_vdb_export(proj, case, voxel=None, frame=None):
+    from . import vdb_export
+    o = proj.get("vdb_export") or {}
+    f = vdb_export.export(proj, case, voxel_mm=voxel or o.get("voxel_mm") or None,
+                          frame=frame or o.get("frame") or "kicad", log=_log)
+    _log(f"written {f}")
 
 
 def cmd_parts(proj):
@@ -567,7 +573,7 @@ def main(argv=None):
         from . import parts3d
         return parts3d.main(argv[1:])
     cmds = {"ui", "init", "check", "build", "solve", "report", "run", "adapt", "env", "parts", "clean", "blender-export",
-            "coupling", "sweep", "report-pdf", "network", "vias", "airflow", "setup", "sources", "grid"}
+            "vdb-export", "coupling", "sweep", "report-pdf", "network", "vias", "airflow", "setup", "sources", "grid"}
     if not argv or argv[0] not in cmds:
         argv = ["ui"] + argv
     ap = argparse.ArgumentParser(prog="python -m kitherm")
@@ -600,6 +606,9 @@ def main(argv=None):
                     help="airflow: one solve with the h a loop case found (project airflow.frozen_case)")
     ap.add_argument("--buoyancy", action="store_true",
                     help="airflow: with buoyancy (the flow solved every round; slow fans and still air)")
+    ap.add_argument("--voxel", type=float, help="vdb-export: the voxel size in mm (default: automatic)")
+    ap.add_argument("--frame", choices=("kicad", "centred"),
+                    help="vdb-export: kicad (KiCad's x, -y; z = 0 at the board's bottom; default) or centred")
     ap.add_argument("--again", action="store_true",
                     help="adapt: start over from the coarse mesh instead of reusing the adapted mesh")
     a = ap.parse_args(argv)
@@ -659,6 +668,7 @@ def main(argv=None):
             sys.exit(1 if errs else 0)
         {"parts": lambda: cmd_parts(proj), "clean": lambda: cmd_clean(proj, a.all),
          "blender-export": lambda: cmd_blender_export(proj, a.case),
+         "vdb-export": lambda: cmd_vdb_export(proj, a.case, a.voxel, a.frame),
          "build": lambda: cmd_build(proj), "solve": lambda: cmd_solve(proj, a.case),
          "report": lambda: cmd_report(proj, a.case, a.json, a.limit),
          "run": lambda: cmd_run(proj, a.case, a.json, a.limit),

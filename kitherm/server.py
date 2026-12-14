@@ -333,7 +333,7 @@ class Job:
                  else ["--loop"] if self.stage == "airflow-loop"
                  else ["--frozen"] if self.stage == "airflow-frozen"
                  else ["--mesh-only"] if self.stage == "airflow-mesh" else [])
-            if case and self.stage in ("solve", "report", "blender-export", "adapt", "readapt", "gridcheck",
+            if case and self.stage in ("solve", "report", "blender-export", "vdb-export", "adapt", "readapt", "gridcheck",
                                        "coupling", "sweep", "report-pdf", "network", "airflow", "airflow-loop",
                                        "airflow-frozen"):
                 cmd += ["--case", case]
@@ -781,7 +781,7 @@ class Handler(BaseHTTPRequestHandler):
         proj["_path"] = body["project_path"]
         P.save(proj, proj["_path"])
         stage = body.get("stage", "all")
-        if stage not in ("parts", "blender"):
+        if stage not in ("parts", "blender", "vdb"):
             errs = P.validate(proj)
             if errs:
                 raise ValueError("Fix these first:\n" + "\n".join(errs))
@@ -789,7 +789,7 @@ class Handler(BaseHTTPRequestHandler):
         air_ = ms_.get("air") or {}
         board_mesh = [] if ms_.get("fresh") else ["build"]
         air_mesh = ["airflow-mesh"] if air_.get("needed") and not (ms_.get("fresh") and air_.get("exists")) else []
-        stages = {"parts": ["parts"], "blender": ["blender-export"],
+        stages = {"parts": ["parts"], "blender": ["blender-export"], "vdb": ["vdb-export"],
                   "mesh": ["build"] + (["airflow-mesh"] if air_.get("needed") else []), "solve": ["solve", "report"],
                   "readapt": ["readapt", "report"], "gridcheck": ["gridcheck", "report"],
                   "coupling": ["coupling"], "sweep": ["sweep"], "report-pdf": ["report-pdf"],

@@ -1478,6 +1478,13 @@ Export the mesh and a case's temperatures for Blender:
 python -m kitherm blender-export board.thermal.json --case baseline
 ```
 
+Export a case as OpenVDB grids for Blender's volume and Geometry Nodes
+(`--voxel MM` sets the voxel size, `--frame centred` centres the board):
+
+```bash
+python -m kitherm vdb-export board.thermal.json --case baseline
+```
+
 Show which tools are found:
 
 ```bash
@@ -2000,7 +2007,10 @@ What it needs and what it does not do yet:
 - **Blender export**: the grid as tetrahedra (five per cell), node
   temperatures from the cells around each node, the case's own surface
   groups; the viewer's sections and layer cuts work as with a mesh. Up to
-  3 M cells. (The Coil EM viewer's file is written for mesh cases only.)
+  3 M cells. The Coil EM viewer's file holds the same tetrahedra, with each
+  cell's heat flux, heat and in-plane conductivity (cases solved since
+  0.4.1). The OpenVDB export samples the grid itself (see *OpenVDB grids
+  for Blender*).
 
 **Still air and fans** (*Boundary conditions › Airflow*): the board, its
 parts and a box of air around them are one grid, and the air's flow and
@@ -2262,7 +2272,7 @@ mesh view of the Wireless Power Coil EM project. Nothing is added to the
    - **Directly:** `blender --python kitherm/blender/__init__.py -- thermal_sim/blender/view.npz`
    The export also writes `coilsim_view.npz` in a generic
    `coilsim-view/1` format (SI units, linear tetrahedra, temperature per
-   node) for other mesh viewers; `export_coilsim` in `blender_export.py`
+   node; mesh and voxel cases) for other mesh viewers; `export_coilsim` in `blender_export.py`
    documents its contents.
 3. Use the 3D view sidebar (N), tab **Thermal**:
    - colour by material or temperature, with an automatic or manual range
@@ -2271,6 +2281,57 @@ mesh view of the Wireless Power Coil EM project. Nothing is added to the
    - a horizontal cut through any stack-up layer
    - a movable *Thermal Clip* section plane, recomputed live as you drag it
    - opacity and line width
+
+## OpenVDB grids for Blender
+
+*Results › OpenVDB…* (or `python -m kitherm vdb-export project.thermal.json
+--case NAME`) writes a solved case, mesh or voxel, as OpenVDB grids:
+`thermal_sim/blender/<case>.vdb`, with `<case>.vdb.json` beside it (the
+grids, their units and ranges, the material names, the voxel size and the
+frame). Blender opens it as a Volume object (File › Import › OpenVDB, or
+drag it in); Geometry Nodes read each grid by name.
+
+| Grid | Type | Units | What |
+|---|---|---|---|
+| `temperature` | float | °C | the result: linear in each tetrahedron (mesh), trilinear between the cell corners (voxel) |
+| `density` | float | 1 | 1 inside material: a fog volume for Blender's volume shader; *Grid to Mesh* at 0.5 gives the board's surface |
+| `material` | int | index | what each voxel holds; the names are in the `.json` and the grid's `names` metadata |
+| `heat_source` | float | W/m³ | the heat sources' power density, 0 elsewhere |
+| `conductivity` | float | W/(m·K) | in-plane (a voxel cell's kx, ky; copper and laminate mixed) |
+| `conductivity_z` | float | W/(m·K) | voxel cases: through the board (kz) |
+| `heat_flux` | vector | W/m² | −k∇T: per tetrahedron (mesh), from the solve's face conductances (voxel) |
+| `air_temperature`, `air_velocity` | float, vector | °C, m/s | voxel cases solved with the air (Still air, Fan), on a coarser grid of their own |
+
+- **Voxels:** cubes, sampled at their centres. The size is automatic (a
+  16th of the board's thickness, coarser if the box around the model would
+  hold more than 20 M of them; about 0.1 mm for a 1.6 mm board), or set in
+  the dialog / with `--voxel MM`. A voxel is active where its centre is
+  inside material. Two voxels around the material keep the nearest
+  material voxel's values (inactive), so *Sample Grid* on the board's
+  surface reads the surface's own temperature rather than a blend with
+  the background (0).
+- **Where:** metres, Blender's own unit. *As in KiCad* (default): x and y of
+  the board as in KiCad with y pointing up (x, −y), z = 0 at the board's
+  bottom face. *Centred*: the board (or region) centre at the origin. The
+  offset is in the `.json` (`frame_offset_m`).
+- **Starter nodes:** `blender --python kitherm/blender/vdb_nodes.py --
+  thermal_sim/blender/baseline.vdb` (Blender 5.0+, whose grid nodes it uses)
+  loads the file and adds a mesh object whose Geometry Nodes make the
+  board's surface from `density` (*Grid to Mesh*), sample `temperature`
+  and `heat_flux` at its vertices (*Sample Grid*, stored as attributes) and
+  colour it by temperature. The .vdb file itself opens in any Blender
+  since 2.83.
+- **Time and size** (buck board, 50 × 46 mm, 4 layers, about 4.4 M active
+  voxels at 0.1 mm): 12 s and 51 MB for the voxel case, 96 s and 54 MB for
+  the mesh case (locating 15 M points in 2.7 M tetrahedra).
+- **Checked** in Blender 5.3 (bpy): every active voxel read back through
+  *Grid to Points* is KiTherm's temperature at that point (within 0.001
+  K), and *Sample Grid* on the surface from *Grid to Mesh* is within 0.11 K
+  of KiTherm's own result half a voxel inside for 95 % of the vertices
+  (median 0.0001 K; a few K at the sharp edges of the hottest part, one
+  voxel across). `tests/test_vdb.py` reads every file back.
+- KiTherm writes the file itself (`kitherm/vdb.py`, NumPy and zlib; format
+  224, zip compression), so no OpenVDB library is needed.
 
 ## Troubleshooting
 
@@ -2336,7 +2397,8 @@ mesh view of the Wireless Power Coil EM project. Nothing is added to the
 | `preview.py` | Mesh preview images painted with numpy (PNG via zlib): top, bottom, each layer, sections, via overlay |
 | `cleanup.py` | Lists and deletes large simulation files (only inside `thermal_sim/`) |
 | `blender_export.py` | Writes `view.npz` (mesh, bodies, layers, vias, temperatures) for the Blender viewer |
-| `blender/` | Blender 5+ add-on: `view_core.py` (numpy, testable without Blender) and `__init__.py` (GPU drawing, panel) |
+| `vdb.py`, `vdb_export.py` | OpenVDB (.vdb) writer in NumPy; a case sampled onto grids for Blender's Volume and Geometry Nodes |
+| `blender/` | Blender 5+ add-on: `view_core.py` (numpy, testable without Blender) and `__init__.py` (GPU drawing, panel); `vdb_nodes.py` (an OpenVDB export with starter Geometry Nodes) |
 | `gmsh_loader.py` | Finds the Gmsh Python API (pip, Homebrew, SDK, or a configured folder) |
 | `server.py` | Local web server and background job runner |
 | `web/` | The UI (plain HTML/JS/CSS, no build step); `web/view3d.js` holds the 3D views, built on three.js 0.160.1 (MIT), which is kept in `web/vendor/` so the UI works offline |

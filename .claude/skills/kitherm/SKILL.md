@@ -862,6 +862,31 @@ adjacent-row compare.
    - Per-tet values are computed in msh tet order, from the nodal T mapped
      through `_match_nodes`.
    - Checks: ∫Q dV = 3.000 W and positive volumes.
+   - Voxel cases (since Dec 2026): `voxel/blender.export_coilsim`, the
+     same 5-tet-per-cell mesh as view.npz; qmag/Q/k need `k`, `q` in
+     voxel.npz (saved by `voxel/case.write` since 0.4.1); older cases: T only.
+11c. **OpenVDB export** (`vdb.py` writer, `vdb_export.py`, `vdb-export`
+   command, *Results › OpenVDB…*; Dec 2026).
+   - The writer is pure NumPy + zlib (format 224, zip, NO_MASK_AND_ALL_VALS,
+     ScaleTranslateMap). OpenVDB 13 (the `openvdb` module inside the pip
+     `bpy` wheel: `bpy.utils.resource_path("LOCAL") + "/python/lib/python3.13/
+     site-packages"`) reads it value for value. Pitfalls found: the grid's
+     **"name" metadata** must be written (OpenVDB/Blender take the name from
+     it, not from the descriptor); the leaf value mask is written twice
+     (topology and buffers).
+   - Sample at voxel centres **half a voxel off** the model origin: centres
+     at z = 0 sat on the board's bottom face and ~4 % of them were lost to
+     float32 round-off in Blender.
+   - A 2-voxel **halo** of inactive voxels holding the nearest material
+     value; without it Sample Grid at the Grid-to-Mesh surface blends with
+     background 0.
+   - Mesh cases: `Locator.find` needs ~12 kB per point (≈60 candidate tets
+     each) — 1.5 M points at once was OOM-killed at 14 GB; done in parts of
+     100 k. Buck (2.7 M tets, 15.7 M points): 73 s locate, 96 s total, 54 MB.
+     Voxel case: 12 s, 51 MB.
+   - Blender 5.3 headless check: `bpy` pip wheel in a Python 3.13 venv;
+     `kitherm/blender/vdb_nodes.py` builds Grid to Mesh + Sample Grid; Grid
+     to Points reads every active voxel. GN grid nodes need Blender 5.0+.
 12. **Clean-up** (`cleanup.py`, `api_disk` / `api_clean`, `clean`
    command).
    - It deletes only inside `output_dir`, removes symlinks without

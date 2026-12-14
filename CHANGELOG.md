@@ -24,6 +24,24 @@ New:
   and its licence and notices (SPARTA is AGPL-3.0-or-later, used
   unmodified; `kitherm/licenses/sparta/`). `KT_SPARTA_AUTOFETCH=0` turns
   the automatic fetch off.
+- **OpenVDB export for Blender.** *Results › OpenVDB…* (or
+  `python -m kitherm vdb-export project.thermal.json --case NAME`) writes the
+  case, mesh or voxel, as OpenVDB grids that Blender opens as a Volume
+  object: `temperature`, `density`, `material`, `heat_source`,
+  `conductivity`, `heat_flux` (a vector) and, for a voxel case solved with
+  the air, `air_temperature` and `air_velocity`. Geometry Nodes read them
+  with Get Named Grid, Sample Grid, Grid to Mesh and the other volume
+  nodes. In metres, placed where KiCad's own 3D export puts the board (or
+  centred). `kitherm/blender/vdb_nodes.py` adds a starter setup: the
+  board's surface from the grids, coloured by temperature. KiTherm writes
+  the file itself (no OpenVDB library needed); checked against OpenVDB 13
+  and Blender 5.3.
+- *Export for Blender* now also writes the Coil EM add-on's file
+  (`coilsim_view.npz`) for voxel cases: the cells as tetrahedra, with the
+  temperature, heat flux, heat and conductivity.
+- Voxel cases now keep each cell's conductivity and heat with the result
+  (`voxel.npz`), for the heat flux in the exports. Cases solved before
+  keep working; solve them again for their heat flux.
 
 Fixes:
 

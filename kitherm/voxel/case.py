@@ -4,7 +4,9 @@
     case.json     what was solved (method "voxel", boundary parts, project)
     results.json  the summary, in the mesh method's shape (results.Case.analyse)
     voxel.npz     grid lines (mm, model frame), cell temperatures, heat-source
-                  cells, and the boundary faces with their surface group
+                  cells, and the boundary faces with their surface group; since
+                  0.4.1 also the cells' conductivity k [3, nz, ny, nx] (W/mK)
+                  and heat q (W/m3)
     grid.vtr      the same field as a rectilinear VTK file (ParaView etc.)
 
 VoxelCase answers the calls the server makes on a mesh case (results.Case):
@@ -84,6 +86,11 @@ def write(case_dir: Path, proj: dict, res: dict, r, theta, recs, prts, results: 
     extra = dict(face_h=cat(fh, np.float32)) if face_h is not None else {}
     zb0 = float(r.frame.get("z_shift", 0.0)) * 1e3 - z_shift_mm          # the board's bottom face in this frame
     extra["board_z"] = np.array([zb0, zb0 + float(r.levels[-1]["z1"] - r.levels[0]["z0"])])
+    # the cells' conductivity (kx, ky, kz W/mK; 0 where no material) and heat (W/m3), for the
+    # exports (heat flux, OpenVDB: kitherm.vdb_export); they compress to little (constant by layer)
+    vol = g.dz[:, None, None] * g.dy[None, :, None] * g.dx[None, None, :]
+    extra["k"] = np.stack([m.kx, m.ky, m.kz]).astype(np.float32)
+    extra["q"] = (m.q / vol).astype(np.float32)
     np.savez_compressed(case_dir / FILE, xf=g.xf * 1e3, yf=g.yf * 1e3, zf=zf, T=T, src=src,
                         src_refs=np.array(refs), face_cell=cat(cell, np.int64), face_dir=cat(dirs, np.int8),
                         face_group=cat(grp, np.int16), face_T=cat(tf, np.float32), groups=np.array(names),
@@ -151,6 +158,7 @@ class VoxelCase:
         self.cx, self.cy = float(z["cx"]), float(z["cy"])
         self.face_h = z["face_h"] if "face_h" in z.files else None      # with air: h into the air per face
         self.board_z = tuple(float(v) for v in z["board_z"]) if "board_z" in z.files else None   # bottom, top (mm)
+        self._npz = z                               # k, q (cases solved since 0.4.1): read when asked for
         self.air_file = self.dir / "air.npz"
         fin = np.isfinite(self.Tc)
         self.T_min, self.T_max = float(self.Tc[fin].min()), float(self.Tc[fin].max())
@@ -158,6 +166,16 @@ class VoxelCase:
 
     def analyse(self) -> dict:
         return json.loads((self.dir / "results.json").read_text())
+
+    @property
+    def k(self):
+        """Cell conductivity [3, nz, ny, nx] (kx, ky, kz W/mK), or None (a case solved before 0.4.1)."""
+        return self._npz["k"] if "k" in self._npz.files else None
+
+    @property
+    def q(self):
+        """Cell heat (W/m3) [nz, ny, nx], or None (a case solved before 0.4.1)."""
+        return self._npz["q"] if "q" in self._npz.files else None
 
     def to_board(self, x, y):
         return np.asarray(x) + self.cx, self.cy - np.asarray(y)
