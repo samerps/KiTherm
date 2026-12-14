@@ -186,10 +186,10 @@ def test_copper_note_only_when_kicad_cli_is_there(board, monkeypatch):
     assert any("board reader" in n for n in V.notes(q))
 
 
-def test_blender_export_cli_skips_the_coil_em_file_for_voxel(board, capsys):
+def test_blender_export_cli_writes_both_files_for_voxel(board, capsys):
     C, proj = board
     from kitherm import __main__ as M
     q = _solve(proj, "blend", C.boundaries("conv"))
     M.cmd_blender_export(q, "blend")                     # no model.msh: must not raise
-    assert not (Path(q["output_dir"]) / "blender" / "coilsim_view.npz").exists()
+    assert (Path(q["output_dir"]) / "blender" / "coilsim_view.npz").exists()   # the Coil EM file (tests/test_vdb.py)
     assert (Path(q["output_dir"]) / "blender" / "view.npz").exists()

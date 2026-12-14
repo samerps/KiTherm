@@ -113,8 +113,15 @@ def export_coilsim(proj: dict, case: str | None = None, log=print) -> Path:
     """Write <output>/blender/coilsim_view.npz in the generic coilsim-view/1
     format of the author's coil EM Blender viewer: SI units, linear tets,
     "id:name" bodies and boundaries, nodal scalar_<key> and per-tet
-    cell_<key> results."""
+    cell_<key> results. A voxel case: kitherm.voxel.blender.export_coilsim."""
     out = P.output_dir(proj)
+    from .voxel.case import is_voxel
+    cname = P.safe(case or proj.get("case") or "baseline")
+    if is_voxel(out / cname) or P.method(proj) == "voxel":      # a voxel case: its grid, as tetrahedra
+        from .voxel.blender import export_coilsim as vexport
+        if not is_voxel(out / cname):
+            raise FileNotFoundError(f"no voxel case '{cname}' yet: solve it first")
+        return vexport(proj, cname, log=log)
     if not (out / "model.msh").exists():
         raise FileNotFoundError("no mesh yet: build the mesh first")
     names, xyz, tri, tag, tet, ttag = read_msh(out / "model.msh", tets=True)

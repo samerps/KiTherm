@@ -492,7 +492,7 @@
     <!-- 7 RESULTS -->
     <section class="step" data-step="7">
       <h2>9 · Results</h2>
-      <div class="row tight"><label>Case <select id="caseSel"></select></label><button id="refreshCases">↻</button><button class="blendBtn" id="resBlend" title="Export the mesh and this case's temperatures for the Blender GPU viewer">Export for Blender</button><button class="cleanBtn">Clean up…</button><span class="grow"></span><span class="hint" id="vtuPath"></span></div>
+      <div class="row tight"><label>Case <select id="caseSel"></select></label><button id="refreshCases">↻</button><button class="blendBtn" id="resBlend" title="Export the mesh and this case's temperatures for the Blender GPU viewer">Export for Blender</button><button id="resVdb" class="hidden" title="Export this case as OpenVDB grids (temperature, heat flux, conductivity, ...) for Blender's Volume objects and Geometry Nodes">OpenVDB…</button><button class="cleanBtn">Clean up…</button><span class="grow"></span><span class="hint" id="vtuPath"></span></div>
       <div id="resEmpty" class="hint">No solved cases yet.</div>
       <div id="resBody" class="hidden">
         <div class="cards" id="resCards"></div>
@@ -643,6 +643,15 @@
   <p class="hint" id="blendInfo">Exporting…</p>
   <pre class="log small" id="logB"></pre>
   <div class="row"><span class="grow"></span><button id="blendClose">Close</button></div>
+</div></div>
+<div class="modal hidden" id="vdbModal"><div class="modalbox">
+  <h3>OpenVDB for Blender</h3>
+  <p class="hint">The case is sampled on a grid of cubes and written as OpenVDB grids: <b>temperature</b> (°C), <b>density</b> (1 inside material), <b>material</b>, <b>heat_source</b> (W/m³), <b>conductivity</b> and <b>heat_flux</b> (W/m², a vector), and for a voxel case solved with the air, <b>air_temperature</b> and <b>air_velocity</b>. Blender opens the file as a Volume object (File › Import › OpenVDB, or drag it in); Geometry Nodes read the grids with Get Named Grid, Sample Grid, Grid to Mesh and the other volume nodes. Units: metres.</p>
+  <div class="row"><label>Voxel size <input type="number" id="vdbVoxel" step="0.01" min="0.005" placeholder="auto"> mm</label>
+    <label>Position <select id="vdbFrame"><option value="kicad">as in KiCad (x, −y; z = 0 at the board's bottom)</option><option value="centred">centred on the board</option></select></label></div>
+  <p class="hint" id="vdbInfo"></p>
+  <pre class="log small" id="logVdb"></pre>
+  <div class="row"><button id="vdbGo" class="primary">Export</button><span class="grow"></span><button id="vdbClose">Close</button></div>
 </div></div>
 <script src="app.js"></script>
 <script src="gridview.js"></script>

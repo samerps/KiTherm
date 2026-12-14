@@ -2268,7 +2268,7 @@ async function pollJob() {
     el.textContent = live; el.style.color = r.running && mm.over ? "var(--err)" : "";
   }
   if (r.lines.length) {
-    for (const id of ["#log5", "#log6", "#log1", "#logB", "#logA", "#logV", "#logG"]) { const el = $(id); if (!el) continue; el.textContent += r.lines.join("\n") + "\n"; el.scrollTop = el.scrollHeight; }
+    for (const id of ["#log5", "#log6", "#log1", "#logB", "#logA", "#logV", "#logG", "#logVdb"]) { const el = $(id); if (!el) continue; el.textContent += r.lines.join("\n") + "\n"; el.scrollTop = el.scrollHeight; }
   }
   if (!r.running) {
     clearInterval(S.polling); S.polling = null; setRunning(false);
@@ -2280,6 +2280,12 @@ async function pollJob() {
       const m = lb.match(/written (\/.*\/view\.npz)/);
       const m2 = lb.match(/written for the Coil EM viewer (.*coilsim_view\.npz)/);
       $("#blendInfo").innerHTML = m ? `Exported to <code>${esc(m[1])}</code>.<br>In Blender 5: install <code>kitherm/blender</code> as an add-on (zip the folder; Preferences › Add-ons › Install from Disk) or run <code>blender --python kitherm/blender/__init__.py -- ${esc(m[1])}</code>. The panel is in the 3D view sidebar (N), tab “Thermal”.` + (m2 ? `<br><br>Also written for the Coil EM add-on (format coilsim-view/1): <code>${esc(m2[1])}</code>` : "") : "Export failed — see the log.";
+    }
+    const lv = $("#logVdb") ? $("#logVdb").textContent : "";
+    if (lv.includes("=== vdb-export ===")) {
+      const m = lv.match(/written (\/.*\.vdb|[A-Za-z]:\\.*\.vdb)\s*$/m);
+      $("#vdbInfo").innerHTML = m ? `Written <code>${esc(m[1])}</code> (and <code>.vdb.json</code>, what is in it).<br>In Blender: File › Import › OpenVDB. For a starter setup (the board's surface coloured by temperature, built from the grids with Geometry Nodes): <code>blender --python kitherm/blender/vdb_nodes.py -- ${esc(m[1])}</code>` : "Export failed — see the log.";
+      $("#vdbGo").disabled = false;
     }
     if ($("#logV") && $("#logV").textContent.includes("=== vias") && S.step === 10) fetchViaTypes().then(refreshVias);
     if ($("#log1").textContent.includes("=== parts ===")) { await loadParts(); renderParts(); if (S.view1 === "3d") draw3d1(); }
@@ -2574,6 +2580,7 @@ async function loadResult(name) {
   const r = await api("result", undefined, { project: S.path, case: name });
   S.result = r;
   $("#resBlend").classList.remove("hidden");      // mesh or voxel grid (kitherm/voxel/blender.py: the grid as tetrahedra)
+  $("#resVdb").classList.remove("hidden");        // OpenVDB grids of the case (kitherm/vdb_export.py)
   const hasH = Object.values(r.surfaces || {}).some((v) => v.h_W_m2K !== undefined && v.h_W_m2K !== null);
   $("#viewH").classList.toggle("hidden", !hasH);
   if (!hasH && S.view === "h") { S.view = "3d"; $$("#viewSeg button").forEach((x) => x.classList.toggle("on", x.dataset.view === "3d")); }
@@ -2725,6 +2732,28 @@ async function exportBlender() {
   const case_ = S.step === 7 ? $("#caseSel").value : S.proj.case;
   clearTimeout(S.saveTimer);
   try { await api("run", { project: S.proj, project_path: S.path, stage: "blender", case: case_ }); } catch (e) { $("#blendInfo").textContent = e.message; return; }
+  S.jobSince = 0;
+  if (!S.polling) S.polling = setInterval(pollJob, 700);
+}
+// ---- OpenVDB export (kitherm/vdb_export.py): settings in the project's "vdb_export"
+function openVdb() {
+  const o = S.proj.vdb_export || {};
+  $("#vdbVoxel").value = o.voxel_mm ?? "";
+  $("#vdbFrame").value = o.frame || "kicad";
+  $("#vdbInfo").textContent = `Case '${$("#caseSel").value}'. The voxel size is chosen from the board's thickness unless you set one (smaller: finer and larger files).`;
+  $("#logVdb").textContent = "";
+  $("#vdbGo").disabled = false;
+  $("#vdbModal").classList.remove("hidden");
+}
+async function exportVdb() {
+  const v = parseFloat($("#vdbVoxel").value);
+  S.proj.vdb_export = { voxel_mm: Number.isFinite(v) && v > 0 ? v : null, frame: $("#vdbFrame").value };
+  $("#logVdb").textContent = "";
+  $("#vdbInfo").textContent = "Exporting…";
+  $("#vdbGo").disabled = true;
+  clearTimeout(S.saveTimer);
+  try { await api("run", { project: S.proj, project_path: S.path, stage: "vdb", case: $("#caseSel").value }); }
+  catch (e) { $("#vdbInfo").textContent = e.message; $("#vdbGo").disabled = false; return; }
   S.jobSince = 0;
   if (!S.polling) S.polling = setInterval(pollJob, 700);
 }
@@ -3104,6 +3133,9 @@ function wire() {
   $("#cleanAll").onclick = () => { if (confirm("Delete the whole thermal_sim folder of this project (mesh, all cases and results)?")) doClean(true); };
   $$(".blendBtn").forEach((b) => (b.onclick = exportBlender));
   $("#blendClose").onclick = () => $("#blendModal").classList.add("hidden");
+  $("#resVdb").onclick = openVdb;
+  $("#vdbGo").onclick = exportVdb;
+  $("#vdbClose").onclick = () => $("#vdbModal").classList.add("hidden");
   $("#rgAuto").onchange = (e) => {
     const [dl, dh] = S.dataRange || [0, 1];
     setRange(e.target.checked ? { auto: true } : { auto: false, lo: parseFloat($("#rgMin").value) || dl, hi: parseFloat($("#rgMax").value) || dh });
