@@ -20,6 +20,9 @@ Where, in order (fetch.py has the whole story):
   5. a pip-installed SPARTA in another Python on this computer (its `sparta`
      package is linked into the cache; abi3, so any Python 3.9+ will do)
   6. a copy fetched by KiTherm (kitherm setup, or Settings > Tool locations)
+  7. none of these: KiTherm fetches the SPARTA that comes with it now
+     (fetch.ensure: this KiTherm release's wheel, else PyPI's; off with
+     KT_SPARTA_AUTOFETCH=0)
 
 SPARTA's Python layer needs numpy and SciPy; those come from the Python as
 usual (Homebrew: brew install scipy).
@@ -169,6 +172,11 @@ def import_sparta():
         if mod is not None:
             return _done(mod, d, d, f"another Python ({py['path']})")
     d = fetch.fetched_dir("sparta")                       # 6. fetched by KiTherm
+    if d:
+        mod = _try_folder(d, d, tried)
+        if mod is not None:
+            return _done(mod, d, d, fetch.FETCHED_LABEL)
+    d = fetch.ensure("sparta", log=lambda m: print(m, flush=True))    # 7. the copy that comes with KiTherm
     if d:
         mod = _try_folder(d, d, tried)
         if mod is not None:

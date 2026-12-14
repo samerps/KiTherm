@@ -24,10 +24,19 @@ its fetched copy are used).
 Where the copy was found is remembered in ~/.cache/kicad_thermal/found.json,
 so the search runs once, not at every start; `kitherm setup` searches again.
 
-Fetching downloads the one pinned wheel for this computer from PyPI, checks
-the sha256 PyPI lists for it, and unpacks it into
-~/.cache/kicad_thermal/fetched/<name>-<version>/: nothing is installed into
-any Python, and the copy survives `uv tool upgrade`.
+Fetching downloads the one pinned wheel for this computer, checks its
+sha256, and unpacks it into ~/.cache/kicad_thermal/fetched/<name>-<version>/:
+nothing is installed into any Python, and the copy survives `uv tool upgrade`.
+
+SPARTA comes with KiTherm: each KiTherm release carries the pinned SPARTA
+wheels (and SPARTA's source, licence and notices) as release assets, and
+KiTherm fetches the one for this computer by itself the first time it needs
+SPARTA and finds none (ensure()). The wheel comes from this KiTherm version's
+release when there is one, else from PyPI, and must match the sha256 pinned
+in SPARTA_SHA256 either way. KT_SPARTA_AUTOFETCH=0, or the setting
+"sparta_autofetch": false, turns the automatic fetch off (kitherm setup and
+Settings › Tool locations still fetch). SPARTA is AGPL-3.0-or-later; its
+licence, notices and the source offer are in kitherm/licenses/sparta/.
 """
 from __future__ import annotations
 
@@ -39,6 +48,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import urllib.request
 import zipfile
@@ -56,6 +66,26 @@ LABEL = {"gmsh": "Gmsh", "sparta": "SPARTA"}
 # where a copy came from, as reported (found.json, kitherm env, Settings)
 OWN = "the Python KiTherm runs on"
 FETCHED_LABEL = "KiTherm's fetched copy"
+# the SPARTA files every KiTherm release carries (release.yml attaches them,
+# checked against these): sha256 of each, as PyPI lists them. Raise with PINS.
+SPARTA_SHA256 = {
+    "sparta_solver-0.3.9-cp39-abi3-macosx_10_12_x86_64.whl":
+        "1d559db86fab21bd5435faa0fecadd563499e0c2dbc7c1003fdb7cc404429a3d",
+    "sparta_solver-0.3.9-cp39-abi3-macosx_11_0_arm64.whl":
+        "01b7d1cdc7cb88f3a9a12d7d21b75091e838e6c6b4f9c5ed32eef95cd97c3cbf",
+    "sparta_solver-0.3.9-cp39-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl":
+        "26f17751a350bac4d10f1621ffe8e7d6e9613c1d1d425181056309087a831291",
+    "sparta_solver-0.3.9-cp39-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl":
+        "79c2a99a666a944390c7160b60f39d96e9e1b534b0b8a1f3d11353968b72be00",
+    "sparta_solver-0.3.9-cp39-abi3-win_amd64.whl":
+        "f2817ed2cd424831a53cdee0a3f89f9db2c8860876f62bc0dd7f232e0aa9c2b2",
+    "sparta_solver-0.3.9.tar.gz":           # the source (AGPL: offered with the wheels)
+        "99b84fcd412148a8af5e5ce1b448a52a185097b44fd886a7fc2387515cddc259",
+}
+# SPARTA's licence, notices and source offer, shipped inside KiTherm
+SPARTA_LICENSES = Path(__file__).resolve().parent / "licenses" / "sparta"
+# where KiTherm's releases keep their assets (KT_RELEASE_DOWNLOAD: tests)
+RELEASE_DOWNLOAD = os.environ.get("KT_RELEASE_DOWNLOAD") or "https://github.com/samerps/KiTherm/releases/download"
 
 
 # ---------------------------------------------------------------- versions
@@ -325,37 +355,58 @@ def _http_json(url: str, timeout=30):
         return json.loads(r.read().decode())
 
 
-def fetch(kind: str, log=print, progress=None) -> Path:
-    """Download the pinned wheel of `kind` for this computer from PyPI, check
-    its sha256, unpack it into the cache; returns the folder (for sys.path).
-    progress(done_bytes, total_bytes) is called while downloading."""
+def _release_wheel() -> tuple[str, str] | None:
+    """(file name, sha256) of the pinned SPARTA wheel for this computer."""
+    hits = [(f, h) for f, h in SPARTA_SHA256.items() if f.endswith(".whl") and platform_ok(f)]
+    return min(hits, key=lambda x: len(x[0])) if hits else None
+
+
+def _sources(kind: str, log=print) -> list[tuple[str, str, str, int]]:
+    """Where to download the wheel from, in order: [(url, file name, sha256,
+    size)]. SPARTA: this KiTherm version's release first (its assets are the
+    pinned wheels), then PyPI. Gmsh: PyPI."""
     name, ver = PINS[kind]
-    ok, why = can_fetch(kind)
-    if not ok:
-        raise RuntimeError(why)
-    dest = FETCHED / f"{name}-{ver}"
-    if (dest / ".ok").exists():
-        return dest
+    out = []
+    pinned = _release_wheel() if kind == "sparta" else None
+    if pinned:
+        from .version import __version__
+        out.append((f"{RELEASE_DOWNLOAD}/v{__version__}/{pinned[0]}", pinned[0], pinned[1], 0))
     try:
         meta = _http_json(f"https://pypi.org/pypi/{name}/{ver}/json")
     except Exception as e:          # noqa: BLE001
-        raise RuntimeError(f"could not reach PyPI for {name} {ver}: {e}") from e
+        if not out:
+            raise RuntimeError(f"could not reach PyPI for {name} {ver}: {e}") from e
+        log(f"could not reach PyPI for {name} {ver}: {e}")
+        return out
     wheels = [u for u in meta.get("urls", []) if u.get("filename", "").endswith(".whl") and platform_ok(u["filename"])]
-    if not wheels:
+    if pinned:
+        wheels = [u for u in wheels if u["filename"] == pinned[0]]
+    if not wheels and not out:
         raise RuntimeError(f"{name} {ver} has no download for {sys.platform} {platform.machine()}")
-    w = min(wheels, key=lambda u: u.get("size") or 0)         # the single-architecture wheel over universal2
-    sha = (w.get("digests") or {}).get("sha256")
-    if not sha:
-        raise RuntimeError(f"PyPI lists no sha256 for {w['filename']}")
+    if wheels:
+        w = min(wheels, key=lambda u: u.get("size") or 0)         # the single-architecture wheel over universal2
+        sha = (w.get("digests") or {}).get("sha256")
+        if pinned and sha != pinned[1]:
+            log(f"PyPI's sha256 for {w['filename']} is not the one KiTherm pins; not used")
+        elif sha:
+            out.append((w["url"], w["filename"], sha, w.get("size") or 0))
+        elif not out:
+            raise RuntimeError(f"PyPI lists no sha256 for {w['filename']}")
+    return out
+
+
+def _download(url: str, fname: str, sha: str, total: int, log=print, progress=None) -> Path:
+    """Download url into the cache as fname, checking its sha256."""
     CACHE.mkdir(parents=True, exist_ok=True)
-    part = CACHE / (w["filename"] + ".part")
-    total = w.get("size") or 0
-    log(f"fetching {w['filename']} ({total / 1e6:.0f} MB) from PyPI")
+    part = CACHE / (fname + ".part")
+    where = "PyPI" if "pythonhosted.org" in url or "pypi.org" in url else "KiTherm's release"
+    log(f"fetching {fname}" + (f" ({total / 1e6:.0f} MB)" if total else "") + f" from {where}")
     h = hashlib.sha256()
     done = 0
-    req = urllib.request.Request(w["url"], headers={"User-Agent": "kitherm"})
+    req = urllib.request.Request(url, headers={"User-Agent": "kitherm"})
     try:
         with urllib.request.urlopen(req, timeout=60) as r, open(part, "wb") as f:
+            total = total or int(r.headers.get("Content-Length") or 0)
             while True:
                 b = r.read(1 << 20)
                 if not b:
@@ -367,10 +418,37 @@ def fetch(kind: str, log=print, progress=None) -> Path:
                     progress(done, total)
     except Exception as e:          # noqa: BLE001
         part.unlink(missing_ok=True)
-        raise RuntimeError(f"download of {w['filename']} failed: {e}") from e
+        raise RuntimeError(f"download of {fname} from {where} failed: {e}") from e
     if h.hexdigest() != sha:
         part.unlink(missing_ok=True)
-        raise RuntimeError(f"{w['filename']}: the download does not match PyPI's sha256; not used")
+        raise RuntimeError(f"{fname}: the download from {where} does not match its sha256; not used")
+    return part
+
+
+def fetch(kind: str, log=print, progress=None) -> Path:
+    """Download the pinned wheel of `kind` for this computer (SPARTA: from
+    this KiTherm version's release, else PyPI; Gmsh: PyPI), check its sha256,
+    unpack it into the cache; returns the folder (for sys.path).
+    progress(done_bytes, total_bytes) is called while downloading."""
+    name, ver = PINS[kind]
+    ok, why = can_fetch(kind)
+    if not ok:
+        raise RuntimeError(why)
+    dest = FETCHED / f"{name}-{ver}"
+    if (dest / ".ok").exists():
+        return dest
+    errors = []
+    part = None
+    for url, fname, sha, total in _sources(kind, log=log):
+        try:
+            part = _download(url, fname, sha, total, log=log, progress=progress)
+            w = {"filename": fname}
+            break
+        except RuntimeError as e:
+            errors.append(str(e))
+            log(str(e))
+    if part is None:
+        raise RuntimeError("; ".join(errors) or f"no download of {name} {ver}")
     whl = part.with_suffix("")          # drop .part: platform_ok/unpack look at the name
     os.replace(part, whl)
     try:
@@ -389,11 +467,69 @@ def fetch(kind: str, log=print, progress=None) -> Path:
             if dest.exists():
                 shutil.rmtree(dest)
             os.replace(raw, dest)
+        if kind == "sparta":
+            # SPARTA's licence, notices and where its source is, next to the copy
+            for f in SPARTA_LICENSES.glob("*"):
+                if f.is_file():
+                    shutil.copy2(f, dest / ("SPARTA-" + f.name))
         (dest / ".ok").write_text(json.dumps(dict(wheel=w["filename"], sha256=sha, t=int(time.time()))))
     finally:
         whl.unlink(missing_ok=True)
     log(f"{LABEL[kind]} {ver} fetched into {dest}")
     return dest
+
+
+# ---------------------------------------------------------------- SPARTA comes with KiTherm
+_ensure_lock = threading.Lock()
+_ensure_failed: dict = {}          # kind -> why the automatic fetch failed (once per process)
+
+
+def autofetch_on() -> bool:
+    """Does KiTherm fetch SPARTA by itself when it finds none? On unless
+    KT_SPARTA_AUTOFETCH=0 or the setting "sparta_autofetch" is false."""
+    env = os.environ.get("KT_SPARTA_AUTOFETCH")
+    if env is not None and env.strip() != "":
+        return env.strip().lower() not in ("0", "false", "no", "off")
+    try:
+        from .elmer import load_settings
+        return load_settings().get("sparta_autofetch", True) is not False
+    except Exception:          # noqa: BLE001
+        return True
+
+
+def ensure(kind: str = "sparta", log=print, progress=None) -> Path | None:
+    """The fetched copy of `kind`, fetching it now if there is none (once per
+    process; callers in other threads wait for the same download). None when
+    the automatic fetch is off, this computer has no download, or it failed."""
+    d = fetched_dir(kind)
+    if d:
+        return d
+    if not autofetch_on() or not can_fetch(kind)[0] or kind in _ensure_failed:
+        return None
+    with _ensure_lock:
+        d = fetched_dir(kind)
+        if d or kind in _ensure_failed:
+            return d
+        try:
+            log(f"{LABEL[kind]} is not on this computer yet: fetching the copy that comes with KiTherm")
+            return fetch(kind, log=log, progress=progress)
+        except Exception as e:          # noqa: BLE001
+            _ensure_failed[kind] = str(e)
+            log(f"{LABEL[kind]}: could not fetch it ({e}); the solver uses SciPy until `kitherm setup` fetches it")
+            return None
+
+
+def ensure_in_background(kind: str = "sparta") -> threading.Thread | None:
+    """At the app's start: look for SPARTA in a thread, which fetches the
+    copy that comes with KiTherm when there is none (sparta_loader step 7),
+    so the first solve doesn't wait for the download. None when there's
+    nothing to do."""
+    if kind != "sparta" or fetched_dir(kind) or not autofetch_on() or not can_fetch(kind)[0]:
+        return None
+    from . import sparta_loader
+    t = threading.Thread(target=sparta_loader.available, name="find-sparta", daemon=True)
+    t.start()
+    return t
 
 
 # ---------------------------------------------------------------- a summary

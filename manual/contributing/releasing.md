@@ -57,7 +57,20 @@ changes with every commit.
     - creates the GitHub release named after the tag, with the version's
       section of `CHANGELOG.md` as its text, then the install line and
       `.github/release_footer.md` (links to the documentation and the
-      videos: add a new video there), and both files attached.
+      videos: add a new video there), and both files attached;
+    - attaches the SPARTA that comes with KiTherm
+      (`.github/scripts/sparta_assets.py`): the wheels pinned in
+      `kitherm/fetch.py` (`SPARTA_SHA256`), checked against those sha256,
+      SPARTA's source `sparta_solver-X.tar.gz`, and its licence and notices
+      as `SPARTA-*`. Installed copies fetch their SPARTA from these assets,
+      and SPARTA's AGPL needs the source and the notices to go with the
+      wheels.
+
+    **A new SPARTA version:** raise `PINS["sparta"]` and `ACCEPT` in
+    `kitherm/fetch.py`, replace `SPARTA_SHA256` with the new files' sha256
+    from PyPI (`https://pypi.org/pypi/sparta-solver/X/json`, the
+    single-platform wheels and the `.tar.gz`), and refresh
+    `kitherm/licenses/sparta/` from SPARTA's tag `vX`.
 
 5. **Installed copies find it:** KiTherm asks GitHub for the *latest*
    release (`update.py`; drafts and pre-releases don't count) at most once a

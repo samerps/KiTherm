@@ -143,7 +143,8 @@ the [docs](https://samerps.github.io/KiTherm/reference/voxel-method/).
    ```
 
 KiTherm uses a Python of yours with NumPy and SciPy, and your Gmsh.
-SPARTA (the fast solver) and Elmer are optional. The
+SPARTA, the fast solver, comes with KiTherm (fetched the first time it
+starts, when your computer has none). Elmer is optional. The
 [installation guide](kitherm/docs/INSTALL.md) covers macOS, Windows and
 Linux.
 
@@ -182,6 +183,7 @@ with or endorsed by the companies whose documents they cite.
 ## Licence
 
 GPL-3.0-or-later; see [`LICENSE`](LICENSE). KiTherm uses Gmsh (GPL),
-SPARTA (AGPL, not bundled) and three.js (MIT, bundled). See
+SPARTA (AGPL-3.0-or-later, comes with KiTherm, unmodified; its source is
+attached to every release) and three.js (MIT, bundled). See
 [`THIRD_PARTY.md`](THIRD_PARTY.md) for the bundled files and the published
 sources. KiTherm is not affiliated with or endorsed by the KiCad project.

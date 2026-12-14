@@ -11,3 +11,7 @@
   - [Quick start](https://youtu.be/mEjBIi8OUYw) (2:50): your first thermal simulation, on the buck DC-DC example
   - [Heat sources, the die and 3D part models](https://youtu.be/zeEdL-ep4wY) (2:56)
   - [Modelling vias](https://youtu.be/AF-ohvBx88g) (4:46): plated, no vias and copper-filled vias compared
+
+## SPARTA
+
+KiTherm's fast solver, [SPARTA](https://github.com/FennisRobert/SPARTA), comes with KiTherm: the first time KiTherm finds no SPARTA on your computer, it fetches the wheel for it from this release's assets. SPARTA is free software under the GNU AGPL v3 or later (KiTherm is GPL-3.0-or-later), used unmodified. Its source, `sparta_solver-*.tar.gz`, its licence and its notices (`SPARTA-*`) are attached to this release.

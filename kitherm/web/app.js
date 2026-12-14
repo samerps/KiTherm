@@ -275,7 +275,7 @@ function renderEnvBox() {
     row("Elmer", !!e.elmer.mode, e.elmer.mode ? e.elmer.version || "found" : "not found", vx) +
     row("kicad-cli", !!e.kicad_cli?.found, e.kicad_cli?.found ? e.kicad_cli.version : "not found (optional)", vx) +
     row("matplotlib", !!e.matplotlib, e.matplotlib ? "ok" : "optional: report") +
-    row("SPARTA", !!e.own?.sparta, e.own?.sparta ? e.own.sparta : "optional: faster solver", vx) +
+    row("SPARTA", !!e.own?.sparta, e.own?.sparta ? e.own.sparta : "comes with KiTherm: fetched at the start, or Fetch SPARTA below", vx) +
     (e.memory?.total ? row("Memory", true, `${(e.memory.total / 2 ** 30).toFixed(1)} GB, ${(e.memory.available / 2 ** 30).toFixed(1)} free`) : "") +
     (!e.gmsh || (!vx && !e.elmer.mode) || !e.numpy ? `<div><a href="guide.html" target="_blank" rel="noopener">How to install them ›</a></div>` : "");
 }
@@ -306,7 +306,7 @@ async function loadEnv() {
   const so = e.own || {};
   const sw = so.sparta_where || {};
   $("#spartaWhere").textContent = so.sparta ? `SPARTA ${so.sparta} from ${sw.source || "?"} (${sw.folder || sw.origin || "?"})`
-    + (so.scipy ? "" : " · SciPy is missing (brew install scipy)") : so.sparta_error ? `SPARTA: ${so.sparta_error}` : "SPARTA not found (optional)";
+    + (so.scipy ? "" : " · SciPy is missing (brew install scipy)") : so.sparta_error ? `SPARTA: ${so.sparta_error}` : "SPARTA not found yet (it comes with KiTherm: Fetch SPARTA)";
   $("#spartaWhere").style.color = so.sparta_error || (so.sparta && !so.scipy) ? "var(--err)" : "";
   $("#spartaFetchRow").style.display = so.sparta || !e.can_fetch?.sparta ? "none" : "";
   $("#kicadWhere").textContent = e.kicad_cli?.found ? `kicad-cli ${e.kicad_cli.version}: ${e.kicad_cli.path}` : (e.kicad_cli?.note || "");
