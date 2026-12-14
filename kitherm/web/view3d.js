@@ -275,9 +275,10 @@ export function fadeMat(color, rel = 1, opts = {}) {
 
 // ------------------------------------------------------------------ board scene
 /** opts: zScale (thickness exaggeration), explode (mm gap between layers),
- *  showParts, layers (Set of copper layer names to show, or null = all),
+ *  showParts, partFilter (f => bool: which of the other parts to show), layers (Set of copper layer names to show, or null = all),
  *  sources (Map ref -> {color, label, body:{t}, attach:{t}, contact, preset}),
- *  dimOthers (bool), sourceRefs for labels. */
+ *  dimOthers (bool), sourceRefs for labels, obstacles (Map ref -> height mm: the
+ *  airflow's parts in the air's way, drawn as in Results even with showParts false). */
 export function boardScene(board, opts = {}) {
   const [bx0, by0, bx1, by1] = board.bbox;
   const diag = Math.hypot(bx1 - bx0, by1 - by0);
@@ -392,7 +393,18 @@ export function boardScene(board, opts = {}) {
         const yl = bottom ? y0 - 0.3 : y0 + real(tb) + 0.3;
         const b = boxFrom(s.outline);
         if (opts.sourceLabels) labels.push({ pos: new THREE.Vector3(b.cx - cx, yl, b.cy - cy), html: `<b>${f.ref}</b> ${s.label}`, cls: "src" });
-      } else if ((f.body_h ?? f.height) > 0 && opts.showParts !== false) {
+      } else if (opts.obstacles && opts.obstacles.has(f.ref)) {
+        const h = Math.max((opts.obstacles.get(f.ref) || f.body_h || f.height || 0) * (opts.partScale ?? 1), 0.02);
+        const y0 = bottom ? -h : top;
+        const mats = obstacleMaterials(0.55);
+        const m = partBox(f.body_box || f.box, y0, h, mats.fill, cx, cy);
+        m.userData = { ref: f.ref, obstacleFill: 0.55 };
+        group.add(m);
+        const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), mats.edge);
+        e.position.copy(m.position); e.rotation.copy(m.rotation); e.scale.copy(m.scale);
+        e.userData = { obstacleEdge: true };
+        group.add(e);
+      } else if ((f.body_h ?? f.height) > 0 && opts.showParts !== false && (!opts.partFilter || opts.partFilter(f))) {
         const h = Math.max((f.body_h ?? f.height) * (opts.partScale ?? 1), 0.02);
         const y0 = bottom ? -h : top;
         const m = partBox(f.body_box || f.box, y0, h, other, cx, cy);
@@ -954,7 +966,7 @@ export function stackScene(layers, extra, { toScale = false, vias = [] } = {}) {
     labels.push({ pos: new THREE.Vector3(-1.5, -0.9 - i * 0.75, D / 2), cls: "stk",
       html: `<b>${v.label || v.kind + " via"}</b> ${v.from}–${v.to} · ⌀${v.drill.toFixed(2)} mm · ${v.n}× · k<sub>eff</sub> <b>${Math.round(v.k)}</b> W/mK` });
     if (i === vias.length - 1) labels.push({ pos: new THREE.Vector3(-1.5, -0.9 - (i + 1) * 0.75, D / 2), cls: "stk",
-      html: `cut as built (${Math.round(v.plating * 1000)} µm plating, ${v.fill > 0 ? `fill ${v.fill} W/mK` : "empty"}); modelled as solid 8-sided prisms` });
+      html: `cut as built (${Math.round(v.plating * 1000)} µm plating, ${v.fill > 0 ? `fill ${v.fill} W/mK` : "empty"}); ${typeof isVoxel === "function" && isVoxel() ? "as their share of the grid cells" : "modelled as solid 8-sided prisms"}` });
   });
   if (extra) {
     const x0 = -2.2, x1 = 2.2;

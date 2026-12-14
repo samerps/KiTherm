@@ -169,7 +169,8 @@ def cut(d, point, normal, mode="MATERIAL", lo=0.0, hi=1.0, zs=1.0):
 def layer_cut(d, index, mode="MATERIAL", lo=0.0, hi=1.0, zs=1.0):
     """Horizontal cut through the middle of stack-up layer `index`."""
     z0, z1 = d["level_z"][index]
-    return cut(d, (0, 0, (z0 + z1) / 2 * zs), (0, 0, 1), mode, lo, hi, zs)
+    # just off the middle: a voxel grid often has a node plane there, which a cut through nodes misses
+    return cut(d, (0, 0, (0.5 * (z0 + z1) + 1e-3 * (z1 - z0)) * zs), (0, 0, 1), mode, lo, hi, zs)
 
 
 def via_lines(d, zs=1.0, n=16):

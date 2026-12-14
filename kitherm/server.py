@@ -115,6 +115,11 @@ def _meshing_env() -> dict:
                 env_algo3d=bool(os.environ.get("KT_ALGO3D")), env_threads=bool(os.environ.get("KT_THREADS")))
 
 
+def _voxel_gpu():
+    from .voxel import gpu_info
+    return gpu_info()
+
+
 def environment():
     from . import elmer
     from .gmsh_loader import describe
@@ -134,7 +139,7 @@ def environment():
                 can_fetch=dict(sparta=__import__("kitherm.fetch", fromlist=["can_fetch"]).can_fetch("sparta")[0]),
                 numpy=np_ok,
                 matplotlib=mpl_ok,
-                own=elmer.own_status(),
+                own=elmer.own_status(), voxel=_voxel_gpu(),
                 defaults=dict(solver=elmer.default_engine(), flow_engine=__import__("kitherm.airbox", fromlist=["default_flow_engine"]).default_flow_engine()),
                 elmer=elmer.find_elmer(), settings=elmer.load_settings(), features=elmer.features(), gmsh_nightly=_nightly_env(),
                 cpus=os.cpu_count(), meshing=_meshing_env(), build=b, version_text=text(b),
@@ -320,14 +325,15 @@ class Job:
         retried = set()
         while self.queue:
             self.stage = self.queue.pop(0)
-            cli = {"readapt": "adapt", "vias-all": "vias", "airflow-loop": "airflow",
+            cli = {"readapt": "adapt", "vias-all": "vias", "airflow-loop": "airflow", "gridcheck": "grid",
                    "airflow-frozen": "airflow", "airflow-mesh": "airflow"}.get(self.stage, self.stage)
             cmd = [sys.executable, "-m", "kitherm", cli, project_path] + \
                 (["--again"] if self.stage == "readapt" else ["--all"] if self.stage == "vias-all"
+                 else ["--check"] if self.stage == "gridcheck"
                  else ["--loop"] if self.stage == "airflow-loop"
                  else ["--frozen"] if self.stage == "airflow-frozen"
                  else ["--mesh-only"] if self.stage == "airflow-mesh" else [])
-            if case and self.stage in ("solve", "report", "blender-export", "adapt", "readapt",
+            if case and self.stage in ("solve", "report", "blender-export", "adapt", "readapt", "gridcheck",
                                        "coupling", "sweep", "report-pdf", "network", "airflow", "airflow-loop",
                                        "airflow-frozen"):
                 cmd += ["--case", case]
@@ -457,16 +463,24 @@ JOB = Job()
 CASES = {}            # (out_dir, case, mtime) -> results.Case
 
 
+def _result_files(out, case):
+    """The files a case's results come from, newest last: the solver's VTU
+    (mesh method) or voxel.npz (voxel method)."""
+    from .voxel.case import FILE
+    vox = out / case / FILE
+    return [vox] if vox.exists() else sorted((out / case).rglob("case*.vtu"))
+
+
 def get_case(proj, case):
     from . import results
     out = P.output_dir(proj)
-    vtus = sorted((out / case).rglob("case*.vtu"))
+    vtus = _result_files(out, case)
     if not vtus:
         raise FileNotFoundError(f"case '{case}' has no results")
     key = (str(out), case, vtus[-1].stat().st_mtime)
     if key not in CASES:
         CASES.clear()
-        CASES[key] = results.Case(out, case)
+        CASES[key] = results.open_case(out, case)
     return CASES[key]
 
 
@@ -748,7 +762,7 @@ class Handler(BaseHTTPRequestHandler):
             if l.type == "dielectric":
                 dk.setdefault(l.name, 0.3)
         return dict(project=proj, project_path=proj["_path"], saved=Path(proj["_path"]).exists(),
-                    board=board_json(board), presets=P.SOURCE_PRESETS, materials=P.MATERIALS, material_groups=P.MATERIAL_GROUPS,
+                    board=board_json(board), board_stamp=P.board_stamp(proj), presets=P.SOURCE_PRESETS, materials=P.MATERIALS, material_groups=P.MATERIAL_GROUPS,
                     surfaces=P.SURFACES, mesh=mesh_state(proj))
 
     def api_save(self, q, body):
@@ -777,10 +791,26 @@ class Handler(BaseHTTPRequestHandler):
         air_mesh = ["airflow-mesh"] if air_.get("needed") and not (ms_.get("fresh") and air_.get("exists")) else []
         stages = {"parts": ["parts"], "blender": ["blender-export"],
                   "mesh": ["build"] + (["airflow-mesh"] if air_.get("needed") else []), "solve": ["solve", "report"],
-                  "readapt": ["readapt", "report"],
+                  "readapt": ["readapt", "report"], "gridcheck": ["gridcheck", "report"],
                   "coupling": ["coupling"], "sweep": ["sweep"], "report-pdf": ["report-pdf"],
                   "vias": ["vias"], "vias-all": ["vias-all"],
                   "all": (["solve", "report"] if mesh_state(proj)["fresh"] else ["build", "solve", "report"])}[stage]
+        if P.method(proj) == "voxel":         # the voxel method: no mesh; the grid is built with each solve
+            if stage == "mesh":
+                raise ValueError("A voxel project has no mesh to build: the grid is made when it solves")
+            if stage == "gridcheck":          # Voxel grid step: is this cell size fine enough? (voxel.refine.check)
+                JOB.start(["gridcheck", "report"], proj["_path"], body.get("case") or proj.get("case"))
+                return dict(started=["gridcheck", "report"])
+            if stage in ("all", "solve"):
+                sv_ = proj.get("solver") or {}
+                st_ = ((sv_.get("study") or {}).get("type")) or "general"
+                # the grid check (finer grids until Tmax settles) solves the case itself, pass by pass
+                first = ["adapt"] if st_ == "general" and (sv_.get("adapt") or {}).get("enabled") else ["solve"]
+                stages = first + ["report"] + ([st_] if st_ in ("coupling", "network", "sweep") else [])
+                JOB.start(stages, proj["_path"], body.get("case") or proj.get("case"))
+                return dict(started=stages)
+        if stage == "gridcheck":
+            raise ValueError("The grid check of one cell size is for the voxel method (Board › Method)")
         study = (((proj.get("solver") or {}).get("study") or {}).get("type")) or "general"
         af = proj.get("airflow") or {}
         method = af.get("method") or "simulation"
@@ -810,6 +840,12 @@ class Handler(BaseHTTPRequestHandler):
             proj = dict(body["project"], _path=body["project_path"])
         else:
             proj = P.load(q["project"])
+        if proj.get("method") == "voxel":       # no mesh: the box from the board (voxel.air.box_info)
+            from .voxel import air as VA
+            try:
+                return VA.box_info(proj)
+            except Exception as e:      # noqa: BLE001 - no board file, etc.
+                return dict(box=None, errors=[str(e)], note="no board to size it from", obstacles=[], method="voxel")
         mf = P.output_dir(proj) / "model.json"
         m = json.loads(mf.read_text()) if mf.exists() else {}
         st = airbox.settings(proj, m if m.get("outline") else None)
@@ -863,9 +899,20 @@ class Handler(BaseHTTPRequestHandler):
         from . import airview
         proj = P.load(q["project"])
         out = P.output_dir(proj)
-        model = json.loads((out / "model.json").read_text())
         field = q.get("field", "T")
         frame = "board" if q.get("frame") == "board" else "model"
+        if field not in ("shell", "mesh") and (out / P.safe(q["case"]) / "air.npz").exists():
+            # the voxel method's air: a section of the grid (kitherm.voxel.case.VoxelCase.air_payload)
+            c = get_case(proj, P.safe(q["case"]))
+            src = c.air_file
+            ck = (str(src), src.stat().st_mtime, field, q.get("plane", "along"), q.get("pos", ""), frame)
+            if ck not in self._AIR3D:
+                if len(self._AIR3D) > 40:
+                    self._AIR3D.pop(next(iter(self._AIR3D)))
+                self._AIR3D[ck] = c.air_payload(q.get("plane", "along"), q.get("pos"), "speed" if field == "speed" else "T",
+                                                frame)
+            return ("application/octet-stream", self._AIR3D[ck])
+        model = json.loads((out / "model.json").read_text())
         if field in ("shell", "mesh"):
             st = air_state(proj, model)
             if not st.get("exists"):
@@ -1021,6 +1068,30 @@ class Handler(BaseHTTPRequestHandler):
         proj["_path"] = body["project_path"]
         return dict(types=via_cell.table(proj))
 
+    def api_voxel_grid(self, q, body):
+        """The voxel grid of the project as it is in the browser (Grid step):
+        {project, project_path} -> grid lines, levels, parts and sizes (and the grid's key);
+        with plane {ax: x|y|z, index} (and key: the grid on show) -> the cell classes on that
+        plane, or {stale} if the project or board file changed since; with stamp: 1 -> the key
+        the grid would have now and the board file's stamp, no grid made (the step checks this
+        while it is on show, so a board saved again in KiCad shows at once)."""
+        from .voxel import gridview
+        proj = body["project"]
+        proj["_path"] = body["project_path"]
+        if body.get("stamp"):
+            return gridview.stamp(proj)
+        pl = body.get("plane")
+        if pl:
+            return gridview.plane(proj, pl["ax"], int(pl["index"]), body.get("key"))
+        return gridview.describe(proj)
+
+    def api_board(self, q, body):
+        """The board again, as api_open gives it (for the project as it is in the browser):
+        after the .kicad_pcb was saved again in KiCad."""
+        proj = body["project"]
+        proj["_path"] = body["project_path"]
+        return dict(board=board_json(P.load_board(proj)), board_stamp=P.board_stamp(proj))
+
     def api_mesh_auto(self, q, body):
         """Suggested element sizes for the project as it is in the browser."""
         proj = body["project"]
@@ -1049,12 +1120,18 @@ class Handler(BaseHTTPRequestHandler):
         r = json.loads(f.read_text()) if f.exists() else get_case(proj, q["case"]).analyse()
         # which solve these results are from: the browser keys its cached 3D
         # surface on it, so re-running a case under the same name refreshes it
-        vtus = sorted((out / q["case"]).rglob("case*.vtu"))
+        vtus = _result_files(out, q["case"])
         r["stamp"] = vtus[-1].stat().st_mtime if vtus else None
         af = out / q["case"] / "air_field.npz"
+        if not af.exists() and (out / q["case"] / "air.npz").exists():
+            af = out / q["case"] / "air.npz"   # the voxel method's air (kitherm.voxel.air)
         r["air_view"] = af.exists()            # Results › 3D can show the air
         if af.exists():
             r["stamp"] = max(r["stamp"] or 0, af.stat().st_mtime)
+            if (r.get("airflow") or {}).get("method") == "voxel":   # the parts and obstacles of that solve
+                a_ = r["airflow"]
+                r["air_obstacles"] = a_.get("obstacles") or []
+                r["air_parts"] = dict(parts=a_.get("parts") or [], frame=a_.get("frame"), axis=a_.get("axis"))
             mf = out / "air" / str((r.get("airflow") or {}).get("key") or "-") / "meta.json"
             try:                               # the obstacles this air was solved with (not today's)
                 r["air_obstacles"] = json.loads(mf.read_text()).get("obstacles") or []

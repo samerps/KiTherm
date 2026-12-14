@@ -13,7 +13,7 @@
   const LONG_PARA = 160;      // a box's note longer than this hides behind the box's ⓘ
   // live status lines: always visible
   const KEEP = new Set(["solverInfo", "spartaInfo", "runPlan", "meshState", "swInfo6", "mAutoWhy", "mpInfo",
-    "studyHint", "r3dNote"]);
+    "studyHint", "r3dNote", "voxSolver"]);
   const skip = (el) => !!(el.id && KEEP.has(el.id)) || el.closest(".warnc, .joberr, .problems, .log, [data-keep], #infoPop, .tip");
   const text = (el) => (el.textContent || "").replace(/ⓘ/g, "").replace(/\s+/g, " ").trim();
 

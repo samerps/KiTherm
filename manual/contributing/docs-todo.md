@@ -23,6 +23,10 @@ Tick an item off in the PR that does it. When the list is empty, remove the
 - [x] Reference › The model: the exploded stack-up.
 - [x] Reference › Real 3D part models: U1's STEP model, inside and out.
 - [x] Reference › Own solver: Elmer against our solver, field and section.
+- [x] The voxel method on the step pages: *Board › Method*, the Voxel grid
+      step (sizes, planes, section, air grid), the fan on a voxel project,
+      *Solve* and a voxel case in *Results*; the README's *Two ways to
+      solve*.
 
 ## To do
 

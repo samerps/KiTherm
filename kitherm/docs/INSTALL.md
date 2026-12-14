@@ -2,7 +2,9 @@
 
 KiTherm reads your `.kicad_pcb` file, builds a 3D mesh with **Gmsh**
 and solves it with its built-in solver (**SciPy + SPARTA**), or with
-**Elmer FEM** if you prefer. You need:
+**Elmer FEM** if you prefer. On an Apple Silicon Mac it can also put the
+board on a voxel grid and solve it on the GPU (the voxel method), with
+nothing more to install. You need:
 
 | Tool | What for | Required |
 |---|---|---|
@@ -15,6 +17,7 @@ and solves it with its built-in solver (**SciPy + SPARTA**), or with
 | KiCad 3D model libraries | part sizes and STEP part models | recommended |
 | zstandard (Python) | 3D models embedded in a board file (built into Python 3.14+; without it those parts keep their estimated size) | optional |
 | Blender 5 | the GPU mesh viewer | optional |
+| An Apple Silicon Mac (Metal, part of macOS) | the voxel method, solved on the GPU (Board step › Method; other computers use the mesh method) | optional, nothing to install |
 
 Section 1 installs KiTherm, using what is already on your computer; the
 later sections add the optional tools, and the last shows how to check that
@@ -45,7 +48,7 @@ it installs are on your PATH (`uv tool update-shell` adds them if not).
 address):
 
 ```bash
-uv tool install "kitherm @ git+https://github.com/samerps/KiTherm@v0.3.0"
+uv tool install "kitherm @ git+https://github.com/samerps/KiTherm@v0.4.0"
 ```
 
 **Your Python needs NumPy and SciPy, and Gmsh needs to be installed:**
@@ -107,7 +110,7 @@ kitherm env
   - **`KT_FIND_EXISTING=0`** uses only your settings, the Python KiTherm runs
     on, and the fetched copies.
 - **Rather have uv bring everything?**
-  `uv tool install "kitherm[all] @ git+https://github.com/samerps/KiTherm@v0.3.0"`
+  `uv tool install "kitherm[all] @ git+https://github.com/samerps/KiTherm@v0.4.0"`
   puts NumPy, SciPy, zstandard, Gmsh, SPARTA and matplotlib into KiTherm's
   own environment, and KiTherm then runs there.
 

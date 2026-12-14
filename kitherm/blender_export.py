@@ -50,6 +50,13 @@ def _case_temps(c, xyz_model):
 
 def export(proj: dict, case: str | None = None, log=print) -> Path:
     out = P.output_dir(proj)
+    from .voxel.case import is_voxel
+    cname = P.safe(case or proj.get("case") or "baseline")
+    if is_voxel(out / cname) or P.method(proj) == "voxel":      # a voxel case: its grid, as tetrahedra
+        from .voxel.blender import export as vexport
+        if not is_voxel(out / cname):
+            raise FileNotFoundError(f"no voxel case '{cname}' yet: solve it first")
+        return vexport(proj, cname, log=log)
     if not (out / "model.msh").exists():
         raise FileNotFoundError("no mesh yet: build the mesh first")
     info = json.loads((out / "model.json").read_text())

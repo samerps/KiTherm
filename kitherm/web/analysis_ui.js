@@ -11,12 +11,12 @@ const AN = {
   compare: null,       // last comparison (with maps)
 };
 const AN_CARDS = [
-  ["coupling", "Coupling matrix", "One extra solve per heat source at 1 W (the others off), on the same mesh. Gives each source's self heating and how much it heats the others (K/W), and recomputes every temperature instantly for any mix of powers."],
+  ["coupling", "Coupling matrix", "One extra solve per heat source at 1 W (the others off), on the same mesh or voxel grid. Gives each source's self heating and how much it heats the others (K/W), and recomputes every temperature instantly for any mix of powers."],
   ["network", "Thermal network", "A junction-to-ambient resistance ladder for each heat source, from the 3D solution: junction → case, solder, PCB, board surface → ambient (and the part's own surface as a parallel path). Each source is solved on its own at 1 W (the same solves give the coupling matrix); the heating from the other parts is shown separately. Run from the Solve step."],
   ["profile", "Line profiles", "Draw lines on the Top / Bottom map or on a cross-section and plot the temperature along them."],
   ["components", "Component temperatures", "The board temperature under every footprint (heat sources: their modelled body), with a threshold to flag hot parts, and how much of the board is above a temperature."],
   ["compare", "Compare cases", "Another solved case against this one: each source's Tmax side by side, and the temperature difference on the map."],
-  ["sweep", "Parameter sweep", "Vary one setting over a list of values and solve each on the same mesh: Tmax of every source against it."],
+  ["sweep", "Parameter sweep", "Vary one setting over a list of values and solve each on the same mesh (or voxel grid): Tmax of every source against it."],
   ["heatpaths", "Heat paths", "How the heat crosses the board: the heat flowing down through each dielectric layer, carried by vias vs resin, and where it leaves."],
   ["report", "Report", "PNG plots and a PDF of this case and of every analysis above that was run (needs matplotlib)."],
 ];
@@ -401,6 +401,10 @@ function cardSweep() {
 // ---------------------------------------------------------------- heat paths
 function cardHeatpaths() {
   const r = AN.data?.results?.heatpaths;
+  if (S.result?.method === "voxel" && S.result?.airflow) {      // kitherm/voxel/studies.heatpaths: board-only grids for now
+    anaShell("heatpaths", `<p class="hint warnc">Not on a voxel case solved with the air yet: its grid holds the air box too. Solve a case without the airflow (Boundary conditions › Airflow › Off) to see the heat paths; this case's heat out of each face is under Results › Airflow.</p>`);
+    return;
+  }
   anaShell("heatpaths", `<div class="row tight"><button class="primary anaRun">${r ? "Run again" : "Run"}</button><span class="hint">${anaWhen(r)}</span></div>
     ${r ? `<div class="two"><div><h3>Heat flowing down through each layer, W</h3><div id="hpChart"></div>
       <p class="hint">The average over 10 planes through each layer of the heat crossing them (exact for this mesh's field; the total matched the heat crossing within 0.05 % on the 4-layer buck DC-DC board). Heat flowing up is negative.</p></div>

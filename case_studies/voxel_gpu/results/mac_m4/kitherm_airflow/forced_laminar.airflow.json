@@ -1,0 +1,153 @@
+{
+ "settings": {
+  "inlet": "-x",
+  "speed_m_s": 2.0,
+  "cfm": null,
+  "T_in_C": 25.0,
+  "walls": "slip",
+  "tile_mm": 3.0,
+  "buoyancy": false,
+  "gravity": [
+   0,
+   0,
+   -1
+  ]
+ },
+ "box_mm": [
+  -75.00000000000003,
+  -46.0,
+  -10.0,
+  125.00000000000003,
+  46.0,
+  21.554479999999998
+ ],
+ "volume_flow_m3_s": 0.0058060243199999995,
+ "outlet_rise_K": 0.41059307507573084,
+ "L_mm": 50.000000000000014,
+ "converged": true,
+ "rounds": 3,
+ "history": [
+  {
+   "round": 1,
+   "Tmax": 77.5609078,
+   "mismatch": 0.3695820198726364,
+   "dh_rel": 3.3773927062729943,
+   "dTmax_rel": null,
+   "guarded": 3,
+   "q_air_W": 3.2385853554791995,
+   "seconds": 47.4
+  },
+  {
+   "round": 2,
+   "Tmax": 74.64305090000005,
+   "mismatch": 0.019407921317213177,
+   "dh_rel": 0.25522935911396927,
+   "dTmax_rel": 0.05877674411827787,
+   "guarded": 3,
+   "q_air_W": 2.811385132366186,
+   "seconds": 44.7
+  },
+  {
+   "round": 3,
+   "Tmax": 74.42794840000005,
+   "mismatch": 0.002247542562615564,
+   "dh_rel": 0.040781233008400045,
+   "dTmax_rel": 0.004351839535383188,
+   "guarded": 3,
+   "q_air_W": 2.7880577379610014,
+   "seconds": 44.6
+  }
+ ],
+ "engine": "own",
+ "air_solver": "sparta (gpu)",
+ "flow": {
+  "U": 2.0,
+  "engine": "sparta",
+  "method": "steady",
+  "unsteady": null,
+  "steady_attempt": null,
+  "laminar_attempt": null,
+  "turbulence": null,
+  "seconds": 123.1,
+  "nodes": 166591,
+  "tets": 859647,
+  "tiles": 620,
+  "mass_out_in": 1.0000246024417507,
+  "max_speed": 2.623427484234635,
+  "iterations": 18,
+  "last_change": 0.009340701337178233,
+  "last_changes": [
+   0.017841680563087367,
+   0.015676096408166362,
+   0.011656651897379891,
+   0.009340701337178233,
+   0.007834862603104667
+  ],
+  "tol": 0.01,
+  "converged": true,
+  "settled": "converged",
+  "average_change": null,
+  "solver": "sparta",
+  "backend": "gpu",
+  "gmres_its": [
+   23,
+   23,
+   39,
+   53,
+   22,
+   23,
+   25,
+   20,
+   25,
+   27,
+   26,
+   26,
+   24,
+   24,
+   28,
+   28,
+   25,
+   30,
+   90
+  ],
+  "peak_bytes": 3179347968
+ },
+ "times": {
+  "board": [
+   44.2,
+   44.4,
+   44.3
+  ],
+  "air": [
+   3.2,
+   0.3,
+   0.3
+  ],
+  "total": 146.8
+ },
+ "air_heat_in_W": 2.788057737961007,
+ "air_heat_out_W": 2.7880577379594893,
+ "power_in_W": 3.5,
+ "heat_to_air_W": {
+  "board bottom": 1.1745621392787415,
+  "board edges": 0.25106437706790435,
+  "board top": 0.9717849034644281,
+  "L4": 0.3085737895777439,
+  "Q1": 0.03379692063505547,
+  "Q2": 0.036365536300715234,
+  "U1": 0.011910071636412181
+ },
+ "tiles": {
+  "board": 1303,
+  "air": 620,
+  "nearest_board": 19,
+  "nearest_air": 0,
+  "area_board_over_air": 1.072817667948718,
+  "covered": 0
+ },
+ "mask": {
+  "tiles": 916,
+  "R_mm2K_W": 40.0
+ },
+ "key": "dbc03ae66b95"
+}

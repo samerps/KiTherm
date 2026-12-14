@@ -1,0 +1,56 @@
+kitherm v0.3.0 · build 66 (13a08ee) · 2026-12-13
+voxel method on the GPU (metal)
+voxel grid: 338 x 315 x 59 = 6,281,730 cells; dx 0.14-0.15 mm, dy 0.114-0.149 mm, dz 5 um-0.193 mm; 1,430,490 active (1.0 s)
+vias: 278 by area formula, 11 by plated hole (pth_fill_k) (via model: auto)
+solder mask: top_cu 10987 of 87368 faces in openings
+solder mask: top_bare 2905 of 40587 faces in openings
+solder mask: bottom_cu 9344 of 94712 faces in openings
+solder mask: bottom_bare 1121 of 30730 faces in openings
+natural convection, solve 1: largest h change 29.5 % (4 linear solves so far)
+natural convection, solve 2: largest h change 2.2 % (8 linear solves so far)
+natural convection, solve 3: largest h change 0.3 % (12 linear solves so far)
+voxel case 'sweep_0p15': T max 88.65 C, energy error +0.000 %, 73.4 s
+case sweep_0p15: 3.500 W in, 3.500 W out (energy error +0.00 %, boundary laws), reference 25.0 C
+  note: Copper was read by KiTherm's own board reader (the voxel method does not use the KiCad STEP export yet)
+  note: Solved on the voxel grid (338 x 315 x 59 = 6,281,730 cells; dx 0.14-0.15 mm, dy 0.114-0.149 mm, dz 5 um-0.193 mm), 12 GPU solves, 73.4 s
+        Q2: 2.000 W  Tmax 88.65 C  rise 63.65 K  Rth 31.82 K/W
+              TDSON_8_1: 0.000 W  Tmax 88.49 C  mean 82.96 C
+              TDSON_8_1: silver parts (5): 0.000 W  Tmax 87.70 C  mean 85.30 C
+              die attach (added): 0.000 W  Tmax 88.07 C  mean 87.50 C
+              die (added): 2.000 W  Tmax 88.65 C  mean 88.13 C
+        Q1: 0.500 W  Tmax 77.45 C  rise 52.45 K  Rth 104.89 K/W
+              TDSON_8_1: 0.000 W  Tmax 76.97 C  mean 72.04 C
+              TDSON_8_1: silver parts (5): 0.000 W  Tmax 77.45 C  mean 74.21 C
+              die attach (added): 0.000 W  Tmax 75.74 C  mean 74.73 C
+              die (added): 0.500 W  Tmax 75.73 C  mean 74.88 C
+        L4: 0.500 W  Tmax 78.85 C  rise 53.85 K  Rth 107.71 K/W
+              solid 1: 0.500 W  Tmax 78.56 C  mean 74.14 C
+              solid 2: 0.000 W  Tmax 78.85 C  mean 78.57 C
+              solid 3: 0.000 W  Tmax 68.86 C  mean 68.71 C
+              solid 4: 0.000 W  Tmax 78.53 C  mean 78.26 C
+              solid 5: 0.000 W  Tmax 69.23 C  mean 69.01 C
+        U1: 0.500 W  Tmax 73.36 C  rise 48.36 K  Rth 96.72 K/W
+              BODY-QFN_AF0: 0.497 W  Tmax 73.36 C  mean 72.91 C
+              FRAME-RGY0020B_AF0_3: 0.001 W  Tmax 72.90 C  mean 72.47 C
+              FRAME-RGY0020B_AF0_4: 0.000 W  Tmax 71.99 C  mean 71.87 C
+              FRAME-RGY0020B_AF0_5: 0.000 W  Tmax 72.43 C  mean 72.38 C
+              FRAME-RGY0020B_AF0_6: 0.000 W  Tmax 72.44 C  mean 72.38 C
+              FRAME-RGY0020B_AF0_7: 0.000 W  Tmax 72.60 C  mean 72.57 C
+              FRAME-RGY0020B_AF0_8: 0.000 W  Tmax 72.81 C  mean 72.80 C
+              FRAME-RGY0020B_AF0_9: 0.000 W  Tmax 72.94 C  mean 72.93 C
+              FRAME-RGY0020B_AF0_10: 0.000 W  Tmax 72.64 C  mean 72.60 C
+              FRAME-RGY0020B_AF0_11: 0.000 W  Tmax 72.65 C  mean 72.64 C
+              FRAME-RGY0020B_AF0_12: 0.000 W  Tmax 72.38 C  mean 72.31 C
+              FRAME-RGY0020B_AF0_13: 0.000 W  Tmax 72.43 C  mean 72.37 C
+              FRAME-RGY0020B_AF0_14: 0.000 W  Tmax 72.80 C  mean 72.79 C
+              FRAME-RGY0020B_AF0_15: 0.000 W  Tmax 72.83 C  mean 72.80 C
+              FRAME-RGY0020B_AF0_16: 0.000 W  Tmax 72.98 C  mean 72.95 C
+              FRAME-RGY0020B_AF0_17: 0.000 W  Tmax 72.54 C  mean 72.49 C
+              FRAME-RGY0020B_AF0_18: 0.000 W  Tmax 72.69 C  mean 72.65 C
+              FRAME-RGY0020B_AF0_19: 0.000 W  Tmax 72.82 C  mean 72.77 C
+              FRAME-RGY0020B_AF0_20: 0.000 W  Tmax 72.84 C  mean 72.81 C
+              FRAME-RGY0020B_AF0_21: 0.000 W  Tmax 72.93 C  mean 72.90 C
+              FRAME-RGY0020B_AF0_22: 0.000 W  Tmax 72.76 C  mean 72.72 C
+              FRAME-RGY0020B_AF0_23: 0.000 W  Tmax 72.56 C  mean 72.53 C
+  boundary 'Natural convection + radiation': 3.500 W out
+results -> case_studies/voxel_parts/thermal_sim/buck_parts/autosize_sweep/sweep_0p15/results.json

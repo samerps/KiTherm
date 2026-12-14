@@ -14,7 +14,7 @@ Install with [uv](https://docs.astral.sh/uv/). It's one line, and only KiTherm
 itself (about 2 MB):
 
 ```bash
-uv tool install "kitherm @ git+https://github.com/samerps/KiTherm@v0.3.0"
+uv tool install "kitherm @ git+https://github.com/samerps/KiTherm@v0.4.0"
 ```
 
 KiTherm runs on a Python of yours, which needs NumPy and SciPy (macOS:
@@ -38,6 +38,7 @@ has the details.
 | Gmsh | meshing | yours (Homebrew, apt, conda, the Gmsh SDK, any Python), else fetched by KiTherm (`kitherm setup`) |
 | SPARTA (AGPL-3.0) | the fast sparse solver behind the default solver | yours (any Python), else fetched by KiTherm; without it, SciPy's direct solver |
 | Elmer FEM (`ElmerSolver`), optional | the other solver (Solve › Solver › Elmer) | <https://www.elmerfem.org> (packages for Windows and Ubuntu; build from source on macOS) |
+| An Apple Silicon Mac (optional) | the voxel method (*Board › Method › Voxel grid*), solved on its GPU | Metal is part of macOS: nothing to install. Other computers use the mesh method (CUDA is planned) |
 | KiCad 9+ `kicad-cli` (recommended) | exports the board's copper for the model: faster and with KiCad's exact shapes | comes with KiCad; found in the standard install folders or set under *Settings › Tool locations*. Without it the built-in copper reader is used |
 
 Steps 1 to 4 of the UI use only the Python standard library, so you can set
@@ -156,6 +157,22 @@ for the whole app, not one board:
    ![The Board step's 3D view of the buck DC-DC example, components as boxes](../docs/images/ui/board_3d.png)
 
    *The 3D view (marked) of the buck DC-DC example; the heat sources are the orange boxes.*
+
+   **Method.** The *Method* card, under the board's cards, picks how the
+   project is solved: **Gmsh mesh** (any computer) or **Voxel grid (GPU)**
+   (an Apple Silicon Mac; on the buck example 7–17× faster from file to
+   temperatures). Each project keeps its own method (`"method"` in the
+   project file; new and older projects start on the mesh), and switching
+   keeps every setting. With the voxel grid, step 7 becomes *Voxel grid*,
+   the settings that only mean something for a mesh are hidden, and Still
+   air and Fan always simulate the air. [Voxel method](#voxel-method) has
+   the details, and
+   [Two ways to solve](../README.md#two-ways-to-solve-mesh-or-voxel) says
+   which to pick.
+
+   ![The Method card: Gmsh mesh or Voxel grid (GPU) (1), the GPU it runs on (marked) and the link to the Voxel grid step](../docs/images/ui/board_method.png)
+
+   *Pick the method (1). With the voxel grid the card names the GPU it runs on (marked) and links to the Voxel grid step; on a computer with no usable GPU it says so, and Run stays off.*
 
    - **Thickness overrides:** any stack-up layer's thickness can be
      overridden for the model (the board file is not changed), with quick
@@ -503,7 +520,15 @@ for the whole app, not one board:
    **Airflow around the board** (Boundary conditions › *Airflow around the
    board*: *Off · Still air · Fan*). The quick method is always there. The
    airflow simulation, saved h and buoyancy are experimental: turn them on
-   in *Settings › Experimental features*.
+   in *Settings › Experimental features*. With the voxel method (*Board ›
+   Method*) there is nothing to turn on: Still air and Fan always simulate
+   the air, on the GPU and on the same grid as the board, in about a
+   minute (see [Voxel method](#voxel-method)); the quick and saved-h
+   methods belong to the mesh method.
+
+   ![Airflow around the board in a voxel project: Fan (1), with the inlet side, the speed, the walls, buoyancy and the turbulence model, and no method to pick](../docs/images/ui/bc_fan_voxel.png)
+
+   *A fan in a voxel project (1): the same settings as the mesh method's airflow simulation, with no method to pick. The air cells are under Advanced, and on the Voxel grid step.*
    - **Off:** the convection boundaries use their own h (fixed, or the
      natural-convection correlations).
    - **Still air:** the still air around the board is simulated, rising as
@@ -920,7 +945,49 @@ for the whole app, not one board:
      pads are open, under the part): θJA 39.83 → 39.84 K/W with the board's
      mask, against 42.69 K/W if all copper were bare (ε 0.1). Radiation
      only changes where copper is exposed.
-7. **Mesh.** Set the element sizes, then build the mesh. The log streams
+7. **Mesh or voxel grid.** With the mesh method this step is *Build the
+   mesh*; with the voxel method (*Board › Method*) it is *Voxel grid*,
+   which comes first below.
+
+   **Voxel grid.** There is nothing to build: the grid is made with every
+   solve, in about a second. The step holds the cell sizes and shows the
+   grid as the solver will see it.
+
+   ![The Voxel grid step: the automatic cell size (1) and why, How it is chosen (2), the grid's size and the GPU, and Check this cell size (3)](../docs/images/ui/voxel_sizes.png)
+
+   *The cell size is automatic (1): here 0.2 mm, from U1, the smallest heat source. How it is chosen (2) lists what each part asks for; the right-hand box gives the cell count against the GPU's budget, the memory and the GPU. Check this cell size (3) solves the case on coarser and finer cells and tells how far the answer still moves.*
+
+   - **The automatic cell size** comes from the board: the narrowest copper
+     the heat must pass through next to each heat source (a track, thermal
+     relief spokes, a neck) over 2.5 cells, and each source's smaller side
+     over 16 cells, rounded to a common size within 0.05–0.5 mm, then grown
+     if the grid would not fit the GPU. Untick *auto* to type a size.
+   - **The other sizes:** the largest dielectric cell (0.2 mm), the cell
+     height in the parts (0.1 mm), and two that refine the grid locally,
+     off by default (cells under the parts, tallest part cells).
+   - **Check this cell size** solves the case on cells × 1.5, × 1 and
+     × 0.75; within about 1 % of the rise is fine.
+
+   ![The grid on the F.Cu copper layer round Q2 and U1, seen from above, beside the board in 3D with the three planes](../docs/images/ui/voxel_planes.png)
+
+   *One plane of the grid at a time (1): a z plane from above, or a section at y or x. The slider (2) moves it, go to (3) jumps to a copper layer or a part. Each cell is painted with what fills it; the 3D view shows where the planes are.*
+
+   ![A section at y through Q2: the part, its solder, the copper layers and the vias down to the bottom, one row of cells per copper layer](../docs/images/ui/voxel_section.png)
+
+   *A section at y through Q2, stretched in height: one row of cells per copper layer, the dielectric split into rows of at most 0.2 mm, the vias as columns.*
+
+   With the air simulated (*Boundary conditions › Airflow*: Still air or
+   Fan), the grid is the air run's: the box of air round the board (light
+   blue), the parts in the air's way (grey), and the air cells' own sizes
+   in place of the ones above.
+
+   ![The Voxel grid step with a fan: a section at y through Q2 in the air run's grid, and the air box round the board in 3D](../docs/images/ui/voxel_air.png)
+
+   *With a fan on: the air cells (light blue) round the board and its parts, 0.8 mm near the board and growing away from it. In 3D, the box of air and the tall parts in the air's way (grey).*
+
+   The [Voxel method](#voxel-method) reference has every setting.
+
+   **Mesh.** Set the element sizes, then build the mesh. The log streams
    into the page.
 
    ![Step 7: the element sizes, Auto all sizes (1) and Build mesh (2)](../docs/images/ui/mesh_sizes.png)
@@ -1075,6 +1142,16 @@ for the whole app, not one board:
    results, with that study's view open. If Elmer isn't on the PATH, set
    its `bin` folder under *Elmer location*. *Clean up…* frees disk space
    (see below).
+
+   With the voxel method the Solver row names the GPU, the **grid check**
+   takes the adaptive mesh's place, and Run says *Run on the GPU*. On a
+   computer with no usable GPU, Run is off and the step says why. Every
+   study runs on the grid; with the air simulated, only the general solve
+   does for now.
+
+   ![Step 8 with the voxel method: the GPU (1), the grid check (2) and Run on the GPU (3)](../docs/images/ui/solve_voxel.png)
+
+   *The voxel solver on the GPU (1); the grid check (2) solves again on cells × 0.71 until each source's Tmax moves by less than 0.5 % of its rise; Run on the GPU (3).*
 9. **Results.** For each source: maximum temperature, rise above the
    reference temperature, and thermal resistance. For a 3D part model, each
    kept solid also gets its own row with its power and its maximum and mean
@@ -1102,6 +1179,14 @@ for the whole app, not one board:
    ![Results, Cross-section (1) through Q2 (2), along x (3): the heat spreading from Q2 down its vias into the board](../docs/images/ui/results_section.png)
 
    *A cross-section: pick the view (1), the source to cut through (2) and the direction (3). The vias under Q2 show as warm columns.*
+
+   A voxel case opens in the same step, with the same cards and views. The
+   cross-section draws one rectangle per cell, with no smoothing, and the
+   case folder holds `grid.vtr` for ParaView in place of the `.vtu`.
+
+   ![The same cross-section through Q2 on a voxel case: one rectangle per cell, the vias under Q2 as warm columns](../docs/images/ui/results_voxel_section.png)
+
+   *The buck board on the voxel grid (automatic 0.2 mm cells, 3.15 M cells): Q2 reaches 90.3 °C, against 88.6 °C with the mesh.*
 
    ![Results, h map: every surface coloured by the h it got; the small parts' sides get the most](../docs/images/ui/results_hmap.png)
 
@@ -1767,6 +1852,184 @@ says which: `volume mesher: HXT (Delaunay if it fails), Gmsh threads 12`.
 
 The nightly changes every night and may break a build; if it does, switch
 it off and report the build log.
+
+## Voxel method
+
+*Board › Method › Voxel grid (GPU)* (since 0.4.0 no longer behind
+*Settings › Experimental*). A project can be solved two ways:
+
+- **Gmsh mesh** (the default): Gmsh meshes the board and the parts, Elmer
+  or SPARTA solves. Every feature, on any computer.
+- **Voxel grid (GPU)**: the board, vias and parts on a rectilinear grid
+  whose layers follow the stack-up, solved on the GPU. There is no mesh to
+  build: on an Apple M4 the 4-layer buck DC-DC board solves in about 16 s
+  against about 200 s with the mesh (the case study
+  `case_studies/voxel_gpu` has the comparison).
+
+Each project keeps its own method (`"method": "voxel"` in the project
+file); switching keeps every setting and needs only a new run. Existing
+projects stay on the mesh method.
+
+![A power MOSFET on a 4-layer board, cut through: the mesh's triangles follow every edge, the voxel grid's equal cells take the material at their centre](../docs/images/readme/mesh_vs_voxel_materials.webp)
+
+The step pages show it in the app: *Board › Method*, the **Voxel grid**
+step (step 7), the GPU and the grid check in *Solve*, and a voxel case in
+*Results*. The deck `case_studies/voxel_method` has how it works and every
+check, in 18 pages.
+
+For a voxel project the steps adapt: step 7 *Mesh* becomes **Voxel
+grid**, and the settings that only mean something for a mesh are hidden
+(element sizes, a part's element size, the solver engine and its
+tolerance, the adaptive mesh, dense via arrays as blocks); the features the
+voxel method has no answer for yet are replaced by a note (the KiCad
+copper export).
+
+**Voxel grid** (step 7) holds the grid's settings (`"voxel"` in the
+project file): the **cell size** in the board's plane (`cell_mm`,
+automatic by default), the largest **dielectric cell** height (`dz_dielectric_mm`, 0.2 mm), and
+the cell height **inside the parts** (`dz_part_mm`, 0.1 mm). Two more
+refine the grid locally, off by default: **cells under the parts**
+(`cell_part_mm`): finer lines under each heat source and 1 mm round it
+(`margin_mm`), its pads' edges on grid lines, growing by 1.25 a cell
+(`grading`) to the cell size; and the **tallest part cells**
+(`dz_part_max_mm`): part cells that grow upwards from the board instead of
+keeping one height. Local refinement pays for one small part on a large
+board; with several parts the long thin cells it makes between them slow
+the solve, so one uniform size stays the default (`case_studies/voxel_parts`).
+
+The **automatic cell size** (`"cell_mm": "auto"`, the *auto* tick box;
+a number overrides it) comes from the board: the narrowest copper the
+heat must pass through next to each heat source, on its pads' layer and
+within 2 mm (a track, the spokes of a thermal relief, a neck) over 2.5
+cells, and each source's smaller side over 16 cells. The smallest is
+rounded down to a common size within 0.05 to 0.5 mm, then grown until the
+grid fits 60 % of the GPU's working set at 400 bytes a cell (19.1 M cells
+on a 16 GB Apple M4; `voxel.max_cells` in millions sets it by hand). The
+step shows the size, why, the cell count against the budget and every
+feature found (*How it is chosen*); `kitherm grid <project>` prints the
+same. On 12 boards it lands within 1.7 % of the finest grids, where a
+fixed 0.2 mm was off by up to 4.8 % on thin tracks
+(`case_studies/voxel_autosize`). **Check this cell size** solves the case
+again with cells × 1.5 and × 0.75 and shows how far the finer grid moves
+each source's Tmax (about the error left; fine within 1 % of the rise);
+the run keeps the answer at the chosen size (`kitherm grid <project>
+--check`). The answer jumps a little with the cell size, as copper edges
+fall on one side of a cell face or the other, so the check reports the
+change rather than extrapolating.
+It shows the grid's size, its memory, the GPU, the
+via conductivities, and the grid itself, like openEMS shows its mesh:
+one plane at a time (buttons switch between a z plane seen from above and
+the sections at y and at x), each cell painted with what fills it
+(laminate, copper, via, solder, part) and the cell faces drawn over it,
+beside an isometric 3D view of the board that shows where the three
+planes are. The slider moves the plane on show, *go to* jumps to a copper
+layer or a part, a click on the plane moves the other two planes there,
+and a click on a plane in 3D shows it. Zoom as in the other viewers
+(Ctrl/⌘ + scroll, or pinch; Settings › Appearance), drag to pan. The grid is made the same way the solve makes it
+(about a second for the buck board at 0.2 mm), so what you see is what is
+solved. With the air simulated (*Boundary conditions › Airflow*) that is
+the air run's grid: the air box round the board (light blue cells), the
+parts in the air's way (blocked, slate grey) and the air cells' own sizes
+(*Air cells near the board* and *in the parts*, also on the Airflow
+card), which take the place of the sizes above; the step then also gives
+the air box's size and the air cells' count, and the 3D view outlines the
+box. Saved again in KiCad while the step is on show, the board and its
+grid are made again within a couple of seconds.
+
+**Parts from their STEP models** (*Part models* step) go onto the grid
+too, with the same roles, materials, die and die attach. Each solid is cut
+at every cell's mid-height and sampled on 4 × 4 sub-cells; where solids
+overlap the later one wins, as the mesh method's fragments do (KiCad's
+DPAK draws the moulding over the tab), with the die attach and die last.
+A cell takes the material that fills most of it, and a cell shared by two
+materials conducts like the copper layers' mixed cells (in series along
+the heat's path, in parallel across it). The die's heat goes to the cells
+it fills, by share. Where no copper lies under a part, its attach or
+solder fills the copper layer's height down to the laminate, as the mesh
+method's attach volume does. On the package studies (TO-247, DPAK,
+TO-220) the voxel grid reads 1.6–3.2 % above the mesh method (1.2–2.1 % with
+local refinement), and on the
+buck board with Q1, Q2, U1 and L4 as STEP parts 1.8–2.8 %.
+
+Vias get the same conductivity as with the mesh method: `materials.via_k`
+for a drill first, the solder (`pth_fill_k`) in components' plated holes,
+the 2D via cell where the via model asks for one, else the area formula.
+On the grid a via fills its share of each cell it crosses (the laminate
+the rest).
+
+What it needs and what it does not do yet:
+
+- **An Apple Silicon Mac** (Metal). Nothing to install: KiTherm talks to
+  macOS's own Metal library directly. The solve runs only on the GPU; CUDA
+  is planned. On other computers *Run* is off and the Solve step and
+  *Board › Method* say why. The tool list in the left column shows the GPU
+  (and dims Elmer, kicad-cli and SPARTA, which a voxel project doesn't use).
+- **Not yet:** the KiCad export of the copper (kicad-cli; copper is read by
+  KiTherm's own board reader, and the results say so when kicad-cli is
+  there), and with the air simulated: the coupling matrix, thermal network
+  and sweep (only the general solve runs), the grid check, and heat paths.
+  A project that asks for one of them is stopped with a message (the
+  method never simplifies a project quietly).
+- **Results** open in the same Results step: the cards and tables, the top
+  and bottom maps, the cross-section (one rectangle per cell, no
+  interpolation) and the 3D view. The case folder also holds `grid.vtr`, a
+  rectilinear VTK file for ParaView.
+- **Studies** (Solve step, *What to run*): the coupling matrix and the
+  thermal network make the case linear at its own temperatures (natural h
+  and radiation frozen there, as the mesh method does), then solve once
+  with no power and once per heat source at 1 W on the same grid and the
+  same GPU set-up; superposed at the case's powers they give the case back
+  to within the solver's tolerance. The network takes the heat between the
+  part, its solder and the board from the exact heat across each cell face
+  (finite volumes are conservative face by face). A parameter sweep solves
+  the case once per value.
+- **Post-processing** (Results › Analysis): line profiles, component
+  temperatures, heat paths (the heat down through each dielectric layer,
+  vias against resin; not on air cases yet), the report, and *Compare cases*, which also compares
+  a voxel case with a mesh case of the same board (the other case probed
+  just inside each face of this one).
+- **Grid check** (Solve step, the voxel counterpart of the adaptive mesh):
+  solves on the project's grid, then again with every cell size × 0.71
+  (about 2.8 × the cells a pass), until every source's Tmax moves by less
+  than 0.5 % of its rise (the adaptive mesh's rule). The case keeps the
+  finest grid, and the Results step lists its cell sizes; studies run
+  afterwards use that grid. Its history is kept with the case after every
+  pass, so a check that is stopped still shows the passes it made. Not with
+  the air simulated yet: with Still air or Fan on, the row stays on show
+  greyed (untick it there to run with the air).
+- **Blender export**: the grid as tetrahedra (five per cell), node
+  temperatures from the cells around each node, the case's own surface
+  groups; the viewer's sections and layer cuts work as with a mesh. Up to
+  3 M cells. (The Coil EM viewer's file is written for mesh cases only.)
+
+**Still air and fans** (*Boundary conditions › Airflow*): the board, its
+parts and a box of air around them are one grid, and the air's flow and
+the temperatures are solved on the GPU together. There is no air mesh and
+no board ↔ air loop: the heat goes from each surface cell into the air
+cell next to it, in place of the convection boundaries' h (their
+emissivity and solder mask still apply). The card has the same settings as
+the mesh method's airflow simulation (inlet side, speed or CFM, open air or
+a duct, buoyancy, laminar / LVEL / wake-only LVEL, the parts in the air's
+way, the box margins), plus the air cells (`"voxel"`: `air_cell_mm` 0.8 mm
+near the board, growing to 4 mm; `air_dz_part_mm` 0.5 mm) and the
+iteration limits. The quick and saved-h methods belong to the mesh method:
+a voxel project always simulates the air. The flow is iterated, and every
+20 iterations the temperatures are solved on it, until the parts'
+temperatures settle (4 checks within 0.1 K). Past tall parts a laminar flow
+may keep shedding eddies: the run then reports each part's mean with the
+range seen (*± K* in the sources table); LVEL settles it but reads cool.
+Fixed-temperature and heat-flux boundaries keep their faces, through their
+interface layers and the mask: the air doesn't touch them, as with the mesh
+method. On the 4-layer buck DC-DC board, an Apple M4 took about 30–80 s per
+case at 0.8 mm air cells; against the mesh method's airflow simulation Q2
+read −0.7 to +1.1 K and U1 −0.8 to +1.4 K, but Q1 and L4 read 1.0–2.9 K
+cooler, which is not explained yet (the caveats are listed in
+`kitherm/voxel/README.md`). The Results step shows the same air cards and
+air sections as the mesh method, and the h view per cell face.
+
+From the command line: `kitherm run project.thermal.json --method voxel`
+(or set `"method"` in the project). `kitherm build` has nothing to do for
+a voxel project.
 
 ## Real 3D part models
 

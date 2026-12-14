@@ -1,0 +1,34 @@
+kitherm v0.3.0 · build 51 (9db4b74) · 2026-12-12 · modified
+[     0 s] copper nets: 0 of 1 nets (0 % of the zone area), 0 of 0 vias: NO_SUCH_NET
+[     0 s] board: spokes.kicad_pcb: 30.00 x 30.00 mm, 1.600 mm thick, 2 copper layers, 1 footprints, 0 vias, 4 zone polygons, 4 track segments
+[     0 s] stack-up (bottom -> top): B.Cu 35 um, dielectric 1 1530 um, F.Cu 35 um
+[     0 s] geometry from cache (4 volumes): board construction and fragment skipped
+[     0 s] surfaces: bottom_bare (900.00 mm2), edges (183.60 mm2), src_U1_sides (17.36 mm2), src_U1_top (16.00 mm2), top_bare (884.00 mm2)
+[     0 s] element sizes: in heat sources 0.1 mm, near them 0.05, copper 0.1, max 0.8
+[     0 s] geometry ready in 0 s; meshing surfaces ...
+[     0 s] surface mesh: 45286 triangles in 0 s; meshing volume ...
+[     0 s] volume mesher: Delaunay (HXT if it fails), Gmsh threads 4
+Warning : 1 ill-shaped tets are still in the mesh
+Warning : ------------------------------
+Warning : Mesh generation error summary
+Warning :     1 warning
+Warning :     0 errors
+Warning : Check the full log for details
+Warning : ------------------------------
+Warning : 1 ill-shaped tets are still in the mesh
+[     8 s] volume mesh done in 8 s
+[     9 s] mesh quality check: no degenerate tetrahedra
+[     9 s] mesh: 55403 nodes, 305430 tetrahedra in 9.4 s, peak memory 247 MB -> /home/user/KiTherm/case_studies/voxel_parts/thermal_sim/bias_nocu_fixed/model.msh
+kitherm v0.3.0 · build 51 (9db4b74) · 2026-12-12 · modified
+SPARTA solver: SPARTA is not installed, using SciPy's direct solver on our own FE assembly (slower; pip install sparta-solver)
+converting mesh (binary) ...
+mesh converted: 55403 nodes, 305430 elements, 23072 boundary elements
+note: boundary 'Fixed h': surfaces not in this model (skipped): top_cu, bottom_cu
+running SPARTA for case 'fine_f2' (our own FE assembly, fem.py) ...
+55403 nodes, 305430 tets, 23072 boundary faces, 0 fixed nodes, 800132 nonzeros; solver scipy-direct
+  solver scipy-direct, nodes 55403, tets 305430, nnz 800132, read_s 0.00952, assemble_s 0.825, solve_s 30.4, Tmax_C 235, fixed_load_W 0, write_s 0.431
+SPARTA solver peak memory 1.3 GB (55403 nodes, own)
+case fine_f2: 0.500 W in, 0.500 W out (energy error -0.00 %, boundary laws), reference 25.0 C
+        U1: 0.500 W  Tmax 234.79 C  rise 209.79 K  Rth 419.57 K/W
+  boundary 'Fixed h': 0.500 W out
+results -> /home/user/KiTherm/case_studies/voxel_parts/thermal_sim/bias_nocu_fixed/fine_f2/results.json

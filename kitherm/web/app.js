@@ -81,7 +81,7 @@ function offInUse() {
   const p = S.proj, out = [];
   if (!p || !S.env) return out;
   const a = p.airflow || {}, g = p.geometry || {};
-  const sim = !!a.enabled && (a.method === "simulation" || a.method === "frozen");
+  const sim = p.method !== "voxel" && !!a.enabled && (a.method === "simulation" || a.method === "frozen");
   if (sim && !feat("airflow_simulation"))
     out.push({ key: "airflow_simulation", what: `the airflow simulation${a.method === "frozen" ? " (saved h)" : ""}${a.buoyancy ? " with buoyancy" : ""}`,
       where: "Boundary conditions › Airflow", fixLabel: "Switch this board to the quick method",
@@ -90,7 +90,7 @@ function offInUse() {
     out.push({ key: "buoyancy", what: "buoyancy in the airflow simulation", where: "Boundary conditions › Airflow",
       fixLabel: "Run this board without buoyancy", fix: () => { delete a.buoyancy; } });
   const ad = (p.solver || {}).adapt || {};
-  if (ad.enabled && !feat("adaptive_mesh"))
+  if (ad.enabled && !feat("adaptive_mesh") && p.method !== "voxel")      // a voxel project's grid check needs no switch
     out.push({ key: "adaptive_mesh", what: "the adaptive mesh", where: "Solve › Adaptive mesh", fixLabel: "Run this board without the adaptive mesh",
       fix: () => { p.solver.adapt = { ...ad, enabled: false }; } });
   if (g.via_mode === "blocks" && !feat("via_blocks"))
@@ -136,6 +136,7 @@ function setStep(n) {
   if (n > 1 && n !== 11 && !S.proj) return;
   if (n === 3 && S.step !== 3) S.view3 = null;
   S.step = n;
+  applyMethod();
   $$(".step").forEach((s) => s.classList.toggle("on", +s.dataset.step === n));
   $$("#steps button").forEach((b) => b.classList.toggle("on", +b.dataset.step === n));
   ({ 1: renderStep1, 2: renderStep2, 3: renderStep3, 10: renderStep10, 4: renderStep4, 5: renderStep5, 6: renderStep6, 7: renderStep7, 9: () => renderStep9(), 11: renderSettings })[n]();
@@ -156,7 +157,7 @@ function updateNav() {
   $$("#steps button").forEach((b) => (b.disabled = +b.dataset.step > 1 && +b.dataset.step !== 11 && !S.proj));
   const p = S.proj;
   if (!p) return;
-  const done = { 1: true, 2: p.sources.length > 0, 9: p.sources.length > 0 && p.sources.every((s) => !s.body_model || s.body_model.enabled === false || (s.body_model.solids || []).length), 3: true, 10: true, 4: p.boundaries.length > 0, 5: S.data?.mesh?.fresh && !(S.data.mesh.air?.needed && !S.data.mesh.air?.exists), 6: false, 7: false };
+  const done = { 1: true, 2: p.sources.length > 0, 9: p.sources.length > 0 && p.sources.every((s) => !s.body_model || s.body_model.enabled === false || (s.body_model.solids || []).length), 3: true, 10: true, 4: p.boundaries.length > 0, 5: isVoxel() || S.data?.mesh?.fresh && !(S.data.mesh.air?.needed && !S.data.mesh.air?.exists), 6: false, 7: false };
   $$("#steps button").forEach((b) => b.classList.toggle("done", !!done[b.dataset.step] && +b.dataset.step !== S.step));
 }
 
@@ -260,6 +261,25 @@ async function doUpdate(btn) {
   $("#updMsg").textContent = "KiTherm did not come back: start it again, and see ~/.cache/kicad_thermal/update.log.";
 }
 
+// the left column's tool list; on a voxel project the GPU leads and the mesh-only tools are dimmed
+function renderEnvBox() {
+  const e = S.env;
+  if (!e || !$("#envBox")) return;
+  const vx = isVoxel(), gi = e.voxel || {};
+  const row = (k, ok, v, dim) => `<div${dim ? ' class="envdim" title="used by the mesh method only"' : ""}><span>${k}</span><span class="${dim ? "" : ok ? "ok" : "bad"}" title="${esc(v)}">${dim ? "·" : ok ? "✓" : "✗"} ${esc(String(v).slice(0, 18))}</span></div>`;
+  $("#envBox").innerHTML =
+    row("Python", !e.py?.advice, e.python) + row("numpy", e.numpy, e.numpy ? "ok" : "not installed") +
+    (e.py?.advice ? `<div class="envwarn" title="${esc(e.executable)}">${esc(e.py.advice)}</div>` : "") +
+    `<div title="${esc(gi.available ? `the voxel method runs on ${gi.device || "the GPU"}` : gi.why || "")}"><span>GPU</span><span class="${gi.available ? "ok" : vx ? "bad" : ""}">${gi.available ? "✓" : vx ? "✗" : "·"} ${esc(String(gi.available ? gi.device || "Metal" : "none usable").slice(0, 18))}</span></div>` +
+    row("Gmsh", !!e.gmsh, e.gmsh || "not found — see Settings › Tool locations") +
+    row("Elmer", !!e.elmer.mode, e.elmer.mode ? e.elmer.version || "found" : "not found", vx) +
+    row("kicad-cli", !!e.kicad_cli?.found, e.kicad_cli?.found ? e.kicad_cli.version : "not found (optional)", vx) +
+    row("matplotlib", !!e.matplotlib, e.matplotlib ? "ok" : "optional: report") +
+    row("SPARTA", !!e.own?.sparta, e.own?.sparta ? e.own.sparta : "comes with KiTherm: fetched at the start, or Fetch SPARTA below", vx) +
+    (e.memory?.total ? row("Memory", true, `${(e.memory.total / 2 ** 30).toFixed(1)} GB, ${(e.memory.available / 2 ** 30).toFixed(1)} free`) : "") +
+    (!e.gmsh || (!vx && !e.elmer.mode) || !e.numpy ? `<div><a href="guide.html" target="_blank" rel="noopener">How to install them ›</a></div>` : "");
+}
+
 async function loadEnv() {
   try {
     S.env = await api("env");
@@ -271,17 +291,7 @@ async function loadEnv() {
   $("#verInfo").textContent = e.version_text || "";
   $("#verInfo").title = `version ${e.build?.version} · build ${e.build?.build ?? "?"} (commit ${e.build?.commit ?? "?"}) · ${e.build?.date ?? ""}` +
     (e.build?.dirty ? " · with uncommitted changes" : "") + ` · from ${e.build?.source}`;
-  const row = (k, ok, v) => `<div><span>${k}</span><span class="${ok ? "ok" : "bad"}" title="${esc(v)}">${ok ? "✓" : "✗"} ${esc(String(v).slice(0, 18))}</span></div>`;
-  $("#envBox").innerHTML =
-    row("Python", !e.py?.advice, e.python) + row("numpy", e.numpy, e.numpy ? "ok" : "not installed") +
-    (e.py?.advice ? `<div class="envwarn" title="${esc(e.executable)}">${esc(e.py.advice)}</div>` : "") +
-    row("Gmsh", !!e.gmsh, e.gmsh || "not found — see Settings › Tool locations") +
-    row("Elmer", !!e.elmer.mode, e.elmer.mode ? e.elmer.version || "found" : "not found") +
-    row("kicad-cli", !!e.kicad_cli?.found, e.kicad_cli?.found ? e.kicad_cli.version : "not found (optional)") +
-    row("matplotlib", !!e.matplotlib, e.matplotlib ? "ok" : "optional: report") +
-    row("SPARTA", !!e.own?.sparta, e.own?.sparta ? e.own.sparta : "comes with KiTherm: fetched at the start, or Fetch SPARTA below") +
-    (e.memory?.total ? row("Memory", true, `${(e.memory.total / 2 ** 30).toFixed(1)} GB, ${(e.memory.available / 2 ** 30).toFixed(1)} free`) : "") +
-    (!e.gmsh || !e.elmer.mode || !e.numpy ? `<div><a href="guide.html" target="_blank" rel="noopener">How to install them ›</a></div>` : "");
+  renderEnvBox();
   $("#elmerBin").value = e.settings.elmer_bin || "";
   $("#gmshPy").value = e.settings.gmsh_python || "";
   $("#modelDirs").value = Object.entries(e.settings.model_dirs || {}).map(([k, v]) => `${k}=${v}`).join("\n");
@@ -400,7 +410,7 @@ function renderSettings() {
     cb.disabled = true;
     try { S.env = await api("settings", { features: { [cb.dataset.feat]: cb.checked } }); }
     catch (e) { alert("Saving the setting failed: " + e.message); }
-    renderSettings();
+    renderSettings(); renderEnvBox();
     // switching the Gmsh nightly on with no copy (and none of the user's own Gmsh 5): fetch it now
     const gn = S.env && S.env.gmsh_nightly;
     if (cb.dataset.feat === "gmsh_nightly" && cb.checked && gn && gn.available && !gn.info && !(gn.next && gn.next.version)) {
@@ -460,6 +470,7 @@ async function openPath(path) {
   try {
     const r = await api("open", { path });
     S.data = r; S.proj = r.project; S.path = r.project_path; S.activeBc = 0; applyThickness();
+    if (typeof gvReset === "function") gvReset();
     $("#pathInput").value = path;
     $("#projName").textContent = r.project_path;
     $("#saveState").textContent = r.saved ? "saved" : "new project (saved on first change)";
@@ -517,6 +528,39 @@ function renderStep1() {
   boardView($("#bv1"), { mode: "preview", layer: S.layer1 });
   if (S.view1 === "3d") draw3d1();
   renderParts();
+  renderMethod();
+}
+
+// Board › Method: the mesh method (Gmsh + Elmer / SPARTA) or the voxel method
+// (a rectilinear grid on the GPU, kitherm/voxel); always shown since 0.4.0
+const METHODS = [["mesh", "Gmsh mesh", "Gmsh meshes the board and the parts; Elmer or SPARTA solves. Every feature, any computer."],
+  ["voxel", "Voxel grid (GPU)", "A rectilinear grid whose layers follow the stack-up, solved on the GPU: no mesh to build, seconds to a minute. Apple Silicon Macs only for now; still air and fans solve board and air together on the grid; every study and post-processing tool, and a grid check in place of the adaptive mesh."]];
+const isVoxel = () => !!(S.proj && S.proj.method === "voxel");
+// body.voxel hides the mesh-only controls (.meshonly) and shows .voxelonly ones; step 7 becomes "Voxel grid"
+function applyMethod() {
+  const v = isVoxel();
+  document.body.classList.toggle("voxel", v);
+  if (S.env) renderEnvBox();
+  if ($("#navMesh")) $("#navMesh").textContent = v ? "Voxel grid" : "Mesh";
+  if ($("#nextMesh")) $("#nextMesh").textContent = v ? "Next: voxel grid ›" : "Next: mesh ›";
+}
+function renderMethod() {
+  const el = $("#methodBox");
+  if (!el) return;
+  const p = S.proj, m = p.method || "mesh";
+  applyMethod();
+  const gi = (S.env && S.env.voxel) || {};
+  el.innerHTML = `<div class="box"><h3>Method</h3>` +
+    `<div class="seg" id="methodSeg">${METHODS.map(([k, l]) => `<button data-m="${k}" class="${m === k ? "on" : ""}">${l}</button>`).join("")}</div>` +
+    `<p class="hint">${METHODS.find(([k]) => k === m)[2]} Switching keeps every setting; only a new run is needed.</p>` +
+    (m === "voxel" ? `<p class="hint" data-keep>${gi.available ? `Runs on <b>${esc(gi.device || "the GPU")}</b>. ` : ""}Cell sizes and a view of the grid: <a href="#" id="goGrid">Voxel grid ›</a></p>` : "") +
+    (m === "voxel" && gi.available === false ? `<p class="hint warnc">No usable GPU here: ${esc(gi.why || "")}. Use the mesh method on this computer.</p>` : "") + `</div>`;
+  wireOffFix(el, renderStep1);
+  if ($("#goGrid")) $("#goGrid").onclick = (ev) => { ev.preventDefault(); setStep(5); };
+  $$("#methodSeg button", el).forEach((b) => (b.onclick = () => {
+    p.method = b.dataset.m === "mesh" ? undefined : b.dataset.m;
+    changed(); renderMethod();
+  }));
 }
 
 // ------------------------------------------------------------------ board view (SVG)
@@ -675,7 +719,10 @@ function attachPanZoom(el, svg) {
   svg.addEventListener("wheel", (ev) => {
     if (!window.KT_ZOOM.allowed(ev)) { window.KT_ZOOM.nudge(el); return; }   // the page scrolls
     ev.preventDefault();
-    const [px, py] = toSvg(ev); const k = ev.deltaY > 0 ? 1.2 : 1 / 1.2; const vb = el._vb;
+    // follows the amount: a mouse notch (~100 px) about 1.2x, a trackpad pinch's many small events smoothly
+    const d = ev.deltaY * (ev.deltaMode === 1 ? 16 : ev.deltaMode === 2 ? 400 : 1);
+    const pinch = ev.ctrlKey && ev.deltaMode === 0 && Math.abs(ev.deltaY) < 50;   // a trackpad pinch: small deltas, ctrlKey set
+    const [px, py] = toSvg(ev); const k = Math.min(2, Math.max(0.5, Math.exp(d * (pinch ? 0.01 : 0.002)))); const vb = el._vb;
     el._vb = [px - (px - vb[0]) * k, py - (py - vb[1]) * k, vb[2] * k, vb[3] * k];
     svg.setAttribute("viewBox", el._vb.join(" "));
   }, { passive: false });
@@ -880,7 +927,7 @@ function renderStep2() {
           ${fr("Width", `<input type="number" step="0.01" data-k="body.w" value="${s.body.w}"> mm`)}
           ${fr("Length", `<input type="number" step="0.01" data-k="body.h" value="${s.body.h}"> mm`)}
           ${fr("Thickness", `<input type="number" step="0.01" data-k="body.t" value="${s.body.t}"> mm`)}
-          ${fr("Element size", `<input type="number" step="0.01" min="0" data-k="mesh_size" value="${s.mesh_size ?? ""}" placeholder="auto"> mm`)}
+          <span class="meshonly">${fr("Element size", `<input type="number" step="0.01" min="0" data-k="mesh_size" value="${s.mesh_size ?? ""}" placeholder="auto"> mm`)}</span>
           ${fr("Material", `<select data-mat="body.k">${matOptions(s.body.k)}</select>`)}
           ${fr("k", `<input type="number" step="0.1" data-k="body.k" value="${s.body.k}"> W/mK`)}
         </div></div>
@@ -985,7 +1032,7 @@ function viaSkipText(vz) {
 // the area formula with this board's numbers, for one via group
 function areaHTML(v) {
   const m = S.proj.materials, mm2 = (a) => fmt(a * 1e3, 1);   // areas in 10⁻³ mm²
-  return `<p>The prism's conductivity is set so it carries the same heat as the plated barrel plus the fill, conducting in parallel along the hole:</p>
+  return `<p>The ${isVoxel() ? "via's" : "prism's"} conductivity is set so it carries the same heat as the plated barrel plus the fill, conducting in parallel along the hole:</p>
 <div class="viaeq">
 <math display="block"><msub><mi>k</mi><mtext>eff</mtext></msub><mo>=</mo><mfrac><mrow><msub><mi>k</mi><mtext>Cu</mtext></msub><mo>&#x2062;</mo><msub><mi>A</mi><mtext>barrel</mtext></msub><mo>+</mo><msub><mi>k</mi><mtext>fill</mtext></msub><mo>&#x2062;</mo><msub><mi>A</mi><mtext>core</mtext></msub></mrow><msub><mi>A</mi><mtext>drill</mtext></msub></mfrac></math>
 <math display="block"><msub><mi>A</mi><mtext>drill</mtext></msub><mo>=</mo><mfrac><mrow><mi>π</mi><msup><mi>D</mi><mn>2</mn></msup></mrow><mn>4</mn></mfrac><mo separator="true">,</mo><mspace width="1.2em"/><msub><mi>A</mi><mtext>barrel</mtext></msub><mo>=</mo><mi>π</mi><mo stretchy="false">(</mo><msup><mi>r</mi><mn>2</mn></msup><mo>−</mo><msup><mrow><mo stretchy="false">(</mo><mi>r</mi><mo>−</mo><mi>t</mi><mo stretchy="false">)</mo></mrow><mn>2</mn></msup><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="1.2em"/><msub><mi>A</mi><mtext>core</mtext></msub><mo>=</mo><msub><mi>A</mi><mtext>drill</mtext></msub><mo>−</mo><msub><mi>A</mi><mtext>barrel</mtext></msub><mo separator="true">,</mo><mspace width="1.2em"/><mi>r</mi><mo>=</mo><mi>D</mi><mo>/</mo><mn>2</mn></math>
@@ -1171,6 +1218,7 @@ function renderStep3() {
   $$("#matTable [data-m]").forEach((i) => i.addEventListener("change", () => setM(i.dataset.m, parseFloat(i.value))));
   $$("#matTable [data-mm]").forEach((s) => s.addEventListener("change", () => { if (s.value) { setM(s.dataset.mm, parseFloat(s.value)); renderStep3(); } }));
   $("#cuSource").value = g.copper_source || "kicad";
+  $("#cuSource").disabled = isVoxel();
   $("#cuSource").onchange = (e) => { g.copper_source = e.target.value; changed(); renderStep3(); };
   const kc = (S.env || {}).kicad_cli || {};
   $("#cuSourceInfo").textContent = (g.copper_source || "kicad") !== "kicad" ? "pads, tracks and zones read from the board file"
@@ -1499,7 +1547,7 @@ function renderStep4() {
 const AIR_INLETS = [["-x", "left", "→"], ["+x", "right", "←"], ["-y", "bottom", "↑"], ["+y", "top", "↓"]];
 const AIR_DEF = { margins: { up: null, down: null, side: null, above: 20, below: 10 }, mesh: { near: 0.5, part: 0.4, wall: 0.2, far: 4 } };
 const airOn = () => !!(S.proj && S.proj.airflow && S.proj.airflow.enabled);
-const airMethod = () => (airOn() && S.proj.airflow.method) || (feat("airflow_simulation") ? "simulation" : "quick");
+const airMethod = () => (isVoxel() ? "simulation" : (airOn() && S.proj.airflow.method) || (feat("airflow_simulation") ? "simulation" : "quick"));
 const AIR_METHODS = [["quick", "Quick: forced + natural", "the flat-plate h blended per surface with natural convection, (h_N³ + h_F³)^⅓: one solve plus the natural-h iteration (seconds); for flat boards with parts of similar, low height, and for slow fans"],
   ["simulation", "Airflow simulation", "the airflow around the parts, then board and air in turn (minutes); for boards with tall parts"],
   ["frozen", "Saved h", "the h a finished airflow simulation found, kept for quick re-solves while only powers or materials change"]];
@@ -1521,7 +1569,7 @@ function setAirMode(mode) {
     if (airMode(a) === "still") a.buoyancy = false;     // a fan at speed: no buoyancy unless ticked (it costs hours)
     a.enabled = true;
     if (!a.inlet) a.inlet = "-x";
-    if (!a.method) a.method = feat("airflow_simulation") ? "simulation" : "quick";
+    if (!a.method) a.method = isVoxel() || feat("airflow_simulation") ? "simulation" : "quick";
     if (!(+a.speed_m_s > 0) && !(+a.cfm > 0)) a.speed_m_s = S.fanSpeed || 2;
   }
   changed(); renderAirCard();
@@ -1530,7 +1578,7 @@ function setAirMode(mode) {
 function renderAirCard() {
   const a = S.proj.airflow || {};
   const mode = airMode(a);
-  const canStill = feat("airflow_simulation") && feat("buoyancy");
+  const canStill = isVoxel() || (feat("airflow_simulation") && feat("buoyancy"));
   $$("#airMode button").forEach((b) => {
     b.classList.toggle("on", b.dataset.mode === mode);
     b.setAttribute("aria-pressed", b.dataset.mode === mode ? "true" : "false");
@@ -1542,6 +1590,11 @@ function renderAirCard() {
     b.onclick = () => { if (b.dataset.mode !== mode) setAirMode(b.dataset.mode); };
   });
   const el = $("#airCard");
+  if (isVoxel()) {
+    if (a.enabled) return renderAirCardVoxel(a, mode, el);
+    el.innerHTML = `<p class="hint">Off: the convection boundaries above use their own h (fixed, or the natural-convection correlations). <i>Still air</i> and <i>Fan</i> put a box of air around the board on the voxel grid: board, parts and air solved together on the GPU.</p>`;
+    return;
+  }
   if (!a.enabled) {
     el.innerHTML = `<p class="hint">Off: the convection boundaries above use their own h (fixed, or the natural-convection correlations). <i>Still air</i> simulates the air around the board instead, rising as it warms; <i>Fan</i> blows air across it at a speed you set · <a href="/decks/airflow-loop.pdf" target="_blank" rel="noopener">how it works (slides) ›</a></p>`;
     return;
@@ -1600,6 +1653,9 @@ function renderAirCard() {
     ? `Laminar flow, with buoyancy: the warm air rises (gravity ${(S.proj.geometry || {}).orientation === "vertical" ? "along the board's height, as it stands vertical" : "down through the board, as it lies flat"}; the orientation is set in the Board step). The flow is solved again every round, so a run takes hours (1–4 h on the boards tried); at 0 m/s the box opens on every side and the warm air leaves through the top.`
     : "Laminar flow, no buoyancy: once buoyancy matters (Ri above about 0.2; about 0.5 m/s on the 4-layer buck DC-DC board) include buoyancy, or use the quick method, which blends in natural convection."} · <a href="/decks/airflow-loop.pdf" target="_blank" rel="noopener">how it works (slides) ›</a></p>`}
   ${warn.map((w) => `<div class="warn">⚠ ${w}</div>`).join("")}`;
+  wireAirCard(el);
+}
+function wireAirCard(el) {
   wireOffFix(el, () => { renderAirCard(); saveStateShow(); });
   const af = () => (S.proj.airflow = S.proj.airflow || { enabled: true });
   $$("[data-a]", el).forEach((inp) => inp.addEventListener("change", () => {
@@ -1619,7 +1675,7 @@ function renderAirCard() {
     changed(); loadAirInfo();
   };
   if ($("#airSpeed")) { $("#airSpeed").onchange = setSpeed; $("#airUnit").onchange = setSpeed; }
-  $(".airadv", el).ontoggle = (e) => (S.airAdv = e.target.open);
+  if ($(".airadv", el)) $(".airadv", el).ontoggle = (e) => (S.airAdv = e.target.open);
   $$("#airMethod button", el).forEach((b) => (b.onclick = () => { af().method = b.dataset.m; changed(); renderAirCard(); if (S.step === 6) renderStudy(); }));
   const obs = () => (af().obstacles = { enabled: true, min_height_mm: 2, exclude: [], ...(af().obstacles || {}) });
   if ($("#airObsOn")) $("#airObsOn").onchange = (e) => { obs().enabled = e.target.checked; changed(); loadAirInfo(); };
@@ -1627,6 +1683,64 @@ function renderAirCard() {
   if ($("#airFrozen")) $("#airFrozen").onchange = (e) => { af().frozen_case = e.target.value || null; changed(); };
   if ($("#airBuoy")) $("#airBuoy").onchange = (e) => { af().buoyancy = e.target.checked; changed(); renderAirCard(); if (S.step === 6) renderStudy(); };
   loadAirInfo();
+}
+// the Airflow card of a voxel project: board, parts and air on one grid on the GPU
+// (kitherm/voxel/air.py); no quick or saved-h method, no air mesh, no board <-> air loop
+function renderAirCardVoxel(a, mode, el) {
+  const still = mode === "still";
+  const v = S.proj.voxel || {};
+  const m = { ...AIR_DEF.margins, ...(a.margins || {}) };
+  const unit = a.cfm ? "cfm" : "ms";
+  const row = (l, c, t) => `<label${t ? ` title="${esc(t)}"` : ""}><span class="vl">${l}</span><span class="vc">${c}</span></label>`;
+  const num = (k, val, ph) => `<input type="number" step="any" min="0" data-a="${k}" value="${val ?? ""}" placeholder="${ph}" style="width:4.5em">`;
+  const vin = (k, ph, step) => `<input type="number" step="${step}" min="0" data-va="${k}" value="${v[k] ?? ""}" placeholder="${ph}" style="width:4.5em">`;
+  const warn = [];
+  const held = S.proj.boundaries.filter((b) => (b.type === "fixed" || b.type === "flux") && (b.surfaces || []).length);
+  if (held.length) warn.push(`${held.map((b) => `'${esc(b.name)}'`).join(", ")}: ${held.length > 1 ? "fixed-temperature or heat-flux boundaries keep their" : held[0].type === "fixed" ? "a fixed temperature keeps its" : "a heat flux keeps its"} faces (through ${held.length > 1 ? "their" : "its"} interface layers and the mask); the air does not touch them, and only the convection faces get the air, as with the mesh method.`);
+  if (!S.proj.boundaries.some((b) => b.type === "convection" && b.surfaces.length)) warn.push("The air replaces the convection boundaries, and there is none: add one (e.g. the still-air preset) on the faces the air reaches; they give the faces' emissivity and solder mask.");
+  const turb = a.turbulence || "auto";
+  el.innerHTML = (still
+    ? `<p class="airlead">Still air around the board, rising as it warms (buoyancy), no fan: the box is open on every side and the warm air leaves through the top.</p>`
+    : `<p class="airlead">A fan blows air across the board at the speed below.</p>`) + `
+  <div class="vform">
+    ${still ? "" : row("Air comes in from", `<select data-a="inlet">${AIR_INLETS.map(([k, l, g]) => `<option value="${k}"${(a.inlet || "-x") === k ? " selected" : ""}>${g} the ${l} (${k} side)</option>`).join("")}</select>`, "the side of the board, as seen from above in the board view, the air enters from")}
+    ${still ? "" : row("Air speed", `<input type="number" step="any" min="0" id="airSpeed" value="${unit === "cfm" ? a.cfm : (a.speed_m_s ?? 2)}" style="width:5em"> <select id="airUnit"><option value="ms"${unit === "ms" ? " selected" : ""}>m/s</option><option value="cfm"${unit === "cfm" ? " selected" : ""}>CFM (fan flow over the inlet face)</option></select>`, "the speed of the air entering the box, or a fan's flow rate spread over the box's inlet face; 1 m/s = 197 LFPM")}
+    <div class="vl">Air temperature</div><div class="vc airt" title="the air enters at the Ambient (Presets row)"><b>${fmt(+S.proj.ambient_C, 1)} °C</b> <span class="hint">(Ambient)</span></div>
+    ${still ? "" : row("Box walls", `<select data-a="walls"><option value="slip"${(a.walls || "slip") === "slip" ? " selected" : ""}>open air (slip)</option><option value="wall"${a.walls === "wall" ? " selected" : ""}>a duct (walls hold the air back)</option></select>`, "the box's sides, top and bottom: open air, or the walls of a duct or enclosure")}
+    ${still ? "" : row("Buoyancy", `<label class="chk"><input type="checkbox" id="airBuoy" ${a.buoyancy ? "checked" : ""}> include buoyancy (slow fans)</label>`,
+      "the warm air rises (Boussinesq): the air's temperature drives the flow while it settles; needed below about 0.5 m/s. It also makes the box taller (KiTherm's rule)")}
+    ${row("Turbulence", `<select data-a="turbulence">${[["auto", "laminar (default)"], ["lvel", "LVEL: reads cool"], ["lvel-wake", "wake-only LVEL"]].map(([k, l]) => `<option value="${k}"${turb === k ? " selected" : ""}>${l}</option>`).join("")}</select>`,
+      "laminar unless set here. Past tall parts the laminar flow may not settle (the wake sheds): the run then gives the means with the range seen. LVEL (an eddy viscosity from the wall distance) settles it but reads cool: on the 4-layer buck DC-DC board at 2 m/s the hottest part read 3 K below laminar. Wake-only keeps it out of the boundary layers")}
+  </div>
+  <details class="airadv"${S.airAdv ? " open" : ""}><summary>Advanced: box and air cells</summary><div class="vform">
+    ${row("Margins, mm", `upstream ${num("margins.up", m.up, "auto")} downstream ${num("margins.down", m.down, "auto")} sides ${num("margins.side", m.side, "auto")}`, "blank: 1 × the board's length upstream (at least 10 mm), 2 × downstream (20 mm), 0.5 × its width on each side (10 mm)")}
+    ${row("", `above ${num("margins.above", m.above, "20")} below ${num("margins.below", m.below, "10")}`, "air above the board's top face (at least half this above the tallest part) and below its bottom; with buoyancy at least 0.8 × the board's length above and 0.4 × below")}
+    ${row("Air cells, mm", `near the board ${vin("air_cell_mm", "0.8", "0.1")} in the parts ${vin("air_dz_part_mm", "0.5", "0.05")}`, "the grid's cell size in the board's plane, with the air (the Voxel grid step's cell size is for runs without air), and the cells' height in the parts; the air cells grow to 4 mm far from the board. 0.8 mm: the buck in about a minute on an M4; 0.4 mm moved its parts by at most 0.5 K")}
+    ${row("Iterations", `at most ${vin("max_iterations", "1000", "100")}, temperatures every ${vin("check_every", "20", "5")}`, "the flow's iterations; every so many, the board and air temperatures are solved on the current flow. The run stops when the parts' temperatures settle (4 checks within 0.1 K), or sway around a mean; otherwise after the most iterations, with no result")}
+  </div></details>
+  <div class="airobs"><label class="chk" title="parts that make no heat but stand in the air's way (tall capacitors, connectors): solid boxes in the air, no heat"><input type="checkbox" id="airObsOn" ${(a.obstacles || {}).enabled === false ? "" : "checked"}> parts in the air's way, taller than <input type="number" id="airObsMin" step="0.25" min="0" value="${(a.obstacles || {}).min_height_mm ?? 2}" style="width:4em"> mm</label>
+    <div id="airObsList" class="hint">…</div></div>
+  <p class="hint" id="airInfo">…</p>
+  <div id="airAdvice"></div>
+  <p class="hint">Board, parts and air are solved together on one voxel grid on the GPU: no air mesh and no board-air loop. The air takes the heat from the surface cells it touches, in place of the convection boundaries' h; radiation stays (to the ambient). Steady flow, ${still || a.buoyancy ? "laminar unless set, with buoyancy" : "laminar unless set"}. On the 4-layer buck DC-DC board, against the mesh method's airflow simulation, Q2 and U1 read within about 1.4 K either way, but Q1 and L4 read 1.0–2.9 K cooler (not explained yet). Minutes a run.</p>
+  ${warn.map((w) => `<div class="warn">⚠ ${w}</div>`).join("")}`;
+  $$("[data-va]", el).forEach((i) => (i.onchange = () => {
+    const x = parseFloat(i.value);
+    const nv = Object.assign({}, S.proj.voxel || {});
+    nv[i.dataset.va] = x > 0 ? x : undefined;
+    S.proj.voxel = Object.values(nv).some((y) => y !== undefined) ? nv : undefined;
+    changed(); loadAirInfo();
+  }));
+  wireAirCard(el);
+}
+function airAdviceVoxel(r) {
+  const a = S.proj.airflow || {}, U = r.speed_m_s, out = [];
+  const obs = (r.obstacles || []).length, lam = (a.turbulence || "auto") === "auto";
+  if (!(U > 0)) out.push(`<div class="hint okline">✓ Still air: the box is open on every side and the warm air leaves through the top (the 4-layer buck DC-DC board: about 75 s on an Apple M4).</div>`);
+  else if (U < 0.5 && !a.buoyancy) out.push(`<div class="warn">⚠ At ${fmt(U, 2)} m/s buoyancy is about as strong as the fan; without it the board reads too hot. <button class="linkbtn" data-buoy="1">Include buoyancy</button></div>`);
+  if (U > 0 && lam && (obs || (r.tall || []).length))
+    out.push(`<div class="hint">Laminar flow past tall parts may not settle: the wake sheds eddies, and the run then gives the means with the range seen (the 4-layer buck DC-DC board at 2 m/s: hottest part ± 0.3 K). LVEL settles it but reads cool.</div>`);
+  return out.join("");
 }
 // the buoyant airflow simulation's run time, from the air mesh when built:
 // measured 0.9 M air tets -> 30-110 min (the 4-layer buck DC-DC board), 1.53 M -> 3.3 h (AN-1520)
@@ -1712,14 +1826,14 @@ async function loadAirInfo() {
       ? (r.textbook.h > 0 ? `h<sub>F</sub> = <b>${fmt(r.textbook.h, 1)} W/m²K</b> (laminar flat plate over the board's ${fmt(r.textbook.L_mm, 0)} mm along the flow at ${sp}), blended per surface with natural convection`
         : `No fan: each face gets natural convection from its own temperature`) +
         (r.Ri_30K != null ? ` · Ri ≈ ${fmt(r.Ri_30K, 2)} at a 30 K rise${r.Ri_30K > 0.2 ? " (natural convection matters)" : ""}` : "")
-      : `Air box ${d(0)} × ${d(1)} × ${d(2)} mm (board ${fmt(r.L, 0)} mm along the flow)` +
+      : `Air box ${d(0)} × ${d(1)} × ${d(2)} mm${isVoxel() && !U ? "" : ` (board ${fmt(r.L, 0)} mm along the flow)`}` +
         (U ? ` · inlet ${sp}, ${fmt(r.volume_flow_m3_s / 0.0004719474, 1)} CFM through ${fmt(r.inlet_area_m2 * 1e4, 1)} cm²` : "") +
-        ` · drawn in the Mesh step's 3D view`) +
+        (isVoxel() ? ` · air cells ${fmt(r.air_cell_mm, 2)} mm near the board, growing to 4 mm` : ` · drawn in the Mesh step's 3D view`)) +
       (r.errors.length ? ` · <span style="color:var(--err)">${esc(r.errors.join(" "))}</span>` : "");
     renderObsList(r);
     const adv = $("#airAdvice");
     if (adv) {
-      adv.innerHTML = meth !== "quick" && !feat("airflow_simulation") ? "" : airAdviceHTML(r, meth);
+      adv.innerHTML = isVoxel() ? airAdviceVoxel(r) : meth !== "quick" && !feat("airflow_simulation") ? "" : airAdviceHTML(r, meth);
       $$("[data-to]", adv).forEach((x) => (x.onclick = () => { S.proj.airflow.method = x.dataset.to; changed(); renderAirCard(); }));
       $$("[data-buoy]", adv).forEach((x) => (x.onclick = () => { S.proj.airflow.buoyancy = true; changed(); renderAirCard(); }));
       $$("[data-inlet]", adv).forEach((x) => (x.onclick = () => { S.proj.airflow.inlet = x.dataset.inlet; changed(); renderAirCard(); }));
@@ -1874,6 +1988,7 @@ async function loadMeshPreview() {
   img.src = url;
 }
 function renderStep5() {
+  if (isVoxel()) { renderGrid(); save(); showProblems(); return; }
   const m = S.proj.mesh;
   $("#mFine").value = m.fine; $("#mCu").value = m.copper; $("#mMax").value = m.max;
   $("#mSrc").value = m.source ?? "";
@@ -1965,6 +2080,9 @@ function renderSolverEngine() {
 }
 function renderStep6() {
   $("#caseName").value = S.proj.case || "baseline";
+  const gi = (S.env && S.env.voxel) || {};
+  $("#voxSolver").innerHTML = gi.available ? `Voxel grid on the GPU: <b>${esc(gi.device || "Metal")}</b>`
+    : `<span class="warnc">No usable GPU here (${esc(gi.why || "unknown")}): use the mesh method on this computer.</span>`;
   renderSolverEngine();
   const tol = (S.proj.solver || {}).linear_tolerance;
   $("#linTol").value = ["1e-8", "1e-7", "1e-9", "1e-10"].find((v) => tol !== undefined && tol !== null && tol !== "auto" && Number(v) === Number(tol)) || "auto";
@@ -1977,6 +2095,14 @@ function renderStep6() {
     changed();
   };
   $("#adaptOn").onchange = setAdapt; $("#adaptPasses").onchange = setAdapt;
+  // the voxel method's grid check: the same solver.adapt settings (kitherm/voxel/refine.py)
+  $("#gridChkOn").checked = !!ad.enabled; $("#gridChkPasses").value = ad.passes || 3;
+  const setGrid = () => {
+    S.proj.solver = { ...(S.proj.solver || {}) };
+    S.proj.solver.adapt = { ...(S.proj.solver.adapt || {}), enabled: $("#gridChkOn").checked, passes: Math.max(1, Math.min(4, parseInt($("#gridChkPasses").value) || 3)) };
+    changed(); renderStudy();
+  };
+  $("#gridChkOn").onchange = setGrid; $("#gridChkPasses").onchange = setGrid;
   const am = S.data && S.data.mesh && S.data.mesh.adapted;
   $("#adaptState").textContent = am
     ? `Adapted mesh on disk (${am.steps.map((n) => (n / 1e3).toFixed(0) + "k").join(" → ")} tets, ${am.passes} refinement pass(es), ` +
@@ -1994,41 +2120,89 @@ const STUDY_HINT = {
   network: "Solves the case, then once per heat source at 1 W: a junction → case → solder → PCB → ambient resistance ladder for each source (the same solves also give the coupling matrix).",
   sweep: "Solves the case, then once per value of one setting: every source's Tmax against it.",
 };
+const STUDY_HINT_VOXEL = {
+  coupling: "Solves the case, then the case made linear at its temperatures (natural h and radiation frozen there) once with no power and once per heat source at 1 W, on the same grid and GPU set-up: each source's self heating and how much it heats the others (K/W), and instant what-if powers in Results.",
+  network: "Solves the case, then once per heat source at 1 W on the same grid: a junction → case → solder → PCB → ambient resistance ladder for each source, from the exact heat across each cell face (the same solves also give the coupling matrix).",
+  sweep: "Solves the case, then once per value of one setting, each a full solve on the GPU: every source's Tmax against it.",
+};
+async function renderSweepRows(st) {
+  let pars = [];
+  try { pars = (await api("sweep_params", { project: S.proj })).params; } catch (e) { pars = []; }
+  st.sweep = st.sweep || {};
+  if (pars.length && !pars.some((p) => p.id === st.sweep.param)) st.sweep.param = pars[0].id;   // keep it if the list failed to load
+  const p = pars.find((x) => x.id === st.sweep.param);
+  $("#swPar6").innerHTML = pars.map((x) => `<option value="${esc(x.id)}" ${x.id === st.sweep.param ? "selected" : ""}>${esc(x.label)} (now ${+x.value.toPrecision(4)} ${esc(x.unit)})</option>`).join("");
+  if (!st.sweep.values || !st.sweep.values.length) st.sweep.values = [0.5, 0.75, 1, 1.5, 2].map((f) => +(((p && p.value) || 1) * f || f).toPrecision(3));
+  $("#swVals6").value = st.sweep.values.join(", ");
+  $("#swPar6").onchange = (e) => { st.sweep.param = e.target.value; st.sweep.values = []; changed(); renderStudy(); };
+  $("#swVals6").onchange = (e) => {
+    st.sweep.values = e.target.value.split(/[,;\s]+/).filter(Boolean).map(Number).filter((v) => isFinite(v));
+    changed(); renderStudy();
+  };
+  $("#swInfo6").textContent = `${st.sweep.values.length} value(s)` + (p ? ` · now ${+p.value.toPrecision(4)} ${p.unit}` : "") + (st.sweep.values.length > 40 ? " · at most 40" : "");
+}
 async function renderStudy() {
   S.proj.solver = S.proj.solver || {};
   const st = (S.proj.solver.study = S.proj.solver.study || { type: "general" });
   const n = S.proj.sources.length;
+  const vx = isVoxel();
   $$("#studySeg button").forEach((b) => {
     b.classList.toggle("on", b.dataset.t === st.type);
+    b.disabled = false;
+    b.title = "";
     b.onclick = () => { st.type = b.dataset.t; changed(); renderStudy(); };
   });
+  if (vx) {           // the voxel method: every study on the GPU; with the air simulated, the general solve only
+    const air_ = airOn();
+    $$("#studySeg button").forEach((b) => {
+      b.disabled = air_ && b.dataset.t !== "general";
+      b.title = b.disabled ? "with the air simulated the voxel method runs the general study only" : "";
+    });
+    $$("section[data-step='6'] tr.st").forEach((r) => r.classList.toggle("hidden", !r.classList.contains("st-" + st.type)));
+    const gc = st.type === "general" && !air_ && S.proj.solver.adapt && S.proj.solver.adapt.enabled;
+    $("#studyHint").innerHTML = air_ && st.type !== "general"
+      ? `<span class="warnc">With the air simulated (Boundary conditions › Airflow) the voxel method runs the general study only: board, parts and air together are not linear in the powers.</span>`
+      : esc(STUDY_HINT_VOXEL[st.type] || STUDY_HINT[st.type] || "");
+    // the grid check stays on show with the air: it can't run with it yet, but a tick left from
+    // before must stay removable (the run is refused while it is on)
+    if ($("#gridChkRow")) {
+      const on_ = !!(S.proj.solver.adapt && S.proj.solver.adapt.enabled);
+      $("#gridChkRow").classList.toggle("hidden", st.type !== "general");
+      $("#gridChkOn").disabled = air_ && !on_;
+      $("#gridChkPasses").disabled = air_;
+      $("#gridChkAir").classList.toggle("hidden", !air_);
+      $("#gridChkAir").textContent = !air_ ? "" : on_
+        ? "Not with the air simulated yet (Boundary conditions › Airflow): untick it to run with the air."
+        : "Not with the air simulated yet (Boundary conditions › Airflow).";
+    }
+    const still_ = air_ && airMode() === "still";
+    $("#solveBtn").textContent = !air_ ? (gc ? "Run with the grid check on the GPU" : "Run on the GPU") : still_ ? "Run in still air on the GPU" : "Run with the fan on the GPU";
+    if (!S.polling) $("#solveBtn").disabled = voxNoGpu();
+    $("#solveBtn").title = voxNoGpu() ? "no usable GPU on this computer (Solver above): use the mesh method here" : "";
+    if (st.type === "sweep" && !air_) await renderSweepRows(st);
+    const extra = { general: 0, coupling: n, network: n, sweep: ((st.sweep && st.sweep.values) || []).length }[st.type] || 0;
+    $("#runPlan").textContent = air_
+      ? `makes the grid with a box of air around the board, then iterates the air's flow on the GPU, solving board and air temperatures every ${(S.proj.voxel || {}).check_every || 20} iterations until the parts' temperatures settle (minutes)`
+      : gc ? `solves on the project's grid, then on finer grids (cell sizes × 0.71 a pass, about 2.8 × the cells) until every source's Tmax settles, up to ${S.proj.solver.adapt.passes || 3} refinement passes`
+      : "makes the grid, then solves on the GPU, again for natural convection and radiation until they settle (seconds to a minute)" +
+        (st.type === "coupling" || st.type === "network" ? `; then the case linearised at its temperatures, one GPU solve with no power and one per heat source at 1 W (${extra}), on the same grid`
+          : st.type === "sweep" ? `; then one full solve per value (${extra})` : "");
+    return;
+  }
   $$("section[data-step='6'] tr.st").forEach((r) => r.classList.toggle("hidden", !r.classList.contains("st-" + st.type)
     || (r.id === "adaptRow" && !feat("adaptive_mesh"))));       // experimental: hidden while off
   $("#adaptOff").innerHTML = offNotice(["adaptive_mesh"]);
   wireOffFix($("#adaptOff"), () => { renderStep6(); saveStateShow(); });
   $("#studyHint").textContent = STUDY_HINT[st.type] || "";
-  if (st.type === "sweep") {
-    let pars = [];
-    try { pars = (await api("sweep_params", { project: S.proj })).params; } catch (e) { pars = []; }
-    st.sweep = st.sweep || {};
-    if (pars.length && !pars.some((p) => p.id === st.sweep.param)) st.sweep.param = pars[0].id;   // keep it if the list failed to load
-    const p = pars.find((x) => x.id === st.sweep.param);
-    $("#swPar6").innerHTML = pars.map((x) => `<option value="${esc(x.id)}" ${x.id === st.sweep.param ? "selected" : ""}>${esc(x.label)} (now ${+x.value.toPrecision(4)} ${esc(x.unit)})</option>`).join("");
-    if (!st.sweep.values || !st.sweep.values.length) st.sweep.values = [0.5, 0.75, 1, 1.5, 2].map((f) => +(((p && p.value) || 1) * f || f).toPrecision(3));
-    $("#swVals6").value = st.sweep.values.join(", ");
-    $("#swPar6").onchange = (e) => { st.sweep.param = e.target.value; st.sweep.values = []; changed(); renderStudy(); };
-    $("#swVals6").onchange = (e) => {
-      st.sweep.values = e.target.value.split(/[,;\s]+/).filter(Boolean).map(Number).filter((v) => isFinite(v));
-      changed(); renderStudy();
-    };
-    $("#swInfo6").textContent = `${st.sweep.values.length} value(s)` + (p ? ` · now ${+p.value.toPrecision(4)} ${p.unit}` : "") + (st.sweep.values.length > 40 ? " · at most 40" : "");
-  }
+  if (st.type === "sweep") await renderSweepRows(st);
   const extra = { general: 0, coupling: n, network: n > 1 ? n : 0, sweep: ((st.sweep && st.sweep.values) || []).length }[st.type];
   const am = airMethod();
   const buoyOn = airOn() && am === "simulation" && !!S.proj.airflow.buoyancy;
   const be_ = buoyOn ? buoyEstimate() : null;
   $("#solveBtn").textContent = !airOn() ? "Run" : buoyOn ? `Run airflow simulation with buoyancy (long: ${be_ ? "up to " + fmtHours(be_.hi) : "hours"})`
     : { quick: "Run (forced air, quick h)", simulation: "Run with airflow simulation", frozen: "Run with saved h" }[am];
+  if (!S.polling) $("#solveBtn").disabled = false;
+  $("#solveBtn").title = "";
   if (airOn() && am === "frozen") {
     $("#runPlan").textContent = (S.data && S.data.mesh && S.data.mesh.fresh ? "" : "mesh, then ") +
       `forced air with the h kept from case '${S.proj.airflow.frozen_case || "?"}': 1 board solve, then 1 with the saved h` +
@@ -2065,13 +2239,18 @@ async function startJob(stage) {
   $("#log5").textContent = ""; $("#log6").textContent = ""; $("#log1").textContent = "";
   for (const id of ["#jobErr5", "#jobErr6"]) { const e = $(id); if (e) { e.classList.add("hidden"); e.textContent = ""; } }
   if ($("#logV")) { $("#logV").textContent = ""; $("#logV").classList.toggle("hidden", !stage.startsWith("vias")); }
+  if ($("#logG")) { $("#logG").textContent = ""; $("#logG").classList.toggle("hidden", stage !== "gridcheck"); }
   if (stage === "parts") $("#log1").classList.remove("hidden");
   S.jobSince = 0;
   if (!S.polling) S.polling = setInterval(pollJob, 700);
   setRunning(true);
 }
+// a voxel project on a computer whose GPU the voxel method can't use: the run is refused, so Run is off
+const voxNoGpu = () => isVoxel() && !!S.env && !!S.env.voxel && S.env.voxel.available === false;
 function setRunning(on) {
-  ["#meshBtn", "#solveBtn", "#allBtn", "#readModels"].forEach((s) => { if ($(s)) $(s).disabled = on; });
+  ["#meshBtn", "#solveBtn", "#allBtn", "#readModels", "#gvCheckBtn"].forEach((s) => { if ($(s)) $(s).disabled = on; });
+  if ($("#solveBtn") && voxNoGpu()) $("#solveBtn").disabled = true;
+  if ($("#gvCheckBtn") && voxNoGpu()) $("#gvCheckBtn").disabled = true;
   ["#stopMeshBtn", "#stopBtn"].forEach((s) => { if ($(s)) $(s).disabled = !on; });
 }
 async function pollJob() {
@@ -2089,7 +2268,7 @@ async function pollJob() {
     el.textContent = live; el.style.color = r.running && mm.over ? "var(--err)" : "";
   }
   if (r.lines.length) {
-    for (const id of ["#log5", "#log6", "#log1", "#logB", "#logA", "#logV"]) { const el = $(id); if (!el) continue; el.textContent += r.lines.join("\n") + "\n"; el.scrollTop = el.scrollHeight; }
+    for (const id of ["#log5", "#log6", "#log1", "#logB", "#logA", "#logV", "#logG"]) { const el = $(id); if (!el) continue; el.textContent += r.lines.join("\n") + "\n"; el.scrollTop = el.scrollHeight; }
   }
   if (!r.running) {
     clearInterval(S.polling); S.polling = null; setRunning(false);
@@ -2115,7 +2294,9 @@ async function pollJob() {
         e.classList.remove("hidden");
       }
     }
-    if (r.returncode === 0) {
+    if ($("#logG") && $("#logG").textContent.includes("=== gridcheck ===")) {
+      if (typeof gvCheckShow === "function") gvCheckShow();     // the Voxel grid step shows the check; no jump
+    } else if (r.returncode === 0) {
       const txt = $("#log6").textContent;
       const study = ["network", "coupling", "sweep"].find((k) => txt.includes(`=== ${k} ===`));
       if (study || txt.includes("=== report ===")) {
@@ -2197,6 +2378,7 @@ function renderAirResult(r) {
   const st = a.settings || {};
   const inl = AIR_INLETS.find((x) => x[0] === st.inlet) || ["", st.inlet, ""];
   const conv = (a.faces || []).reduce((t, f) => t + f.conv_W, 0), rad = (a.faces || []).reduce((t, f) => t + f.rad_W, 0);
+  if (a.method === "voxel") return renderAirResultVoxel(r, a, st, inl, conv, rad, card);
   if (a.method === "frozen") {
     $("#airResBody").innerHTML = `<div class="cards">` + [
       ["Method", `saved h from '${a.source_case}'`], ["Air", `${fmt(st.speed_m_s, 2)} m/s from the ${inl[1]} ${inl[2]}`],
@@ -2251,6 +2433,41 @@ function renderAirResult(r) {
     (r.air_view ? ` · <a href="#" id="airShow3d">show the air in 3D ›</a>` : "") + `</p>`;
   if ($("#airShow3d")) $("#airShow3d").onclick = (e) => { e.preventDefault(); $("#airPlane").value = "along"; const b = $('#viewSeg button[data-view="3d"]'); if (b) b.click(); else renderAirCtl(false); $("#r3dWrap").scrollIntoView({ block: "center" }); };
 }
+// the voxel method's air (kitherm/voxel/air.py): board, parts and air solved together on the grid
+function renderAirResultVoxel(r, a, st, inl, conv, rad, card) {
+  const fl = a.flow || {}, tm = a.times || {}, hist = a.history || [];
+  const still = !(st.speed_m_s > 0), buoy = !!st.buoyancy;
+  const sway = a.status === "swaying";
+  const turb = { laminar: "laminar", lvel: "LVEL", "lvel-wake": "wake-only LVEL" }[fl.turbulence] || fl.turbulence || "laminar";
+  const refs = hist.length ? Object.keys(hist[0]).filter((k) => k.startsWith("T_")).map((k) => k.slice(2)) : [];
+  const show = refs.slice(0, 4);
+  $("#airResBody").innerHTML = (sway ? `<div class="warn">⚠ The flow did not settle to one steady state: the air sheds eddies behind the tall parts. The part temperatures are the means over the last checks, ± half the range seen (in the sources table). LVEL turbulence (Boundary conditions › Airflow) settles it, but reads cool.</div>` : "") +
+    `<div class="cards">` + [
+    ["Air", still ? "still air, with buoyancy" : `${fmt(st.speed_m_s, 2)} m/s from the ${inl[1]} ${inl[2]}${buoy ? ", with buoyancy" : ""}`],
+    ["Flow", `${turb}, ${a.status}${fl.iterations ? ` after ${fl.iterations} iterations` : ""}`],
+    ["Into the air", `${fmt(a.conv_W ?? conv, 3)} W of ${fmt(r.power_in_W, 3)} W`],
+    ["Radiation", `${fmt(a.rad_W ?? rad, 3)} W`],
+    ...(still && a.outlet_rise_K == null ? [] : [["Outlet air rise", a.outlet_rise_K == null ? "–" : `${fmt(a.outlet_rise_K, 2)} K (mean)`]]),
+    ["Grid", `${((fl.cells || 0) / 1e6).toFixed(2)} M cells, ${((fl.air_cells || 0) / 1e6).toFixed(2)} M of them air`],
+    ["Time", `${fmt(tm.total, 0)} s (flow ${fmt(tm.flow, 0)} s, temperatures ${fmt(tm.energy, 0)} s)`],
+  ].map(([k, v]) => card(k, v)).join("") + `</div>` +
+  (fl.turbulence && fl.turbulence !== "laminar" ? `<p class="hint">${turb}: an eddy viscosity from each cell's distance to the nearest wall and its speed (Spalding's wall law), up to ${fmt(fl.nut_over_nu_max, 0)}× the air's; the air's heat conduction rises with it (turbulent Prandtl number 0.9). It damps the eddies, and reads cool: on the 4-layer buck DC-DC board at 2 m/s the hottest part read 3 K below laminar${fl.turbulence === "lvel-wake" ? "; wake-only keeps it out of the boundary layers" : ""}.</p>` : "") +
+  // how it settled: the parts' temperatures per check as a chart, the numbers folded below it
+  (hist.length ? `<h3 style="margin:.8em 0 .3em">How it settled</h3><div id="airHistChart"></div>` +
+    `<details class="airhist"><summary class="hint">${hist.length} checks, last flow residual ${hist[hist.length - 1].res == null ? "–" : Number(hist[hist.length - 1].res).toExponential(1)}: the numbers</summary>` +
+    `<table class="data"><tr><th>Iteration</th><th>Flow residual</th>${show.map((k) => `<th>${esc(k)} °C</th>`).join("")}</tr>` +
+    hist.map((h) => `<tr><td>${h.it}</td><td>${h.res == null ? "–" : Number(h.res).toExponential(1)}</td>${show.map((k) => `<td>${fmt(h["T_" + k], 2)}</td>`).join("")}</tr>`).join("") + `</table></details>` : "") +
+  `<table class="data"><tr><th>Face</th><th>Into the air W</th><th>Radiation W</th><th>h W/m²K</th><th>Mean T °C</th></tr>` +
+    (a.faces || []).map((f) => `<tr><td>${esc(f.name)}</td><td>${fmt(f.conv_W, 3)}</td><td>${fmt(f.rad_W, 3)}</td><td>${f.h_W_m2K == null ? "–" : fmt(f.h_W_m2K, 1)}</td><td>${fmt(f.T_mean_C, 1)}</td></tr>`).join("") + `</table>` +
+  `<p class="hint">Board, parts and air were solved together on one voxel grid on the GPU: the steady flow iterated, and every ${(r.voxel || {}).check_every || 20} iterations the board's and the air's temperatures solved on it${buoy ? " (with buoyancy, the air's temperature fed back into the flow, relaxed)" : ""}, until the parts' temperatures ${sway ? "swayed around a mean" : "settled (4 checks within 0.1 K)"}. ` +
+    `h per face: the heat into the air over its area and its mean temperature above the inlet air (${fmt(a.T_in_C, 1)} °C); the h view (3D) shows it per cell face. ` +
+    `On the 4-layer buck DC-DC board, against the mesh method's airflow simulation, Q2 and U1 read within about 1.4 K either way, but Q1 and L4 read 1.0–2.9 K cooler (not explained yet).` +
+    (r.air_view ? ` · <a href="#" id="airShow3d">show the air in 3D ›</a>` : "") + `</p>`;
+  if (hist.length && $("#airHistChart") && typeof Charts !== "undefined")
+    Charts.line($("#airHistChart"), refs.map((k) => ({ name: k, x: hist.map((h) => h.it), y: hist.map((h) => h["T_" + k]) })),
+      { xlabel: "flow iteration", ylabel: "°C", yunit: "°C" });
+  if ($("#airShow3d")) $("#airShow3d").onclick = (e) => { e.preventDefault(); $("#airPlane").value = "along"; const b = $('#viewSeg button[data-view="3d"]'); if (b) b.click(); else renderAirCtl(false); $("#r3dWrap").scrollIntoView({ block: "center" }); };
+}
 // ---- the air around the board (Results › 3D): a section of the airflow simulation's air
 async function renderAirCtl(isH) {
   const r = S.result || {}, ctl = $("#airCtl"), note = $("#airNote");
@@ -2261,7 +2478,10 @@ async function renderAirCtl(isH) {
   if (!can) return;
   const akey = S.path + "|" + (r.stamp || "");            // per solve: its obstacles are the ones it was solved with
   if (!S.airParts || S.airParts.key !== akey) {
-    try {
+    if (r.air_parts) {                                     // the voxel method: parts and obstacles of that solve
+      const obs = r.air_obstacles || [];
+      S.airParts = { key: akey, path: S.path, parts: [...(r.air_parts.parts || []), ...obs.map((o) => ({ ...o, ref: o.ref }))], obstacles: obs, frame: r.air_parts.frame, axis: r.air_parts.axis };
+    } else try {
       const a = await api("airbox", undefined, { project: S.path }), obs = r.air_obstacles || a.obstacles || [];
       S.airParts = { key: akey, path: S.path, parts: [...(a.parts || []), ...obs.map((o) => ({ ...o, ref: o.ref }))], obstacles: obs, frame: a.frame, axis: a.axis, board: a.board, thickness: a.thickness };
     } catch (e) { S.airParts = { key: akey, path: S.path, parts: [] }; }
@@ -2340,7 +2560,7 @@ async function applyAirSlice() {
   const un = h.undershoot || {};
   note.innerHTML = `Air ${esc(h.label)}${part && pl !== "level" ? " through " + esc(part.ref) : ""}: ` +
     airScaleText(h, field, own, lo, hi) +
-    `; arrows: the air's direction in the section. From ${S.result.airflow && S.result.airflow.method === "frozen" ? "one air solve with the saved h" : "the loop's last round"}, inlet ${fmt(h.T_in_C, 1)} °C; hover for values.` +
+    `; arrows: the air's direction in the section. From ${S.result.airflow && S.result.airflow.method === "frozen" ? "one air solve with the saved h" : S.result.airflow && S.result.airflow.method === "voxel" ? "the voxel grid's air cells, as solved" : "the loop's last round"}, inlet ${fmt(h.T_in_C, 1)} °C; hover for values.` +
     (field === "T" && un.below_K > 0.2 ? ` Colours start at the inlet: the solve dips up to ${fmt(un.below_K, 1)} K below it in thin layers (${fmt(un.below_half_K_pct, 1)} % of the air by more than 0.5 K), a discretisation wiggle; the heat balance is exact.` : "");
 }
 // what the air section's colours mean: its data range, and the scale it is
@@ -2353,6 +2573,7 @@ function airScaleText(h, field, own, lo, hi) {
 async function loadResult(name) {
   const r = await api("result", undefined, { project: S.path, case: name });
   S.result = r;
+  $("#resBlend").classList.remove("hidden");      // mesh or voxel grid (kitherm/voxel/blender.py: the grid as tetrahedra)
   const hasH = Object.values(r.surfaces || {}).some((v) => v.h_W_m2K !== undefined && v.h_W_m2K !== null);
   $("#viewH").classList.toggle("hidden", !hasH);
   if (!hasH && S.view === "h") { S.view = "3d"; $$("#viewSeg button").forEach((x) => x.classList.toggle("on", x.dataset.view === "3d")); }
@@ -2372,11 +2593,12 @@ async function loadResult(name) {
     ["Reference", `${fmt(r.T_ref_C, 1)} °C`],
     ["Power in", `${fmt(r.power_in_W, 3)} W`],
     ["Energy balance", r.energy_error_pct === null ? "–" : `${r.energy_error_pct >= 0 ? "+" : ""}${fmt(r.energy_error_pct, r.energy_from === "elmer" ? 2 : 1)} %`],
-    ["Mesh", `${(r.elements / 1e3).toFixed(0)}k tets`],
-    ["Solver", r.engine === "own" ? `SPARTA${r.own_backend ? " (" + r.own_backend + ")" : ""}` : "Elmer"],
+    r.method === "voxel" ? ["Grid", r.airflow ? `${(r.cells / 1e6).toFixed(2)} M cells with the air` : `${(r.active_cells / 1e3).toFixed(0)}k cells`] : ["Mesh", `${(r.elements / 1e3).toFixed(0)}k tets`],
+    ["Solver", r.method === "voxel" ? `Voxel (GPU${r.gpu ? ", " + (r.gpu === "metal" ? "Metal" : r.gpu) : ""})`
+      : r.engine === "own" ? `SPARTA${r.own_backend ? " (" + r.own_backend + ")" : ""}` : "Elmer"],
   ].map(([k, v]) => `<div class="card"><div class="k">${k}</div><div class="v">${esc(v)}</div></div>`).join("");
   $("#srcTable").innerHTML = `<tr><th>Source</th><th>Power W</th><th>T max °C</th><th>Rise K</th><th>Rth K/W</th></tr>` +
-    r.sources.map((s) => `<tr><td>${esc(s.ref)}</td><td>${fmt(s.power_W, 3)}</td><td>${fmt(s.T_max_C, 2)}</td><td>${fmt(s.rise_K, 2)}</td><td>${s.rth_K_per_W === null ? "–" : fmt(s.rth_K_per_W, 2)}</td></tr>` +
+    r.sources.map((s) => `<tr><td>${esc(s.ref)}</td><td>${fmt(s.power_W, 3)}</td><td>${fmt(s.T_max_C, 2)}${s.band_K > 0.005 ? ` <span class="hint" title="the flow swayed: the mean, ± half the range seen">± ${fmt(s.band_K, 2)}</span>` : ""}</td><td>${fmt(s.rise_K, 2)}</td><td>${s.rth_K_per_W === null ? "–" : fmt(s.rth_K_per_W, 2)}</td></tr>` +
       (s.solids || []).map((o) => `<tr class="solid"><td title="${esc(o.role === "source" ? "makes heat" : "carries heat")}">↳ ${esc(o.name)}</td><td>${o.role === "source" ? fmt(o.power_W, 3) : "–"}</td><td>${fmt(o.T_max_C, 2)}</td><td colspan="2" class="hint">mean ${fmt(o.T_mean_C, 1)} °C · k ${fmt(o.k, 3)}</td></tr>`).join("")).join("");
   const anyRad = r.boundaries.some((b) => b.conv_W != null);
   const surf = r.surfaces || {};
@@ -2402,15 +2624,28 @@ async function loadResult(name) {
     ? ` · fixed-temperature boundaries: ${r.engine === "own" ? "SPARTA's" : "Elmer's"} reaction heat (exact)` +
       (r.energy_error_grad_pct != null ? `; the element-gradient estimate would say ${r.energy_error_grad_pct >= 0 ? "+" : ""}${fmt(r.energy_error_grad_pct, 1)} %, which is only discretisation error` : "")
     : r.energy_from === "boundary law" ? " · from the convection / flux boundary laws"
+    : r.energy_from === "air outflow + radiation" ? " · out: the heat the air carries out of the box, plus radiation"
     : " · fixed-temperature heat estimated from element gradients (Elmer's reaction heat was not saved): rough on coarse meshes";
   $("#balance").textContent = `Heat out ${fmt(r.heat_out_W, 3)} W vs ${fmt(r.power_in_W, 3)} W in` + how +
     (r.notes || []).map((n) => ". Note: " + n).join("") +
-    (r.adapt && r.adapt.history && r.adapt.history.length ? (() => {
+    (r.adapt && r.adapt.kind === "grid" && r.adapt.history && r.adapt.history.length ? (() => {
+      const h = r.adapt.history, last = h[h.length - 1];
+      return `. Grid check: ${h.length - 1} refinement pass(es), ${h.map((p) => (p.active / 1e3).toFixed(0) + "k").join(" → ")} cells` +
+        (last.change_K !== undefined ? `, Tmax changed ${fmt(last.change_K, 3)} K in the last pass` : "") +
+        (last.remaining_K !== undefined ? ` (about ${fmt(last.remaining_K, 3)} K more predicted from further passes)` : "") +
+        (r.adapt.converged ? "" : r.adapt.stopped ? ` (stopped: ${esc(r.adapt.stopped)})` : " (not settled)") +
+        (last.sizes ? `; this case: cells ${fmt(last.sizes.cell_mm, 3)} mm in-plane, ${fmt(last.sizes.dz_dielectric_mm, 3)} mm in the dielectric, ${fmt(last.sizes.dz_part_mm, 3)} mm in the parts` : "");
+    })() : r.adapt && r.adapt.history && r.adapt.history.length ? (() => {
       const h = r.adapt.history, last = h[h.length - 1];
       return `. Adaptive mesh: ${h.length - 1} refinement pass(es), ${h.map((p) => (p.elements / 1e3).toFixed(0) + "k").join(" → ")} tets` +
         (last.change_K !== undefined ? `, Tmax changed ${fmt(last.change_K, 3)} K in the last pass` : "") +
         (last.remaining_K !== undefined ? ` (about ${fmt(last.remaining_K, 3)} K more predicted from further passes)` : "") +
         (r.adapt.reused ? `; this run reused that mesh (adapted for case '${esc(r.adapt.reused.case)}') and only solved` : "");
+    })() : "") +
+    (r.grid_check && r.grid_check.sources ? (() => {
+      const c = r.grid_check, w = c.sources.reduce((a, b) => (Math.abs(b.error_pct) > Math.abs(a.error_pct) ? b : a), c.sources[0]);
+      return `. Grid check of this cell size (× ${c.factors[0]}, × 1, × ${c.factors[1]}): ${c.ok ? "fine" : "too coarse"}` +
+        (w ? `: the finer grid moves ${esc(w.ref)}'s Tmax most, by ${fmt(Math.abs(w.error_K), 2)} K (${fmt(Math.abs(w.error_pct), 1)} % of its rise)` : "");
     })() : "") +
     `. Temperatures are reported in °C; rises are above the reference ${fmt(r.T_ref_C, 1)} °C (coolest fixed boundary, else ambient).`;
   $("#vtuPath").textContent = "ParaView file: " + r.vtu;
@@ -2621,7 +2856,9 @@ async function load3dResult(refit = false) {
     } else if (h.forced) {
       const fs = Object.entries(h.faces || {}).sort((a, b) => b[1] - a[1]);
       const af_ = S.result?.airflow || {};
-      $("#r3dNote").innerHTML = (af_.method === "frozen"
+      $("#r3dNote").innerHTML = (h.voxel_air
+        ? `Airflow on the voxel grid: each cell face's heat into the air cell next to it over its area and its temperature above the inlet air; grey: no air (under the parts, between the parts' cells). `
+        : af_.method === "frozen"
         ? `Airflow, saved h: each tile kept the h the airflow simulation '${esc(af_.source_case)}' found (${af_.source_rounds} rounds); shown as its heat into the air over its area and its temperature above the inlet air; grey: no air. `
         : `Airflow: the h each tile got from the airflow (the board ↔ air loop, ${h.rounds} rounds): its heat into the air over its area and its temperature above the inlet air; grey: no air. `) +
         (h.h_max > h.T_max * 1.01 ? `Scale to ${fmt(h.T_max, 0)} (95 % of the surface); the leading edge reaches ${fmt(h.h_max, 0)}. ` : "") +
@@ -2672,6 +2909,7 @@ function drawMap() {
   // Analysis > Compare cases: the difference map replaces the temperatures (top / bottom)
   const diff = S.diffMaps && S.view !== "slice" && S.view !== "3d" ? S.diffMaps[S.view] : null;
   const v = diff || S.viewData; if (!v) return;
+  if ((S.view === "slice") !== !!v.polys) return;      // the view was switched and its data is still on the way
   const cv = $("#map"), wrap = cv.parentElement;
   const dpr = window.devicePixelRatio || 1;
   cv.width = wrap.clientWidth * dpr; cv.height = wrap.clientHeight * dpr;

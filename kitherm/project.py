@@ -340,9 +340,28 @@ def project_path_for(board_path: Path) -> Path:
     return board_path.with_name(board_path.stem + ".thermal.json")
 
 
+METHODS = ("mesh", "voxel")
+
+
+def method(project: dict) -> str:
+    """How the project is solved: "mesh" (Gmsh + Elmer / SPARTA, the default)
+    or "voxel" (a rectilinear grid on the GPU, kitherm.voxel)."""
+    return (project.get("method") or "mesh").lower()
+
+
 def board_path(project: dict) -> Path:
     base = Path(project["_path"]).parent
     return (base / project["board"]).resolve()
+
+
+def board_stamp(project: dict) -> str:
+    """The board file's modification time (ns) and size, "" without one: changes when the
+    .kicad_pcb is saved again (in KiCad), so views of the board know to make themselves again."""
+    try:
+        st = board_path(project).stat()
+    except (OSError, KeyError, TypeError):
+        return ""
+    return f"{st.st_mtime_ns}:{st.st_size}"
 
 
 def output_dir(project: dict) -> Path:
@@ -563,6 +582,12 @@ def validate(project: dict, board: kicad.Board | None = None) -> list[str]:
             errs.append("Parameter sweep: choose the setting to vary (Solve step)")
         if not (1 <= len(vals) <= 40):
             errs.append("Parameter sweep: give 1 to 40 values (Solve step)")
+    how = (project.get("method") or "mesh").lower()     # method(): the name "method" is a local below
+    if how not in METHODS:
+        errs.append(f"unknown method {project.get('method')!r} (mesh or voxel)")
+    elif how == "voxel":
+        from .voxel import unsupported
+        errs += unsupported(project)
     if (project.get("airflow") or {}).get("enabled"):
         # forced air (a fan): the board <-> air loop (airbox.run_board_loop)
         from . import airbox
@@ -575,7 +600,7 @@ def validate(project: dict, board: kicad.Board | None = None) -> list[str]:
         elif study != "general":
             errs.append(f"Airflow: only the general study runs with the airflow simulated (not '{study}'); "
                         "set Airflow to Off in Boundary conditions or pick the general study (Solve step)")
-        if method != "quick" and (sv.get("adapt") or {}).get("enabled"):
+        if method != "quick" and (sv.get("adapt") or {}).get("enabled") and (project.get("method") or "mesh").lower() != "voxel":
             errs.append("Airflow: the adaptive mesh is not combined with the airflow simulation yet; turn one "
                         "of them off, or use the quick method")
         if not any(b.get("type") == "convection" and b.get("surfaces") for b in project.get("boundaries") or []):

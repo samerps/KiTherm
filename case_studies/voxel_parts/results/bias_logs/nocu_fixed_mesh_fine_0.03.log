@@ -1,0 +1,26 @@
+kitherm v0.3.0 · build 51 (9db4b74) · 2026-12-12 · modified
+[     0 s] copper nets: 0 of 1 nets (0 % of the zone area), 0 of 0 vias: NO_SUCH_NET
+[     0 s] board: spokes.kicad_pcb: 30.00 x 30.00 mm, 1.600 mm thick, 2 copper layers, 1 footprints, 0 vias, 4 zone polygons, 4 track segments
+[     0 s] stack-up (bottom -> top): B.Cu 35 um, dielectric 1 1530 um, F.Cu 35 um
+[     0 s] geometry from cache (4 volumes): board construction and fragment skipped
+[     0 s] surfaces: bottom_bare (900.00 mm2), edges (183.60 mm2), src_U1_sides (17.36 mm2), src_U1_top (16.00 mm2), top_bare (884.00 mm2)
+[     0 s] element sizes: in heat sources 0.06 mm, near them 0.03, copper 0.1, max 0.8
+[     0 s] geometry ready in 0 s; meshing surfaces ...
+[     1 s] surface mesh: 95648 triangles in 1 s; meshing volume ...
+[     1 s] volume mesher: Delaunay (HXT if it fails), Gmsh threads 4
+[    28 s] volume mesh done in 28 s
+[    28 s] mesh quality check: no degenerate tetrahedra
+[    31 s] mesh: 140931 nodes, 808267 tetrahedra in 30.7 s, peak memory 498 MB -> /home/user/KiTherm/case_studies/voxel_parts/thermal_sim/bias_nocu_fixed/model.msh
+kitherm v0.3.0 · build 51 (9db4b74) · 2026-12-12 · modified
+SPARTA solver: SPARTA is not installed, using SciPy's direct solver on our own FE assembly (slower; pip install sparta-solver)
+converting mesh (binary) ...
+mesh converted: 140931 nodes, 808267 elements, 40964 boundary elements
+note: boundary 'Fixed h': surfaces not in this model (skipped): top_cu, bottom_cu
+running SPARTA for case 'fine_f3' (our own FE assembly, fem.py) ...
+140931 nodes, 808267 tets, 40964 boundary faces, 0 fixed nodes, 2080282 nonzeros; solver scipy-direct
+  solver scipy-direct, nodes 140931, tets 808267, nnz 2080282, read_s 0.0229, assemble_s 2.11, solve_s 268, Tmax_C 235, fixed_load_W 0, write_s 1.53
+SPARTA solver peak memory 4.5 GB (140931 nodes, own)
+case fine_f3: 0.500 W in, 0.500 W out (energy error -0.00 %, boundary laws), reference 25.0 C
+        U1: 0.500 W  Tmax 235.45 C  rise 210.45 K  Rth 420.89 K/W
+  boundary 'Fixed h': 0.500 W out
+results -> /home/user/KiTherm/case_studies/voxel_parts/thermal_sim/bias_nocu_fixed/fine_f3/results.json

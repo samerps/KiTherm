@@ -1,0 +1,42 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<!-- Styleframes for concepts B (one question, 4:5) and C (dark, heat on navy): ?v=b or ?v=c -->
+<style>
+@font-face{font-family:KTSerif;font-weight:200 900;src:url(assets/SourceSerif4.ttf)}
+@font-face{font-family:KTSerif;font-weight:200 900;font-style:italic;src:url(assets/SourceSerif4-Italic.ttf)}
+html,body{margin:0;overflow:hidden;font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased}
+.serif{font-family:KTSerif}
+.card{border-radius:18px;overflow:hidden;position:absolute}
+.card img{display:block;width:100%}
+.glow{position:absolute;border-radius:60px;filter:blur(64px);background:linear-gradient(115deg,#7a1f6e,#d4483f 35%,#f57d15 65%,#fac127)}
+.dot{width:30px;height:30px;border-radius:50%;display:inline-block;vertical-align:middle;
+  background:radial-gradient(circle,#fcffa4 0,#fac127 22%,#f57d15 45%,#d4483f 66%,rgba(122,31,110,0) 72%)}
+.row{display:flex;align-items:center;gap:22px;font-size:30px;font-weight:500;margin-bottom:22px}
+.row .lab{width:250px}.row .bar{height:22px;border-radius:11px}.row .v{white-space:nowrap;font-family:KTSerif;font-size:44px;font-weight:500;margin-left:auto}
+</style></head><body>
+<div id="B" style="display:none;width:1080px;height:1350px;background:#F1EEE9;color:#1d1b18;position:relative">
+  <div class="serif" style="position:absolute;top:110px;width:100%;text-align:center;font-size:78px;letter-spacing:-.015em">Do thermal vias matter?</div>
+  <div class="serif" style="position:absolute;top:215px;width:100%;text-align:center;font-size:34px;font-style:italic;color:#8d877e">A 5×6 mm power MOSFET on a 4-layer board</div>
+  <div class="glow" style="left:110px;top:340px;width:860px;height:390px;opacity:.45"></div>
+  <div class="card" style="left:90px;top:320px;width:900px;box-shadow:0 28px 70px rgba(70,45,20,.18)"><img src="assets/true_plated.png"></div>
+  <div style="position:absolute;left:90px;top:330px;"></div>
+  <div style="position:absolute;left:90px;top:740px;width:900px;font-size:22px;color:#8d877e">Cross-section through the four vias, true scale · plated vias</div>
+  <div style="position:absolute;left:90px;top:800px;width:900px;background:#fff;border:1px solid #e6e1d9;border-radius:18px;padding:40px 44px 22px;box-sizing:border-box;box-shadow:0 14px 40px rgba(70,45,20,.10)">
+    <div style="font-size:22px;color:#8d877e;margin-bottom:26px;letter-spacing:.04em">THERMAL RESISTANCE TO THE COLD PLATE</div>
+    <div class="row"><span class="lab">No vias</span><span class="bar" style="width:380px;background:#d4483f"></span><span class="v">14.6 K/W</span></div>
+    <div class="row"><span class="lab">Plated vias</span><span class="bar" style="width:191px;background:#f57d15"></span><span class="v">7.3 K/W</span></div>
+    <div class="row"><span class="lab">Copper-filled</span><span class="bar" style="width:132px;background:#fac127"></span><span class="v">5.1 K/W</span></div>
+  </div>
+  <img src="assets/wordmark_light.png" style="position:absolute;left:390px;bottom:34px;width:260px">
+</div>
+<div id="C" style="display:none;width:1920px;height:1080px;background:radial-gradient(ellipse at 50% 120%,#1a1530 0,#0b1220 60%);color:#f1f5f9;position:relative">
+  <div class="serif" style="position:absolute;top:70px;width:100%;text-align:center;font-size:50px">Solved, part by part.</div>
+  <div class="glow" style="left:220px;top:170px;width:730px;height:830px;opacity:.55"></div>
+  <div class="card" style="left:250px;top:200px;width:670px;border:1px solid #1e293b;box-shadow:0 30px 80px rgba(0,0,0,.5)"><img src="assets/temp_dark.png"></div>
+  <div class="card" style="left:980px;top:330px;width:860px;border:1px solid #1e293b;box-shadow:0 30px 80px rgba(0,0,0,.5)"><img src="assets/table_dark.png"></div>
+  <div style="position:absolute;left:980px;top:620px;width:860px;box-sizing:border-box;background:#0f172a;border:1px solid #1e293b;border-radius:16px;padding:22px 28px;display:flex;align-items:center;gap:22px;font-size:27px;font-weight:500">
+    <span class="dot"></span><div>Power MOSFET to the cold plate<div style="font-size:20px;color:#94a3b8;font-weight:400;margin-top:3px">thermal resistance, with all four parts on</div></div>
+    <span class="serif" style="margin-left:auto;font-size:54px;background:linear-gradient(90deg,#f57d15,#fac127);-webkit-background-clip:text;color:transparent">8.1 K/W</span></div>
+  <div style="position:absolute;left:980px;top:790px;font-family:KTSerif;font-style:italic;font-size:40px;color:#64748b"><span class="dot" style="margin-right:18px"></span>Writing the report…</div>
+</div>
+<script>const v=new URLSearchParams(location.search).get("v")||"b";document.getElementById(v.toUpperCase()).style.display="block";</script>
+</body></html>

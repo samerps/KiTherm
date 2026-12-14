@@ -1,0 +1,49 @@
+{
+ "case": "fixed_h",
+ "method": "mesh",
+ "what": "convection with a fixed h = 10 W/m2K, emissivity 0.9",
+ "wall_s": 36.7,
+ "T_ref_C": 25.0,
+ "energy_error_pct": -0.0006605442384050823,
+ "power_in_W": 3.5,
+ "heat_out_W": 3.499976880951656,
+ "sources": {
+  "Q2": {
+   "T_max_C": 90.94036550000004,
+   "T_mean_C": 88.50217538323956,
+   "rise_K": 65.94036550000004
+  },
+  "Q1": {
+   "T_max_C": 83.59857400000004,
+   "T_mean_C": 75.31920498043165,
+   "rise_K": 58.59857400000004
+  },
+  "L4": {
+   "T_max_C": 81.53917750000005,
+   "T_mean_C": 76.90782893566252,
+   "rise_K": 56.53917750000005
+  },
+  "U1": {
+   "T_max_C": 75.01896300000004,
+   "T_mean_C": 74.35352301601029,
+   "rise_K": 50.01896300000004
+  }
+ },
+ "boundaries": {
+  "Fixed h + radiation": {
+   "heat_out_W": 3.499976880951656,
+   "parts": {
+    "exposed": 0.6746487624926855,
+    "exposed copper": 0.16083800788949357,
+    "masked": 2.664490110569477
+   }
+  }
+ },
+ "grid": null,
+ "cells": null,
+ "gpu": null,
+ "timing": null,
+ "problems": [],
+ "left_out": [],
+ "region": null
+}

@@ -24,6 +24,7 @@ CARDS = {
     "mesh":       ("docs/images/buck_dcdc_mesh.png", (0.0, 0.1, 1.0, 0.9)),
     "solve":      ("docs/images/mhz_inverter_fan_air_temperature.png", (0.1, 0.1, 0.9, 0.9)),
     "results":    ("docs/images/ui/results_3d.png", (0.0, 0.1, 1.0, 0.9)),
+    "voxel":      ("docs/images/readme/mesh_vs_voxel_temperature.webp", (0.6, 0.22, 0.89, 0.72)),
     "examples":   ("docs/images/buck_dcdc_overlay.png", (0.0, 0.45, 1.0, 0.9)),
     "studies":    ("docs/images/readme/measured.png", None),
     "reference":  ("docs/images/readme/coupling.png", (0.0, 0.12, 0.55, 0.72)),

@@ -1,0 +1,9 @@
+{"what": "KiTherm (Gmsh + SPARTA) airflow --loop on the same Apple M4 (16 GB), buck_dcdc, obstacles off, 2 m/s from -x or still air with buoyancy; board mesh reused from the earlier same-Mac build (122 s geometry and mesh, add for a from-scratch time)",
+ "board_mesh_build_s": 122,
+ "runs": [
+  {"case": "forced 2 m/s laminar", "wall_s": 398, "rounds": 3, "settled": true, "flow_first_round_s": 123, "sources": {"Q2": 74.4, "Q1": 67.1, "L4": 64.3, "U1": 59.4}},
+  {"case": "still air, buoyancy", "wall_s": 624, "rounds": 3, "settled": true, "sources": {"Q2": 104.4, "Q1": 97.1, "L4": 95.2, "U1": 87.9}},
+  {"case": "forced 2 m/s LVEL wake", "wall_s": 148, "settled": false, "sources": null, "note": "flow stalled at 1.9 % change after 18 steps (limit 1 %); KiTherm stopped by its own check and wrote no results; limits left unchanged"},
+  {"case": "forced 2 m/s LVEL", "wall_s": 413, "settled": true, "flow_first_round_s": 102, "sources": {"Q2": 69.6, "Q1": 62.3, "L4": 59.6, "U1": 54.5}}
+ ],
+ "notes": ["Laminar and still-air temperatures match the cloud runs (results/kitherm_buck_forced.json, kitherm_buck_still.json) within 0.05 K."]}

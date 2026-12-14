@@ -9,7 +9,7 @@ KiCad → Gmsh → Elmer (or SPARTA) steady-state thermal simulation
   are built from the repository's Markdown by `manual/gen_pages.py`, so edit
   the READMEs, not generated pages. Docs-site work (layout, screenshots,
   cards, checking it): `.claude/skills/kitherm-docs/SKILL.md`. Authoring guide, media rules (short clips
-  as MP4 in `manual/assets/media/`, not GIF, not LFS):
+  as MP4 in `manual/assets/media/`, not GIF):
   `manual/contributing/writing-docs.md`.
 - **Measured notes, pitfalls and timings:**
   `.claude/skills/kitherm/SKILL.md`.
@@ -46,7 +46,7 @@ list decks (Sam, Dec 2026). Open the page to check it.
   opening a new PR (stacked or not).
 - Stamp before committing: `python -m kitherm stamp`.
 - **Blender renders:** Cycles render defaults (unless the user asks otherwise): **64 samples**, adaptive sampling with a **noise threshold of 0.1**, **denoising on the GPU** (OpenImageDenoise, `denoising_use_gpu`), and **Persistent Data** on (`render.use_persistent_data`).
-- **Videos:** they live in `docs/videos/` (the mp4s in Git LFS; the scripts in `docs/videos/tools/`). Every
+- **Videos:** their sources live in `docs/videos/` (the scripts in `docs/videos/tools/`); **no mp4 video is ever committed** (Sam, Dec 2026): finished videos go on YouTube, drafts and renders stay outside Git, no Git LFS. `.gitignore` ignores every `*.mp4` except the short silent docs clips in `manual/assets/media/`. Every
   voiced video uses the approved voice and pace in `docs/videos/voice.json`: Piper **en_GB-cori-high** (Cori,
   public domain) in the **"firm"** delivery (length 0.85, noise 0.4, noise w 0.5, 250 Hz cut, 3.5 kHz lift,
   light compression), the music bed 16 dB under the voice, the recording at 1.25× with quiet holds at 3×,

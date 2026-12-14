@@ -2,13 +2,18 @@
 
 Tick a video when it's published, and add new ones as the tool grows.
 
-Every video follows the house voice and pacing in [`voice.json`](voice.json) (see [`README.md`](README.md)). Voice samples are checked before a whole video is voiced.
+**No mp4 in the repository:** finished videos go on YouTube; drafts and renders stay outside Git (`.gitignore` ignores every `*.mp4`). Commit the scripts, `story.py`, subtitles and pictures that make a video, and link the YouTube upload.
 
-There are two formats:
+Every voiced video follows the house voice and pacing in [`voice.json`](voice.json) (see [`README.md`](README.md)). Voice samples are checked before a whole video is voiced.
+
+There are three formats:
+- **Spot:** under a minute, no voice (music and UI sounds), the app's own cards on a light canvas with serif captions ([`step_spot/STYLE.md`](step_spot/STYLE.md)). Rendered 16:9 for YouTube and 4:5 for LinkedIn and Instagram from one stage. For first contact: what KiTherm is, or one finding.
 - **Short:** 1–2 min, one feature, starting from a saved setup so there's no waiting.
 - **Walkthrough:** 3–5 min, a full case from the board to the results.
 
 ## Done
+
+- [x] **KiTherm in under a minute** (spot, 0:55, 16:9 and 4:5): the board, the layers in 3D, heat sources, vias, cooling, the mesh and the solve, ending on the K/W table and the 3D temperature. The overview to show first: the YouTube channel trailer and the top of the docs home and README. YouTube: to upload · [`step_spot/`](step_spot/)
 
 - [x] **Quick start** (2:50): the buck DC-DC board on a cold plate, with the basic minimum settings. [YouTube](https://youtu.be/mEjBIi8OUYw) · [`quickstart/`](quickstart/)
 - [x] **Heat sources, the die and 3D part models** (2:56): the heat source card, then Q2 and L4 from their STEP models (split by colour, suggested roles, a die inside Q2), compared with the quick start's boxes. [YouTube](https://youtu.be/zeEdL-ep4wY) · [`heatsources/`](heatsources/)
@@ -47,6 +52,8 @@ There are two formats:
 ## Ideas
 
 Add new video ideas here as the tool grows.
+
+- [ ] **One-question spots** (4:5, 20–30 s, the spot style): one finding each, e.g. "Do thermal vias matter?" (the vias LinkedIn short redone in this style), copper weight, a heatsink, airflow. Each new short above can get one as its trailer.
 
 ## Documentation home
 

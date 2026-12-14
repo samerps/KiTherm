@@ -24,6 +24,10 @@ what is still missing is `manual/contributing/docs-todo.md`. Read both first.
 - **Show samples before a big visual change.** Build two or three variants,
   screenshot them (dark and light, Sam reads the site in dark), post them with
   a decision card, then implement the one picked.
+- **No mp4 videos in the repository** (Sam, 12 Dec 2026): finished videos go
+  on YouTube and are linked or embedded; drafts and renders stay outside Git
+  (project files). `.gitignore` ignores every `*.mp4` except the short silent
+  docs clips in `manual/assets/media/`.
 - Edit the READMEs, not generated pages. Every change goes through a PR on a
   new branch; squash-merge only when Sam says so.
 
@@ -74,6 +78,16 @@ python -m kitherm ui --no-browser --port 8765 &
 python manual/tools/ui_shots.py /tmp/buck/buck_dcdc.thermal.json OUT [shot ...]
 ```
 
+- **Voxel shots** (`board_method voxel_grid solve_voxel results_voxel
+  voxel_air`): a copy of the buck example with `"method": "voxel"` and a
+  solved case `voxel`. With no Apple GPU, `KITHERM_VOXEL_BACKEND=shim` solves
+  on the CPU with the same kernels (buck at 0.2 mm, 3.15 M cells: about 5 min
+  on 4 cores). The shim calls itself "CPU shim (tests only)", so start both
+  `run` and `ui` from a wrapper that first sets
+  `kitherm.voxel._GPU.update(available=True, device="Apple M4",
+  working_set_bytes=int(19.1e6 * 400 / 0.6))` (a 16 GB M4's budget), so the
+  GPU lines and cell budget read as on a Mac. Keep the results' Solver card
+  (it says shim, and the CPU time) out of the crops.
 - Shots run at deviceScaleFactor 2; the site shows `docs/images/ui/` files at
   half width. Quantise UI-only crops to 256 colours; keep temperature maps
   lossless.

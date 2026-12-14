@@ -1,0 +1,8 @@
+kitherm v0.3.0 · build 6 (f56b98d) · 2026-12-12
+voxel method on the GPU (metal)
+voxel grid: 615 x 387 x 64 = 15,232,320 cells; dx 0.02-0.8 mm, dy 0.02-0.796 mm, dz 5 um-0.193 mm; 5,498,372 active (2.8 s)
+vias: 278 by area formula, 11 by plated hole (pth_fill_k) (via model: auto)
+solder mask: top_cu 17226 of 179399 faces in openings
+solder mask: top_bare 6397 of 69806 faces in openings
+solder mask: bottom_cu 19209 of 222905 faces in openings
+solder mask: bottom_bare 2298 of 46354 faces in openings

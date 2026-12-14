@@ -1,0 +1,26 @@
+kitherm v0.3.0 · build 51 (9db4b74) · 2026-12-12 · modified
+[     0 s] copper nets: 0 of 1 nets (0 % of the zone area), 0 of 0 vias: NO_SUCH_NET
+[     0 s] board: spokes.kicad_pcb: 30.00 x 30.00 mm, 1.600 mm thick, 2 copper layers, 1 footprints, 0 vias, 4 zone polygons, 4 track segments
+[     0 s] stack-up (bottom -> top): B.Cu 35 um, dielectric 1 1530 um, F.Cu 35 um
+[     0 s] geometry from cache (4 volumes): board construction and fragment skipped
+[     0 s] surfaces: bottom_bare (900.00 mm2), edges (183.60 mm2), src_U1_sides (17.36 mm2), src_U1_top (16.00 mm2), top_bare (884.00 mm2)
+[     0 s] element sizes per part (mm): U1 near 0.4 inside 0.25; copper 0.21, max 0.7
+[     0 s] geometry ready in 0 s; meshing surfaces ...
+[     0 s] surface mesh: 15080 triangles in 0 s; meshing volume ...
+[     0 s] volume mesher: Delaunay (HXT if it fails), Gmsh threads 4
+[     1 s] volume mesh done in 1 s
+[     1 s] mesh quality check: no degenerate tetrahedra
+[     1 s] mesh: 9712 nodes, 39775 tetrahedra in 1.1 s, peak memory 99 MB -> /home/user/KiTherm/case_studies/voxel_parts/thermal_sim/bias_nocu_fixed/model.msh
+kitherm v0.3.0 · build 51 (9db4b74) · 2026-12-12 · modified
+SPARTA solver: SPARTA is not installed, using SciPy's direct solver on our own FE assembly (slower; pip install sparta-solver)
+converting mesh (binary) ...
+mesh converted: 9712 nodes, 39775 elements, 12458 boundary elements
+note: boundary 'Fixed h': surfaces not in this model (skipped): top_cu, bottom_cu
+running SPARTA for case 'conv_half' (our own FE assembly, fem.py) ...
+9712 nodes, 39775 tets, 12458 boundary faces, 0 fixed nodes, 121142 nonzeros; solver scipy-direct
+  solver scipy-direct, nodes 9712, tets 39775, nnz 121142, read_s 0.00319, assemble_s 0.183, solve_s 0.278, Tmax_C 226, fixed_load_W 0, write_s 0.0833
+SPARTA solver peak memory 139 MB (9712 nodes, own)
+case conv_half: 0.500 W in, 0.500 W out (energy error +0.00 %, boundary laws), reference 25.0 C
+        U1: 0.500 W  Tmax 226.08 C  rise 201.08 K  Rth 402.15 K/W
+  boundary 'Fixed h': 0.500 W out
+results -> /home/user/KiTherm/case_studies/voxel_parts/thermal_sim/bias_nocu_fixed/conv_half/results.json

@@ -1,0 +1,40 @@
+{
+ "what": "KiTherm main (c555d0b) airflow --loop, buck_dcdc, still, laminar, obstacles off, kicad copper, SPARTA CPU, 4 cores",
+ "rounds": 5,
+ "sources": {
+  "Q2": 104.44,
+  "Q1": 97.11,
+  "L4": 95.23,
+  "U1": 87.9
+ },
+ "wall_s": 2061.0,
+ "peak_gb": 4.53,
+ "air_mesh": {
+  "nodes": "172,924",
+  "tets": "894,878",
+  "s": 120
+ },
+ "flow": [],
+ "buoyant_rounds": [
+  {
+   "s": 689,
+   "steps": 38
+  },
+  {
+   "s": 174,
+   "steps": 9
+  },
+  {
+   "s": 189,
+   "steps": 9
+  },
+  {
+   "s": 166,
+   "steps": 8
+  },
+  {
+   "s": 64,
+   "steps": 1
+  }
+ ]
+}

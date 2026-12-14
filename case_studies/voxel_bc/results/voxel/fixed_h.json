@@ -1,0 +1,55 @@
+{
+ "case": "fixed_h",
+ "method": "voxel",
+ "what": "convection with a fixed h = 10 W/m2K, emissivity 0.9",
+ "wall_s": 13.1,
+ "T_ref_C": 25.0,
+ "energy_error_pct": 2.318544086879878e-08,
+ "power_in_W": 3.5,
+ "heat_out_W": 3.5000000008114904,
+ "sources": {
+  "Q2": {
+   "T_max_C": 92.66513198905837,
+   "T_mean_C": 90.06412041802916,
+   "rise_K": 67.66513198905837
+  },
+  "Q1": {
+   "T_max_C": 84.21000781285505,
+   "T_mean_C": 76.28660105636705,
+   "rise_K": 59.21000781285505
+  },
+  "L4": {
+   "T_max_C": 82.35867282083106,
+   "T_mean_C": 77.89680370522403,
+   "rise_K": 57.35867282083106
+  },
+  "U1": {
+   "T_max_C": 75.9132441778527,
+   "T_mean_C": 75.22608114525042,
+   "rise_K": 50.913244177852704
+  }
+ },
+ "boundaries": {
+  "Fixed h + radiation": {
+   "heat_out_W": 3.5000000008114904,
+   "parts": {
+    "exposed": 0.679753321995391,
+    "exposed copper": 0.1546035828951545,
+    "masked": 2.665643095920945
+   }
+  }
+ },
+ "grid": "254 x 234 x 53 = 3,150,108 cells; dx 0.194-0.199 mm, dy 0.18-0.199 mm, dz 50 um-0.193 mm",
+ "cells": 3150108,
+ "gpu": "metal",
+ "timing": {
+  "raster": 0.39449579199572327,
+  "surfaces": 0.22966520800400758,
+  "assemble": 0.23212016799516277,
+  "solve": 11.412955748994136,
+  "total": 12.280228124996938
+ },
+ "problems": [],
+ "left_out": [],
+ "region": null
+}
