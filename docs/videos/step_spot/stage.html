@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8">
 <!-- KiTherm "step by step" spot: one HTML stage, every frame set by seek(t) (deterministic, no CSS animation).
-     record.js steps t at 24 fps and screenshots each frame. Assets are crops of the real app (light theme).
+     record.js steps t at 30 fps and screenshots each frame. Assets are crops of the real app (light theme).
      ?fmt=169 (1920x1080, YouTube, the default) or ?fmt=45 (1080x1350, LinkedIn / Instagram feed). -->
 <style>
 @font-face{font-family:KTSerif;font-weight:200 900;src:url(assets/SourceSerif4.ttf)}
@@ -151,9 +151,9 @@ function words(id, t, T0, step = .14) {
     w.style.opacity = u; w.style.filter = `blur(${(1 - u) * 12}px)`; w.style.transform = `translateY(${(1 - u) * 18}px)`;
   });
 }
-// an orbit capture (96 frames, grab_3d.js) played from T0 at `rate` of real time, held on its last frame
-function orbit(img, dir, t, T0, rate = 1, n = 96) {
-  const i = Math.round(clamp((t - T0) * 24 * rate, 0, n - 1));
+// an orbit capture (120 frames, grab_3d.js, taken as 30 fps) played from T0 at `rate` of real time, held on its last frame
+function orbit(img, dir, t, T0, rate = 1, n = 120) {
+  const i = Math.round(clamp((t - T0) * 30 * rate, 0, n - 1));
   const src = `assets/${dir}/f_${String(i).padStart(4, "0")}.jpg`;
   if (!$(img).src.endsWith(src)) $(img).src = src;
 }

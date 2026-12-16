@@ -14,6 +14,7 @@ There are three formats:
 ## Done
 
 - [x] **KiTherm in under a minute** (spot, 0:55, 16:9 and 4:5): the board, the layers in 3D, heat sources, vias, cooling, the mesh and the solve, ending on the K/W table and the 3D temperature. The overview to show first: the YouTube channel trailer and the top of the docs home and README. YouTube: to upload · [`step_spot/`](step_spot/)
+- [x] **KiTherm 0.4.0: introducing the voxel-based solver** (spot, 0:50, 16:9 and 4:5): mesh and voxel side by side on one section, the cell grid, the MOSFET section, the GPU solve (8.5 vs 8.1 K/W), 7 to 17× faster, 30 measured boards, the other 0.4.0 features. Release video for 0.4.0. YouTube: to upload · [`release_040/`](release_040/)
 
 - [x] **Quick start** (2:50): the buck DC-DC board on a cold plate, with the basic minimum settings. [YouTube](https://youtu.be/mEjBIi8OUYw) · [`quickstart/`](quickstart/)
 - [x] **Heat sources, the die and 3D part models** (2:56): the heat source card, then Q2 and L4 from their STEP models (split by colour, suggested roles, a die inside Q2), compared with the quick start's boxes. [YouTube](https://youtu.be/zeEdL-ep4wY) · [`heatsources/`](heatsources/)
