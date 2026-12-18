@@ -10,14 +10,12 @@ unreachable.
 import hashlib
 import io
 import re
-import sys
 import zipfile
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 
 from kitherm import fetch  # noqa: E402
 from kitherm.version import __version__  # noqa: E402

@@ -2,14 +2,12 @@
 (stop / warn and keep going) and the own solver's memory (direct / low
 memory: conjugate gradients)."""
 import json
-import sys
 import time
 from pathlib import Path
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 
 from kitherm import elmer, fem, server, sysmem  # noqa: E402
 
