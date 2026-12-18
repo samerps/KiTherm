@@ -36,7 +36,7 @@ try:
 except Exception:          # noqa: BLE001
     pytest.skip("Gmsh is not available", allow_module_level=True)
 
-from kitherm import elmer, model, pyenv, results, server, update  # noqa: E402
+from kitherm import elmer, model, results, server, settings, update  # noqa: E402
 from kitherm import project as P  # noqa: E402
 
 
@@ -72,8 +72,7 @@ class App:
 def app(tmp_path_factory):
     d = tmp_path_factory.mktemp("app")
     with pytest.MonkeyPatch.context() as mp:
-        mp.setattr(elmer, "SETTINGS", d / "settings.json")
-        mp.setattr(pyenv, "SETTINGS", d / "settings.json")
+        mp.setattr(settings, "SETTINGS", d / "settings.json")
         mp.setenv("HOME", str(d))                      # the job's child process: its settings in d too
         mp.setenv("KT_NO_PY_SWITCH", "1")
         mp.setattr(update, "check", lambda force=False, **k: dict(current="0", latest=None, newer=False, checked=0))
@@ -258,7 +257,7 @@ def test_settings_are_kept_in_the_test_file(app):
     assert s["mesh_algo3d"] == "hxt" and s["gmsh_threads"] == 1024 and s["memory_limit_pct"] == 99.0
     assert s["solver_memory"] == "lowmem" and s["model_dirs"] == {"KICAD9_3DMODEL_DIR": "/nowhere"}
     assert "not_a_feature" not in (s.get("features") or {})
-    assert json.loads(elmer.SETTINGS.read_text())["mesh_algo3d"] == "hxt"       # the test's own file
+    assert json.loads(settings.SETTINGS.read_text())["mesh_algo3d"] == "hxt"       # the test's own file
     app.json("/api/settings", dict(mesh_algo3d="delaunay", gmsh_threads=0, memory_limit_pct=0,
                                    solver_memory="direct", model_dirs=""))
 

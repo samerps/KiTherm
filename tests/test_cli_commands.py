@@ -32,15 +32,14 @@ except Exception:          # noqa: BLE001
     pytest.skip("Gmsh is not available", allow_module_level=True)
 
 import kitherm.__main__ as M  # noqa: E402
-from kitherm import elmer, pyenv  # noqa: E402
+from kitherm import settings  # noqa: E402
 from kitherm import project as P  # noqa: E402
 
 
 def _isolate(mp, folder: Path):
     """The settings file in folder, no switch to another Python, the log
     back to stdout and not quiet."""
-    mp.setattr(elmer, "SETTINGS", folder / "settings.json")
-    mp.setattr(pyenv, "SETTINGS", folder / "settings.json")
+    mp.setattr(settings, "SETTINGS", folder / "settings.json")
     mp.setenv("KT_NO_PY_SWITCH", "1")
     mp.delenv("KITHERM_QUIET", raising=False)
     mp.setitem(M.LOG, "quiet", False)
