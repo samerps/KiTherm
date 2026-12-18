@@ -7,8 +7,8 @@
 
 Run from a git checkout, the build comes from git (and is marked
 "modified" if there are uncommitted changes). Installed without git, it
-comes from build.json, which ``python -m kitherm stamp`` writes;
-that file is refreshed and committed with every commit.
+comes from build.json, which the package build writes from git (setup.py,
+or ``python -m kitherm stamp`` by hand); it is not committed.
 """
 from __future__ import annotations
 
@@ -55,7 +55,9 @@ def text(info: dict | None = None) -> str:
     i = info or build_info()
     s = f"v{i['version']}"
     if i.get("build") is not None:
-        s += f" · build {i['build']}" + (f" ({i['commit']})" if i.get("commit") else "")
+        s += f" · build {i['build']}"
+    if i.get("commit"):
+        s += f" ({i['commit']})"
     if i.get("date"):
         s += f" · {i['date']}"
     if i.get("dirty"):
@@ -63,15 +65,20 @@ def text(info: dict | None = None) -> str:
     return s
 
 
-def stamp(next_commit: bool = True) -> dict:
-    """Write build.json for installs without git. With next_commit, the build
-    number is that of the commit about to be made (HEAD count + 1), so the
-    stamp committed with it matches; the hash is then the parent's."""
+def stamp(next_commit: bool = False) -> dict:
+    """Write build.json for installs without git: the build of HEAD (setup.py
+    does this when the package is built). With next_commit, the build number
+    is that of the commit about to be made (HEAD count + 1; the hash is then
+    the parent's), as when build.json was committed."""
     i = from_git()
     if not i:
         raise RuntimeError("not a git checkout")
     import datetime
-    d = dict(build=i["build"] + (1 if next_commit else 0), commit=i["commit"],
+    try:            # a shallow clone counts only the commits it has: no build number then
+        shallow = _git("rev-parse", "--is-shallow-repository") == "true"
+    except (OSError, subprocess.SubprocessError):
+        shallow = False
+    d = dict(build=None if shallow else i["build"] + (1 if next_commit else 0), commit=i["commit"],
              date=datetime.date.today().isoformat() if next_commit else i["date"])
     STAMP.write_text(json.dumps(d, indent=1) + "\n")
     return d

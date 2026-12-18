@@ -1,5 +1,9 @@
 # Tests and a package build on every pull request and on main.
 # The release workflow (release.yml) calls this one before it publishes.
+#
+# A pull request that changes only documentation (Markdown, decks, pictures,
+# docs/, manual/: .github/scripts/changes.py) runs the deck check alone
+# instead of the whole suite on two Pythons.
 name: tests
 
 on:
@@ -19,7 +23,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.c.outputs.code }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0          # the pull request's base, to compare against
+      - id: c
+        name: Does this change need the whole suite?
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            python3 .github/scripts/changes.py "$BASE" HEAD >> "$GITHUB_OUTPUT"
+          else
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          fi
+          cat "$GITHUB_OUTPUT"
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
+      - name: Ruff (undefined and unused names, syntax errors)
+        run: uvx ruff@0.17.8 check --select F,E9 --output-format github kitherm kicad_thermal tests
+
   test:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -27,10 +61,10 @@ jobs:
         # the oldest Python pyproject.toml allows, and a current one
         python-version: ["3.9", "3.13"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       # uv rather than setup-python: setup-python has no Python 3.9 for
       # the current Ubuntu runners, and uv brings any version.
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           python-version: ${{ matrix.python-version }}
           activate-environment: true
@@ -45,19 +79,36 @@ jobs:
       - name: Tests
         # one pytest worker per core (pytest-xdist), each held to one BLAS/OpenMP
         # thread: without that the workers' threads fight for the cores and the
-        # run is slower than a serial one (measured: 437 s parallel, 322 s serial,
-        # 137 s parallel with one thread each)
+        # run is slower than a serial one (measured on 4 cores: 437 s parallel,
+        # 322 s serial, 137 s parallel with one thread each)
         env:
           OMP_NUM_THREADS: "1"
           OPENBLAS_NUM_THREADS: "1"
           MKL_NUM_THREADS: "1"
         run: python -m pytest -q -n auto tests
 
+  decks:
+    # documentation-only pull requests: the deck catalogue still has to be complete
+    needs: changes
+    if: needs.changes.outputs.code != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.13"
+          activate-environment: true
+      - run: uv pip install pytest
+      - name: Deck catalogue (docs/decks.json, CLAUDE.md)
+        run: python -m pytest -q tests/test_decks.py
+
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0          # the build number is the number of commits (kitherm/build.json)
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Build the wheel and source archive
@@ -67,7 +118,9 @@ jobs:
           python -m venv /tmp/kt
           /tmp/kt/bin/pip install dist/*.whl
           /tmp/kt/bin/kitherm version
-      - uses: actions/upload-artifact@v4
+          # the build stamp went into the wheel (installs without git read it)
+          /tmp/kt/bin/python -c "import json, kitherm.version as v; d = json.loads(v.STAMP.read_text()); print(d); assert d['build'] > 1"
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
