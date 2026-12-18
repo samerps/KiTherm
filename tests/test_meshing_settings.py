@@ -3,11 +3,9 @@ The environment variables win, then settings.json, then the defaults
 (Delaunay; every core)."""
 import json
 import os
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 
 from kitherm import elmer, model  # noqa: E402
 

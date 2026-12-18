@@ -14,7 +14,6 @@ import pytest
 
 pytest.importorskip("scipy")
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "case_studies" / "coupling_radiation"))
 pytestmark = pytest.mark.skipif(shutil.which("g++") is None, reason="needs a C++ compiler for the kernel shim")
 

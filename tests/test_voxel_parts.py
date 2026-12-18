@@ -15,7 +15,6 @@ def _box(x0, x1, y0, y1, z0, z1):
 
 
 def _part(solids, ks=58.0):
-    from kitherm.voxel import partgrid as PG
     allt = np.concatenate([s["tri"].reshape(-1, 3) for s in solids])
     return dict(ref="X", side="top", solids=solids, solder=[], ks=ks, zb=0.0,
                 box=(allt.min(0), allt.max(0)), levels=[])

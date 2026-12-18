@@ -8,12 +8,9 @@ pin-1 mark or a stray fragment must not shrink the body.
 
     python -m pytest tests/test_body_box.py -v
 """
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from kitherm import kicad, project as P  # noqa: E402
 from synthetic_board import write_board  # noqa: E402

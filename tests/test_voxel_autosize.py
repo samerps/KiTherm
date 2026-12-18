@@ -10,15 +10,12 @@ import copy
 import json
 import math
 import shutil
-import sys
 from pathlib import Path
 
-import numpy as np
 import pytest
 
 pytest.importorskip("scipy")
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 
 from kitherm import kicad, project as P          # noqa: E402
 from kitherm.voxel import autosize as A, raster as RA, refine as RF, solve as S   # noqa: E402
