@@ -40,10 +40,18 @@ jobs:
         run: |
           sudo apt-get update -q || true
           sudo apt-get install -y -q libglu1-mesa libxcursor1 libxinerama1 libxft2
-      - name: Install NumPy, SciPy, Gmsh and pytest
-        run: uv pip install numpy scipy "gmsh>=4.11,<5" pytest
+      - name: Install the test requirements (tests/requirements.txt)
+        run: uv pip install -r tests/requirements.txt
       - name: Tests
-        run: python -m pytest -q tests
+        # one pytest worker per core (pytest-xdist), each held to one BLAS/OpenMP
+        # thread: without that the workers' threads fight for the cores and the
+        # run is slower than a serial one (measured: 437 s parallel, 322 s serial,
+        # 137 s parallel with one thread each)
+        env:
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+          MKL_NUM_THREADS: "1"
+        run: python -m pytest -q -n auto tests
 
   build:
     runs-on: ubuntu-latest
