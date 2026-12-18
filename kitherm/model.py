@@ -626,6 +626,14 @@ def _kicad_copper_read(gmsh, step: Path, z_of: dict, copper_names: list, board, 
     fb = {f: gmsh.model.getBoundingBox(2, f) for _, f in gmsh.model.getEntities(2)}
     planes = sorted({round(q[2], 6) for q in fb.values() if abs(q[5] - q[2]) < 1e-6})
     layers = sorted(copper_names, key=lambda c: z_of[c][0])
+    # KiCad 9 always makes outer pads 5 um thicker (KiCad 10 does too, unless
+    # --no-extra-pad-thickness): their outer faces are an extra plane just
+    # outside each outer layer. Only the faces towards the laminate are read
+    # below, so those planes are dropped.
+    while len(planes) > 2 * len(layers) and planes[1] - planes[0] < 0.01:
+        planes.pop(0)
+    while len(planes) > 2 * len(layers) and planes[-1] - planes[-2] < 0.01:
+        planes.pop()
     if len(planes) != 2 * len(layers):
         raise RuntimeError(f"the KiCad export has {len(planes)} copper planes, {2 * len(layers)} expected")
     # KiCad's STEP frame: x as on the board, y up

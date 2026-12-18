@@ -294,11 +294,21 @@ def _layers_of(node):
     return [l1[1]] if l1 else []
 
 
-def _net_of(node):
+def _net_of(node, codes=None):
+    """The net name. KiCad 10: (net "name"). KiCad 9 and older: pads
+    (net 3 "name"); zones, vias and tracks only (net 3), the name in the
+    board's net table (codes: {"3": "name"}); zones also (net_name "name")."""
     n = child(node, "net")
-    if not n:
+    if not n or len(n) < 2:
         return ""
-    return n[-1] if len(n) > 1 else ""   # KiCad <=8: (net 3 "name"); 10: (net "name")
+    if len(n) > 2:
+        return n[-1]
+    if codes:
+        nn = child(node, "net_name")
+        if nn and len(nn) > 1:
+            return nn[1]
+        return codes.get(n[1], n[1])
+    return n[1]
 
 
 def expand_layers(layers, copper):
@@ -517,6 +527,8 @@ def load_board(path) -> Board:
 
     stackup = _stackup(root) or _default_stackup(root, warnings)
     copper = [l.name for l in stackup if l.type == "copper"]
+    # KiCad 9 and older: the net table, (net 0 "") (net 1 "GND") ...; none in KiCad 10
+    codes = {n[1]: n[2] for n in children(root, "net") if len(n) > 2}
 
     open_lines, closed, graphics = [], [], []
     for kind in ("gr_line", "gr_arc", "gr_rect", "gr_circle", "gr_poly"):
@@ -532,7 +544,7 @@ def load_board(path) -> Board:
             filled = fill is not None and len(fill) > 1 and fill[1] in ("yes", "solid")
             if is_closed and filled:
                 for lay in expand_layers(layers, copper):
-                    graphics.append(Poly(lay, _net_of(g), pts))
+                    graphics.append(Poly(lay, _net_of(g, codes), pts))
 
     footprints = []
     for f in children(root, "footprint"):
@@ -559,7 +571,7 @@ def load_board(path) -> Board:
                 drill = min(nums) if nums else 0.0
             fp.pads.append(Pad(str(p[1]), p[2], p[3], fx + rx, fy + ry,
                                _f(sz, 1), _f(sz, 2), pa,
-                               expand_layers(_layers_of(p), copper), _net_of(p), drill, px, py,
+                               expand_layers(_layers_of(p), copper), _net_of(p, codes), drill, px, py,
                                _pad_primitives(p) if p[3] == "custom" else []))
         crt, fab = [], []
         for kind in ("fp_line", "fp_rect", "fp_poly", "fp_circle", "fp_arc"):
@@ -616,11 +628,11 @@ def load_board(path) -> Board:
         lay = tuple(lay[:2]) if len(lay) >= 2 else ("F.Cu", "B.Cu")
         vk = v[1] if len(v) > 1 and v[1] in ("micro", "blind") else "through"
         vias.append(Via(_f(at, 1), _f(at, 2), _f(child(v, "size")),
-                        _f(child(v, "drill")), _net_of(v), lay, vk))
+                        _f(child(v, "drill")), _net_of(v, codes), lay, vk))
 
     zones = []
     for z in children(root, "zone"):
-        net = _net_of(z)
+        net = _net_of(z, codes)
         zl = _layers_of(z)
         for fpoly in children(z, "filled_polygon"):
             lay = child(fpoly, "layer")
@@ -631,10 +643,10 @@ def load_board(path) -> Board:
     tracks = []
     for s in children(root, "segment"):
         a, b = _xy(child(s, "start")), _xy(child(s, "end"))
-        tracks.append((child(s, "layer")[1], _net_of(s), a[0], a[1], b[0], b[1], _f(child(s, "width"))))
+        tracks.append((child(s, "layer")[1], _net_of(s, codes), a[0], a[1], b[0], b[1], _f(child(s, "width"))))
     for s in children(root, "arc"):
         pts = arc_points(_xy(child(s, "start")), _xy(child(s, "mid")), _xy(child(s, "end")), 15)
-        lay, net, w = child(s, "layer")[1], _net_of(s), _f(child(s, "width"))
+        lay, net, w = child(s, "layer")[1], _net_of(s, codes), _f(child(s, "width"))
         for p, q in zip(pts[:-1], pts[1:]):
             tracks.append((lay, net, p[0], p[1], q[0], q[1], w))
 

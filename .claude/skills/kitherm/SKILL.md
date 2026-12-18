@@ -291,7 +291,15 @@ does not change the board thickness. Checked in the browser and through
 
 - **Export:** `kicad-cli pcb export step --no-board-body --no-components
   --include-pads --include-inner-copper --fuse-shapes --fill-all-vias
-  --no-extra-pad-thickness [--include-tracks] [--include-zones]`.
+  [--no-extra-pad-thickness] [--include-tracks] [--include-zones]`.
+  - `--no-extra-pad-thickness` only on KiCad 10: KiCad 9 has no such option
+    and fails the whole export ("Unknown argument"), so before #61 KiCad 9
+    always fell back to the built-in reader. KiCad 9 pads are always 5 um
+    thicker: `_kicad_copper_read` drops those extra outer planes. KiCad 9
+    files name zone/via/track nets by code (net table); `kicad._net_of`
+    maps them. The weekly `kicad-elmer` workflow tests KiCad 10 only
+    (Sam, 18 Dec); KiCad 9 was checked once with 9.0.9 (Docker
+    `kicad/kicad:9.0`).
   - KiCad 9+. It is found via the `KICAD_CLI` env / `kicad_cli` setting
     (path or command line), the PATH, then the install folders.
   - Cached as `thermal_sim/copper_kicad.step` + `.json`, keyed by board

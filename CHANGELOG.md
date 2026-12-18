@@ -39,6 +39,12 @@ Fixes:
   page gets the focus back) and makes the board and grid again; a plane
   asked for from an older grid is refused as stale rather than drawn on
   the wrong grid. Opening another project starts its grid view afresh.
+- KiCad 9: copper from KiCad always failed (kicad-cli 9 has no
+  `--no-extra-pad-thickness`, and its pads, always 5 um thicker, added
+  copper planes), so KiTherm quietly used its built-in copper reader. And
+  the nets of zones, vias and tracks in KiCad 9 files (net codes) were read
+  as numbers, not names, so net selection missed them. Both fixed, checked
+  with kicad-cli 9.0.9 ([#61](https://github.com/samerps/KiTherm/pull/61)).
 
 Documentation:
 
@@ -50,6 +56,13 @@ Documentation:
   size, the grid planes, the air grid), the fan on a voxel project, the GPU
   and the grid check in *Solve*, and a voxel case in *Results*. The
   installation guide lists the Apple Silicon GPU.
+
+Project:
+
+- **Weekly KiCad and Elmer tests.** A new workflow, *kicad-elmer*, runs
+  the tests that need kicad-cli (KiCad 10) or Elmer every Monday,
+  each in the tool's container image; the usual tests can run neither
+  ([#61](https://github.com/samerps/KiTherm/pull/61)).
 
 ## 0.4.0 (2026-12-13)
 
