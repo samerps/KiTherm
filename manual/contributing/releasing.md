@@ -35,7 +35,9 @@ changes with every commit.
     - `python -m kitherm stamp`, then commit.
 
     The *tests* workflow runs the tests and builds the package on the pull
-    request.
+    request. The tests that need kicad-cli or Elmer run in the weekly
+    *kicad-elmer* workflow instead; check its last run is green, or start
+    it (*Actions › kicad-elmer › Run workflow*).
 2. **Squash-merge** the pull request.
 3. **Start the release:** on GitHub, *Actions › release › Run workflow*,
    branch `main`, *Run workflow*. It tags the latest commit of `main`

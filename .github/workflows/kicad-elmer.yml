@@ -1,0 +1,99 @@
+# Weekly: the tests that need KiCad's kicad-cli or Elmer. tests.yml can't run
+# them (its runner has neither), so each job here runs inside the tool's own
+# container image. Also runs by hand (Actions > kicad-elmer > Run workflow)
+# and on a pull request that changes this file.
+name: kicad-elmer
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"        # Mondays 05:17 UTC
+  workflow_dispatch:
+  pull_request:
+    paths: [".github/workflows/kicad-elmer.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kicad-elmer-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash                 # a container job's default is sh, without pipefail
+
+env:
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  kicad:
+    # The copper from kicad-cli (geometry.copper_source = "kicad"): the tests
+    # with "kicad" in their name. Without kicad-cli they skip, so this job
+    # fails on any skip.
+    name: KiCad ${{ matrix.kicad }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # KiTherm needs KiCad 9 or later; the tags follow each series' latest release
+        kicad: ["9.0", "10.0"]
+    container:
+      image: kicad/kicad:${{ matrix.kicad }}
+      options: --user root      # the image runs as user kicad; apt and the actions need root
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+          activate-environment: true
+      - name: System libraries for Gmsh's wheel
+        run: |
+          apt-get update -q
+          apt-get install -y -q --no-install-recommends libglu1-mesa libxcursor1 libxinerama1 libxft2
+      - name: Install NumPy, SciPy, Gmsh, zstandard and pytest
+        run: uv pip install numpy scipy "gmsh>=4.11,<5" zstandard pytest
+      - name: KiTherm finds kicad-cli
+        run: |
+          kicad-cli version
+          python -c "from kitherm import kicad_step as k; c = k.find_cli(); print(c); assert c['cmd'], c['note']"
+      - name: Tests that use kicad-cli
+        run: |
+          python -m pytest -rs -k kicad tests 2>&1 | tee pytest.log
+          if grep -q "SKIPPED" pytest.log; then
+            echo "::error::a kicad-cli test was skipped"
+            exit 1
+          fi
+
+  elmer:
+    # The Elmer engine (KT_TEST_ENGINE=elmer): every test file that reads it.
+    name: Elmer
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container:
+      # A third-party image (Elmer 9.0 from the Elmer PPA on Ubuntu 22.04, July
+      # 2025), pinned by digest so it can't change under us. Docker Hub has no
+      # official Elmer image.
+      image: caopensource/ca-elmerfem@sha256:26469ab759036a02636a447140f36a96aa284fd059a4bad93242d5f813af2b84
+    env:
+      KT_TEST_ENGINE: elmer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+          activate-environment: true
+      - name: System libraries for Gmsh's wheel
+        run: |
+          apt-get update -q
+          apt-get install -y -q --no-install-recommends libglu1-mesa libxcursor1 libxinerama1 libxft2
+      - name: Install NumPy, SciPy, Gmsh and pytest
+        run: uv pip install numpy scipy "gmsh>=4.11,<5" pytest
+      - name: KiTherm finds ElmerSolver
+        run: |
+          python -c "from kitherm import elmer; e = elmer.find_elmer(); print(e); assert e['mode'] == 'bin', e"
+      - name: Tests on the Elmer engine
+        run: |
+          files=$(grep -l KT_TEST_ENGINE tests/test_*.py)
+          echo "$files"
+          python -m pytest -rs $files
