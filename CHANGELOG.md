@@ -14,6 +14,13 @@ Documentation: <https://samerps.github.io/KiTherm/>. Videos: the
 
 ## Unreleased (0.4.1)
 
+Changed:
+
+- **KiTherm needs Python 3.10 or newer.** Python 3.9 has been end-of-life
+  since October 2025, and CI now tests 3.10 and 3.13. macOS's built-in
+  `python3` (3.9.6, from the Command Line Tools) was never the one to use:
+  KiTherm switches to Homebrew's Python when it has NumPy.
+
 New:
 
 - **SPARTA comes with KiTherm.** The fast solver no longer needs a separate

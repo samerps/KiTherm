@@ -8,7 +8,7 @@ nothing more to install. You need:
 
 | Tool | What for | Required |
 |---|---|---|
-| Python 3.9 or newer, yours | runs the tool and its web interface | yes |
+| Python 3.10 or newer, yours | runs the tool and its web interface | yes |
 | NumPy, in that Python | all the number crunching | yes |
 | SciPy, in that Python | the built-in solver, the default | yes |
 | Gmsh (its Python module) | geometry and meshing (found anywhere on the computer, else fetched by KiTherm) | yes |
@@ -378,7 +378,7 @@ python -m pip install psutil
 
 | Problem | What to do |
 |---|---|
-| *Python 3.9.6, numpy missing* (macOS) | The tool was started with macOS's built-in `/usr/bin/python3`: `/usr/bin` came before `/opt/homebrew/bin` in PATH (a terminal opened before Homebrew's setup ran, e.g. an old VS Code terminal). The tool now switches to Homebrew's Python by itself when it has numpy. Check with `which -a python3`; open a new terminal, or start it with `/opt/homebrew/bin/python3 -m kitherm`. |
+| *Python 3.9.6, numpy missing* (macOS) | The tool was started with macOS's built-in `/usr/bin/python3` (Python 3.9.6, older than the 3.10 KiTherm needs): `/usr/bin` came before `/opt/homebrew/bin` in PATH (a terminal opened before Homebrew's setup ran, e.g. an old VS Code terminal). The tool now switches to Homebrew's Python by itself when it has numpy. Check with `which -a python3`; open a new terminal, or start it with `/opt/homebrew/bin/python3 -m kitherm`. |
 | *Gmsh not found* | Install Gmsh for the Python you start the tool with (section 1), or set the Gmsh folder in Tool locations. A Homebrew Gmsh is found under `/opt/homebrew` or `/usr/local`. |
 | *Elmer not found* | Set the Elmer `bin` folder in Tool locations, or put `ElmerSolver` on the PATH and restart the app. |
 | Embedded 3D models are not read | Install `zstandard` (`python3 -m pip install zstandard`); without it those parts keep their estimated size. |

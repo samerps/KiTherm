@@ -321,7 +321,7 @@ def serve(missing: list[dict], path=None, port=8765, open_browser=True):
                     path = ""
                 d = pyenv.probe(path) if path else None
                 if not d:
-                    msg = f"{path or 'that'} is not a Python 3.9 or newer that runs"
+                    msg = f"{path or 'that'} is not a Python 3.10 or newer that runs"
                 elif not (d["numpy"] and d["scipy"]):
                     msg = f"{path} (Python {d['version']}) has no " + " or ".join(k for k in ("numpy", "scipy") if not d[k])
                 else:

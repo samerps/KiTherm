@@ -5,7 +5,7 @@
 "false" only when every changed file is documentation: Markdown, PDF decks,
 pictures, the docs site (manual/, mkdocs.yml), anything under docs/ (decks,
 their scripts, video scripts, decks.json) and Claude's skills. tests.yml then runs only the deck check
-(tests/test_decks.py) instead of the whole suite on two Pythons. Anything else
+(tests/test_decks.py) and the file-size check (tests/test_media_sizes.py) instead of the whole suite on two Pythons. Anything else
 (code, board files, case-study scripts and data, workflows) is "true".
 """
 import subprocess

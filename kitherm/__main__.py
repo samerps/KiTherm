@@ -439,7 +439,7 @@ def cmd_setup(python=None):
     if python:
         d = pyenv.probe(os.path.expanduser(python))
         if not d:
-            sys.exit(f"{python} is not a Python 3.9 or newer that runs")
+            sys.exit(f"{python} is not a Python 3.10 or newer that runs")
         if not (d["numpy"] and d["scipy"]):
             sys.exit(f"{python} (Python {d['version']}) has no " + " or ".join(k for k in ("numpy", "scipy") if not d[k])
                      + f": install them for it first ({pyenv.install_hint(python)})")

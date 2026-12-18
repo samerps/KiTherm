@@ -32,7 +32,7 @@ has the details.
 
 | Tool | Used for | Where it comes from |
 |---|---|---|
-| Python 3.9+ | the UI and the pipeline | yours: the `python3` on PATH (or Homebrew's) that has NumPy and SciPy, or the one set in *Settings › Tool locations › Python* |
+| Python 3.10+ | the UI and the pipeline | yours: the `python3` on PATH (or Homebrew's) that has NumPy and SciPy, or the one set in *Settings › Tool locations › Python* |
 | NumPy, SciPy | the number crunching, the built-in solver | that Python's |
 | zstandard (optional) | 3D models embedded in a board file | that Python's (built into Python 3.14+) |
 | Gmsh | meshing | yours (Homebrew, apt, conda, the Gmsh SDK, any Python), else fetched by KiTherm (`kitherm setup`) |
@@ -231,7 +231,7 @@ for the whole app, not one board:
      then the *3D model folders* setting (Settings › Tool locations), then
      the standard KiCad library folders.
    - **Embedded models:** models embedded in the board file need the
-     `zstandard` package (a required dependency on Python 3.9–3.13; built
+     `zstandard` package (a required dependency on Python 3.10–3.13; built
      into Python 3.14). Without it, those parts keep their estimated size. The stack-up (copper and dielectric
    thicknesses), outline, zones, pads, tracks and vias are read from it. A
    project file `<board>.thermal.json` is saved next to the board and updated

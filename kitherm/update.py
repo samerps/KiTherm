@@ -140,7 +140,7 @@ def find_receipt(pkg: Path = PKG) -> Path | None:
 
 
 def read_receipt(path: Path) -> dict:
-    """The bits of a uv receipt we need, without a TOML parser (Python 3.9 has none)."""
+    """The bits of a uv receipt we need, without a TOML parser (Python 3.10 has none)."""
     t = path.read_text(encoding="utf-8", errors="replace")
     req = re.search(r'\{[^{}]*name\s*=\s*"kitherm"[^{}]*\}', t)
     req = req.group(0) if req else ""
