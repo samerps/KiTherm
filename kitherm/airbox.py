@@ -133,7 +133,7 @@ def settings(proj: dict, model: dict | None = None) -> dict:
         st["T_in"] = float(proj.get("ambient_C", 25.0))
     if not (proj.get("airflow") or {}).get("flow_engine"):
         # the app's choice (Settings, settings.json "flow_engine"); a project's own wins
-        from .elmer import load_settings
+        from .settings import load_settings
         st["flow_engine"] = load_settings().get("flow_engine") or default_flow_engine()
     st["_gravity"] = gravity(proj)
     if st.get("buoyancy") and st["_gravity"][1] < 0 and not st.get("cfm"):

@@ -106,7 +106,7 @@ def gmsh_nightly() -> bool:
     if env is not None and env.strip() != "":
         return env.strip().lower() not in ("0", "false", "no", "off")
     try:
-        from .elmer import features
+        from .settings import features
         return bool(features().get("gmsh_nightly"))
     except Exception:      # noqa: BLE001
         return False
@@ -491,7 +491,7 @@ def autofetch_on() -> bool:
     if env is not None and env.strip() != "":
         return env.strip().lower() not in ("0", "false", "no", "off")
     try:
-        from .elmer import load_settings
+        from .settings import load_settings
         return load_settings().get("sparta_autofetch", True) is not False
     except Exception:          # noqa: BLE001
         return True

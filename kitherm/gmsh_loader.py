@@ -64,7 +64,7 @@ def explicit_dirs() -> list[tuple[Path, str]]:
         auto = env == os.environ.get("KT_AUTO_GMSH_PYTHON")      # set by KiTherm for its child processes
         out.append((Path(env).expanduser(), "found by KiTherm" if auto else "GMSH_PYTHON"))
     try:
-        from .elmer import load_settings
+        from .settings import load_settings
         s = load_settings().get("gmsh_python")
         if s:
             out.append((Path(s).expanduser(), "your setting (Tool locations)"))
