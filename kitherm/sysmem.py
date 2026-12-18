@@ -216,7 +216,7 @@ def guard_action() -> str:
     """"stop" (the default: the job is stopped above the limit) or "warn" (a
     warning in the log, the job keeps going and the computer may swap):
     KT_MEMORY_GUARD, else the setting "memory_guard_action"."""
-    from .elmer import load_settings
+    from .settings import load_settings
     a = (os.environ.get("KT_MEMORY_GUARD") or str(load_settings().get("memory_guard_action") or "")).strip().lower()
     return a if a in GUARD_ACTIONS else "stop"
 
@@ -224,7 +224,7 @@ def guard_action() -> str:
 def limit_pct() -> float:
     """Stop a running mesh or solve when the computer's memory in use goes
     above this share of the total (setting "memory_limit_pct"; 0 = off)."""
-    from .elmer import load_settings
+    from .settings import load_settings
     try:
         return float(load_settings().get("memory_limit_pct", DEFAULT_LIMIT_PCT))
     except (TypeError, ValueError):

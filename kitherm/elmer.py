@@ -15,8 +15,8 @@ Where Elmer is found, in order: the ELMER_CMD environment variable or the
 "elmer_cmd" setting (a command prefix that takes a directory and a command
 line, for unusual installs), the "elmer_bin" setting, the PATH, then common
 install folders (~/elmer/bin, /usr/local/bin, /opt/elmer/bin, ...).
-Settings live in ~/.config/kicad_thermal/settings.json and can be edited in
-the UI.
+Settings live in ~/.config/kicad_thermal/settings.json (settings.py) and can
+be edited in the UI.
 """
 from __future__ import annotations
 
@@ -34,36 +34,10 @@ from pathlib import Path
 
 from . import project as P
 from .model import via_k_eff, via_block_k, geometry_hash
+from .settings import (CONFIG_DIR, FEATURES, SETTINGS, features,  # noqa: F401  (re-exported: older code
+                       load_settings, save_settings)               # imports them from kitherm.elmer)
 
-SETTINGS = Path.home() / ".config" / "kicad_thermal" / "settings.json"
 K0 = 273.15
-
-
-# ---------------------------------------------------------------- settings
-def load_settings() -> dict:
-    try:
-        return json.loads(SETTINGS.read_text())
-    except (OSError, ValueError):
-        return {}
-
-
-# experimental features of the browser UI (Settings › Experimental), off by
-# default: they only show or hide controls; the CLI and scripts are not gated
-FEATURES = {"airflow_simulation": False, "buoyancy": False, "via_blocks": False, "adaptive_mesh": False,
-            "gmsh_nightly": False}     # (voxel_method left in 0.4.0: Board › Method is always offered) gmsh_nightly: meshes with the Gmsh nightly (fetch.gmsh_nightly; CLI too)
-
-
-def features(s: dict | None = None) -> dict:
-    """The experimental-feature switches: the defaults, overlaid by settings.json."""
-    s = load_settings() if s is None else s
-    f = dict(FEATURES)
-    f.update({k: bool(v) for k, v in (s.get("features") or {}).items() if k in FEATURES})
-    return f
-
-
-def save_settings(s: dict):
-    SETTINGS.parent.mkdir(parents=True, exist_ok=True)
-    SETTINGS.write_text(json.dumps(s, indent=2))
 
 
 def _candidates():
