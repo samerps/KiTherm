@@ -16,11 +16,11 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "case_studies" / "coupling_radiation"))
 
-pytestmark = pytest.mark.skipif(not (importlib.util.find_spec("gmsh") and importlib.util.find_spec("scipy")),
-                                reason="needs Gmsh and SciPy")
+pytestmark = [pytest.mark.skipif(not (importlib.util.find_spec("gmsh") and importlib.util.find_spec("scipy")),
+                                 reason="needs Gmsh and SciPy"),
+              pytest.mark.slow]
 
 
 @pytest.fixture(scope="module")
@@ -90,6 +90,7 @@ def test_one_factor_solve_equals_one_solve_per_source(solved, kind, monkeypatch)
     assert not list(analysis.P.output_dir(q).glob("_cpl_*"))
 
 
+@pytest.mark.skipif(os.environ.get("KT_TEST_ENGINE", "own") != "own", reason="the one-factor solve is the own engine's")
 def test_one_factor_solve_falls_back(solved, monkeypatch):
     """If the one-factor solve fails, the study solves each source in turn."""
     C, proj = solved

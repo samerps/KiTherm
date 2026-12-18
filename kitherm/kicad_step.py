@@ -44,7 +44,7 @@ def _candidates() -> list[str]:
 
 def _setting() -> str:
     try:
-        from .elmer import load_settings
+        from .settings import load_settings
         return (os.environ.get("KICAD_CLI") or load_settings().get("kicad_cli") or "").strip()
     except Exception:      # noqa: BLE001
         return (os.environ.get("KICAD_CLI") or "").strip()
@@ -99,7 +99,11 @@ def export(board_file: Path, out: Path, include_tracks: bool = True, include_zon
     if not cli["cmd"]:
         raise RuntimeError(cli["note"])
     flags = ["--no-board-body", "--no-components", "--include-pads", "--include-inner-copper", "--fuse-shapes",
-             "--fill-all-vias", "--no-extra-pad-thickness"]
+             "--fill-all-vias"]
+    if cli["major"] >= 10:
+        # KiCad 10 makes outer pads 5 um thicker unless told not to; KiCad 9
+        # adds nothing and refuses the option ("Unknown argument")
+        flags.append("--no-extra-pad-thickness")
     if include_tracks:
         flags.append("--include-tracks")
     if include_zones:

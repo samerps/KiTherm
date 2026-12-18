@@ -10,6 +10,10 @@ __pycache__/
 # per-slide screenshots written by deck builders (for checking the layout)
 _slide_*.png
 
+# the build stamp of installs without git: written when the package is built
+# (setup.py), never committed (it made every open pull request conflict)
+kitherm/build.json
+
 # pip install . leaves these
 build/
 dist/

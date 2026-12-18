@@ -19,8 +19,8 @@ from there). While KiTherm is in early development (0.x):
 - **Z** goes up for fixes only.
 
 The build number (commit count, hash and date, `kitherm version`) is separate:
-it comes from git, or from `kitherm/build.json` in an installed copy, and
-changes with every commit.
+it comes from git, or from `kitherm/build.json` in an installed copy, which
+the package build writes from git (`setup.py`; the file is not committed).
 
 ## Steps
 
@@ -32,10 +32,12 @@ changes with every commit.
       lists them);
     - change the tag in the install lines of `README.md`, `kitherm/README.md`
       and `kitherm/docs/INSTALL.md` (`@vX.Y.Z`);
-    - `python -m kitherm stamp`, then commit.
+    - commit (no build stamp: the release build writes `kitherm/build.json`).
 
     The *tests* workflow runs the tests and builds the package on the pull
-    request.
+    request. The tests that need kicad-cli or Elmer run in the weekly
+    *kicad-elmer* workflow instead; check its last run is green, or start
+    it (*Actions › kicad-elmer › Run workflow*).
 2. **Squash-merge** the pull request.
 3. **Start the release:** on GitHub, *Actions › release › Run workflow*,
    branch `main`, *Run workflow*. It tags the latest commit of `main`

@@ -199,3 +199,10 @@ Tier T2 (the voxel solver's own h loop) is within 0.05 K of T1 at every h.
 - **Steady air solver** (built and run on the Mac, code not yet committed): buck 0.8 mm laminar 73 s, LVEL 32 s, LVEL wake 57 s, still air 87 s, 0.3 m/s with buoyancy 83 s (KiTherm 398 / 413 / – / 624 / 415 s plus 122 s mesh). Obstacles (KiTherm's boxes) and buoyancy added; numbers in `results/mac_m4/steady_20261212.json`, REPORT §5.4.
 - **Q2 gap** (container, buck with no tracks/zones/vias): KiTherm uniform 298.08, adaptive converged 299.97; voxel 305.54 (0.2 mm), 304.33 (0.05 mm board cells). Attach areas, materials and surface heat losses match. Remaining 1.6 % of the rise is grid spread in both codes. REPORT §5.5, `results/q2gap_nocu.json`, `fig_q2gap.png`.
 - **Deck:** new slides for the same-Mac comparison, the steady solver, obstacles and buoyancy, the Q2 gap, caveats and the recommendation (REPORT §6).
+
+## 2026-12-18: frozen archive
+
+- The voxel method lives in `kitherm/voxel` now. `tests/test_voxel_gpu.py` runs the study's conduction checks (analytic series, exact 1D case, small source, via k_eff column, MG-CG with inactive cells, a turned STEP part) on `kitherm.voxel` instead of this folder's `voxel/`. Two expected differences in the part check: kitherm mixes the conductivities of edge cells and puts heat on the die's share of each cell.
+- This folder's own checks moved to `test_study.py` (by hand; PyTorch, pyamg, a C++ compiler): the same conduction checks on the study's code, the MSL kernels against their torch twins, `op7`, `steady`, the study's `native`, and `kitherm.voxel`'s flow kernels against `voxel.steady` (moved from `tests/test_voxel_air.py`). All 10 pass (container CPU, PyTorch 2.16).
+- `voxel/` is no longer changed. Nothing in `kitherm` or `tests` imports it.
+

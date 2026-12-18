@@ -31,7 +31,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from . import kicad, project as P
+from . import project as P
 
 CACHE = Path.home() / ".cache" / "kicad_thermal" / "model_bbox.json"
 _VAR = re.compile(r"\$\{([^}]+)\}")
@@ -71,7 +71,7 @@ def _default_lib_dirs() -> list[Path]:
 
 
 def path_vars(board_dir: Path) -> dict:
-    from .elmer import load_settings
+    from .settings import load_settings
     v = {}
     libs = _default_lib_dirs()
     if libs:

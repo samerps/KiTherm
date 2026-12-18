@@ -56,11 +56,6 @@ SIGMA = 5.670374e-08
 
 
 # ---------------------------------------------------------------- inputs
-def _read_table(path: Path):
-    """Rows of whitespace-separated integers/floats; ragged rows allowed."""
-    rows = path.read_text().split("\n")
-    rows = [r.split() for r in rows if r.strip()]
-    return rows
 
 
 def read_mesh(mesh_dir: Path):
@@ -385,7 +380,7 @@ def solver_memory() -> str:
     v = (os.environ.get("KT_LINEAR") or "").strip().lower()
     if v not in ("direct", "lowmem"):
         try:
-            from .elmer import load_settings
+            from .settings import load_settings
             v = str(load_settings().get("solver_memory") or "").lower()
         except Exception:      # noqa: BLE001
             v = ""
@@ -398,7 +393,7 @@ def sparta_backend(backend: str | None = None) -> str:
     b = backend or os.environ.get("KT_SPARTA_BACKEND")
     if not b:
         try:
-            from .elmer import load_settings
+            from .settings import load_settings
             b = load_settings().get("sparta_backend")
         except Exception:      # noqa: BLE001
             b = None

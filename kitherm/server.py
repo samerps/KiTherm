@@ -19,7 +19,6 @@ import traceback
 import urllib.parse
 import urllib.request
 import webbrowser
-from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -121,7 +120,7 @@ def _voxel_gpu():
 
 
 def environment():
-    from . import elmer
+    from . import elmer, settings as cfg
     from .gmsh_loader import describe
     from .pyenv import status as py_status
     # before describe(): finding Gmsh can add another Python's site-packages to the path
@@ -141,7 +140,7 @@ def environment():
                 matplotlib=mpl_ok,
                 own=elmer.own_status(), voxel=_voxel_gpu(),
                 defaults=dict(solver=elmer.default_engine(), flow_engine=__import__("kitherm.airbox", fromlist=["default_flow_engine"]).default_flow_engine()),
-                elmer=elmer.find_elmer(), settings=elmer.load_settings(), features=elmer.features(), gmsh_nightly=_nightly_env(),
+                elmer=elmer.find_elmer(), settings=cfg.load_settings(), features=cfg.features(), gmsh_nightly=_nightly_env(),
                 cpus=os.cpu_count(), meshing=_meshing_env(), build=b, version_text=text(b),
                 kicad_cli=dict(found=bool(kc["cmd"]), version=kc.get("version"), path=kc.get("path"), note=kc.get("note")),
                 memory=dict(__import__("kitherm.sysmem", fromlist=["system"]).system(),
@@ -649,8 +648,8 @@ class Handler(BaseHTTPRequestHandler):
         return res
 
     def api_settings(self, q, body):
-        from . import elmer
-        s = elmer.load_settings()
+        from . import settings as cfg
+        s = cfg.load_settings()
         for k in ("elmer_bin", "elmer_cmd", "gmsh_python", "kicad_cli", "sparta_path"):
             if k in body:
                 s[k] = body[k].strip()
@@ -683,10 +682,10 @@ class Handler(BaseHTTPRequestHandler):
         if "update_check" in body:                              # Settings › Updates
             s["update_check"] = bool(body["update_check"])
         if isinstance(body.get("features"), dict):      # experimental UI features: known keys, booleans
-            f = elmer.features(s)
-            f.update({k: bool(v) for k, v in body["features"].items() if k in elmer.FEATURES})
+            f = cfg.features(s)
+            f.update({k: bool(v) for k, v in body["features"].items() if k in cfg.FEATURES})
             s["features"] = f
-        elmer.save_settings(s)
+        cfg.save_settings(s)
         return environment()
 
     def api_fetch(self, q, body):
@@ -770,11 +769,6 @@ class Handler(BaseHTTPRequestHandler):
         proj["_path"] = body["project_path"]
         P.save(proj, proj["_path"])
         return dict(saved=True, errors=P.validate(proj), mesh=mesh_state(proj))
-
-    def api_validate(self, q, body):
-        proj = body["project"]
-        proj["_path"] = body["project_path"]
-        return dict(errors=P.validate(proj), mesh=mesh_state(proj))
 
     def api_run(self, q, body):
         proj = body["project"]

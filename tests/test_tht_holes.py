@@ -23,6 +23,7 @@ from pathlib import Path
 
 import pytest
 
+from _need import kicad_cli_ok, needs_gmsh, needs_zstd
 from kitherm import kicad
 
 DRILL, PAD, NPTH = 1.0, 1.8, 3.2
@@ -48,30 +49,8 @@ def test_npth_pad_copper_and_solder():
 
 # ---- build the synthetic board ------------------------------------------------
 
-def _gmsh_ok():
-    try:
-        from kitherm.gmsh_loader import import_gmsh
-        import_gmsh()
-        return True
-    except Exception:      # noqa: BLE001
-        return False
 
 
-def _kicad_ok():
-    from kitherm import kicad_step
-    return bool(kicad_step.find_cli()["cmd"])
-
-
-def _zstd_ok():
-    try:
-        import zstandard  # noqa: F401
-        return True
-    except ImportError:
-        try:
-            from compression import zstd  # noqa: F401
-            return True
-        except ImportError:
-            return False
 
 
 def _step(path: Path):
@@ -174,11 +153,11 @@ def _project(bf: Path, copper_source: str, fillet: Optional[float] = 0.0):
     return proj
 
 
-@pytest.mark.skipif(not _gmsh_ok(), reason="Gmsh not available")
-@pytest.mark.skipif(not _zstd_ok(), reason="zstandard not available (embedded 3D model)")
+@needs_gmsh
+@needs_zstd
 @pytest.mark.parametrize("copper_source", ["builtin", "kicad"])
 def test_tht_part_on_bottom_builds(tmp_path, copper_source):
-    if copper_source == "kicad" and not _kicad_ok():
+    if copper_source == "kicad" and not kicad_cli_ok():
         pytest.skip("kicad-cli not available")
     from kitherm import model
     step = tmp_path / "to220_like.step"
@@ -193,7 +172,7 @@ def test_tht_part_on_bottom_builds(tmp_path, copper_source):
     # with the 3.2 mm non-plated hole it was 0.8 mm3 more
     assert 0.3 < vols["att_Q1"]["volume_mm3"] < 0.6
     if copper_source == "kicad":
-        assert not any("not available" in l for l in lines), lines     # not the built-in fallback
+        assert not [l for l in lines if "not available" in l]     # not the built-in fallback
         filled = {m.group(1): int(m.group(2)) for l in lines
                   for m in [re.search(r"copper (\S+): .* from KiCad, (\d+) drill holes filled", l)] if m}
         assert filled == {"F.Cu": 2, "B.Cu": 2}, filled
@@ -204,8 +183,8 @@ def test_tht_part_on_bottom_builds(tmp_path, copper_source):
         assert vols["cu_B_Cu"]["volume_mm3"] < zone_cu + pads_cu + 0.05
 
 
-@pytest.mark.skipif(not _gmsh_ok(), reason="Gmsh not available")
-@pytest.mark.skipif(not _zstd_ok(), reason="zstandard not available (embedded 3D model)")
+@needs_gmsh
+@needs_zstd
 def test_tht_fillet_and_hole_fill(tmp_path):
     """The default solder fillets on the far side (cones round the leads) and
     the component holes in their own via_pth_* groups, filled with solder."""
@@ -237,8 +216,8 @@ def test_tht_fillet_and_hole_fill(tmp_path):
     assert k_fill == pytest.approx(model.via_k_eff(DRILL, 0.025, 398.0, 58.0))
 
 
-@pytest.mark.skipif(not _gmsh_ok(), reason="Gmsh not available")
-@pytest.mark.skipif(not _zstd_ok(), reason="zstandard not available (embedded 3D model)")
+@needs_gmsh
+@needs_zstd
 def test_tht_near_side_solder_inside_the_pad(tmp_path, monkeypatch):
     """The solder on a through-hole pad's own side stays FILLET_INSET inside
     the pad: its polygon's chords touching KiCad's true arcs left crescents of

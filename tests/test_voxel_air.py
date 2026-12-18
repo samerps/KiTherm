@@ -2,14 +2,13 @@
 
 The GPU kernels run here through the C++ shim (the same MSL source, compiled for
 the CPU), as in test_voxel_method.py. The Metal runs are checked on a Mac
-(kitherm/voxel/README.md, "Air flow"). Where PyTorch and the feasibility study's
-code are present, the kernels are also checked against the study's solver
-(case_studies/voxel_gpu/voxel/steady.py), which the app no longer uses.
+(kitherm/voxel/README.md, "Air flow"). The check of these kernels against the
+feasibility study's PyTorch solver (case_studies/voxel_gpu/voxel/steady.py, a
+frozen archive) is in case_studies/voxel_gpu/test_study.py, run by hand.
 """
 import json
 import shutil
 import struct
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -114,40 +113,6 @@ def test_energy_matches_a_direct_solve_and_balances():
     q_back = float((g.dz[:, None] * g.dy[None, :] * k[:, :, 0] / (g.dx[0] / 2) * th[:, :, 0]).sum())
     assert 0 < q_back < 0.1 * info["q_in"]
     assert abs((info["q_adv_out"] + q_back) / info["q_in"] - 1) < 1e-6
-
-
-@needs_cxx
-@pytest.mark.skipif(not (ROOT / "case_studies" / "voxel_gpu" / "voxel" / "steady.py").exists(),
-                    reason="the feasibility study's code")
-def test_flow_kernels_match_the_study():
-    """The buck board in 2 m/s air with its obstacles, 2 mm air cells: ten iterations of the GPU
-    kernels against the study's PyTorch solver (float32 on the CPU)."""
-    torch = pytest.importorskip("torch")
-    sys.path.insert(0, str(ROOT / "case_studies" / "voxel_gpu"))
-    try:
-        from voxel.steady import SteadyFlow as RefFlow
-    finally:
-        sys.path.pop(0)
-    from kitherm import project as P
-    from kitherm.voxel import airdomain as AD
-    from kitherm.voxel.flowsolve import SteadyFlow
-    from kitherm.voxel.native import backend
-    base = P.load(ROOT / "examples" / "buck_dcdc" / "buck_dcdc.thermal.json")
-    proj = dict(base, airflow={"enabled": True, "speed_m_s": 2.0, "inlet": "-x", "method": "simulation",
-                               "obstacles": {"enabled": True}})
-    dom = AD.build(proj, h=2e-3, log=lambda *a: None, obstacles=True)
-    nu = AD.AIR["mu"] / AD.AIR["rho"]
-    ref = RefFlow(dom["grid"], dom["fluid"], dom["kinds"], dom["U"], nu, device="cpu", dtype=torch.float32,
-                  kernels=False, beta=AD.AIR["beta"], cfl=5.0)
-    new = SteadyFlow(dom["grid"], dom["fluid"], dom["kinds"], dom["U"], nu, backend("shim"), beta=AD.AIR["beta"],
-                     cfl=5.0)
-    for i in range(1, 11):
-        R = ref.iterate(None); new.iterate()
-        if i in (5, 10):
-            ref.set_tau(); new.set_tau()
-    assert abs(new.res_norm() / ref.res_norm(R) - 1) < 1e-3
-    for x, y in zip(ref.flow_np(), new.flow_np()):
-        assert np.abs(x - y).max() / np.abs(x).max() < 1e-3
 
 
 def _project(tmp_path, air, **voxel):

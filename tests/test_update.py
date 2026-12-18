@@ -1,11 +1,8 @@
 """kitherm.update: the release check, how KiTherm was installed, and the
 detached updater (no network: GitHub's answer is faked)."""
-import json
-import os
 import subprocess
 import sys
 import time
-from pathlib import Path
 
 import pytest
 

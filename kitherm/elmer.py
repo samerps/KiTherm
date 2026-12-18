@@ -15,8 +15,8 @@ Where Elmer is found, in order: the ELMER_CMD environment variable or the
 "elmer_cmd" setting (a command prefix that takes a directory and a command
 line, for unusual installs), the "elmer_bin" setting, the PATH, then common
 install folders (~/elmer/bin, /usr/local/bin, /opt/elmer/bin, ...).
-Settings live in ~/.config/kicad_thermal/settings.json and can be edited in
-the UI.
+Settings live in ~/.config/kicad_thermal/settings.json (settings.py) and can
+be edited in the UI.
 """
 from __future__ import annotations
 
@@ -34,36 +34,10 @@ from pathlib import Path
 
 from . import project as P
 from .model import via_k_eff, via_block_k, geometry_hash
+from .settings import (CONFIG_DIR, FEATURES, SETTINGS, features,  # noqa: F401  (re-exported: older code
+                       load_settings, save_settings)               # imports them from kitherm.elmer)
 
-SETTINGS = Path.home() / ".config" / "kicad_thermal" / "settings.json"
 K0 = 273.15
-
-
-# ---------------------------------------------------------------- settings
-def load_settings() -> dict:
-    try:
-        return json.loads(SETTINGS.read_text())
-    except (OSError, ValueError):
-        return {}
-
-
-# experimental features of the browser UI (Settings › Experimental), off by
-# default: they only show or hide controls; the CLI and scripts are not gated
-FEATURES = {"airflow_simulation": False, "buoyancy": False, "via_blocks": False, "adaptive_mesh": False,
-            "gmsh_nightly": False}     # (voxel_method left in 0.4.0: Board › Method is always offered) gmsh_nightly: meshes with the Gmsh nightly (fetch.gmsh_nightly; CLI too)
-
-
-def features(s: dict | None = None) -> dict:
-    """The experimental-feature switches: the defaults, overlaid by settings.json."""
-    s = load_settings() if s is None else s
-    f = dict(FEATURES)
-    f.update({k: bool(v) for k, v in (s.get("features") or {}).items() if k in FEATURES})
-    return f
-
-
-def save_settings(s: dict):
-    SETTINGS.parent.mkdir(parents=True, exist_ok=True)
-    SETTINGS.write_text(json.dumps(s, indent=2))
 
 
 def _candidates():
@@ -348,7 +322,6 @@ SOLVERS = {
     # UMFPACK's 67 s / 1546 MB, temperatures within 1e-5 K.
     "mumps": ["  Linear System Solver = Direct", "  Linear System Direct Method = Mumps"],
 }
-PRECONDITIONERS = SOLVERS            # old name
 DIRECT_MAX_NODES = 300_000           # UMFPACK: 1.4 GB on 166 k nodes, 2.7 GB on 210 k; failed on 410 k
                                      # ("umf4num: -1", out of memory in its 32-bit interface, RAM free)
 # MUMPS, Elmer 9.0, TI AN-1520 cold plate (peak memory of ElmerSolver):
@@ -778,7 +751,6 @@ def write_sif(case_dir: Path, proj: dict, info: dict, log=print, precond: str | 
     for name, (i, q, _) in bf.items():
         L += [f"Body Force {i}", f'  Name = "heat_{name}"', f"  Heat Source = Real {q:.8e}", "End", ""]
 
-    refs = [s["ref"] for s in proj["sources"]]
     used_bcs = []
     nbc = 0
     for bc in parts:

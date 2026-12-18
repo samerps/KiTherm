@@ -321,7 +321,7 @@ def write_flow_sif(d: Path, bcs: dict, flow: dict, U: float, T_in: float, axis=0
     surface cells, where every Picard factorisation took 3 s)."""
     fl = flow_bcs(flow, U, axis, sign)
     L = _head("flow", out="flow.result")
-    L += ["Body 1", '  Name = "air"', f"  Target Bodies(1) = 1", "  Equation = 1", "  Material = 1",
+    L += ["Body 1", '  Name = "air"', "  Target Bodies(1) = 1", "  Equation = 1", "  Material = 1",
           "  Initial Condition = 1", "End", "",
           "Initial Condition 1", *[f"  Velocity {k + 1} = Real {sign * U if k == axis else 0.0}" for k in range(3)],
           f"  Temperature = Real {T_in + K0}", "End", "",

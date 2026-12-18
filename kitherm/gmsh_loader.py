@@ -64,7 +64,7 @@ def explicit_dirs() -> list[tuple[Path, str]]:
         auto = env == os.environ.get("KT_AUTO_GMSH_PYTHON")      # set by KiTherm for its child processes
         out.append((Path(env).expanduser(), "found by KiTherm" if auto else "GMSH_PYTHON"))
     try:
-        from .elmer import load_settings
+        from .settings import load_settings
         s = load_settings().get("gmsh_python")
         if s:
             out.append((Path(s).expanduser(), "your setting (Tool locations)"))
@@ -94,11 +94,6 @@ def system_dirs() -> list[tuple[Path, str]]:
     # not this Python's own folders: a gmsh there is "the Python KiTherm runs on" (step 4)
     own = {os.path.realpath(p) for p in sys.path if p}
     return [(d, lab) for d, lab in dirs + more if os.path.realpath(d) not in own]
-
-
-def candidate_dirs():
-    """Every folder searched for gmsh.py (explicit, then system)."""
-    return [d for d, _ in explicit_dirs() + system_dirs()]
 
 
 def _try_dir(d: Path, tried: list):

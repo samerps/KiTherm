@@ -32,7 +32,7 @@
     python -m kitherm env [--json]                   # what is installed and missing, with how to add it
     python -m kitherm version                        # version, build number and date
     python -m kitherm update [--check]               # is there a newer release; install it (uv installs)
-    python -m kitherm stamp                          # write build.json (before a commit)
+    python -m kitherm stamp                          # write build.json (the package build does this itself)
 """
 from __future__ import annotations
 
@@ -472,17 +472,17 @@ def cmd_setup(python=None):
 def cmd_setup_nightly():
     """`kitherm setup --gmsh-nightly`: fetch (or update) the Gmsh nightly from
     gmsh.info and switch on the experimental feature that meshes with it."""
-    from . import elmer, fetch
+    from . import fetch, settings as cfg
     try:
         fetch.fetch_gmsh_nightly(log=lambda m: print("  " + m, flush=True))
     except RuntimeError as e:
         sys.exit(f"Gmsh nightly: {e}")
-    s = elmer.load_settings()
-    f = elmer.features(s)
+    s = cfg.load_settings()
+    f = cfg.features(s)
     if not f.get("gmsh_nightly"):
         f["gmsh_nightly"] = True
         s["features"] = f
-        elmer.save_settings(s)
+        cfg.save_settings(s)
         print("  switched on: meshes are built with the Gmsh nightly from now on "
               "(Settings › Experimental › Gmsh nightly to switch it off)")
     i = fetch.nightly_info() or {}

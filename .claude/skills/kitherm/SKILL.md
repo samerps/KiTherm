@@ -15,16 +15,18 @@ guide. This skill is the operator's checklist and the lessons learned while
 building it. Always run it from the repo root (or with that folder on
 `PYTHONPATH`).
 
-## Version and build stamp (do this on every commit)
+## Version and build stamp
 
 - `kitherm/version.py` holds `__version__`; pyproject reads it as a
   dynamic version. Bump it for a new feature set (0.2.0 = Part models).
 - **Build number** = `git rev-list --count HEAD`, plus the short hash and
   the commit date, read from git at runtime ("modified" if the tree has
   uncommitted changes).
-- **Installs without git** read `kitherm/build.json`. Before every
-  commit run `python -m kitherm stamp`, which writes the number of
-  the commit about to be made, and commit `build.json` with it.
+- **Installs without git** read `kitherm/build.json`, which `setup.py`
+  writes from git whenever the package is built (wheel, sdist, installs
+  from git). It is git-ignored: don't commit it (it used to be, and every
+  stamp made open pull requests conflict). `python -m kitherm stamp`
+  writes it by hand.
 - **Where it shows:** the header (`#verInfo`, from `api_env`
   `version_text`), the guide page, `python -m kitherm version`, and
   the first line of the build and solve logs.
@@ -289,7 +291,15 @@ does not change the board thickness. Checked in the browser and through
 
 - **Export:** `kicad-cli pcb export step --no-board-body --no-components
   --include-pads --include-inner-copper --fuse-shapes --fill-all-vias
-  --no-extra-pad-thickness [--include-tracks] [--include-zones]`.
+  [--no-extra-pad-thickness] [--include-tracks] [--include-zones]`.
+  - `--no-extra-pad-thickness` only on KiCad 10: KiCad 9 has no such option
+    and fails the whole export ("Unknown argument"), so before #61 KiCad 9
+    always fell back to the built-in reader. KiCad 9 pads are always 5 um
+    thicker: `_kicad_copper_read` drops those extra outer planes. KiCad 9
+    files name zone/via/track nets by code (net table); `kicad._net_of`
+    maps them. The weekly `kicad-elmer` workflow tests KiCad 10 only
+    (Sam, 18 Dec); KiCad 9 was checked once with 9.0.9 (Docker
+    `kicad/kicad:9.0`).
   - KiCad 9+. It is found via the `KICAD_CLI` env / `kicad_cli` setting
     (path or command line), the PATH, then the install folders.
   - Cached as `thermal_sim/copper_kicad.step` + `.json`, keyed by board

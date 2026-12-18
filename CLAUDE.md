@@ -44,7 +44,8 @@ list decks (Sam, Dec 2026). Open the page to check it.
   Resolve conflicts on the branch (merge main into it), not on main.
 - Improvements to work under review go onto that PR's branch; ask before
   opening a new PR (stacked or not).
-- Stamp before committing: `python -m kitherm stamp`.
+- No build stamp to commit: `kitherm/build.json` is written when the package
+  is built (setup.py) and is git-ignored.
 - **Blender renders:** Cycles render defaults (unless the user asks otherwise): **64 samples**, adaptive sampling with a **noise threshold of 0.1**, **denoising on the GPU** (OpenImageDenoise, `denoising_use_gpu`), and **Persistent Data** on (`render.use_persistent_data`).
 - **Videos:** their sources live in `docs/videos/` (the scripts in `docs/videos/tools/`); **no mp4 video is ever committed** (Sam, Dec 2026): finished videos go on YouTube, drafts and renders stay outside Git, no Git LFS. `.gitignore` ignores every `*.mp4` except the short silent docs clips in `manual/assets/media/`. Every video is **30 fps** (Sam, Dec 2026). Every
   voiced video uses the approved voice and pace in `docs/videos/voice.json`: Piper **en_GB-cori-high** (Cori,

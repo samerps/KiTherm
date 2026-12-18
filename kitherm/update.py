@@ -73,7 +73,7 @@ def enabled(settings: dict | None = None) -> bool:
     if os.environ.get("KT_NO_UPDATE_CHECK", "").strip() not in ("", "0"):
         return False
     if settings is None:
-        from .elmer import load_settings
+        from .settings import load_settings
         settings = load_settings()
     return settings.get("update_check", True) is not False
 
