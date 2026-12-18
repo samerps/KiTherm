@@ -155,7 +155,7 @@ def fill_part(part, g, zc, xf, yf, s, kx, ky, kz, q, fill, coverage=None):
     mid-height). A sub-cell belongs to the last solid (in the Part models
     step's order, the added die and its attach last) whose outline covers it,
     else to the solder: where solids overlap, the later one wins, as in the
-    mesh method's fragment (model.py: later groups win overlaps; the die is cut
+    mesh method's fragment (model/construct.py: later groups win overlaps; the die is cut
     out of the solids it sits in). A cell at least half filled is part of the
     part; its empty sub-cells take the cell's main material, and its
     conductivities mix the materials it holds the way the copper does
