@@ -39,6 +39,10 @@ Fixes:
   page gets the focus back) and makes the board and grid again; a plane
   asked for from an older grid is refused as stale rather than drawn on
   the wrong grid. Opening another project starts its grid view afresh.
+- Copper from KiCad with KiCad 9: the export always failed (kicad-cli 9
+  has no `--no-extra-pad-thickness`), so KiTherm quietly used its built-in
+  copper reader instead. The option is now passed to KiCad 10 only
+  ([#61](https://github.com/samerps/KiTherm/pull/61)).
 
 Documentation:
 
@@ -50,6 +54,13 @@ Documentation:
   size, the grid planes, the air grid), the fan on a voxel project, the GPU
   and the grid check in *Solve*, and a voxel case in *Results*. The
   installation guide lists the Apple Silicon GPU.
+
+Project:
+
+- **Weekly KiCad and Elmer tests.** A new workflow, *kicad-elmer*, runs
+  the tests that need kicad-cli (KiCad 9.0 and 10.0) or Elmer every Monday,
+  each in the tool's container image; the usual tests can run neither
+  ([#61](https://github.com/samerps/KiTherm/pull/61)).
 
 ## 0.4.0 (2026-12-13)
 

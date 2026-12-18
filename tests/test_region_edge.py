@@ -128,7 +128,8 @@ def test_zone_ending_on_crop_line_meshes(tmp_path, copper_source, off):
     assert saved["region"] == [95, 104, 110.01, 125]
     assert any("region x1 110 -> 110.01" in l for l in lines)
     if copper_source == "kicad":
-        assert any("from KiCad" in l for l in lines)       # not the built-in fallback
+        assert any("from KiCad" in l for l in lines)
+        assert not [l for l in lines if "not available" in l]      # not the built-in fallback
 
 
 @pytest.mark.skipif(not _gmsh_ok(), reason="Gmsh not available")
