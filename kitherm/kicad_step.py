@@ -44,7 +44,7 @@ def _candidates() -> list[str]:
 
 def _setting() -> str:
     try:
-        from .elmer import load_settings
+        from .settings import load_settings
         return (os.environ.get("KICAD_CLI") or load_settings().get("kicad_cli") or "").strip()
     except Exception:      # noqa: BLE001
         return (os.environ.get("KICAD_CLI") or "").strip()

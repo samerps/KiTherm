@@ -2327,6 +2327,7 @@ mesh view of the Wireless Power Coil EM project. Nothing is added to the
 | `model.py` | Gmsh geometry, surface groups and mesh |
 | `via_cell.py` | 2D axisymmetric via cells: per-via-type conductivity (via model auto / 2d), block k_z, cache |
 | `elmer.py` | Elmer case writer, Elmer discovery and runner |
+| `settings.py` | Your settings (`~/.config/kicad_thermal/settings.json`) and the experimental-feature switches; standard library only |
 | `adapt.py` | Adaptive mesh: error estimate, sizes for the next pass, pass loop |
 | `results.py` | VTU reader, per-source results, heat balance, maps and sections |
 | `analysis.py` | Results step > Analysis: coupling matrix and what-if, sweep, profiles, component temperatures, comparison, heat paths |

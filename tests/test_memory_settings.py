@@ -9,13 +9,13 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 
-from kitherm import elmer, fem, server, sysmem  # noqa: E402
+from kitherm import fem, server, settings, sysmem  # noqa: E402
 
 
 def _settings(tmp_path, monkeypatch, data):
     f = tmp_path / "settings.json"
     f.write_text(json.dumps(data))
-    monkeypatch.setattr(elmer, "SETTINGS", f)
+    monkeypatch.setattr(settings, "SETTINGS", f)
     for v in ("KT_MEMORY_GUARD", "KT_LINEAR"):
         monkeypatch.delenv(v, raising=False)
     return f
