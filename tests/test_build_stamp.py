@@ -38,7 +38,7 @@ def test_documentation_only_changes():
               "case_studies/gn005/GN005_slides.pdf", "examples/buck_dcdc/board.png", ".claude/skills/kitherm/SKILL.md",
               "kitherm/docs/INSTALL.md", "kitherm/README.md"]:
         assert is_doc(f), f
-    for f in ["kitherm/web/app.js", "kitherm/web/favicon.svg", "kitherm/web/apple-touch-icon.png", "kitherm/model.py",
+    for f in ["kitherm/web/app.js", "kitherm/web/favicon.svg", "kitherm/web/apple-touch-icon.png", "kitherm/model/builder.py",
               "case_studies/voxel_gpu/voxel/grid.py", "case_studies/voxel_bc/board.kicad_pcb", "tests/test_decks.py",
               ".github/workflows/tests.yml", "pyproject.toml", "setup.py", "tests/requirements.txt"]:
         assert not is_doc(f), f
