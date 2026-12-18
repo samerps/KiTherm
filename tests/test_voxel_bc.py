@@ -104,6 +104,7 @@ def test_voxel_uses_the_mesh_methods_boundary_parts(tmp_path):
     assert "bottom_cu" not in plate2 and "bottom_cu_open" in plate2
 
 
+@pytest.mark.slow
 @needs_cxx
 def test_cold_plate_interfaces_on_the_buck(tmp_path):
     """Cold plate under the buck: each interface layer adds its resistance
@@ -132,6 +133,7 @@ def test_cold_plate_interfaces_on_the_buck(tmp_path):
     assert 25 < q2["nomask"] < 60, q2
 
 
+@pytest.mark.slow
 @needs_cxx
 def test_heat_flux_and_part_top_h(tmp_path):
     """A heat flux into the bottom faces adds q A to the heat in; a high h on
@@ -154,6 +156,7 @@ def test_heat_flux_and_part_top_h(tmp_path):
     assert abs(heater["heat_out_W"] + 500 * area) < 1e-6        # heat in: negative heat out
 
 
+@pytest.mark.slow
 @needs_cxx
 def test_region_crop(tmp_path):
     """A rectangle around Q1, Q2 and L4: the grid covers it only, U1 (outside)
@@ -181,6 +184,7 @@ def test_mesh_air_keeps_cold_plates_behind_layers():
     assert [b["groups"] for b in airbox.air_bcs(bcs)] == [["top_cu"]]
 
 
+@pytest.mark.slow
 @needs_cxx
 def test_cold_plate_with_airflow(tmp_path, monkeypatch):
     """Voxel air with a cold plate under the board (through grease) and a heater flux: the plate's faces

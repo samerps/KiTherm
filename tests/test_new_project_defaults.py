@@ -1,13 +1,10 @@
 """A new project starts with the sizes Auto all sizes would pick, per part
 (each heat source its own near / inside size from its dimensions), not one
 0.1 mm size around every part; a new heat source starts at 1 W."""
-import sys
 from pathlib import Path
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from kitherm import kicad  # noqa: E402
 from kitherm import project as P  # noqa: E402

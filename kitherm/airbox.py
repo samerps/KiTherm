@@ -588,7 +588,6 @@ def build_air(model: dict, st: dict, out: Path, log=print) -> tuple[dict, dict]:
                 elif abs(bb[k] - box[k + 3]) < tol and abs(bb[k + 3] - box[k + 3]) < tol:
                     g = names[k][1]
             if g is None:
-                c = [(bb[i] + bb[i + 3]) / 2 for i in range(3)]
                 for b in obst:
                     x0, y0, z0, x1, y1, z1 = b["box"]
                     if x0 - tol <= bb[0] and bb[3] <= x1 + tol and y0 - tol <= bb[1] and bb[4] <= y1 + tol \
@@ -702,7 +701,6 @@ def is_tile(name: str) -> bool:
 
 def flow_kinds(meta: dict, st: dict, names) -> dict:
     """Boundary kinds for airflow.flow_bcs."""
-    ax = meta["axis"]
     kinds = {"inlet": "inlet", "outlet": "outlet"}
     for g, axis in (("x0", "x"), ("x1", "x"), ("y0", "y"), ("y1", "y"), ("bottom", "z"), ("top", "z")):
         kinds[g] = "wall" if st["walls"] == "wall" else f"slip-{axis}"
@@ -1486,7 +1484,7 @@ def run_frozen(proj: dict, case: str, log=print) -> dict:
     except Exception as e:      # noqa: BLE001 - the picture only
         log(f"saved h: no air picture ({type(e).__name__}: {e})")
     r = Case(out, case).analyse()
-    log(f"saved h: " + ", ".join(f"{s_['ref']} {s_['T_max_C']:.2f} C" for s_ in r["sources"])
+    log("saved h: " + ", ".join(f"{s_['ref']} {s_['T_max_C']:.2f} C" for s_ in r["sources"])
         + f"; board energy {r['energy_error_pct']:+.3f} %")
     return dict(case=case, source=src, sources={s_["ref"]: s_["T_max_C"] for s_ in r["sources"]},
                 energy_error_pct=r["energy_error_pct"])

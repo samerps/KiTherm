@@ -80,6 +80,7 @@ def test_unsupported_features_are_refused(tmp_path):
     assert any("unknown method" in e for e in P.validate(proj))
 
 
+@pytest.mark.slow
 @needs_cxx
 def test_buck_board_on_the_voxel_grid(tmp_path, monkeypatch):
     """The 4-layer buck DC-DC board, natural convection + radiation, on a coarse

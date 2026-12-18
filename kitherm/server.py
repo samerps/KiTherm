@@ -19,7 +19,6 @@ import traceback
 import urllib.parse
 import urllib.request
 import webbrowser
-from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -770,11 +769,6 @@ class Handler(BaseHTTPRequestHandler):
         proj["_path"] = body["project_path"]
         P.save(proj, proj["_path"])
         return dict(saved=True, errors=P.validate(proj), mesh=mesh_state(proj))
-
-    def api_validate(self, q, body):
-        proj = body["project"]
-        proj["_path"] = body["project_path"]
-        return dict(errors=P.validate(proj), mesh=mesh_state(proj))
 
     def api_run(self, q, body):
         proj = body["project"]

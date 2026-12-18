@@ -1,0 +1,15 @@
+# What CI installs for the tests (.github/workflows/tests.yml):
+#   uv pip install -r tests/requirements.txt
+#   OMP_NUM_THREADS=1 python -m pytest -q -n auto tests
+numpy
+scipy
+gmsh>=4.11,<5
+pytest
+pytest-xdist
+# without these, tests are skipped rather than run
+pyamg                  # tests/test_voxel_gpu.py (the voxel study's AMG reference)
+matplotlib             # the PDF report of a case (report.py)
+zstandard              # 3D models embedded in KiCad 10 boards (tests/test_tht_holes.py)
+# the solver users get by default (the "own" engine); CI otherwise solves with
+# SciPy. Keep it equal to PINS["sparta"] in kitherm/fetch.py (test_sparta_bundled checks)
+sparta-solver==0.3.9

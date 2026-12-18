@@ -96,11 +96,6 @@ def system_dirs() -> list[tuple[Path, str]]:
     return [(d, lab) for d, lab in dirs + more if os.path.realpath(d) not in own]
 
 
-def candidate_dirs():
-    """Every folder searched for gmsh.py (explicit, then system)."""
-    return [d for d, _ in explicit_dirs() + system_dirs()]
-
-
 def _try_dir(d: Path, tried: list):
     """Import gmsh from folder d (which holds gmsh.py), or None."""
     f = d / "gmsh.py"

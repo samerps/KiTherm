@@ -133,12 +133,6 @@ def best_python() -> tuple[dict | None, str]:
     return (best, "found on PATH" + (f"; {warn}" if warn else "")) if best else (None, warn)
 
 
-def python_with_numpy() -> tuple[str | None, str | None]:
-    """(path, version) of the Python KiTherm would switch to (compatibility)."""
-    d, _ = best_python()
-    return (d["path"], d["version"]) if d else (None, None)
-
-
 def install_hint(exe: str | None = None) -> str:
     exe = exe or sys.executable
     if sys.platform == "darwin" and not macos_system_python(exe):

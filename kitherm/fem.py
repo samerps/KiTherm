@@ -56,11 +56,6 @@ SIGMA = 5.670374e-08
 
 
 # ---------------------------------------------------------------- inputs
-def _read_table(path: Path):
-    """Rows of whitespace-separated integers/floats; ragged rows allowed."""
-    rows = path.read_text().split("\n")
-    rows = [r.split() for r in rows if r.strip()]
-    return rows
 
 
 def read_mesh(mesh_dir: Path):

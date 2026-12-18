@@ -15,16 +15,18 @@ guide. This skill is the operator's checklist and the lessons learned while
 building it. Always run it from the repo root (or with that folder on
 `PYTHONPATH`).
 
-## Version and build stamp (do this on every commit)
+## Version and build stamp
 
 - `kitherm/version.py` holds `__version__`; pyproject reads it as a
   dynamic version. Bump it for a new feature set (0.2.0 = Part models).
 - **Build number** = `git rev-list --count HEAD`, plus the short hash and
   the commit date, read from git at runtime ("modified" if the tree has
   uncommitted changes).
-- **Installs without git** read `kitherm/build.json`. Before every
-  commit run `python -m kitherm stamp`, which writes the number of
-  the commit about to be made, and commit `build.json` with it.
+- **Installs without git** read `kitherm/build.json`, which `setup.py`
+  writes from git whenever the package is built (wheel, sdist, installs
+  from git). It is git-ignored: don't commit it (it used to be, and every
+  stamp made open pull requests conflict). `python -m kitherm stamp`
+  writes it by hand.
 - **Where it shows:** the header (`#verInfo`, from `api_env`
   `version_text`), the guide page, `python -m kitherm version`, and
   the first line of the build and solve logs.

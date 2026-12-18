@@ -32,7 +32,7 @@
     python -m kitherm env [--json]                   # what is installed and missing, with how to add it
     python -m kitherm version                        # version, build number and date
     python -m kitherm update [--check]               # is there a newer release; install it (uv installs)
-    python -m kitherm stamp                          # write build.json (before a commit)
+    python -m kitherm stamp                          # write build.json (the package build does this itself)
 """
 from __future__ import annotations
 

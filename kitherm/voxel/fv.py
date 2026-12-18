@@ -228,9 +228,3 @@ def energy_balance(m: Model, recs, theta):
     return {"q_in": q_in, "q_out": removed, "error": err, "by_bc": out}
 
 
-def face_temperature(f: Faces, theta, flux=None):
-    """Temperature on the boundary face itself: theta_c + q'' * rhalf (q'' into the cell)."""
-    t = theta.ravel()[f.cell]
-    if flux is not None:
-        t = t + flux * f.rhalf
-    return t

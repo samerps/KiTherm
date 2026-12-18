@@ -10,14 +10,12 @@ unreachable.
 import hashlib
 import io
 import re
-import sys
 import zipfile
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 
 from kitherm import fetch  # noqa: E402
 from kitherm.version import __version__  # noqa: E402
@@ -85,3 +83,10 @@ def test_autofetch_off(release, monkeypatch):
     monkeypatch.setenv("KT_SPARTA_AUTOFETCH", "0")
     assert not fetch.autofetch_on()
     assert fetch.ensure("sparta", log=lambda m: None) is None
+
+
+def test_ci_tests_the_pinned_sparta():
+    """CI installs SPARTA from tests/requirements.txt: the same version KiTherm pins."""
+    req = (ROOT / "tests" / "requirements.txt").read_text()
+    m = re.search(r"^sparta-solver==(\S+)", req, re.M)
+    assert m and m[1] == fetch.PINS["sparta"][1]

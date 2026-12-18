@@ -31,7 +31,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from . import kicad, project as P
+from . import project as P
 
 CACHE = Path.home() / ".cache" / "kicad_thermal" / "model_bbox.json"
 _VAR = re.compile(r"\$\{([^}]+)\}")
