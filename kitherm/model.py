@@ -44,7 +44,7 @@ DEFAULT_ALGO3D = "delaunay"
 
 def _setting(key, default=None):
     try:
-        from .elmer import load_settings
+        from .settings import load_settings
         return load_settings().get(key, default)
     except Exception:      # noqa: BLE001
         return default
