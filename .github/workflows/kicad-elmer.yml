@@ -64,6 +64,23 @@ jobs:
             echo "::error::a kicad-cli test was skipped"
             exit 1
           fi
+      - name: DEBUG kicad-cli command (temporary)
+        if: failure()
+        run: |
+          python - <<'PY'
+          import subprocess, pytest
+          orig = subprocess.run
+          def run(cmd, *a, **k):
+              r = orig(cmd, *a, **k)
+              if isinstance(cmd, list) and "export" in cmd:
+                  print("CMD", cmd)
+                  print("RC", r.returncode)
+                  print("OUT", (r.stdout or "")[:2500])
+                  print("ERR", (r.stderr or "")[:2500])
+              return r
+          subprocess.run = run
+          pytest.main(["-q", "-x", "-s", "tests/test_tht_holes.py", "-k", "kicad"])
+          PY
 
   elmer:
     # The Elmer engine (KT_TEST_ENGINE=elmer): every test file that reads it.
