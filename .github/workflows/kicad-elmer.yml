@@ -36,8 +36,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # KiTherm needs KiCad 9 or later; the tags follow each series' latest release
-        kicad: ["9.0", "10.0"]
+        # KiCad 10 and later (Sam, Dec 2026: no KiCad 9 tests); the tag
+        # follows the series' latest release. Add "11.0" when it ships.
+        kicad: ["10.0"]
     container:
       image: kicad/kicad:${{ matrix.kicad }}
       options: --user root      # the image runs as user kicad; apt and the actions need root

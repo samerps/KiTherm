@@ -40,9 +40,9 @@ def write_board(path: Path, right_edges: dict) -> Path:
                       for n, t, th in STACK)
     zones = "".join(_zone(l, 102, 102, x1, 118) for l, x1 in right_edges.items())
     path.write_text(f"""(kicad_pcb
-	(version 20241229)
+	(version 20260206)
 	(generator "kitherm_test")
-	(generator_version "9.0")
+	(generator_version "10.0")
 	(general (thickness {THICK:.3f}) (legacy_teardrops no))
 	(paper "A4")
 	(layers
