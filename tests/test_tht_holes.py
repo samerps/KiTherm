@@ -112,9 +112,9 @@ def _board(path: Path, step: Path, side: str):
 	)
 """   # noqa: E731
     path.write_text(f"""(kicad_pcb
-	(version 20260206)
+	(version 20241229)
 	(generator "kitherm_test")
-	(generator_version "10.0")
+	(generator_version "9.0")
 	(general (thickness 1.6) (legacy_teardrops no))
 	(paper "A4")
 	(layers (0 "F.Cu" signal) (2 "B.Cu" signal) (1 "F.Mask" user) (3 "B.Mask" user) (5 "F.SilkS" user)
