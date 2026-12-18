@@ -102,7 +102,7 @@ for the whole app, not one board:
   reloads (about 10 s plus the download). A git clone or a pip install gets
   the command to run instead. *Check for new releases* turns the check off
   (or `KT_NO_UPDATE_CHECK=1`); *Check now* asks at once. The log of the last
-  update is `~/.cache/kicad_thermal/update.log`.
+  update is `~/.cache/kitherm/update.log`.
 - **Experimental features,** off by default and hidden from the steps:
   - *Airflow simulation and saved h* (Boundary conditions › Airflow):
     without it, Airflow › Fan offers the quick method only;
@@ -124,7 +124,7 @@ for the whole app, not one board:
   issue. A fan ticked with no method saved (boards from before Settings) is
   the quick method while the simulation is off. The command line and
   scripts are not gated. The switches are saved under `features` in
-  `~/.config/kicad_thermal/settings.json`.
+  `~/.config/kitherm/settings.json`.
 - **Memory and meshing** (saved as soon as you change them):
   - the memory guard: the limit, and above it *stop the run* or *warn and
     keep going* (see [Memory](#memory));
@@ -2189,7 +2189,7 @@ and can freeze, so the app watches every mesh and solve it starts:
   without swap the system may still end the job. Change the limit, or set 0
   to switch the guard off, under *Settings › Memory and meshing*.
   Saved as `memory_limit_pct` and `memory_guard_action` (`stop` / `warn`) in
-  `~/.config/kicad_thermal/settings.json`; `KT_MEMORY_GUARD=warn` for one run.
+  `~/.config/kitherm/settings.json`; `KT_MEMORY_GUARD=warn` for one run.
 - **Own solver memory** (*Settings › Memory and meshing › Own solver*): *Direct*
   factors the system with SPARTA (fast; about 5 GB for 1.5 M nodes). *Low
   memory* solves it by conjugate gradients instead, with the same
@@ -2278,13 +2278,13 @@ mesh view of the Wireless Power Coil EM project. Nothing is added to the
   Homebrew, apt, conda, the Gmsh SDK, the Python it runs on and the other
   Pythons on your PATH (`fetch.py`).
   - Simplest fix: `kitherm setup`. It fetches Gmsh 4.15.2 into
-    `~/.cache/kicad_thermal/fetched/`; the start page has a button that does
+    `~/.cache/kitherm/fetched/`; the start page has a button that does
     the same.
   - With `brew install gmsh`, its `gmsh.py` is found automatically in
     `$(brew --prefix gmsh)/lib`. A Gmsh elsewhere: enter the folder that
     holds `gmsh.py` in *Tool locations*, or set `GMSH_PYTHON`.
   - `kitherm setup` searches again after you install one (where it was found
-    is remembered in `~/.cache/kicad_thermal/found.json`).
+    is remembered in `~/.cache/kitherm/found.json`).
   - The Homebrew library must match the Python's architecture (arm64 vs
     x86_64).
 - **"Gmsh could not mesh the volume".** Usually caused by near-touching
@@ -2327,13 +2327,13 @@ mesh view of the Wireless Power Coil EM project. Nothing is added to the
 | `model.py` | Gmsh geometry, surface groups and mesh |
 | `via_cell.py` | 2D axisymmetric via cells: per-via-type conductivity (via model auto / 2d), block k_z, cache |
 | `elmer.py` | Elmer case writer, Elmer discovery and runner |
-| `settings.py` | Your settings (`~/.config/kicad_thermal/settings.json`) and the experimental-feature switches; standard library only |
+| `settings.py` | Your settings (`~/.config/kitherm/settings.json`) and the experimental-feature switches; standard library only |
 | `adapt.py` | Adaptive mesh: error estimate, sizes for the next pass, pass loop |
 | `results.py` | VTU reader, per-source results, heat balance, maps and sections |
 | `analysis.py` | Results step > Analysis: coupling matrix and what-if, sweep, profiles, component temperatures, comparison, heat paths |
 | `report.py` | PNG plots and report.pdf of a case and its analyses (matplotlib, optional) |
 | `models3d.py` | Component body sizes from the 3D models (path variables, STEP via Gmsh, WRL, optional embedded models, cache) |
-| `parts3d.py` | STEP part models: finding the file, solids and colour split, contact checks, suggestions, viewer tessellation (cached in `~/.cache/kicad_thermal/parts`), placement |
+| `parts3d.py` | STEP part models: finding the file, solids and colour split, contact checks, suggestions, viewer tessellation (cached in `~/.cache/kitherm/parts`), placement |
 | `preview.py` | Mesh preview images painted with numpy (PNG via zlib): top, bottom, each layer, sections, via overlay |
 | `cleanup.py` | Lists and deletes large simulation files (only inside `thermal_sim/`) |
 | `blender_export.py` | Writes `view.npz` (mesh, bodies, layers, vias, temperatures) for the Blender viewer |

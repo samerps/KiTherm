@@ -10,7 +10,7 @@ usual KiCad library folders), the model's bounding box is read
 (.step/.stp with Gmsh/OpenCASCADE, .wrl in plain Python) and transformed by
 the model's scale / rotate / offset into footprint-local coordinates.
 Results go to <output>/parts.json; bounding boxes are cached per model file
-in ~/.cache/kicad_thermal/model_bbox.json.
+in ~/.cache/kitherm/model_bbox.json.
 
 Models embedded in the board file (kicad-embed://) are zstd-compressed.
 Reading them needs the `zstandard` package (optional, on
@@ -32,8 +32,9 @@ import time
 from pathlib import Path
 
 from . import project as P
+from .settings import CACHE_DIR
 
-CACHE = Path.home() / ".cache" / "kicad_thermal" / "model_bbox.json"
+CACHE = CACHE_DIR / "model_bbox.json"
 _VAR = re.compile(r"\$\{([^}]+)\}")
 
 

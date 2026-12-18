@@ -15,7 +15,7 @@ Where Elmer is found, in order: the ELMER_CMD environment variable or the
 "elmer_cmd" setting (a command prefix that takes a directory and a command
 line, for unusual installs), the "elmer_bin" setting, the PATH, then common
 install folders (~/elmer/bin, /usr/local/bin, /opt/elmer/bin, ...).
-Settings live in ~/.config/kicad_thermal/settings.json (settings.py) and can
+Settings live in ~/.config/kitherm/settings.json (settings.py) and can
 be edited in the UI.
 """
 from __future__ import annotations
