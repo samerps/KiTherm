@@ -30,6 +30,35 @@ over a cold plate): a graded Delaunay mesh whose points sit on every material ed
 (die heated, cold plate at 0) sampled per triangle and per cell. The stage draws both on canvases and colours
 them hottest first. It is a picture of the idea, not of KiTherm's 3D meshes.
 
+## YouTube description
+
+Same layout as the other videos (see `../vias/README.md`); no chapters, since the spot is under a minute.
+
+```text
+KiTherm 0.4.0: introducing the voxel-based solver. 3D thermal simulation for KiCad.
+
+KiTherm can now solve your board in a second way. Next to the mesh method (Gmsh mesh, then the solve), the new voxel method puts the whole board on a grid of cells: no mesh to build, each cell takes its material, and the solve runs on your Mac's GPU. You pick the method when you set up the project.
+
+What the video shows:
+- how the mesh and the voxel grid each see a section through a power MOSFET, its vias and the board
+- the grid made automatically: 3.16 M cells in about a second
+- the 5×6 mm power MOSFET to the cold plate: 8.5 K/W on the voxel grid vs 8.1 K/W on the mesh
+- 7 to 17× faster than the mesh method on the same board and Mac
+- checked against 30 boards with published θJA: within -3.8 to +5.2 % of the mesh method, and within 4.8 % of the measurements with a fan
+- also new in 0.4.0: still air and fans in the same grid, STEP part models, automatic cell size, coupling, sweeps and reports
+
+The voxel solver runs on Apple Silicon Macs today; more GPUs later.
+
+KiTherm (free, open source): https://github.com/samerps/KiTherm
+Release 0.4.0: https://github.com/samerps/KiTherm/releases/tag/v0.4.0
+Documentation: https://samerps.github.io/KiTherm/
+Quick start video: https://youtu.be/mEjBIi8OUYw
+
+AI-generated video, made with instructions from KiTherm's author. No voice; music and sounds synthesized.
+
+#KiCad #PCB #ThermalSimulation #kitherm
+```
+
 ## Rebuild
 
 ```bash
