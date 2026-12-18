@@ -163,17 +163,25 @@ on a 16 GB Mac.
 
 `tests/test_voxel_air.py`: channel flow against the parabola, LVEL against
 `kitherm.flow.lvel_nut`, the energy against a direct solve and its
-balance, the kernels against the study (when PyTorch is installed), and the
-buck at 2 m/s with LVEL on 3 mm air cells end to end (about 20 s on the
-shim).
+balance, and the buck at 2 m/s with LVEL on 3 mm air cells end to end
+(about 20 s on the shim).
 
 `tests/test_voxel_method.py`: the native MG-CG (shim) against a direct
 solve; the message without a GPU; refused features; the buck board end to
 end on a 1 mm grid (shim): energy balance, part temperatures, every case
-file and every view. The feasibility study's own tests
-(`tests/test_voxel_gpu.py`) keep checking `case_studies/voxel_gpu`, which
-stays as the study's record (its PyTorch kernels and the air-flow solvers
-included).
+file and every view.
+
+`tests/test_voxel_gpu.py`: the checks that came from the feasibility study,
+on this package (shim): the analytic flux-channel series, the exact 1D case
+and a small source within the grid error, the via k_eff column against the
+detailed barrel, the MG-CG with inactive cells, and a turned STEP part on the
+grid.
+
+`case_studies/voxel_gpu` is a frozen archive of the study (its PyTorch
+kernels and air-flow solvers included). Nothing in `kitherm` or `tests`
+imports it. Its own checks, among them these flow kernels against the
+study's PyTorch solver, run by hand: `python -m pytest
+case_studies/voxel_gpu/test_study.py` (needs PyTorch and pyamg).
 
 ## What the next phases start from
 

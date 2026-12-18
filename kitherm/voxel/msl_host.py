@@ -61,13 +61,24 @@ def build(msl: str, cxx="g++"):
     os.makedirs(d, exist_ok=True)
     so = os.path.join(d, f"lib_{h}.so")
     if not os.path.exists(so):
-        cpp = os.path.join(d, f"src_{h}.cpp")
-        open(cpp, "w").write(code)
-        # GPU threads run in no set order, so the grid loop may run on every CPU core
-        # (OpenMP where the compiler has it; OMP_NUM_THREADS=1 for one core)
-        base = [cxx, "-O2", "-shared", "-fPIC", "-std=c++17", "-w", cpp, "-o", so]
-        if subprocess.run(base[:1] + ["-fopenmp"] + base[1:], capture_output=True).returncode:
-            subprocess.run(base, check=True)
+        # Build under a name of this process's own, then rename it into place: processes that
+        # build the same library at once (pytest -n auto) never load a half-written file
+        fd, tmp = tempfile.mkstemp(prefix=f"lib_{h}_", suffix=".so", dir=d)
+        os.close(fd)
+        cpp = tmp[:-3] + ".cpp"
+        try:
+            with open(cpp, "w") as f:
+                f.write(code)
+            # GPU threads run in no set order, so the grid loop may run on every CPU core
+            # (OpenMP where the compiler has it; OMP_NUM_THREADS=1 for one core)
+            base = [cxx, "-O2", "-shared", "-fPIC", "-std=c++17", "-w", cpp, "-o", tmp]
+            if subprocess.run(base[:1] + ["-fopenmp"] + base[1:], capture_output=True).returncode:
+                subprocess.run(base, check=True)
+            os.replace(tmp, so)
+        finally:
+            for p in (cpp, tmp):
+                if os.path.exists(p):
+                    os.remove(p)
     return HostLib(ctypes.CDLL(so), sigs)
 
 
