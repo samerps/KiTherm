@@ -197,7 +197,7 @@ def test_disk_parts_airbox_params(app):
 
 
 # ------------------------------------------------------------------ POST endpoints
-def test_open_save_validate(app):
+def test_open_and_save(app):
     o = app.json("/api/open", dict(path=str(app.pp)))
     assert o["project_path"] == str(app.pp) and o["saved"] and o["mesh"]["exists"]
     assert [f["ref"] for f in o["board"]["footprints"]] == ["Q1"] and o["presets"] and o["materials"]
@@ -207,11 +207,11 @@ def test_open_save_validate(app):
     assert "choose a .kicad_pcb" in app.json("/api/open", dict(path=str(app.pp.parent)), status=400)["error"]
     s = app.json("/api/save", app.page())
     assert s["saved"] and s["errors"] == [] and s["mesh"]["fresh"]
-    pg = app.page()
+    pg, keep = app.page(), app.page()
     pg["project"]["sources"] = []
-    v = app.json("/api/validate", pg)
-    assert any("No heat sources" in e for e in v["errors"])
-    assert P.load(app.pp)["sources"]                                  # validate saves nothing
+    v = app.json("/api/save", pg)                                    # saved, with what is wrong
+    assert any("No heat sources" in e for e in v["errors"]) and not P.load(app.pp)["sources"]
+    assert app.json("/api/save", keep)["errors"] == []
 
 
 def test_board_endpoints(app):
