@@ -42,8 +42,8 @@ jobs:
       image: kicad/kicad:${{ matrix.kicad }}
       options: --user root      # the image runs as user kicad; apt and the actions need root
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.13"
           activate-environment: true
@@ -78,8 +78,8 @@ jobs:
     env:
       KT_TEST_ENGINE: elmer
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.13"
           activate-environment: true
