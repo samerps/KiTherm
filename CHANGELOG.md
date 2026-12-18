@@ -25,6 +25,18 @@ New:
   unmodified; `kitherm/licenses/sparta/`). `KT_SPARTA_AUTOFETCH=0` turns
   the automatic fetch off.
 
+Changes:
+
+- **The old name `kicad_thermal` is gone.** The `kicad_thermal` package
+  (`python -m kicad_thermal`, `from kicad_thermal import ...`) and the
+  `kicad-thermal` command are removed: use `kitherm` (`python -m kitherm`,
+  `from kitherm import ...`). KiTherm's folders take the new name too:
+  `~/.config/kicad_thermal` becomes `~/.config/kitherm` and
+  `~/.cache/kicad_thermal` becomes `~/.cache/kitherm`. The first start of
+  this version moves them (settings, your SPARTA wheels, fetched Gmsh and
+  SPARTA, caches), so nothing is set up or fetched again; an older KiTherm
+  started afterwards no longer sees them.
+
 Fixes:
 
 - Voxel grid step with the air simulated: the preview showed the board's

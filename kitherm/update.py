@@ -2,7 +2,7 @@
 
 The check asks GitHub for the latest release of samerps/KiTherm (drafts and
 pre-releases are not counted) and compares its tag with ``__version__``. The
-answer is cached in ``~/.cache/kicad_thermal/update.json`` for a day, so
+answer is cached in ``~/.cache/kitherm/update.json`` for a day, so
 KiTherm asks GitHub at most once a day. It sends nothing but the request
 itself (User-Agent ``kitherm/<version>``). Offline, it says nothing.
 Turn it off in Settings › Updates (``update_check: false`` in settings.json) or
@@ -36,13 +36,14 @@ import time
 import urllib.request
 from pathlib import Path
 
+from .settings import CACHE_DIR
 from .version import __version__
 
 GITHUB_REPO = "samerps/KiTherm"
 # KT_UPDATE_REPO_URL / KT_UPDATE_API: another repository and release API (tests only)
 REPO_URL = os.environ.get("KT_UPDATE_REPO_URL") or f"https://github.com/{GITHUB_REPO}"
 API_LATEST = os.environ.get("KT_UPDATE_API") or f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
-CACHE = Path.home() / ".cache" / "kicad_thermal"
+CACHE = CACHE_DIR
 CACHE_FILE = CACHE / "update.json"
 LOG_FILE = CACHE / "update.log"
 STATUS_FILE = CACHE / "update_status.json"

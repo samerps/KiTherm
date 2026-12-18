@@ -41,8 +41,9 @@ import sys
 from pathlib import Path
 
 from . import kicad, models3d, project as P
+from .settings import CACHE_DIR
 
-CACHE = Path.home() / ".cache" / "kicad_thermal" / "parts"
+CACHE = CACHE_DIR / "parts"
 INSPECT_VERSION = 14
 
 
@@ -945,7 +946,7 @@ def cached_inspect(key: str, split: dict | None = None, heal: float = 0.0) -> di
 
 def inspect(path: Path, key: str, split: dict | None = None, heal: float = 0.0, log=print) -> dict:
     """Rows (solids) with name, colour, volume, bbox, colour groups and a
-    coarse surface tessellation; cached in ~/.cache/kicad_thermal/parts."""
+    coarse surface tessellation; cached in ~/.cache/kitherm/parts."""
     name = _cache_name(key, split, heal)
     fj, fb = CACHE / f"{name}.json", CACHE / f"{name}.bin"
     if fj.exists() and fb.exists():

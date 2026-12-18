@@ -21,11 +21,11 @@ sparta_loader look, in order:
 KT_FIND_EXISTING=0 skips 2 and 4 (only your setting, KiTherm's own and
 its fetched copy are used).
 
-Where the copy was found is remembered in ~/.cache/kicad_thermal/found.json,
+Where the copy was found is remembered in ~/.cache/kitherm/found.json,
 so the search runs once, not at every start; `kitherm setup` searches again.
 
 Fetching downloads the one pinned wheel for this computer, checks its
-sha256, and unpacks it into ~/.cache/kicad_thermal/fetched/<name>-<version>/:
+sha256, and unpacks it into ~/.cache/kitherm/fetched/<name>-<version>/:
 nothing is installed into any Python, and the copy survives `uv tool upgrade`.
 
 SPARTA comes with KiTherm: each KiTherm release carries the pinned SPARTA
@@ -54,7 +54,8 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-CACHE = Path.home() / ".cache" / "kicad_thermal"
+from .settings import CACHE_DIR as CACHE
+
 FOUND = CACHE / "found.json"
 FETCHED = CACHE / "fetched"
 LINKED = CACHE / "linked"
