@@ -30,15 +30,6 @@ WHAT = {"numpy": "all the number crunching", "scipy": "the built-in solver (the 
         "zstandard": "reading 3D models embedded in board files (KiCad compresses them with zstd)"}
 
 
-def _has_zstd() -> bool:
-    if importlib.util.find_spec("zstandard") is not None:
-        return True
-    try:
-        return importlib.util.find_spec("compression.zstd") is not None     # Python 3.14+
-    except ModuleNotFoundError:
-        return False
-
-
 def missing_required() -> list[dict]:
     """[dict(name, what, detail)] of the required modules this Python lacks."""
     out = []

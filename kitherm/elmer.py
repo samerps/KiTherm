@@ -348,7 +348,6 @@ SOLVERS = {
     # UMFPACK's 67 s / 1546 MB, temperatures within 1e-5 K.
     "mumps": ["  Linear System Solver = Direct", "  Linear System Direct Method = Mumps"],
 }
-PRECONDITIONERS = SOLVERS            # old name
 DIRECT_MAX_NODES = 300_000           # UMFPACK: 1.4 GB on 166 k nodes, 2.7 GB on 210 k; failed on 410 k
                                      # ("umf4num: -1", out of memory in its 32-bit interface, RAM free)
 # MUMPS, Elmer 9.0, TI AN-1520 cold plate (peak memory of ElmerSolver):

@@ -770,11 +770,6 @@ class Handler(BaseHTTPRequestHandler):
         P.save(proj, proj["_path"])
         return dict(saved=True, errors=P.validate(proj), mesh=mesh_state(proj))
 
-    def api_validate(self, q, body):
-        proj = body["project"]
-        proj["_path"] = body["project_path"]
-        return dict(errors=P.validate(proj), mesh=mesh_state(proj))
-
     def api_run(self, q, body):
         proj = body["project"]
         proj["_path"] = body["project_path"]

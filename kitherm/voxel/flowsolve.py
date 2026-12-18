@@ -275,11 +275,6 @@ class SteadyFlow:
         """theta (K above the inlet) of the air cells, for the buoyancy force (0 on solid cells)."""
         self._put(self.th, np.asarray(theta_air, float) * self.F)
 
-    def set_nu_cells(self, nu_cells):
-        """nu + nu_t per cell from the host (tests); LVEL sets them on the device (Turbulence)."""
-        self._put(self.nuc, nu_cells)
-        self._refresh_nuq()
-
     # ------------------------------------------------------------------ one iteration
     def iterate(self):
         """One SIMPLEC iteration (queued; nothing is read back except inside the pressure solve)."""
