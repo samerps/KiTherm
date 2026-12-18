@@ -71,7 +71,7 @@ def _default_lib_dirs() -> list[Path]:
 
 
 def path_vars(board_dir: Path) -> dict:
-    from .elmer import load_settings
+    from .settings import load_settings
     v = {}
     libs = _default_lib_dirs()
     if libs:

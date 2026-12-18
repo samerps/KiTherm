@@ -1,5 +1,7 @@
 # Voxel grid on the GPU: a feasibility study
 
+> **Frozen archive (18 Dec 2026).** The voxel method now lives in `kitherm/voxel` (KiTherm 0.4.0), and `tests/` checks that code. This folder keeps the study as it was run, so its results stay reproducible: its `voxel/` package is not imported by `kitherm` or `tests`, and is not updated. Its own checks run by hand: `python -m pytest case_studies/voxel_gpu/test_study.py` (needs PyTorch, pyamg and a C++ compiler).
+
 **Status:** results and recommendation in [`REPORT.md`](REPORT.md) §5–6 and the deck; open: the steady air solver code (built on the Mac), the air-case gap, CUDA timings. Log: [`LOG.md`](LOG.md).
 
 **Question:** can a KiTherm project run on a rectilinear voxel grid instead of tetrahedra, and run fast on a GPU?

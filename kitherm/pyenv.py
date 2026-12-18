@@ -19,16 +19,16 @@ Standard library only (this runs before NumPy is known to be there).
 from __future__ import annotations
 
 import importlib.util
-import json
 import os
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
+from .settings import load_settings, save_settings   # standard library only too
+
 SWITCHED = "KT_PY_SWITCHED"            # set on the relaunch: never switch twice
 HOMEBREW = ("/opt/homebrew/bin/python3", "/usr/local/bin/python3")
-SETTINGS = Path.home() / ".config" / "kicad_thermal" / "settings.json"
 
 
 def macos_system_python(exe: str | None = None) -> bool:
@@ -39,30 +39,22 @@ def macos_system_python(exe: str | None = None) -> bool:
 
 
 # ---------------------------------------------------------------- the chosen Python
-def _read_settings() -> dict:
-    try:
-        return json.loads(SETTINGS.read_text())
-    except (OSError, ValueError):
-        return {}
-
-
 def chosen_python() -> tuple[str | None, str]:
     """(the Python the user chose, where that choice is from) or (None, "")."""
     if os.environ.get("KT_PYTHON"):
         return os.path.expanduser(os.environ["KT_PYTHON"]), "KT_PYTHON"
-    p = (_read_settings().get("python") or "").strip()
+    p = (load_settings().get("python") or "").strip()
     return (os.path.expanduser(p), "your setting") if p else (None, "")
 
 
 def save_python(path: str | None) -> None:
     """Remember the Python to run KiTherm on (None or "" forgets it)."""
-    s = _read_settings()
+    s = load_settings()
     if path:
         s["python"] = str(path)
     else:
         s.pop("python", None)
-    SETTINGS.parent.mkdir(parents=True, exist_ok=True)
-    SETTINGS.write_text(json.dumps(s, indent=2))
+    save_settings(s)
 
 
 # ---------------------------------------------------------------- probing Pythons

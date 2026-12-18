@@ -38,9 +38,10 @@ import sys
 from pathlib import Path
 
 from . import fetch
+from .settings import CONFIG_DIR
 from .fetch import platform_ok      # noqa: F401  (kept here: older code imports it from this module)
 
-DEFAULT_DIR = Path.home() / ".config" / "kicad_thermal" / "wheels"
+DEFAULT_DIR = CONFIG_DIR / "wheels"
 CACHE = Path.home() / ".cache" / "kicad_thermal" / "wheels"
 _loaded: dict = {}
 _missing: list = []         # the ImportError of a search that found nothing (searched once per process)
@@ -131,7 +132,7 @@ def import_sparta():
     if _missing:
         raise ImportError(_missing[0])
     try:
-        from .elmer import load_settings
+        from .settings import load_settings
         path = load_settings().get("sparta_path")
     except Exception:      # noqa: BLE001
         path = None
