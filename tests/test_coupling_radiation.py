@@ -16,11 +16,11 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "case_studies" / "coupling_radiation"))
 
-pytestmark = pytest.mark.skipif(not (importlib.util.find_spec("gmsh") and importlib.util.find_spec("scipy")),
-                                reason="needs Gmsh and SciPy")
+pytestmark = [pytest.mark.skipif(not (importlib.util.find_spec("gmsh") and importlib.util.find_spec("scipy")),
+                                 reason="needs Gmsh and SciPy"),
+              pytest.mark.slow]
 
 
 @pytest.fixture(scope="module")

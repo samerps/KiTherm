@@ -11,16 +11,14 @@ The build tests need Gmsh (skipped without it); the KiCad-copper one also
 needs kicad-cli 9+ (KICAD_CLI, or on the PATH).
 """
 import json
-import sys
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from _need import kicad_cli_ok, needs_gmsh  # noqa: E402
 from kitherm import model  # noqa: E402
 from synthetic_board import write_board  # noqa: E402
 
@@ -94,25 +92,11 @@ def test_moved_edge_landing_on_more_copper_moves_again():
 
 # ---- build and mesh the synthetic board ---------------------------------------
 
-def _gmsh_ok():
-    try:
-        from kitherm.gmsh_loader import import_gmsh
-        import_gmsh()
-        return True
-    except Exception:      # noqa: BLE001
-        return False
-
-
-def _kicad_ok():
-    from kitherm import kicad_step
-    return bool(kicad_step.find_cli()["cmd"])
-
-
-@pytest.mark.skipif(not _gmsh_ok(), reason="Gmsh not available")
+@needs_gmsh
 @pytest.mark.parametrize("copper_source,off", [("builtin", 0.0), ("builtin", 0.003), ("kicad", 0.0),
                                                ("kicad", 0.0006)])
 def test_zone_ending_on_crop_line_meshes(tmp_path, copper_source, off):
-    if copper_source == "kicad" and not _kicad_ok():
+    if copper_source == "kicad" and not kicad_cli_ok():
         pytest.skip("kicad-cli not available")
     from kitherm import project as P
     bf = write_board(tmp_path / "edge.kicad_pcb",
@@ -132,7 +116,7 @@ def test_zone_ending_on_crop_line_meshes(tmp_path, copper_source, off):
         assert not [l for l in lines if "not available" in l]      # not the built-in fallback
 
 
-@pytest.mark.skipif(not _gmsh_ok(), reason="Gmsh not available")
+@needs_gmsh
 def test_overlap_hint_describes_the_surfaces_gmsh_names(tmp_path, monkeypatch):
     """A failed volume mesh that names two surfaces: the log says where they are."""
     from kitherm import project as P

@@ -32,7 +32,6 @@ total pressure 0 and no sideways momentum).
 """
 from __future__ import annotations
 
-import time
 
 import numpy as np
 
@@ -275,11 +274,6 @@ class SteadyFlow:
     def set_theta(self, theta_air):
         """theta (K above the inlet) of the air cells, for the buoyancy force (0 on solid cells)."""
         self._put(self.th, np.asarray(theta_air, float) * self.F)
-
-    def set_nu_cells(self, nu_cells):
-        """nu + nu_t per cell from the host (tests); LVEL sets them on the device (Turbulence)."""
-        self._put(self.nuc, nu_cells)
-        self._refresh_nuq()
 
     # ------------------------------------------------------------------ one iteration
     def iterate(self):

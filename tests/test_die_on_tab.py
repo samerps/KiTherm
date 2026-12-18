@@ -7,24 +7,18 @@ from pathlib import Path
 
 import pytest
 
+from _need import gmsh_or_none
+
 STEP = Path(__file__).resolve().parents[1] / "case_studies" / "to220_vertical" / "tools" / "TO-220-3_Vertical.step"
 METAL = "d2d1c7"
 
 
-def _gmsh():
-    try:
-        from kitherm.gmsh_loader import import_gmsh
-        return import_gmsh()
-    except Exception:      # noqa: BLE001
-        return None
-
-
-pytestmark = pytest.mark.skipif(_gmsh() is None or not STEP.exists(), reason="Gmsh or the TO-220 model missing")
+pytestmark = pytest.mark.skipif(gmsh_or_none() is None or not STEP.exists(), reason="Gmsh or the TO-220 model missing")
 
 
 def _rows(split):
     from kitherm import parts3d
-    gmsh = _gmsh()
+    gmsh = gmsh_or_none()
     gmsh.initialize(readConfigFiles=False)
     gmsh.option.setNumber("General.Terminal", 0)
     try:
@@ -71,7 +65,7 @@ DPAK = STEP.parents[2] / "power_packages" / "tools" / "TO-252-2.step"
 
 def _rows_of(step, split):
     from kitherm import parts3d
-    gmsh = _gmsh()
+    gmsh = gmsh_or_none()
     gmsh.initialize(readConfigFiles=False)
     gmsh.option.setNumber("General.Terminal", 0)
     try:

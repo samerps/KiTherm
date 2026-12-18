@@ -5,7 +5,6 @@ board's setup says otherwise; an untented via gets an opening of its land,
 grown by the pad-to-mask clearance, on each outer side it reaches. Under a
 cold plate an untented via's land then touches the plate directly (through
 any interface layer only), not through the mask."""
-from kitherm import kicad as K
 from kitherm import mask as M
 
 T = {"F": True, "B": True}
