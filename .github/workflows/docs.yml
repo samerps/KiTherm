@@ -42,9 +42,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         # No LFS: the repository has none (the long videos are on YouTube).
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -59,11 +59,17 @@ jobs:
           DISABLE_MKDOCS_2_WARNING: "true"
         run: mkdocs build --strict
       - name: Print the site to PDF
+        # with the runner's own Google Chrome: downloading Chromium and its system
+        # libraries took 30-60 s a run (once 459 s); fetched only if Chrome is missing
         run: |
           pip install playwright
-          python -m playwright install --with-deps chromium
+          if CHROMIUM_PATH="$(command -v google-chrome)"; then
+            export CHROMIUM_PATH
+          else
+            python -m playwright install --with-deps chromium
+          fi
           python manual/tools/docs_pdf.py site site/kitherm-docs.pdf
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
 
@@ -79,4 +85,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
