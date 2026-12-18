@@ -193,7 +193,7 @@ def test_tht_part_on_bottom_builds(tmp_path, copper_source):
     # with the 3.2 mm non-plated hole it was 0.8 mm3 more
     assert 0.3 < vols["att_Q1"]["volume_mm3"] < 0.6
     if copper_source == "kicad":
-        assert not any("not available" in l for l in lines), lines     # not the built-in fallback
+        assert not [l for l in lines if "not available" in l]     # not the built-in fallback
         filled = {m.group(1): int(m.group(2)) for l in lines
                   for m in [re.search(r"copper (\S+): .* from KiCad, (\d+) drill holes filled", l)] if m}
         assert filled == {"F.Cu": 2, "B.Cu": 2}, filled

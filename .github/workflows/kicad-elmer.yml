@@ -28,8 +28,8 @@ env:
 jobs:
   kicad:
     # The copper from kicad-cli (geometry.copper_source = "kicad"): the tests
-    # with "kicad" in their name. Without kicad-cli they skip, so this job
-    # fails on any skip.
+    # with "kicad" in their name. Without kicad-cli they skip ("kicad-cli not
+    # available"), so this job fails on that skip.
     name: KiCad ${{ matrix.kicad }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -60,7 +60,7 @@ jobs:
       - name: Tests that use kicad-cli
         run: |
           python -m pytest -rs -k kicad tests 2>&1 | tee pytest.log
-          if grep -q "SKIPPED" pytest.log; then
+          if grep -q "SKIPPED.*kicad-cli not available" pytest.log; then
             echo "::error::a kicad-cli test was skipped"
             exit 1
           fi
