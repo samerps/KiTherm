@@ -46,6 +46,7 @@ Use these settings for every new video, so they all sound and look alike.
   - captions centred at the bottom, a heading and one line under it;
   - a 4 s title card, with the disclaimer "AI-generated video · made with instructions from KiTherm's author";
   - a 5 s end card.
+- **Frame rate:** 30 fps for every video (Sam, Dec 2026), including the spots and any 3D or Blender capture.
 
 ## Making a video like the quick start
 
