@@ -121,6 +121,16 @@ jobs:
           /tmp/kt/bin/kitherm version
           # the build stamp went into the wheel (installs without git read it)
           /tmp/kt/bin/python -c "import json, kitherm.version as v; d = json.loads(v.STAMP.read_text()); print(d); assert d['build'] > 1"
+      - uses: astral-sh/setup-uv@v7
+      - name: The install command in INSTALL.md (uv, the latest release's wheel by URL)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh api repos/${{ github.repository }}/releases/latest --jq .tag_name)
+          url="https://github.com/${{ github.repository }}/releases/download/$tag/kitherm-${tag#v}-py3-none-any.whl"
+          env -u GH_TOKEN UV_TOOL_DIR=/tmp/uvt UV_TOOL_BIN_DIR=/tmp/uvtb uv tool install -v "kitherm @ $url" 2>&1 | grep -v "^DEBUG Found\|^TRACE" | tail -40
+          /tmp/uvtb/kitherm version
+          cat /tmp/uvt/kitherm/uv-receipt.toml
       - uses: actions/upload-artifact@v7
         with:
           name: dist
