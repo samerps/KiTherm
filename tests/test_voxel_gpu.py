@@ -1,28 +1,93 @@
-"""The voxel GPU study's solvers on the CPU (case_studies/voxel_gpu).
+"""The voxel method's conduction solver (kitherm.voxel) against references.
+
+These checks came from the GPU feasibility study (case_studies/voxel_gpu) and now
+run on the app's own code: kitherm.voxel's grid, finite volumes, rasteriser and
+part filling, solved by its GPU multigrid through the C++ shim (the same MSL
+source, compiled for the CPU).
 
 - the analytic flux-channel series against KiTherm's analytic deck;
-- the voxel conduction solver: the 1D case is exact, energy balances, a
-  small source case is within the grid error of the series;
+- the voxel conduction solve: the 1D case is exact, energy balances, a small
+  source case is within the grid error of the series;
 - the via k_eff column against the detailed-barrel reference;
-- every Metal (MSL) kernel, compiled as C++ by voxel/msl_host.py, against
-  its eager torch twin (skipped without a C++ compiler or torch).
+- the multigrid solve with inactive cells against a direct solve;
+- a STEP part's solids and solder on the grid.
+
+The study's own PyTorch solvers are a frozen archive, checked by hand with
+case_studies/voxel_gpu/test_study.py.
 
     python -m pytest tests/test_voxel_gpu.py -v
 """
+import importlib.util
 import shutil
-import sys
 from pathlib import Path
 
 import numpy as np
 import pytest
 
+pytest.importorskip("scipy")
 ROOT = Path(__file__).resolve().parents[1]
-STUDY = ROOT / "case_studies" / "voxel_gpu"
-sys.path.insert(0, str(ROOT))
-sys.path.insert(0, str(STUDY))
+needs_cxx = pytest.mark.skipif(shutil.which("g++") is None, reason="needs a C++ compiler for the kernel shim")
 
-pytest.importorskip("pyamg")
-from voxel import analytic, check_analytic, check_vias  # noqa: E402
+
+def _series():
+    """The analytic flux-channel series (numpy only), from the study folder."""
+    path = ROOT / "case_studies" / "voxel_gpu" / "voxel" / "analytic.py"
+    spec = importlib.util.spec_from_file_location("_voxel_study_analytic", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+analytic = _series()
+
+
+def _solve(m, bcs):
+    """Assemble and solve on the GPU multigrid (shim); return theta, the boundary records and the energy error."""
+    from kitherm.voxel.fv import assemble, energy_balance
+    from kitherm.voxel.native import solve_refined_native
+    op, b, recs = assemble(m, bcs)
+    theta, info = solve_refined_native(op, b, backend="shim", tol=1e-11)
+    assert info["rel_residual"] < 1e-10, info
+    return theta, energy_balance(m, recs, theta)["error"]
+
+
+# --- the analytic flux channel: a 50 x 50 mm board on an isothermal base, 1 W over the source
+
+BOARD = 50e-3
+
+
+def _flux_channel(stack, name, r, ratio=1.15):
+    """Grid at refinement r (1, 2 ...): every cell size divided by r.
+    r = 1: source cells min(c/4, 0.4 mm), far cells up to 2 mm, FR-4 cells 0.2 mm, copper 1 cell."""
+    from kitherm.voxel import grid as G
+    from kitherm.voxel.fv import Model, boundary_faces
+    c, d, X, Y = analytic.CASES[name]
+    c, X, Y = c * 1e-3, X * 1e-3, Y * 1e-3
+    strip = d is None
+    d = BOARD if strip else d * 1e-3
+    hmax = 2e-3 / r
+    xf = G.graded(0, BOARD, X - c / 2, X + c / 2, min(c / 4, 0.4e-3) / r, ratio, hmax)
+    yf = np.array([0.0, BOARD]) if strip else G.graded(0, BOARD, Y - d / 2, Y + d / 2, min(d / 4, 0.4e-3) / r, ratio, hmax)
+    layers = analytic.STACKS[stack]
+    zl = [(t, (int(np.ceil(t / 0.2e-3 - 1e-9)) if k < 10 else 1) * r) for t, k in layers]
+    g = G.Grid(xf, yf, G.layered(zl))
+    kz_layer = np.concatenate([[k] * n for (t, k), (_, n) in zip(layers, zl)])
+    K = np.broadcast_to(kz_layer[:, None, None], g.shape).copy()
+    m = Model(g, K, K.copy(), K.copy(), np.zeros(g.shape))
+    faces = boundary_faces(m)
+    top = faces["+z"]
+    fx = G.overlap_1d(g.xf, X - c / 2, X + c / 2) / g.dx
+    fy = np.ones(g.ny) if strip else G.overlap_1d(g.yf, Y - d / 2, Y + d / 2) / g.dy
+    w = fx[top.cell % g.nx] * fy[(top.cell // g.nx) % g.ny]
+    sel = w > 0
+    src = type(top)("+z", top.cell[sel], top.area[sel], top.rhalf[sel], top.x[sel], top.y[sel], top.z[sel])
+    q = 1.0 / (c * d)
+    bcs = [(faces["-z"], "fixed", {"theta": 0.0, "name": "base"}),
+           (src, "flux", {"q": q, "weight": w[sel], "name": "source"})]
+    theta, err = _solve(m, bcs)
+    tf = theta.ravel()[src.cell] + q * w[sel] * src.rhalf          # top-face temperature
+    mean = float(np.sum(tf * src.area * w[sel]) / np.sum(src.area * w[sel]))
+    return mean, err
 
 
 def test_series_matches_deck():
@@ -33,149 +98,80 @@ def test_series_matches_deck():
     assert abs(out["terms_1500_vs_3000"]) < 1e-4
 
 
+@needs_cxx
 def test_full_board_is_exact():
-    r = check_analytic.run_case("A", "full", 1)
+    mean, err = _flux_channel("A", "full", 1)
     exact = 1.6e-3 / 0.3 / (0.05 * 0.05)            # 1 W through 1.6 mm of k 0.3 over 50 x 50 mm
-    assert abs(r["mean"] - exact) / exact < 1e-9
-    assert abs(r["energy_err"]) < 1e-8
+    assert abs(mean - exact) / exact < 1e-9
+    assert abs(err) < 1e-8
 
 
+@needs_cxx
 @pytest.mark.parametrize("stack", ["A", "B"])
 def test_small_source_within_grid_error(stack):
     a, _ = analytic.case(stack, "sq10")
-    r1 = check_analytic.run_case(stack, "sq10", 1)
-    r2 = check_analytic.run_case(stack, "sq10", 2)
-    assert abs(r1["energy_err"]) < 1e-8 and abs(r2["energy_err"]) < 1e-8
-    e1, e2 = abs(r1["mean"] - a) / a, abs(r2["mean"] - a) / a
+    m1, err1 = _flux_channel(stack, "sq10", 1)
+    m2, err2 = _flux_channel(stack, "sq10", 2)
+    assert abs(err1) < 1e-8 and abs(err2) < 1e-8
+    e1, e2 = abs(m1 - a) / a, abs(m2 - a) / a
     assert e2 < 0.01
     assert e2 < e1 or e2 < 1e-3          # refining does not move away
 
 
+# --- a via cell: k_eff column against the detailed-barrel reference (case_studies/via_validation)
+
+VIA_REF = ROOT / "case_studies" / "via_validation" / "cells_results.json"
+K_CU, K_FR4 = 398.0, 0.3
+
+
+@needs_cxx
 def test_via_keff_column():
-    if not check_vias.REF.exists():
+    """0.3 mm drill, 25 um plating, air-filled, 1 mm pitch, 1.6 mm board, 35 um copper both sides, 50 um lid."""
+    if not VIA_REF.exists():
         pytest.skip("via_validation reference missing")
     import json
-    ref = json.loads(check_vias.REF.read_text())["baseline"]["z_ref_L1"]["R_cell"]
-    r = check_vias.run("baseline", {}, "keff", 0.1)
-    assert abs(r["energy_err"]) < 1e-8
-    assert abs(r["R"] - ref) / ref < 0.03
-
-
-class _TorchHost:
-    """msl_host.HostLib called with CPU torch tensors (shared memory, so outputs land in place)."""
-
-    def __init__(self, lib):
-        self.lib = lib
-
-    def __getattr__(self, name):
-        fn = getattr(self.lib, name)
-
-        def call(*args, threads):
-            conv = [a.numpy() if hasattr(a, "numpy") and not isinstance(a, np.ndarray) else a for a in args]
-            fn(*conv, threads=threads)
-        return call
-
-
-@pytest.fixture(scope="module")
-def host_libs():
-    torch = pytest.importorskip("torch")
-    if not shutil.which("g++"):
-        pytest.skip("no C++ compiler")
-    from voxel import flow_kernels, kernels, msl_host
-    return torch, _TorchHost(msl_host.build(kernels.MSL)), _TorchHost(msl_host.build(flow_kernels.MSL))
-
-
-def test_msl_kernels_match_eager_twins(host_libs):
-    torch, mg_lib, flow_lib = host_libs
-    from voxel import grid as G
-    from voxel.device import TorchGMG
-    from voxel.flow import MAC, FlowBC
-    from voxel.flow_kernels import FlowKernels
-    from voxel.kernels import MetalKernels
-    g = G.Grid(G.graded(0, 12e-3, 4e-3, 8e-3, 0.5e-3, 1.2, 2e-3), G.uniform(0, 6e-3, 0.6e-3),
-               G.graded(0, 5e-3, 1e-3, 2e-3, 0.1e-3, 1.3, 1e-3))
-    F = np.ones(g.shape, bool)
+    from kitherm.model import via_k_eff
+    from kitherm.voxel import grid as G
+    from kitherm.voxel.fv import Model, boundary_faces
+    from kitherm.voxel.raster import coverage
+    ref = json.loads(VIA_REF.read_text())["baseline"]["z_ref_L1"]["R_cell"]
+    p, h, s, r = 1e-3, 0.1e-3, 4, 0.15e-3
+    xf = G.uniform(-p / 2, p / 2, h)
+    lay = [(0.035e-3, 1, "cu"), (1.53e-3, 16, "fr4"), (0.035e-3, 1, "cu"), (0.05e-3, 1, "lid")]
+    g = G.Grid(xf, xf.copy(), G.layered([(t, n) for t, n, _ in lay]))
     nz, ny, nx = g.shape
-    F[2:5, 3:6, nx // 2 - 2:nx // 2 + 2] = False
-    kinds = {"-x": "inlet", "+x": "outlet", "-y": "slip", "+y": "wall", "-z": "slip", "+z": "open"}
-    m = MAC(g, F, FlowBC(kinds, U=1.3), 1.6e-5, device="cpu", dtype=torch.float32, implicit_z=True)
-    gen = torch.Generator().manual_seed(0)
-    for a in (m.u, m.v, m.w):
-        a.copy_(torch.randn(a.shape, generator=gen))
-    m._apply_velocity_bc()
-    du, dv, dw = m.rhs(None)
-    K = FlowKernels(m, lib=flow_lib, device="cpu")
-    ku, kv, kw = K.rhs(m.u, m.v, m.w)
-    out = {}
-    for name, a, b, ax in (("mom_u", ku, du, 2), ("mom_v", kv, dv, 1), ("mom_w", kw, dw, 0)):
-        b = b * (m._solidmask(ax) > 0.5).to(b.dtype)
-        out[name] = float((a - b).abs().max() / (b.abs().max() + 1e-30))
-    for comp, arr in (("u", m.u), ("v", m.v), ("w", m.w)):
-        q = arr.clone()
-        m._zsolve(arr, comp, 1e-3)
-        K.zsolve(q, comp, 1e-3)
-        out[f"zsolve_{comp}"] = float((q - arr).abs().max() / (arr.abs().max() + 1e-30))
-    mk = MetalKernels.__new__(MetalKernels)
-    mk.dev, mk.lib, mk._dims, mk._tmp = "cpu", mg_lib, {}, {}
-    M = TorchGMG(m.pop, "cpu", min_xy=4)
-    out.update(mk.self_test(M))
-    assert len(M.levels) >= 3
-    M.levels = M.levels[1:]                          # odd-sized levels: the padding paths of restrict / prolong
-    assert any(n % 2 for n in M.levels[0].shape[1:])
-    out.update({k + "_odd": v for k, v in mk.self_test(M).items()})
-    bad = {k: v for k, v in out.items() if not v < 1e-4}
-    assert not bad, bad
+    kv = via_k_eff(0.3, 0.025, K_CU, 0.0)
+    a = 2 * np.pi * np.arange(96) / 96
+    Lx, _ = coverage([[np.column_stack([r * np.cos(a), r * np.sin(a)])]], xf, xf, s)
+    phi = np.clip(Lx / g.dx[None, :], 0, 1).reshape(ny, s, nx).mean(axis=1)
+    beta = (kv - K_FR4) / (kv + K_FR4)
+    kx, ky, kz = (np.zeros(g.shape) for _ in range(3))
+    k = 0
+    for _, n, mat in lay:
+        for _ in range(n):
+            if mat == "fr4":
+                kz[k] = phi * kv + (1 - phi) * K_FR4
+                kx[k] = ky[k] = K_FR4 * (1 + phi * beta) / (1 - phi * beta)
+            else:
+                kx[k] = ky[k] = kz[k] = K_CU if mat == "cu" else 58.0
+            k += 1
+    m = Model(g, kx, ky, kz, np.zeros(g.shape))
+    faces = boundary_faces(m)
+    q = 1.0 / (p * p)
+    theta, err = _solve(m, [(faces["-z"], "fixed", {"theta": 0.0, "name": "bottom"}),
+                            (faces["+z"], "flux", {"q": q, "name": "pad"})])
+    top = faces["+z"]
+    R = float(((theta.ravel()[top.cell] + q * top.rhalf) * top.area).sum() / top.area.sum())
+    assert abs(err) < 1e-8
+    assert abs(R - ref) / ref < 0.03
 
 
-def test_steady_one_way_solver_matches_direct():
-    """voxel.op7: GMRES + multigrid on a conduction + upwind system, against a direct solve."""
-    pytest.importorskip("torch")
-    import scipy.sparse.linalg as spla
-    from voxel.op7 import Ops, solve7, to_csr
-    rng = np.random.default_rng(0)
-    sh = (6, 23, 30)
-    cond, adv = [np.zeros(sh) for _ in range(6)], [np.zeros(sh) for _ in range(6)]
-    for lo, ax in ((0, 2), (2, 1), (4, 0)):
-        G = 10 ** rng.uniform(-2, 1, [n - (i == ax) for i, n in enumerate(sh)])
-        cond[lo][tuple(slice(1, None) if i == ax else slice(None) for i in range(3))] = G
-        cond[lo + 1][tuple(slice(0, -1) if i == ax else slice(None) for i in range(3))] = G
-    adv[0][:, :, 1:] = 3.0
-    ex = np.zeros(sh); ex[:, :, 0] = 3.0
-    b = rng.random(sh)
-    a = [c + d for c, d in zip(cond, adv)]
-    ref = spla.spsolve(to_csr(sum(a) + ex, a).tocsc(), b.ravel()).reshape(sh)
-    x, info = solve7(cond, adv, ex, b, Ops("cpu"))
-    assert np.abs(x - ref).max() < 1e-6 * np.abs(ref).max(), info
-
-
-def test_steady_flow_channel():
-    """voxel.steady: developed flow between two plates is the parabola."""
-    torch = pytest.importorskip("torch")
-    from voxel import grid as G
-    from voxel.steady import SteadyFlow
-    H, U = 2e-3, 0.1
-    g = G.Grid(G.uniform(0, 20e-3, 0.5e-3), G.uniform(0, 4e-3, 1e-3), G.uniform(0, H, 0.1e-3))
-    kinds = {"-x": "inlet", "+x": "outlet", "-y": "slip", "+y": "slip", "-z": "wall", "+z": "wall"}
-    s = SteadyFlow(g, np.ones(g.shape, bool), kinds, U, 1.589e-5, device="cpu", dtype=torch.float64, kernels=False)
-    for i in range(1, 121):
-        s.iterate()
-        if i in (5, 10, 20, 40):
-            s.set_tau()
-    exact = 6 * U * (g.zc / H) * (1 - g.zc / H)
-    u = s.flow_np()[0][:, 2, -2]
-    assert np.abs(u - exact).max() < 0.01 * exact.max()
-
-
-def test_native_solver_matches_direct():
-    """The study's GPU solver (voxel/native.py), run on its CPU test build.
-    The study's native.py imports its torch kernels (voxel/kernels.py), so this
-    needs torch; kitherm.voxel.native has no torch (tests/test_voxel_method.py)."""
-    if not shutil.which("g++"):
-        pytest.skip("no C++ compiler")
-    pytest.importorskip("torch")
-    from voxel.fv import Operator
-    from voxel.native import solve_refined_native
-    from voxel.solve import direct_solve
+@needs_cxx
+def test_native_solver_with_holes_matches_direct():
+    """The multigrid with inactive cells (a hole in the middle) and both faces anchored."""
+    from kitherm.voxel.fv import Operator
+    from kitherm.voxel.linalg import direct_solve
+    from kitherm.voxel.native import solve_refined_native
     rng = np.random.default_rng(1)
     nz, ny, nx = 9, 37, 50
     act = np.ones((nz, ny, nx), bool)
@@ -193,6 +189,8 @@ def test_native_solver_matches_direct():
     assert np.abs(x - xr)[act].max() < 1e-9 * np.abs(xr).max()
 
 
+# --- a STEP part on the grid
+
 def _box_tris(lo, hi, turn=0.0):
     """A closed box as 12 triangles, turned about z by `turn` degrees."""
     c = np.array([[x, y, z] for z in (lo[2], hi[2]) for y in (lo[1], hi[1]) for x in (lo[0], hi[0])], float)
@@ -204,10 +202,10 @@ def _box_tris(lo, hi, turn=0.0):
 
 @pytest.mark.parametrize("turn", [0.0, 30.0])
 def test_step_part_on_the_grid(turn):
-    """voxel/partgrid.py: a moulding with a die-shaped hole, the die in it and the solder under a pad."""
+    """kitherm.voxel.partgrid: a moulding with a die-shaped hole, the die in it and the solder under a pad."""
     from types import SimpleNamespace
-    from voxel import partgrid as G
-    from voxel.raster import coverage
+    from kitherm.voxel import partgrid as G
+    from kitherm.voxel.raster import coverage
     h = 0.05e-3
     xf = np.arange(-60, 61) * h
     zc = (np.arange(12) + 0.5) * 0.1e-3 + 1e-3                                 # 0.1 mm layers on a board 1 mm thick
@@ -227,6 +225,13 @@ def test_step_part_on_the_grid(turn):
     assert abs(vol(own["s1"]) / (4e-3 * 3e-3 * 0.9e-3 - v_die) - 1) < 0.02
     assert abs(vol(att) / (2e-3 * 2e-3 * 0.1e-3) - 1) < 1e-9
     assert not (own["die"] & own["s1"]).any() and not (att & own["s1"]).any()
-    assert abs(q.sum() - 2.0) < 1e-12 and (q[~own["die"]] == 0).all()
-    assert (kz[own["die"]] == 149.0).all() and (kz[own["s1"]] == 0.8).all() and (kz[att] == 58.0).all()
+    # the die's heat goes to its share of each cell (also edge cells where the moulding is the main material)
+    in_die = (zc > die[0][2]) & (zc < die[1][2])
+    assert abs(q.sum() - 2.0) < 1e-12 and (q[~in_die] == 0).all() and q[own["die"]].sum() > 0.9 * 2.0
+    assert (kz[att] == 58.0).all()
+    if turn == 0:
+        assert (kz[own["die"]] == 149.0).all() and (kz[own["s1"]] == 0.8).all()
+    else:          # turned: edge cells mix the materials they hold (raster.mix), so their k lies between
+        for m, k in ((own["die"], 149.0), (own["s1"], 0.8)):
+            assert np.isclose(kz[m], k).mean() > 0.5 and ((kz[m] > 0.8 - 1e-9) & (kz[m] < 149.0 + 1e-9)).all()
     assert np.allclose(G.flat_levels(solids[0]["tri"]), [1.1e-3, 1.4e-3, 1.6e-3, 2.0e-3])
