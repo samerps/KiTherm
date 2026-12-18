@@ -167,9 +167,12 @@ def test_steady_flow_channel():
 
 
 def test_native_solver_matches_direct():
-    """The PyTorch-free GPU solver (voxel/native.py), run on its CPU test build."""
+    """The study's GPU solver (voxel/native.py), run on its CPU test build.
+    The study's native.py imports its torch kernels (voxel/kernels.py), so this
+    needs torch; kitherm.voxel.native has no torch (tests/test_voxel_method.py)."""
     if not shutil.which("g++"):
         pytest.skip("no C++ compiler")
+    pytest.importorskip("torch")
     from voxel.fv import Operator
     from voxel.native import solve_refined_native
     from voxel.solve import direct_solve

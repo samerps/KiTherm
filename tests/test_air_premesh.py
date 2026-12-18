@@ -4,13 +4,11 @@ with no mesh), and the Forced-air card lists the parts in the air's way
 from the board alone (airbox.obstacle_list)."""
 import json
 import shutil
-import sys
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 
 from kitherm import airbox, project as P, server  # noqa: E402
 

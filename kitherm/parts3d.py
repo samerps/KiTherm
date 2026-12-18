@@ -141,11 +141,6 @@ def colour_name(rgb) -> str:
     return "coloured"
 
 
-def _face_colour(gmsh, f):
-    c = gmsh.model.getColor(2, f)
-    return c if c[3] else (0, 0, 255, 0)
-
-
 def colour_groups(gmsh, vol: int):
     """{hex: dict(rgb, faces, area)} of a solid's faces (colour as read from
     the STEP file; uncoloured faces inherit the solid's colour)."""
@@ -1162,10 +1157,6 @@ def apply(T, p):
 def active(src: dict) -> bool:
     bm = src.get("body_model")
     return bool(bm and bm.get("enabled", True) and bm.get("solids"))
-
-
-def kept_rows(src: dict):
-    return [r for r in src["body_model"]["solids"] if r.get("role") in ("source", "conductor")]
 
 
 class NeedsInspect(Exception):

@@ -292,7 +292,7 @@ def face_heat(dom, edom, theta):
 
 def results(proj, case, out_air):
     """results.json in the mesh method's shape, with "airflow" for the Results step's air cards."""
-    from .. import airbox, project as P_
+    from .. import project as P_
     res, dom, edom, theta = out_air["res"], out_air["dom"], out_air["edom"], out_air["theta"]
     r = dom["raster"]
     m = r.model

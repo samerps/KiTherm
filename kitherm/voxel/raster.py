@@ -91,7 +91,6 @@ def row_intervals(polys, ys, max_work=2e7):
     run = np.maximum.accumulate(b + row * off)
     prev = np.concatenate([[-np.inf], run[:-1]]) - row * off
     new = np.concatenate([[True], row[1:] != row[:-1]]) | (a > prev)
-    gid = np.cumsum(new) - 1
     starts = np.nonzero(new)[0]
     return row[starts], a[starts], np.maximum.reduceat(b, starts) if len(starts) else b
 
@@ -178,7 +177,6 @@ def face_G_inplane(polys, xf, yf, s, k_in, k_fill, dz):
     the right half of i and the left half of i+1, in series; a gap of fill (air,
     k_fill = 0) anywhere on that path blocks that sub-row only. Sum over sub-rows.
     Returns Gx [ny, nx-1], Gy [ny-1, nx] (W/K)."""
-    ny, nx = len(yf) - 1, len(xf) - 1
     def along(pl, fa, fb):
         # fa: the faces along the conduction axis (n+1); fb: across (m+1); s sub-rows per cell across
         n, mcells = len(fa) - 1, len(fb) - 1

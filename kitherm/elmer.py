@@ -348,7 +348,6 @@ SOLVERS = {
     # UMFPACK's 67 s / 1546 MB, temperatures within 1e-5 K.
     "mumps": ["  Linear System Solver = Direct", "  Linear System Direct Method = Mumps"],
 }
-PRECONDITIONERS = SOLVERS            # old name
 DIRECT_MAX_NODES = 300_000           # UMFPACK: 1.4 GB on 166 k nodes, 2.7 GB on 210 k; failed on 410 k
                                      # ("umf4num: -1", out of memory in its 32-bit interface, RAM free)
 # MUMPS, Elmer 9.0, TI AN-1520 cold plate (peak memory of ElmerSolver):
@@ -778,7 +777,6 @@ def write_sif(case_dir: Path, proj: dict, info: dict, log=print, precond: str | 
     for name, (i, q, _) in bf.items():
         L += [f"Body Force {i}", f'  Name = "heat_{name}"', f"  Heat Source = Real {q:.8e}", "End", ""]
 
-    refs = [s["ref"] for s in proj["sources"]]
     used_bcs = []
     nbc = 0
     for bc in parts:

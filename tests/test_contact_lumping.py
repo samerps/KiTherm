@@ -3,7 +3,6 @@ are lumped in the own solver's assembly, so a thin, poorly conducting layer
 cannot dip below the plate temperature (issue #22: the buck DC-DC example
 with the cold-plate preset read 23.99 C under a 25 C plate). Ordinary
 convection (h of tens) keeps the consistent face matrix, as Elmer."""
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -11,7 +10,6 @@ import pytest
 from scipy.sparse.linalg import spsolve
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
 
 from kitherm import fem  # noqa: E402
 
