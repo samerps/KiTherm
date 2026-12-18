@@ -707,7 +707,7 @@ def solve(m: dict, kinds: dict, U: float, axis: int = 0, sign: float = 1.0, rho:
         if debug is not None:
             debug.setdefault("rss", []).append(("factored", _rss_mb("VmRSS"), _rss_mb()))
 
-        def matvec(xx):
+        def matvec(xx):     # noqa: F811 (set to None above to free the last step's)
             pp = xx[offs[3]:]
             out = np.empty_like(xx)
             fpv = Cm @ pp
@@ -720,7 +720,7 @@ def solve(m: dict, kinds: dict, U: float, axis: int = 0, sign: float = 1.0, rho:
             out[offs[3]:] = fpv
             return out
 
-        def prec(rr):
+        def prec(rr):       # noqa: F811
             out = np.empty_like(rr)
             pp = luS.solve(rr[offs[3]:])
             out[offs[3]:] = pp

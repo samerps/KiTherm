@@ -778,7 +778,6 @@ def write_sif(case_dir: Path, proj: dict, info: dict, log=print, precond: str | 
     for name, (i, q, _) in bf.items():
         L += [f"Body Force {i}", f'  Name = "heat_{name}"', f"  Heat Source = Real {q:.8e}", "End", ""]
 
-    refs = [s["ref"] for s in proj["sources"]]
     used_bcs = []
     nbc = 0
     for bc in parts:

@@ -50,7 +50,7 @@ def flat_levels(tri, min_area=1e-9, tol=1e-8):
 def read_part(proj, board, src, cx, cy, z_top):
     """The kept solids (triangles in the board model's frame, metres; z from the board's
     bottom), their k and power, and the solder columns, for one source with a body_model."""
-    from .. import kicad, parts3d as X, project as P
+    from .. import kicad, parts3d as X
     bm = src["body_model"]
     fp = board.footprint(src["ref"])
     try:
@@ -90,7 +90,6 @@ def read_part(proj, board, src, cx, cy, z_top):
         if len(t):
             under.append(t)
     under = np.concatenate(under) if under else np.zeros((0, 3, 3))
-    cen = under.mean(1)[:, :2] if len(under) else np.zeros((0, 2))
     ar = _plan_area(under)
     solder = []
     for i, p in enumerate(fp.pads):

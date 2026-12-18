@@ -19,7 +19,6 @@ import traceback
 import urllib.parse
 import urllib.request
 import webbrowser
-from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
