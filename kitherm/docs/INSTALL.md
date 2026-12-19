@@ -144,7 +144,9 @@ python3 -m kitherm
 
 This runs on that Python's NumPy and SciPy (Homebrew: `brew install numpy
 scipy`; Linux: `sudo apt install python3-numpy python3-scipy`), and finds or
-fetches Gmsh and SPARTA as above.
+fetches Gmsh and SPARTA as above. That Python has to be 3.10 or newer: on a
+Mac, Homebrew's `python3`, not macOS's own `/usr/bin/python3` (3.9). A clone
+is about 120 MB (pictures and slide decks); the installed tool is under 1 MB.
 
 **Which Python runs it:** the status box at the bottom left shows the
 version, and *Settings › Tool locations* shows its path. Started with a
@@ -256,7 +258,7 @@ and come first.
 
 SPARTA's downloads are Python wheels, the same files on its
 [release page](https://github.com/FennisRobert/SPARTA/releases) and on PyPI,
-one per platform, for any Python 3.9 or newer; nothing to compile:
+one per platform, for any Python 3.9 or newer (so every Python KiTherm runs on); nothing to compile:
 
 | Computer | Wheel (v0.3.9) |
 |---|---|

@@ -1192,7 +1192,7 @@ the two example boards: the 50 × 46 mm 4-layer buck DC-DC board
   - The setup page's fetch button hands over to the app on the same port.
     The shutdown waits 2.5 s, or the page never sees "ready".
 - **KiTherm has no required dependencies.** `uv tool install` puts only
-  KiTherm (about 2 MB) into its environment. At start, `pyenv.maybe_relaunch`
+  KiTherm (the release's wheel, under 1 MB) into its environment. At start, `pyenv.maybe_relaunch`
   re-executes it on the Python that has NumPy and SciPy:
   1. `KT_PYTHON` or the "python" setting (Settings, the setup page,
      `kitherm setup --python`);

@@ -143,7 +143,8 @@ the [docs](https://samerps.github.io/KiTherm/reference/voxel-method/).
    kitherm env
    ```
 
-KiTherm uses a Python of yours with NumPy and SciPy, and your Gmsh.
+KiTherm uses a Python of yours (3.10 or newer) with NumPy and SciPy, and
+your Gmsh.
 SPARTA, the fast solver, comes with KiTherm (fetched the first time it
 starts, when your computer has none). Elmer is optional. The
 [installation guide](kitherm/docs/INSTALL.md) covers macOS, Windows and
