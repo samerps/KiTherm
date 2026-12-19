@@ -1,0 +1,128 @@
+# The standalone KiTherm app (packaging/): an unsigned .dmg for Apple Silicon
+# Macs and a Setup.exe for Windows, each with its own Python, NumPy, SciPy,
+# Gmsh, SPARTA and matplotlib inside. Phase 1 (prototype): built and checked
+# on GitHub's runners, kept as workflow artifacts for 14 days; not attached
+# to releases yet.
+#
+# Runs on pull requests and pushes to main that touch the app's build, and by
+# hand (Actions › desktop › Run workflow). The smoke test
+# (packaging/smoke_test.py) runs every app from a moved or installed copy:
+# KiTherm, Gmsh and SPARTA come from inside it, a small board solves, the UI
+# server answers.
+name: desktop
+
+on:
+  pull_request:
+    paths: ["packaging/**", ".github/workflows/desktop.yml", "kitherm/runtime.py"]
+  push:
+    branches: [main]
+    paths: ["packaging/**", ".github/workflows/desktop.yml", "kitherm/runtime.py"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wheel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0          # the build number is the number of commits (kitherm/build.json)
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install build && python -m build --wheel
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheel
+          path: dist/*.whl
+
+  macos:
+    needs: wheel
+    runs-on: macos-15            # Apple Silicon
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: wheel
+          path: dist/
+      - name: Build KiTherm.app and the .dmg
+        run: python packaging/build.py build --wheel dist/*.whl --out out
+      - name: Smoke test the app as a user gets it (from the .dmg, copied elsewhere)
+        run: |
+          set -e
+          dmg=$(ls out/*.dmg)
+          hdiutil attach "$dmg" -mountpoint /tmp/kt-dmg -nobrowse -readonly
+          mkdir -p /tmp/elsewhere
+          ditto /tmp/kt-dmg/KiTherm.app /tmp/elsewhere/KiTherm.app
+          hdiutil detach /tmp/kt-dmg
+          codesign --verify --deep --strict --verbose=2 /tmp/elsewhere/KiTherm.app
+          python packaging/smoke_test.py --root /tmp/elsewhere/KiTherm.app/Contents/Resources \
+            --launcher /tmp/elsewhere/KiTherm.app/Contents/MacOS/KiTherm --work /tmp/smoke
+          # nothing was written inside the app: its signature seal still holds
+          codesign --verify --deep --strict /tmp/elsewhere/KiTherm.app
+          cp /tmp/smoke/smoke_report.json out/smoke_report.json
+      - name: Sizes
+        if: always()
+        run: cat out/size_report.json out/smoke_report.json 2>/dev/null || true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: KiTherm-macos-arm64
+          path: |
+            out/*.dmg
+            out/size_report.json
+            out/smoke_report.json
+          retention-days: 14
+
+  windows:
+    needs: wheel
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: wheel
+          path: dist/
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: Build the KiTherm folder and Setup.exe
+        shell: pwsh
+        run: python packaging/build.py build --wheel (Get-Item dist/*.whl).FullName --out out
+      - name: Smoke test the installed app (silent per-user install)
+        shell: pwsh
+        run: |
+          $setup = (Get-Item out/*-setup.exe).FullName
+          $dir = "$env:RUNNER_TEMP\KiTherm installed"
+          Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER", "/DIR=`"$dir`"" -Wait
+          python packaging/smoke_test.py --root "$dir" --work "$env:RUNNER_TEMP\smoke"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item "$env:RUNNER_TEMP\smoke\smoke_report.json" out/smoke_report.json
+          $unins = Get-Item "$dir\unins*.exe"
+          Start-Process -FilePath $unins.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES" -Wait
+      - name: Sizes
+        if: always()
+        shell: pwsh
+        run: Get-Content out/size_report.json, out/smoke_report.json -ErrorAction SilentlyContinue
+      - uses: actions/upload-artifact@v7
+        with:
+          name: KiTherm-windows-x64
+          path: |
+            out/*-setup.exe
+            out/size_report.json
+            out/smoke_report.json
+          retention-days: 14

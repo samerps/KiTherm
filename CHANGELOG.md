@@ -36,6 +36,15 @@ New:
   and its licence and notices (SPARTA is AGPL-3.0-or-later, used
   unmodified; `kitherm/licenses/sparta/`). `KT_SPARTA_AUTOFETCH=0` turns
   the automatic fetch off.
+- **A standalone app is on its way** (prototype, not released yet):
+  `packaging/` builds KiTherm with its own Python, NumPy, SciPy, Gmsh,
+  SPARTA and matplotlib inside, as a `.dmg` for Apple Silicon Macs and a
+  per-user `Setup.exe` for Windows, so nothing else has to be installed.
+  GitHub Actions builds and checks both (`desktop.yml`); the builds are
+  unsigned and kept as workflow artifacts for now. Installs with uv, pip or
+  git are unchanged. Inside the app KiTherm never switches to another
+  Python, and its update check points to the new app's download
+  (`kitherm/runtime.py`).
 
 Changes:
 

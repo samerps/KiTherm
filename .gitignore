@@ -37,3 +37,6 @@ site/
 *.mp4
 *.MP4
 !manual/assets/media/*.mp4
+
+# the standalone app: build output and the rendered icon (packaging/icons/make_icons.js)
+packaging/icons/icon-1024.png
