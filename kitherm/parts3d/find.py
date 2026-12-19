@@ -8,8 +8,9 @@ import hashlib
 from pathlib import Path
 
 from .. import kicad, models3d
+from ..settings import CACHE_DIR
 
-CACHE = Path.home() / ".cache" / "kicad_thermal" / "parts"
+CACHE = CACHE_DIR / "parts"
 INSPECT_VERSION = 14
 
 

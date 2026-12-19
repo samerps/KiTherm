@@ -43,11 +43,9 @@ sparta = ["sparta-solver>=0.3.9,<0.4"]
 
 [project.scripts]
 kitherm = "kitherm.__main__:main"
-# the old command name, kept for a while
-kicad-thermal = "kitherm.__main__:main"
 
 [tool.setuptools]
-packages = ["kitherm", "kitherm.airbox", "kitherm.blender", "kitherm.model", "kitherm.parts3d", "kitherm.server", "kitherm.voxel", "kicad_thermal"]   # kicad_thermal: the old name, a shim
+packages = ["kitherm", "kitherm.airbox", "kitherm.blender", "kitherm.model", "kitherm.parts3d", "kitherm.server", "kitherm.voxel"]
 
 [tool.setuptools.dynamic]
 version = {attr = "kitherm.version.__version__"}

@@ -258,7 +258,7 @@ async function doUpdate(btn) {
     await new Promise((ok) => setTimeout(ok, 2000));
   }
   document.body.style.cursor = "";
-  $("#updMsg").textContent = "KiTherm did not come back: start it again, and see ~/.cache/kicad_thermal/update.log.";
+  $("#updMsg").textContent = "KiTherm did not come back: start it again, and see ~/.cache/kitherm/update.log.";
 }
 
 // the left column's tool list; on a voxel project the GPU leads and the mesh-only tools are dimmed
