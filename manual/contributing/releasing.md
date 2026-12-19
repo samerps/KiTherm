@@ -2,11 +2,11 @@
 
 KiTherm is released as a git tag and a
 [GitHub release](https://github.com/samerps/KiTherm/releases) with the wheel
-and source archive attached. It is not on PyPI; users install a release from
-its tag:
+and source archive attached. It is not on PyPI; users install a release's
+wheel (under 1 MB; the git repository would fetch over 100 MB of history):
 
 ```bash
-uv tool install "kitherm @ git+https://github.com/samerps/KiTherm@vX.Y.Z"
+uv tool install "kitherm @ https://github.com/samerps/KiTherm/releases/download/vX.Y.Z/kitherm-X.Y.Z-py3-none-any.whl"
 ```
 
 ## Version numbers
@@ -30,8 +30,9 @@ the package build writes from git (`setup.py`; the file is not committed).
       into *New*, *Faster*, *Fixed*, *Documentation* and *Project*, each
       item linking its pull request (`git log --oneline vPREVIOUS..main`
       lists them);
-    - change the tag in the install lines of `README.md`, `kitherm/README.md`
-      and `kitherm/docs/INSTALL.md` (`@vX.Y.Z`);
+    - change the version in the install lines of `README.md`, `kitherm/README.md`
+      and `kitherm/docs/INSTALL.md` (`/download/vX.Y.Z/kitherm-X.Y.Z-py3-none-any.whl`,
+      both places);
     - commit (no build stamp: the release build writes `kitherm/build.json`).
 
     The *tests* workflow runs the tests and builds the package on the pull

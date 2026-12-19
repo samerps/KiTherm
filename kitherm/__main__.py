@@ -495,7 +495,9 @@ def env_report(e: dict) -> str:
     import importlib.util
     from pathlib import Path
     uv = (Path(sys.prefix) / "uv-receipt.toml").is_file()          # installed with `uv tool install`
-    uv_fix = 'uv tool install --force "kitherm[all] @ git+https://github.com/samerps/KiTherm"'
+    from .update import spec
+    from .version import __version__
+    uv_fix = f'uv tool install --force "{spec("v" + __version__, ["all"])}"'
     pip_ = f"{sys.executable} -m pip install"
     rows = []
 

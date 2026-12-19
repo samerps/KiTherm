@@ -11,10 +11,10 @@ on any board.
 ## What you need
 
 Install with [uv](https://docs.astral.sh/uv/). It's one line, and only KiTherm
-itself (about 2 MB):
+itself (under 1 MB, the release's wheel):
 
 ```bash
-uv tool install "kitherm @ git+https://github.com/samerps/KiTherm@v0.4.0"
+uv tool install "kitherm @ https://github.com/samerps/KiTherm/releases/download/v0.4.0/kitherm-0.4.0-py3-none-any.whl"
 ```
 
 KiTherm runs on a Python of yours, which needs NumPy and SciPy (macOS:

@@ -76,8 +76,10 @@ def install_steps(names: list[str], exe: str | None = None) -> tuple[list[tuple[
         notes = ["Then start KiTherm again. Already have a Python with them that isn't on your PATH (conda, a "
                  "virtual environment)? Point KiTherm at it: kitherm setup --python /path/to/python3."]
         if (Path(sys.prefix) / "uv-receipt.toml").is_file():
+            from .update import spec
+            from .version import __version__
             notes.append('Or let uv put everything into KiTherm\'s own environment: '
-                         'uv tool install --force "kitherm[all] @ git+https://github.com/samerps/KiTherm"')
+                         f'uv tool install --force "{spec("v" + __version__, ["all"])}"')
         if gm and not sys.platform.startswith(("darwin", "linux")):
             notes.append("Gmsh: KiTherm fetches it (kitherm setup) once NumPy is there.")
         return steps, notes

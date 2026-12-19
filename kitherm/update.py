@@ -11,7 +11,9 @@ with ``KT_NO_UPDATE_CHECK=1``.
 Installing depends on how KiTherm was installed:
 
   uv     ``uv tool install`` (a ``uv-receipt.toml`` above the package): KiTherm
-         runs ``uv tool install --force "kitherm[<your extras>] @ git+...@<tag>"``.
+         runs ``uv tool install --force "kitherm[<your extras>] @ <the release's wheel>"``
+         (the wheel attached to the GitHub release, under 1 MB; not the git
+         repository, whose history is over 100 MB).
          It does so from a small separate process (RUNNER, copied to a temporary
          folder and run on a Python outside the tool's environment) that waits
          for KiTherm to exit first, because Windows does not let a program
@@ -148,11 +150,12 @@ def read_receipt(path: Path) -> dict:
     extras = re.search(r"extras\s*=\s*\[([^\]]*)\]", req)
     extras = re.findall(r'"([^"]+)"', extras.group(1)) if extras else []
     git = re.search(r'git\s*=\s*"([^"]+)"', req)
+    url = re.search(r'url\s*=\s*"([^"]+)"', req)
     python = re.search(r'^\s*python\s*=\s*"([^"]+)"', t, re.M)
     launcher = None
     for m in re.finditer(r'\{[^{}]*name\s*=\s*"kitherm"[^{}]*install-path\s*=\s*"([^"]+)"[^{}]*\}', t):
         launcher = m.group(1).replace("\\\\", "\\")
-    return dict(extras=extras, git=git.group(1) if git else None, python=python.group(1) if python else None,
+    return dict(extras=extras, git=git.group(1) if git else None, url=url.group(1) if url else None, python=python.group(1) if python else None,
                 launcher=launcher, tool_dir=str(path.parent))
 
 
@@ -168,9 +171,16 @@ def find_uv() -> str | None:
     return None
 
 
+def wheel_url(tag: str) -> str:
+    """The wheel attached to a release (.github/workflows/release.yml)."""
+    return f"{REPO_URL}/releases/download/{tag}/kitherm-{tag.lstrip('v')}-py3-none-any.whl"
+
+
 def spec(tag: str, extras: list[str] | None = None) -> str:
+    """What to install for a release: its wheel, not the git repository (a git
+    install fetches the whole history, over 100 MB, for a 1 MB package)."""
     ex = f"[{','.join(extras)}]" if extras else ""
-    return f"kitherm{ex} @ git+{REPO_URL}@{tag}"
+    return f"kitherm{ex} @ {wheel_url(tag)}"
 
 
 def install_info(tag: str = "vX.Y.Z") -> dict:
@@ -183,8 +193,9 @@ def install_info(tag: str = "vX.Y.Z") -> dict:
         cmd = [uv or "uv", "tool", "install", "--force", spec(tag, r["extras"])] + (
             ["--python", r["python"]] if r["python"] else [])
         why = None if uv else "uv was not found on the PATH"
-        if not r["git"]:
-            why = "installed from somewhere other than the GitHub repository"
+        ours = REPO_URL.rstrip("/").removesuffix(".git").lower()
+        if not any((s or "").lower().removeprefix("git+").startswith(ours) for s in (r["git"], r["url"])):
+            why = "installed from somewhere other than KiTherm's GitHub releases"
         return dict(kind="uv", can_update=why is None, why=why, command=cmd,
                     command_text=" ".join(f'"{c}"' if " " in c else c for c in [Path(cmd[0]).name, *cmd[1:]]),
                     extras=r["extras"], launcher=r["launcher"], uv=uv)

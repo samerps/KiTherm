@@ -81,8 +81,8 @@ jobs:
             on && /^## / {exit}
             on {print}
           ' CHANGELOG.md > notes.md
-          printf '\nInstall:\n\n```bash\nuv tool install "kitherm @ git+https://github.com/%s@%s"\n```\n' \
-            "$GITHUB_REPOSITORY" "$TAG" >> notes.md
+          printf '\nInstall:\n\n```bash\nuv tool install "kitherm @ https://github.com/%s/releases/download/%s/kitherm-%s-py3-none-any.whl"\n```\n' \
+            "$GITHUB_REPOSITORY" "$TAG" "$VERSION" >> notes.md
           # links to the documentation and the videos, the same for every release (edit that file)
           cat .github/release_footer.md >> notes.md
           # GitHub shows every newline of a release's text as a line break: join the wrapped lines

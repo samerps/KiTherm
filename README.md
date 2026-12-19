@@ -130,11 +130,12 @@ the [docs](https://samerps.github.io/KiTherm/reference/voxel-method/).
 2. Install KiTherm:
 
    ```bash
-   uv tool install "kitherm @ git+https://github.com/samerps/KiTherm@v0.4.0"
+   uv tool install "kitherm @ https://github.com/samerps/KiTherm/releases/download/v0.4.0/kitherm-0.4.0-py3-none-any.whl"
    ```
 
    That is the latest release, v0.4.0 ([release notes](CHANGELOG.md)). For
-   the latest development version, leave out `@v0.4.0`.
+   the latest development version (it fetches the whole git history, over
+   100 MB): `uv tool install "kitherm @ git+https://github.com/samerps/KiTherm"`.
 
 3. Check what it found:
 
