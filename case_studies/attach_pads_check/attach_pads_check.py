@@ -267,13 +267,14 @@ def check_helper(board):
 
     def no_fallback(*a, **k):
         raise AssertionError("_pad_attach fell back to fusing in the board model")
-    merge_extrude, model._merge_extrude = model._merge_extrude, no_fallback
+    # (patched where _pad_attach calls it: kitherm/model/pads.py)
+    merge_extrude, model.pads._merge_extrude = model.pads._merge_extrude, no_fallback
     ta = 0.05
     t = time.perf_counter()
     try:
         att, n_kept = model._pad_attach(gmsh, pads, 1.6, ta, poly_surface, extrude, snap)
     finally:
-        model._merge_extrude = merge_extrude
+        model.pads._merge_extrude = merge_extrude
     dt = time.perf_counter() - t
     assert gmsh.model.getCurrent() == "board"
     area = sum(occ.getMass(*e) for e in att) / ta
@@ -403,13 +404,14 @@ def check_hole_snap(work: Path):
     def log(msg):
         if "heat sources:" in str(msg):
             raise Stop
-    model._plane_vertices, model._pad_attach = shifted_vertices, recording_attach
+    # (patched where the box source calls them: kitherm/model/construct.py)
+    model.construct._plane_vertices, model.construct._pad_attach = shifted_vertices, recording_attach
     try:
         model.build(pr, work / "out_hole", log=log, _use_cache=False)
     except Stop:
         pass
     finally:
-        model._plane_vertices, model._pad_attach = plane_vertices, pad_attach
+        model.construct._plane_vertices, model.construct._pad_attach = plane_vertices, pad_attach
         if gmsh.isInitialized():
             gmsh.finalize()
     area = next(a for k, a in seen if k == "area")

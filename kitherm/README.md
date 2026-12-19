@@ -770,7 +770,7 @@ for the whole app, not one board:
    same air and heat. `case_studies/airflow_verification/README.md` says how to
    bring them back.
 
-   The method (`kitherm/airflow.py`, `airbox.py`; plan in
+   The method (`kitherm/airflow.py`, `airbox/`; plan in
    `kitherm/docs/AIRFLOW_PLAN.md`, study in
    `case_studies/airflow_verification`, deck *Cooling a board with a fan*):
    - **Coupling:** the detailed board and a simple air model (a box minus the
@@ -2034,7 +2034,7 @@ a voxel project.
 ## Real 3D part models
 
 A heat source is a box unless it is set up in the *Part models* step. Then it
-is built from the footprint's STEP model (`parts3d.py`).
+is built from the footprint's STEP model (`parts3d/`).
 
 ![U1 of the buck DC-DC example: its STEP model split into solids with a die added (left), and the same view cut open after the solve, with the heat flowing from the die (right)](../docs/images/step_model_ic.png)
 
@@ -2324,7 +2324,8 @@ mesh view of the Wireless Power Coil EM project. Nothing is added to the
 |---|---|
 | `kicad.py` | `.kicad_pcb` reader (stack-up, outline, footprints, pads, zones, tracks, vias); no dependencies |
 | `project.py` | Project file format, defaults, material and part presets, validation |
-| `model.py` | Gmsh geometry, surface groups and mesh |
+| `model/` | Gmsh geometry, surface groups and mesh: `build()` in `builder.py`, one module per stage (`frame`, `construct`, `surfaces`, `sizes`, `meshing`) and the pieces they build with (`copper`, `kicad_copper`, `vias`, `pads`, `solder`, `parts`, `checks`, `cache`, `keys`) |
+| `airbox/` | Forced and still air on the mesh method: settings (`config`), the air box and its mesh (`box`, `airmesh`, `obstacles`, `tiles`), the flow solve (`airsolve`), the quick, one-way and frozen methods (`quick`, `oneway`, `frozen`) and the board <-> air loop (`loop`, `casemesh`) |
 | `via_cell.py` | 2D axisymmetric via cells: per-via-type conductivity (via model auto / 2d), block k_z, cache |
 | `elmer.py` | Elmer case writer, Elmer discovery and runner |
 | `settings.py` | Your settings (`~/.config/kitherm/settings.json`) and the experimental-feature switches; standard library only |
@@ -2333,12 +2334,12 @@ mesh view of the Wireless Power Coil EM project. Nothing is added to the
 | `analysis.py` | Results step > Analysis: coupling matrix and what-if, sweep, profiles, component temperatures, comparison, heat paths |
 | `report.py` | PNG plots and report.pdf of a case and its analyses (matplotlib, optional) |
 | `models3d.py` | Component body sizes from the 3D models (path variables, STEP via Gmsh, WRL, optional embedded models, cache) |
-| `parts3d.py` | STEP part models: finding the file, solids and colour split, contact checks, suggestions, viewer tessellation (cached in `~/.cache/kitherm/parts`), placement |
+| `parts3d/` | STEP part models: finding the file (`find`), solids and colour split (`shapes`), the die (`die`), contact checks (`touching`), suggestions (`suggestions`), viewer tessellation (`analyse`, cached in `~/.cache/kitherm/parts`), placement (`place`), a project's parts (`board`) |
 | `preview.py` | Mesh preview images painted with numpy (PNG via zlib): top, bottom, each layer, sections, via overlay |
 | `cleanup.py` | Lists and deletes large simulation files (only inside `thermal_sim/`) |
 | `blender_export.py` | Writes `view.npz` (mesh, bodies, layers, vias, temperatures) for the Blender viewer |
 | `blender/` | Blender 5+ add-on: `view_core.py` (numpy, testable without Blender) and `__init__.py` (GPU drawing, panel) |
 | `gmsh_loader.py` | Finds the Gmsh Python API (pip, Homebrew, SDK, or a configured folder) |
-| `server.py` | Local web server and background job runner |
+| `server/` | Local web server (`handler`, endpoints in `api_app`, `api_run`, `api_views`) and background job runner (`jobs`) |
 | `web/` | The UI (plain HTML/JS/CSS, no build step); `web/view3d.js` holds the 3D views, built on three.js 0.160.1 (MIT), which is kept in `web/vendor/` so the UI works offline |
 | `__main__.py` | Command line |

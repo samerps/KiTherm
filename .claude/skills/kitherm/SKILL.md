@@ -154,7 +154,7 @@ The tooltip on a grey face says the same.
   machine): copper and parts 162 s, the 807-solid fragment 516 s, mesh
   244 s (848 k tets), solve 76 s. Copper held 45 % of the tets,
   dielectric 43 %; 69 % of the tets had < 1 % of the rise across them.
-- **Geometry cache (`model.py`):**
+- **Geometry cache (`model/cache.py`, `model/builder.py`):**
   - `geometry_key` (no `mesh`, no STEP `mesh_size`; adds the STEP solids
     that make heat, because `_drop_floating` depends on that) vs
     `geometry_hash`.
@@ -795,7 +795,7 @@ adjacent-row compare.
    pads, zones (filled polygons), tracks, vias. No dependencies.
 2. `project.py`: a project file `<board>.thermal.json` next to the board
    holds the heat sources, materials, region, boundary conditions and mesh sizes.
-3. `model.py` builds the Gmsh OCC geometry and mesh: `thermal_sim/model.msh`
+3. `model/` (`build()` in `builder.py`, one module per stage) builds the Gmsh OCC geometry and mesh: `thermal_sim/model.msh`
    plus `model.json`.
 4. `elmer.py` converts `model.msh` with `mesh_io.py` (ElmerGrid only with
    the setting `mesh_converter: elmergrid`), writes `case.sif` and runs ElmerSolver into
@@ -810,7 +810,7 @@ adjacent-row compare.
    `top`. Insulated groups now report 0 W. Two fixed BCs at different T
    that touch exchange heat along the shared edge (test: 25 / 30 °C, ±321 W
    for a 0.5 W part); `notes` says so. Also maps and sections.
-6. `server.py` + `web/`: the 7-step browser UI (`python -m kitherm`).
+6. `server/` + `web/`: the 7-step browser UI (`python -m kitherm`).
    - The 3D views are in `web/view3d.js`, using three.js vendored in
      `web/vendor/` (no CDN, works offline). Coordinates: KiCad x -> X,
      KiCad y -> Z, height -> Y.
@@ -954,7 +954,7 @@ To force a rebuild after changing code, run `build` explicitly.
   inside = min(t/4, side/8) or `source.mesh_size`; 3D solids =
   `_part_size` with floor near/2 via `mesh["_near"]` (build-local, stripped
   from model.json, which gets `part_sizes`).
-- model.py: per source one Distance → Threshold → Restrict(board vols)
+- model/sizes.py: per source one Distance → Threshold → Restrict(board vols)
   field (its near), Constant fields for its box body and attach; the
   global near / in-source fields are skipped. `source.mesh_size` is popped
   from the geometry key (mesh only).
@@ -962,7 +962,7 @@ To force a rebuild after changing code, run `build` explicitly.
   the 4 mm L4 box, and that was also the floor inside the 3D models (U1 is
   0.9 mm tall).
 
-## STEP part models (Part models step, `parts3d.py`)
+## STEP part models (Part models step, `parts3d/`)
 
 - **Data:** `source["body_model"]` = {enabled, file (override path), path,
   key, split {"<solid index>": ["rrggbb"]}, mesh_size?, solids: [{id, name,
@@ -1159,7 +1159,7 @@ expected results. The quickest is the LM1117 TO-252 study (still air, 2 oz):
 | `case_studies/lm1117_to252/lm1117_to252_L6.thermal.json` | 40.5 °C/W |
 | `case_studies/lm1117_to252/lm1117_to252_L9.thermal.json` | 80.8 °C/W |
 
-Run one after any change to `model.py` or `elmer.py`, and re-run the
+Run one after any change to `model/` or `elmer.py`, and re-run the
 affected study (`study.py`) for a larger change. Restore the project file
 with `git checkout` if the UI modified it.
 
@@ -1358,7 +1358,7 @@ image is quicker when Docker Hub is reachable.
 - **Flat (zero-volume) tetrahedra.** Gmsh occasionally leaves one where
   coplanar faces meet, e.g. on a F.Cu/dielectric plane. Elmer prints `ERROR:: ElementMetric: Degenerate 3D element: N` and
   carries on.
-  - `model.py` checks `minSICN < 1e-6` after meshing. If it finds any, it
+  - `model/meshing.py` checks `minSICN < 1e-6` after meshing. If it finds any, it
     re-meshes the volume with the Delaunay mesher, then with HXT at
     `MeshSizeFactor` 0.97. That cleared the case in +25 s.
   - **Do not call `optimize("Netgen")` by default.** It segfaulted (exit
@@ -1433,7 +1433,7 @@ image is quicker when Docker Hub is reachable.
     `_union_polys` there too.
 - **Stale meshes.**
   - The mesh fingerprint covers the project's geometry inputs, the board
-    file and `MODEL_VERSION`. **Bump `MODEL_VERSION` in `model.py` whenever
+    file and `MODEL_VERSION`. **Bump `MODEL_VERSION` in `model/keys.py` whenever
     the geometry code changes.**
   - Numbers are normalised in the fingerprint because the browser writes
     `1.0` as `1`.
@@ -1852,7 +1852,7 @@ Phases 1–4 of `kitherm/docs/AIRFLOW_PLAN.md`: core, verification, the air box,
   - **The macOS peak memory** comes from getrusage (`/proc` is Linux only).
     A GPU solve that STAGNATED with a residual within `GPU_ACCEPT` is now
     accepted (an M6 retried twice per board solve).
-- **Phase 2, the air box around a real board (`airbox.py`, `python -m kitherm airflow`):**
+- **Phase 2, the air box around a real board (`airbox/`, `python -m kitherm airflow`):**
   - The 4-layer buck DC-DC board: 576 k air tets in 71 s; Elmer flow 701 s at 1.3 GB (with other
     solves running).
   - `model.json` "outline" holds the board loops (largest = outer, the rest

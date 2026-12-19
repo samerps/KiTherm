@@ -1,6 +1,6 @@
 """Boundary faces of a rasterised board -> KiTherm's surface groups and BCs.
 
-Groups follow model.py (2148-2180):
+Groups follow model/surfaces.py (_classify_surfaces):
   top_cu / bottom_cu     horizontal faces of the outer copper
   top_bare / bottom_bare bare laminate faces and copper walls
   edges                  faces on the board outline
@@ -144,7 +144,7 @@ def board_info(r, proj):
     cx, cy = r.frame["frame"]["cx_mm"], r.frame["frame"]["cy_mm"]
     outline = [[(x - cx, cy - y) for x, y in lp] for lp in board.outline]
     reg = r.frame.get("region")
-    if reg:                             # the region's rectangle, as model.py adds it to the outline
+    if reg:                             # the region's rectangle, as model/surfaces.py adds it to the outline
         x0, y0, x1, y1 = reg
         outline.append([(x0 - cx, cy - y1), (x1 - cx, cy - y1), (x1 - cx, cy - y0), (x0 - cx, cy - y0)])
     return dict(thickness=board.thickness, outline=outline)

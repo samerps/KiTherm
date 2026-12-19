@@ -2,7 +2,7 @@
 
 KiCad writes the board's copper (zones, pads, tracks, inner layers) as solids,
 fused per net (`--fuse-shapes`), in a few seconds and with KiCad's exact
-geometry (arcs, custom pads, thermal reliefs). model.py imports that file,
+geometry (arcs, custom pads, thermal reliefs). model/kicad_copper.py imports that file,
 moves it into the model frame and splits it per copper layer; vias stay the
 model's own prisms. Needs KiCad 9 or later (inner copper and fusing).
 

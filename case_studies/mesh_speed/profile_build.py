@@ -108,11 +108,18 @@ def child(project: str, out_dir: str, events_path: str, mesh_json: str | None, s
         return _set(name, v)
     gmsh.option.setNumber = set_number
 
-    # model helpers (looked up as module globals at call time)
+    # model helpers (looked up as module globals at call time, in each module
+    # of the kitherm.model package that calls them)
     kicad_step.export = rec("kicad_export", kicad_step.export)
+    import importlib
+    import pkgutil
+    subs = [importlib.import_module(f"kitherm.model.{m.name}") for m in pkgutil.iter_modules(model.__path__)]
     for nm in ("_kicad_copper", "_step_source", "_drop_floating", "_check_box_sources",
                "_save_geometry", "_load_geometry", "_pad_edge_fields"):
-        setattr(model, nm, rec(nm.lstrip("_"), getattr(model, nm)))
+        wrapped = rec(nm.lstrip("_"), getattr(model, nm))
+        for sm in subs:
+            if getattr(sm, nm, None) is getattr(model, nm):
+                setattr(sm, nm, wrapped)
 
     def log(msg):
         logs.append([round(time.time() - T0, 3), str(msg)])
