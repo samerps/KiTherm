@@ -149,8 +149,8 @@ Caveats still open (the study's, REPORT 5.4-5.5):
 ## Running it on a Mac
 
 ```
-git clone https://github.com/samerps/KiTherm && cd KiTherm      # GIT_LFS_SKIP_SMUDGE=1 if git-lfs is missing
-python3 -m venv ~/voxel-venv && source ~/voxel-venv/bin/activate
+git clone https://github.com/samerps/KiTherm && cd KiTherm
+/opt/homebrew/bin/python3 -m venv ~/voxel-venv && source ~/voxel-venv/bin/activate   # Python 3.10+: Homebrew's, not macOS's 3.9
 pip install -e .                                                 # numpy + scipy; Metal needs nothing extra
 python -m kitherm run examples/buck_dcdc/buck_dcdc.thermal.json --method voxel --case voxel
 python -m pytest tests/test_voxel_method.py -q                   # the shim tests; Metal is checked by the run above
