@@ -5,7 +5,7 @@ SPARTA's downloads (its GitHub release page, or PyPI) are Python wheels: zip
 files holding the `sparta` package and one compiled extension, built once for
 every Python 3.9+ (abi3). Python cannot load a compiled extension from inside
 a zip, so a wheel given here is unpacked once into
-~/.cache/kicad_thermal/wheels/<wheel name>/ and that folder goes first on
+~/.cache/kitherm/wheels/<wheel name>/ and that folder goes first on
 sys.path. Nothing is installed into the Python (no pip, no
 --break-system-packages).
 
@@ -14,8 +14,8 @@ Where, in order (fetch.py has the whole story):
      locations): a .whl file, a folder of .whl files (the one for this
      computer is picked, the newest version), or a folder that contains the
      `sparta` package
-  2. ~/.config/kicad_thermal/wheels/ (drop the wheel there)
-  3. where it was found last time (~/.cache/kicad_thermal/found.json)
+  2. ~/.config/kitherm/wheels/ (drop the wheel there)
+  3. where it was found last time (~/.cache/kitherm/found.json)
   4. this Python's own (kitherm[all], or pip install sparta-solver)
   5. a pip-installed SPARTA in another Python on this computer (its `sparta`
      package is linked into the cache; abi3, so any Python 3.9+ will do)
@@ -38,11 +38,11 @@ import sys
 from pathlib import Path
 
 from . import fetch
-from .settings import CONFIG_DIR
+from .settings import CACHE_DIR, CONFIG_DIR
 from .fetch import platform_ok      # noqa: F401  (kept here: older code imports it from this module)
 
 DEFAULT_DIR = CONFIG_DIR / "wheels"
-CACHE = Path.home() / ".cache" / "kicad_thermal" / "wheels"
+CACHE = CACHE_DIR / "wheels"
 _loaded: dict = {}
 _missing: list = []         # the ImportError of a search that found nothing (searched once per process)
 

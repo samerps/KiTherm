@@ -1,8 +1,9 @@
 # KiTherm
 
 KiCad → Gmsh → Elmer (or SPARTA) steady-state thermal simulation
-(`kitherm/`), set up step by step in the browser. The package was called
-`kicad_thermal`; `kicad_thermal/` is a shim for the old name.
+(`kitherm/`), set up step by step in the browser. The old name `kicad_thermal` was
+dropped in 0.4.1; its `~/.config` and `~/.cache` folders move to `kitherm`
+on first start (`kitherm/settings.py`).
 
 - **Docs:** `kitherm/README.md`. Documentation site
   (<https://samerps.github.io/KiTherm/>): `mkdocs.yml`, `manual/`; most pages

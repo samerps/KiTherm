@@ -831,7 +831,7 @@ adjacent-row compare.
    - **Bounding boxes:** STEP via Gmsh `importShapes` with
      `Geometry.OCCBoundsUseStl=1` (tight bounds); WRL by parsing `point
      [...]` (units are 0.1 inch, so x2.54). Cached in
-     `~/.cache/kicad_thermal/model_bbox.json`.
+     `~/.cache/kitherm/model_bbox.json`.
    - **Transform:** scale, then rotate by -x, -y, -z degrees, then offset.
      Model y is up, footprint y is down; bottom-side parts are mirrored.
    - **Embedded models** (`kicad-embed://`, zstd + base64): need `zstandard`
@@ -1174,13 +1174,13 @@ the two example boards: the 50 × 46 mm 4-layer buck DC-DC board
   them). `fetch.py`, `gmsh_loader.py` and `sparta_loader.py` look in this
   order, and use the first copy that loads:
   1. the setting or `GMSH_PYTHON` / `KT_SPARTA_PATH`;
-  2. `~/.cache/kicad_thermal/found.json`, the last find;
+  2. `~/.cache/kitherm/found.json`, the last find;
   3. Homebrew, apt, conda and the Gmsh SDK (Gmsh only);
   4. the Python KiTherm runs on;
   5. a pip install in another python3 on PATH (`find_spec` run by that
      Python; only `gmsh.py` or the `sparta` folder is symlinked into
-     `~/.cache/kicad_thermal/linked/`, never the whole site-packages);
-  6. `~/.cache/kicad_thermal/fetched/` (`kitherm setup`: the pinned PyPI
+     `~/.cache/kitherm/linked/`, never the whole site-packages);
+  6. `~/.cache/kitherm/fetched/` (`kitherm setup`: the pinned PyPI
      wheel, sha256-checked and unpacked; `gmsh.py` sits next to `libgmsh`).
 
   More on finding them:

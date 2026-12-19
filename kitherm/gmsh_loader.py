@@ -8,7 +8,7 @@ whole story):
 
   1. the GMSH_PYTHON environment variable or the "gmsh_python" setting
      (a folder containing gmsh.py)
-  2. where it was found last time (~/.cache/kicad_thermal/found.json)
+  2. where it was found last time (~/.cache/kitherm/found.json)
   3. Homebrew, apt, conda and the Gmsh SDK folders
   4. this Python's own (kitherm[all], or pip install gmsh)
   5. a pip-installed gmsh in another Python on this computer

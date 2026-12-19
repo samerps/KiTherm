@@ -133,7 +133,7 @@ def test_loader_prefers_the_nightly(tmp_path):
     """With the switch on and a fetched copy, gmsh_loader loads it (in a fresh
     Python: the test process may have imported the real Gmsh)."""
     home = tmp_path / "home"
-    nightly = home / ".cache" / "kicad_thermal" / "fetched" / "gmsh-nightly"
+    nightly = home / ".cache" / "kitherm" / "fetched" / "gmsh-nightly"
     nightly.mkdir(parents=True)
     (nightly / "gmsh.py").write_text(FAKE_GMSH)
     (nightly / ".ok").write_text(json.dumps(dict(version="5.0.0", build="20261201", fetched=0)))
@@ -159,7 +159,7 @@ def test_why_not_names_the_switch(monkeypatch):
 def _run_loader(tmp_path, home, code, nightly="1", gmsh_python=None, setting=None):
     """Run code in a fresh Python with a fake HOME (settings.json from setting)."""
     if setting:
-        cfg = home / ".config" / "kicad_thermal"
+        cfg = home / ".config" / "kitherm"
         cfg.mkdir(parents=True, exist_ok=True)
         (cfg / "settings.json").write_text(json.dumps(setting))
     env = dict(os.environ, HOME=str(home), KT_GMSH_NIGHTLY=nightly, KT_FIND_EXISTING="0", PYTHONPATH=str(ROOT))
@@ -200,7 +200,7 @@ def test_planned_says_what_the_next_build_uses(tmp_path):
     assert json.loads(_run_loader(tmp_path, home, code, nightly="0", gmsh_python=g5)[0]) == {}
     p = json.loads(_run_loader(tmp_path, home, code, gmsh_python=g5)[0])
     assert p["version"] == "5.0.0" and p["source"].startswith("your own Gmsh 5 (GMSH_PYTHON")
-    nightly = home / ".cache" / "kicad_thermal" / "fetched" / "gmsh-nightly"
+    nightly = home / ".cache" / "kitherm" / "fetched" / "gmsh-nightly"
     _fake_gmsh(nightly, "5.0.0")
     (nightly / ".ok").write_text(json.dumps(dict(version="5.0.0", build="20261201", fetched=0)))
     p = json.loads(_run_loader(tmp_path, home, code, gmsh_python=g5)[0])

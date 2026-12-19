@@ -18,7 +18,7 @@ on SPARTA's GitHub releases.
 | `LICENSE-THIRD-PARTY` | SPARTA's summary of what in it is third-party |
 
 When KiTherm fetches SPARTA, it puts these files next to the copy
-(`~/.cache/kicad_thermal/fetched/sparta-solver-0.3.9/SPARTA-*`).
+(`~/.cache/kitherm/fetched/sparta-solver-0.3.9/SPARTA-*`).
 
 ## SPARTA's source
 

@@ -89,20 +89,20 @@ kitherm env
   4. every other Python on your PATH. Only `gmsh.py` or the `sparta` folder
      is linked, never that Python's other packages.
 
-  Where each was found is remembered in `~/.cache/kicad_thermal/found.json`;
+  Where each was found is remembered in `~/.cache/kitherm/found.json`;
   `kitherm setup` searches again.
 - **SPARTA comes with KiTherm.** When none of the places above has it,
   KiTherm fetches the SPARTA that comes with it by itself, the first time it
   starts: the pinned wheel for your computer (SPARTA 0.3.9) from this
   KiTherm release's assets on GitHub, else from PyPI, checked against the
-  sha256 KiTherm pins, and unpacked into `~/.cache/kicad_thermal/fetched/`
+  sha256 KiTherm pins, and unpacked into `~/.cache/kitherm/fetched/`
   with SPARTA's licence and notices. Nothing is installed into Python. An
   update to a KiTherm that pins a newer SPARTA fetches that one the same
   way. `KT_SPARTA_AUTOFETCH=0` (or `"sparta_autofetch": false` in
   settings.json) turns this off.
 - **Missing Gmsh?** `kitherm setup` downloads the pinned wheel from PyPI
   (Gmsh 4.15.2), checks its sha256, and unpacks it into
-  `~/.cache/kicad_thermal/fetched/` (and fetches SPARTA too, if it is still
+  `~/.cache/kitherm/fetched/` (and fetches SPARTA too, if it is still
   missing). The start page has a *Fetch Gmsh* button, and *Settings › Tool
   locations* a *Fetch SPARTA* one.
   - **Linux ARM:** there is no Gmsh download, so use `apt install
@@ -121,7 +121,7 @@ By hand: install the newer release over it, with its tag from the
 `uv tool install --force "kitherm @ git+https://github.com/samerps/KiTherm@vX.Y.Z"`
 (add your extras, such as `[all]`). For the latest development version,
 leave out `@vX.Y.Z`. **Remove:** `uv tool uninstall kitherm`,
-and delete `~/.cache/kicad_thermal/fetched/`.
+and delete `~/.cache/kitherm/fetched/`.
 
 An installed copy has no `examples/`, `case_studies/` or slide decks of its own: the Case
 Studies page lists the decks from the GitHub repository and opens them there
@@ -272,9 +272,9 @@ one per platform, for any Python 3.9 or newer; nothing to compile:
 3. In the app: Settings › Tool locations › **SPARTA**: the path of the
    `.whl` (or of a folder of wheels: the one for this computer, newest
    version, is picked). Save, restart the tool. Or put the wheel in
-   `~/.config/kicad_thermal/wheels/`, or set `KT_SPARTA_PATH`.
+   `~/.config/kitherm/wheels/`, or set `KT_SPARTA_PATH`.
 
-The tool unpacks the wheel once into `~/.cache/kicad_thermal/wheels/` and
+The tool unpacks the wheel once into `~/.cache/kitherm/wheels/` and
 loads it from there (`sparta_loader.py`); Homebrew's Python is not touched,
 so no `--break-system-packages`. A wheel for another platform is refused
 with a clear message. To update, point it at the newer wheel.
