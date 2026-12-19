@@ -112,6 +112,21 @@ jobs:
           python packaging/smoke_test.py --root "$dir" --work "$env:RUNNER_TEMP\smoke"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item "$env:RUNNER_TEMP\smoke\smoke_report.json" out/smoke_report.json
+          # the Start menu shortcut: pythonw.exe (no console) with boot.py, started the way a user starts it
+          $lnk = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter "KiTherm*.lnk" | Select-Object -First 1
+          if (-not $lnk) { throw "no KiTherm shortcut in the Start menu" }
+          $sc = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk.FullName)
+          "shortcut: $($sc.TargetPath) $($sc.Arguments)"
+          if ($sc.TargetPath -ne "$dir\python\pythonw.exe" -or $sc.Arguments -notlike "*boot.py*") { throw "unexpected shortcut" }
+          $p = Start-Process -FilePath $sc.TargetPath -ArgumentList "$($sc.Arguments) --no-browser --port 8830" -WorkingDirectory $sc.WorkingDirectory -PassThru
+          $ok = $false
+          foreach ($i in 1..60) {
+            Start-Sleep -Milliseconds 500
+            try { Invoke-RestMethod http://127.0.0.1:8830/api/env -TimeoutSec 5 | Out-Null; $ok = $true; break } catch {}
+          }
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          if (-not $ok) { Get-Content "$env:LOCALAPPDATA\KiTherm\logs\*" -ErrorAction SilentlyContinue; throw "the shortcut did not start the KiTherm server" }
+          "shortcut start: server answered after $([math]::Round($i * 0.5, 1)) s"
           $unins = Get-Item "$dir\unins*.exe"
           Start-Process -FilePath $unins.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES" -Wait
       - name: Sizes

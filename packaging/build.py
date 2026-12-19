@@ -193,7 +193,7 @@ def build_runtime(wheel: Path, stage: Path, work: Path) -> dict:
     version = wheel.name.split("-")[1]
     info = dict(runtime=RUNTIME["runtime"], python=RUNTIME["python"], platform=target(), kitherm=version,
                 built=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                lock_sha256=hashlib.sha256(LOCK.read_bytes()).hexdigest())
+                lock_sha256=hashlib.sha256(LOCK.read_bytes().replace(b"\r\n", b"\n")).hexdigest())  # same on every OS
     (root / MARKER).write_text(json.dumps(info, indent=1) + "\n")
     shutil.copy2(HERE / "boot.py", stage / "boot.py")
     licences(root, stage / "licenses")
