@@ -98,7 +98,8 @@ def test_receipt(tmp_path):
     r = U.read_receipt(f)
     assert r["extras"] == ["all", "report"] and r["python"] == "3.12"
     assert r["launcher"] == "/home/u/.local/bin/kitherm" and r["git"].startswith("https://github.com/")
-    assert U.spec("v0.4.0", r["extras"]) == f"kitherm[all,report] @ git+{U.REPO_URL}@v0.4.0"
+    wheel = f"{U.REPO_URL}/releases/download/v0.4.0/kitherm-0.4.0-py3-none-any.whl"
+    assert U.spec("v0.4.0", r["extras"]) == f"kitherm[all,report] @ {wheel}"
 
 
 def test_install_info_uv(tmp_path, monkeypatch):
@@ -110,9 +111,26 @@ def test_install_info_uv(tmp_path, monkeypatch):
     monkeypatch.setattr(U, "find_uv", lambda: "/usr/bin/uv")
     i = U.install_info("v0.4.0")
     assert i["kind"] == "uv" and i["can_update"]
-    assert i["command"] == ["/usr/bin/uv", "tool", "install", "--force", f"kitherm[all,report] @ git+{U.REPO_URL}@v0.4.0"]
+    wheel = f"{U.REPO_URL}/releases/download/v0.4.0/kitherm-0.4.0-py3-none-any.whl"
+    assert i["command"] == ["/usr/bin/uv", "tool", "install", "--force", f"kitherm[all,report] @ {wheel}"]
     monkeypatch.setattr(U, "find_uv", lambda: None)
     assert not U.install_info("v0.4.0")["can_update"]
+
+
+def test_install_info_uv_from_wheel(tmp_path, monkeypatch):
+    """Installed from a release's wheel (uv records its url): updates by itself too;
+    from anywhere else it shows the command instead."""
+    rc = tmp_path / "uv-receipt.toml"
+    monkeypatch.setattr(U, "find_receipt", lambda pkg=None: rc)
+    monkeypatch.setattr(U, "find_uv", lambda: "/usr/bin/uv")
+    wheel = f"{U.REPO_URL}/releases/download/v0.4.0/kitherm-0.4.0-py3-none-any.whl"
+    rc.write_text(f'[tool]\nrequirements = [{{ name = "kitherm", url = "{wheel}" }}]\n')
+    assert U.read_receipt(rc)["url"] == wheel and U.read_receipt(rc)["git"] is None
+    i = U.install_info("v0.5.0")
+    assert i["can_update"] and i["command"][-1] == f"kitherm @ {U.wheel_url('v0.5.0')}"
+    assert U.wheel_url("v0.5.0").endswith("/releases/download/v0.5.0/kitherm-0.5.0-py3-none-any.whl")
+    rc.write_text('[tool]\nrequirements = [{ name = "kitherm", url = "https://example.com/kitherm-0.4.0-py3-none-any.whl" }]\n')
+    assert not U.install_info("v0.5.0")["can_update"]
 
 
 def test_install_info_checkout():

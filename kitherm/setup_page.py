@@ -76,8 +76,10 @@ def install_steps(names: list[str], exe: str | None = None) -> tuple[list[tuple[
         notes = ["Then start KiTherm again. Already have a Python with them that isn't on your PATH (conda, a "
                  "virtual environment)? Point KiTherm at it: kitherm setup --python /path/to/python3."]
         if (Path(sys.prefix) / "uv-receipt.toml").is_file():
+            from .update import spec
+            from .version import __version__
             notes.append('Or let uv put everything into KiTherm\'s own environment: '
-                         'uv tool install --force "kitherm[all] @ git+https://github.com/samerps/KiTherm"')
+                         f'uv tool install --force "{spec("v" + __version__, ["all"])}"')
         if gm and not sys.platform.startswith(("darwin", "linux")):
             notes.append("Gmsh: KiTherm fetches it (kitherm setup) once NumPy is there.")
         return steps, notes
@@ -321,7 +323,7 @@ def serve(missing: list[dict], path=None, port=8765, open_browser=True):
                     path = ""
                 d = pyenv.probe(path) if path else None
                 if not d:
-                    msg = f"{path or 'that'} is not a Python 3.9 or newer that runs"
+                    msg = f"{path or 'that'} is not a Python 3.10 or newer that runs"
                 elif not (d["numpy"] and d["scipy"]):
                     msg = f"{path} (Python {d['version']}) has no " + " or ".join(k for k in ("numpy", "scipy") if not d[k])
                 else:

@@ -439,7 +439,7 @@ def cmd_setup(python=None):
     if python:
         d = pyenv.probe(os.path.expanduser(python))
         if not d:
-            sys.exit(f"{python} is not a Python 3.9 or newer that runs")
+            sys.exit(f"{python} is not a Python 3.10 or newer that runs")
         if not (d["numpy"] and d["scipy"]):
             sys.exit(f"{python} (Python {d['version']}) has no " + " or ".join(k for k in ("numpy", "scipy") if not d[k])
                      + f": install them for it first ({pyenv.install_hint(python)})")
@@ -495,7 +495,9 @@ def env_report(e: dict) -> str:
     import importlib.util
     from pathlib import Path
     uv = (Path(sys.prefix) / "uv-receipt.toml").is_file()          # installed with `uv tool install`
-    uv_fix = 'uv tool install --force "kitherm[all] @ git+https://github.com/samerps/KiTherm"'
+    from .update import spec
+    from .version import __version__
+    uv_fix = f'uv tool install --force "{spec("v" + __version__, ["all"])}"'
     pip_ = f"{sys.executable} -m pip install"
     rows = []
 

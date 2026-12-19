@@ -78,6 +78,10 @@ what CI runs.
   palette-quantised PNGs band. Renders, screenshots and charts can be
   quantised or JPEG.
 - Aim for under ~500 KB an image; 1400–2000 px wide is plenty.
+- Before committing, run `python manual/tools/shrink_media.py` (the new and
+  changed PNGs and PDFs, lossless; `--quantise` for screenshots, renders and
+  charts; `--jpeg` for the photos in a deck). CI fails a picture over 1 MB
+  or any other file over 3 MB (`tests/test_media_sizes.py`).
 
 ## Screenshots of the app
 

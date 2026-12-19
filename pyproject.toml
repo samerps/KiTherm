@@ -9,7 +9,7 @@ description = "KiTherm: steady-state 3D thermal simulation of KiCad boards, set 
 readme = "README.md"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 # No required dependencies: KiTherm is pure Python and runs on a Python of
 # yours, using its packages. Installed with `uv tool install`, it switches by
 # itself to the Python that has NumPy and SciPy (pyenv.py: your choice in

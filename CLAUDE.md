@@ -47,6 +47,12 @@ list decks (Sam, Dec 2026). Open the page to check it.
   opening a new PR (stacked or not).
 - No build stamp to commit: `kitherm/build.json` is written when the package
   is built (setup.py) and is git-ignored.
+- **Keep the repository small** (every clone downloads every version of
+  every file, for good). Before committing pictures or a deck, run
+  `python manual/tools/shrink_media.py` (lossless; `--quantise` for
+  screenshots, renders and charts, never colour-map plots; `--jpeg` for
+  the photos in a deck). `tests/test_media_sizes.py` caps a picture at
+  1 MB and any other file at 3 MB.
 - **Blender renders:** Cycles render defaults (unless the user asks otherwise): **64 samples**, adaptive sampling with a **noise threshold of 0.1**, **denoising on the GPU** (OpenImageDenoise, `denoising_use_gpu`), and **Persistent Data** on (`render.use_persistent_data`).
 - **Videos:** their sources live in `docs/videos/` (the scripts in `docs/videos/tools/`); **no mp4 video is ever committed** (Sam, Dec 2026): finished videos go on YouTube, drafts and renders stay outside Git, no Git LFS. `.gitignore` ignores every `*.mp4` except the short silent docs clips in `manual/assets/media/`. Every
   voiced video uses the approved voice and pace in `docs/videos/voice.json`: Piper **en_GB-cori-high** (Cori,

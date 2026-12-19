@@ -80,7 +80,7 @@ def _candidates() -> list[str]:
 _PROBE = ("import sys, importlib.util as u; "
           "f = lambda m: u.find_spec(m) is not None; "
           "z = f('zstandard') or sys.version_info >= (3, 14); "
-          "print(sys.version.split()[0], f('numpy'), f('scipy'), z, sys.version_info >= (3, 9))")
+          "print(sys.version.split()[0], f('numpy'), f('scipy'), z, sys.version_info >= (3, 10))")
 _probe_cache: dict = {}
 
 

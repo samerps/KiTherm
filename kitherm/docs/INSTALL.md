@@ -8,7 +8,7 @@ nothing more to install. You need:
 
 | Tool | What for | Required |
 |---|---|---|
-| Python 3.9 or newer, yours | runs the tool and its web interface | yes |
+| Python 3.10 or newer, yours | runs the tool and its web interface | yes |
 | NumPy, in that Python | all the number crunching | yes |
 | SciPy, in that Python | the built-in solver, the default | yes |
 | Gmsh (its Python module) | geometry and meshing (found anywhere on the computer, else fetched by KiTherm) | yes |
@@ -44,11 +44,11 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 Or `brew install uv` on macOS. Open a new terminal so that `uv` and the tools
 it installs are on your PATH (`uv tool update-shell` adds them if not).
 
-**Install KiTherm** (about 2 MB, KiTherm only; git is needed for the GitHub
-address):
+**Install KiTherm** (under 1 MB: the wheel attached to the release, KiTherm
+only; no git needed):
 
 ```bash
-uv tool install "kitherm @ git+https://github.com/samerps/KiTherm@v0.4.0"
+uv tool install "kitherm @ https://github.com/samerps/KiTherm/releases/download/v0.4.0/kitherm-0.4.0-py3-none-any.whl"
 ```
 
 **Your Python needs NumPy and SciPy, and Gmsh needs to be installed:**
@@ -110,7 +110,7 @@ kitherm env
   - **`KT_FIND_EXISTING=0`** uses only your settings, the Python KiTherm runs
     on, and the fetched copies.
 - **Rather have uv bring everything?**
-  `uv tool install "kitherm[all] @ git+https://github.com/samerps/KiTherm@v0.4.0"`
+  `uv tool install "kitherm[all] @ https://github.com/samerps/KiTherm/releases/download/v0.4.0/kitherm-0.4.0-py3-none-any.whl"`
   puts NumPy, SciPy, zstandard, Gmsh, SPARTA and matplotlib into KiTherm's
   own environment, and KiTherm then runs there.
 
@@ -118,9 +118,10 @@ kitherm env
 *Settings › Updates › Update and restart* installs it (or `kitherm update`).
 By hand: install the newer release over it, with its tag from the
 [release notes](https://github.com/samerps/KiTherm/blob/main/CHANGELOG.md):
-`uv tool install --force "kitherm @ git+https://github.com/samerps/KiTherm@vX.Y.Z"`
+`uv tool install --force "kitherm @ https://github.com/samerps/KiTherm/releases/download/vX.Y.Z/kitherm-X.Y.Z-py3-none-any.whl"`
 (add your extras, such as `[all]`). For the latest development version,
-leave out `@vX.Y.Z`. **Remove:** `uv tool uninstall kitherm`,
+`uv tool install --force "kitherm @ git+https://github.com/samerps/KiTherm"`
+(this one fetches the whole git history, over 100 MB). **Remove:** `uv tool uninstall kitherm`,
 and delete `~/.cache/kitherm/fetched/`.
 
 An installed copy has no `examples/`, `case_studies/` or slide decks of its own: the Case
@@ -378,7 +379,7 @@ python -m pip install psutil
 
 | Problem | What to do |
 |---|---|
-| *Python 3.9.6, numpy missing* (macOS) | The tool was started with macOS's built-in `/usr/bin/python3`: `/usr/bin` came before `/opt/homebrew/bin` in PATH (a terminal opened before Homebrew's setup ran, e.g. an old VS Code terminal). The tool now switches to Homebrew's Python by itself when it has numpy. Check with `which -a python3`; open a new terminal, or start it with `/opt/homebrew/bin/python3 -m kitherm`. |
+| *Python 3.9.6, numpy missing* (macOS) | The tool was started with macOS's built-in `/usr/bin/python3` (Python 3.9.6, older than the 3.10 KiTherm needs): `/usr/bin` came before `/opt/homebrew/bin` in PATH (a terminal opened before Homebrew's setup ran, e.g. an old VS Code terminal). The tool now switches to Homebrew's Python by itself when it has numpy. Check with `which -a python3`; open a new terminal, or start it with `/opt/homebrew/bin/python3 -m kitherm`. |
 | *Gmsh not found* | Install Gmsh for the Python you start the tool with (section 1), or set the Gmsh folder in Tool locations. A Homebrew Gmsh is found under `/opt/homebrew` or `/usr/local`. |
 | *Elmer not found* | Set the Elmer `bin` folder in Tool locations, or put `ElmerSolver` on the PATH and restart the app. |
 | Embedded 3D models are not read | Install `zstandard` (`python3 -m pip install zstandard`); without it those parts keep their estimated size. |

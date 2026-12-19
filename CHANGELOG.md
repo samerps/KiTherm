@@ -3,7 +3,7 @@
 KiTherm's releases, newest first. Each release is a tag (`vX.Y.Z`) and a
 [GitHub release](https://github.com/samerps/KiTherm/releases) with the wheel
 and source archive attached. Install a release with
-`uv tool install "kitherm @ git+https://github.com/samerps/KiTherm@vX.Y.Z"`.
+`uv tool install "kitherm @ https://github.com/samerps/KiTherm/releases/download/vX.Y.Z/kitherm-X.Y.Z-py3-none-any.whl"`.
 
 KiTherm is in early development: results, project files and the command line
 may still change between releases.
@@ -13,6 +13,18 @@ Documentation: <https://samerps.github.io/KiTherm/>. Videos: the
 [`docs/videos`](https://github.com/samerps/KiTherm/tree/main/docs/videos).
 
 ## Unreleased (0.4.1)
+
+Changed:
+
+- **Installs and updates fetch the release's wheel (under 1 MB)**, not the
+  git repository: `uv tool install "kitherm @ git+…@vX.Y.Z"` downloaded the
+  whole history, over 100 MB, for a 1 MB package. *Update and restart*
+  installs the new release's wheel; copies installed from git still update
+  by themselves.
+- **KiTherm needs Python 3.10 or newer.** Python 3.9 has been end-of-life
+  since October 2025, and CI now tests 3.10 and 3.13. macOS's built-in
+  `python3` (3.9.6, from the Command Line Tools) was never the one to use:
+  KiTherm switches to Homebrew's Python when it has NumPy.
 
 New:
 
