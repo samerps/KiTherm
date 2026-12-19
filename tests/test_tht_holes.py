@@ -231,7 +231,7 @@ def test_tht_near_side_solder_inside_the_pad(tmp_path, monkeypatch):
     att = {}
     full = model.FILLET_INSET
     for inset in (0.0, full):
-        monkeypatch.setattr(model, "FILLET_INSET", inset)
+        monkeypatch.setattr(model.solder, "FILLET_INSET", inset)     # where _solder reads it
         out = tmp_path / f"out_{inset}"
         model.build(_project(bf, "builtin"), out_dir=out, log=lambda m: None)
         att[inset] = json.loads((out / "model.json").read_text())["volumes"]["att_Q1"]["cad_volume_mm3"]

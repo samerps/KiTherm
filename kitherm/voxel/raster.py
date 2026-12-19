@@ -222,7 +222,7 @@ def _poly_m(pts, cx, cy):
 
 
 def copper_polygons(board, proj):
-    """{layer: [loops ...]} in KiCad mm, following model.py's built-in reader."""
+    """{layer: [loops ...]} in KiCad mm, following model/construct.py's built-in reader (_copper)."""
     from .. import kicad, project as P
     geo = proj.get("geometry") or {}
     keep = P.selected_nets(proj, board)
@@ -306,7 +306,7 @@ def layout(proj, board=None, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e-3
         if src.get("contact") != "pads" or not pads:
             pads = [outline]
             fill_pads = [outline]
-        else:                       # the mesh method's rule (model.py): only pads on nets left out lack copper
+        else:                       # the mesh method's rule (model/construct.py): only pads on nets left out lack copper
             keep = P.selected_nets(proj, board)
             fill_pads = [_poly_m(pts, cx, cy) for p in fp.pads if top_cu in p.layers and keep is not None
                          and p.net not in keep and kicad.pad_solderable(p)
@@ -525,7 +525,7 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
                 fill[k][sel] = fa[sel]
                 att[k] = sel
             # where no copper lies under the attach, it reaches down through the
-            # outer copper level to the laminate (as model.py does for box sources)
+            # outer copper level to the laminate (as model/construct.py does for box sources)
             L = lv[-1] if up else lv[0]
             if L["type"] == "copper" and sd["fill_pads"]:
                 cu = [[_poly_m(lp, cx, cy) for lp in loops] for loops in cu_polys.get(L["name"], [])]
@@ -578,7 +578,7 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
                   timings=dict(read_grid=t1 - t0, vias=t2 - t1, copper=t3 - t2, sources=t4 - t3, total=t4 - t0))
 
 
-REGION_MARGIN = 0.5      # mm: a part this close to the region still counts as inside (model.py's rule)
+REGION_MARGIN = 0.5      # mm: a part this close to the region still counts as inside (model/frame.py's rule)
 
 
 def extent(proj, board):
@@ -590,7 +590,7 @@ def extent(proj, board):
 
 def crop_region(proj, board, log=print):
     """(region, left_out) for geometry.region, as the mesh method takes it
-    (model.py): the rectangle [x0, y0, x1, y1] in board mm, kept within the
+    (model/frame.py): the rectangle [x0, y0, x1, y1] in board mm, kept within the
     board's box; heat sources whose body lies wholly outside it (by more than
     0.5 mm) are left out, with their heat; a part that crosses an edge is cut
     there (its heat stays in the part inside). (None, []) without a region."""

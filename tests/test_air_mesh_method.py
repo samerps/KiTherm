@@ -1,4 +1,4 @@
-"""Forced and still air on the mesh method (airbox.py, flow.py, airflow.py,
+"""Forced and still air on the mesh method (airbox/, flow.py, airflow.py,
 airview.py), on the small smoke-test board (kt_project.py): a coarse air box,
 SPARTA's (or SciPy's) own flow solver, no Elmer.
 
@@ -182,7 +182,7 @@ def test_still_air_that_does_not_settle_keeps_no_results(tmp_path, monkeypatch):
     d = P.output_dir(proj) / "still"
     d.mkdir(parents=True)
     (d / "results.json").write_text("{}")                         # an older run's
-    monkeypatch.setattr(airbox, "BUOY_OWN_MAX_IT", (2, 2))
+    monkeypatch.setattr(airbox.loop, "BUOY_OWN_MAX_IT", (2, 2))     # where the loop reads it
     with pytest.raises(airbox.FlowNotSettled) as e:
         airbox.run_board_loop(proj, "still", log=log)
     assert "did not settle" in str(e.value)

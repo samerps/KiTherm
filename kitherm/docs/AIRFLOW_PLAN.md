@@ -5,7 +5,7 @@ Status (all merged into main):
   the convection-diffusion solve in `fem.py`) and its verification study,
   `case_studies/airflow_verification`.
 - **Phase 2 done** (#27): the air box around a real board
-  (`kitherm/airbox.py`), its mesh and tiles, the flow solved once and
+  (`kitherm/airbox/`), its mesh and tiles, the flow solved once and
   cached, a one-way air check against a solved board case, and
   `python -m kitherm airflow`. It has run on the 4-layer buck DC-DC board and the gate
   driver. The mesh recipe comes from checks H and I in the study.
@@ -209,6 +209,6 @@ cache, separate from the board mesh.
 | `kitherm/airflow.py` | Board air geometry, board tiling, the loop on a real case, resampling |
 | `kitherm/elmer.py`, `fem.py` | Tiled Robin BCs from the loop (the SIF writer already supports per-boundary h and T_ext) |
 | `kitherm/project.py` | `airflow` defaults and validation, fingerprint |
-| `kitherm/server.py` | Airflow job stage (same process group, memory guard and Stop), API for the air blob and the h map |
+| `kitherm/server/` | Airflow job stage (same process group, memory guard and Stop), API for the air blob and the h map |
 | `kitherm/__main__.py` | `run --airflow` |
 | `kitherm/web/` | Airflow settings, box preview, Results additions (air sections, h map) |

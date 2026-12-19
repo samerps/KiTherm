@@ -527,8 +527,8 @@ def _levels(b):
 
 def board_levels_holes(proj: dict, with_pth: bool = False):
     """(levels, holes) from the board file and the project's stack-up
-    overrides, as model.py builds them (levels bottom to top; holes with the
-    dielectric span between their outer lands). Filtered as model.py does:
+    overrides, as model/construct.py builds them (levels bottom to top; holes with the
+    dielectric span between their outer lands). Filtered as model/construct.py does:
     no holes with vias off, only the nets modelled, only inside the region.
     with_pth: each hole gets a sixth item, True for a component's plated hole."""
     from . import project as P

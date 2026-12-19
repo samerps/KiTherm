@@ -739,7 +739,7 @@ function attachPanZoom(el, svg) {
 
 // ------------------------------------------------------------------ step 2
 function fpByRef(ref) { return S.data.board.footprints.find((f) => f.ref === ref); }
-// heat sources whose body lies wholly outside the region (model.py leaves them
+// heat sources whose body lies wholly outside the region (model/frame.py leaves them
 // out: not meshed, no heat), with the same 0.5 mm margin
 function sourcesOutside(r = S.proj.geometry?.region) {
   if (!r) return [];
@@ -981,7 +981,7 @@ function renderStep2() {
 }
 
 // ------------------------------------------------------------------ step 3
-// every hole the model builds as a via prism (model.py: board vias, then the footprints' plated
+// every hole the model builds as a via prism (model/construct.py: board vias, then the footprints' plated
 // holes from F.Cu to B.Cu), filtered as the model is (vias on, nets modelled, region), grouped by
 // drill, span and what it is; most common first. viaSizes.skipped: holes left out, and why.
 function viaSizes() {

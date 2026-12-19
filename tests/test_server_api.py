@@ -1,4 +1,4 @@
-"""The app's HTTP API (server.py), end to end over a real socket: the server
+"""The app's HTTP API (kitherm/server/), end to end over a real socket: the server
 on a free port of 127.0.0.1, a small solved project (kt_project.py), and a
 call to each endpoint the web app uses (GET and POST), checking the status,
 the content type and the main fields. One job runs through the Job queue
@@ -100,7 +100,7 @@ def test_page_and_static_files(app):
     code, ctype, _ = app.call("/app.js")
     assert code == 200 and "javascript" in ctype
     assert app.call("/nothing.here")[0] == 404
-    assert app.call("/../server.py")[0] == 404                       # nothing outside web/
+    assert app.call("/../server/handler.py")[0] == 404                       # nothing outside web/
 
 
 def test_decks(app):
