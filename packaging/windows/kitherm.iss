@@ -27,9 +27,9 @@ SetupIconFile=..\icons\kitherm.ico
 UninstallDisplayIcon={app}\kitherm.ico
 UninstallDisplayName=KiTherm
 LicenseFile=..\..\LICENSE
-Compression=lzma2/ultra64
+Compression=lzma2/ultra
 SolidCompression=yes
-LZMANumBlockThreads=4
+LZMANumBlockThreads=2
 WizardStyle=modern
 CloseApplications=yes
 

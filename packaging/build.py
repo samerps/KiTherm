@@ -208,8 +208,9 @@ def size_report(stage: Path, out: Path, info: dict, packages: dict) -> dict:
             continue
         key = re.sub(r"(\.libs|\.dylibs)$", "", p.name.split(".")[0]).lower()
         parts[key] = parts.get(key, 0) + du(p)
-    lib = stage / "python" / "lib"
-    gmsh_lib = sum(du(f) for f in lib.glob("*gmsh*")) if lib.is_dir() and os.name != "nt" else 0
+    # Gmsh's library lands outside site-packages (lib/ or Lib/, bin/): count it with Gmsh
+    gmsh_lib = sum(f.stat().st_size for f in (stage / "python").rglob("*gmsh*")
+                   if f.is_file() and not f.is_symlink() and sp not in f.parents)
     if gmsh_lib:
         parts["gmsh"] = parts.get("gmsh", 0) + gmsh_lib
     total = du(stage)
