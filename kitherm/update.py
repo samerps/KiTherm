@@ -21,6 +21,8 @@ Installing depends on how KiTherm was installed:
          same board and port.
   git    a clone: ``git pull`` is shown, not run (it is your checkout).
   pip    anything else: the pip command is shown.
+  app    the standalone app (kitherm/runtime.py): a link to download the
+         new app is shown.
 
 ``kitherm update --check`` and ``kitherm update`` do the same from the
 command line.
@@ -186,6 +188,10 @@ def spec(tag: str, extras: list[str] | None = None) -> str:
 def install_info(tag: str = "vX.Y.Z") -> dict:
     """How this copy was installed, whether KiTherm can update it by itself,
     and the command (shown to the user when it can't)."""
+    from . import runtime
+    if runtime.standalone():       # the app: a new version comes as a new download of the app
+        return dict(kind="app", can_update=False, why="the KiTherm app: download the new version",
+                    command=[], command_text=runtime.DOWNLOAD_URL, url=runtime.DOWNLOAD_URL)
     receipt = find_receipt()
     if receipt:
         r = read_receipt(receipt)
@@ -359,7 +365,11 @@ def main(argv: list[str]) -> int:
     print(f"KiTherm {lt['tag']} is available (you have {__version__}): {lt['url']}")
     cmd_text = install_info(lt["tag"])["command_text"]
     if only_check:
-        print(f"Update: kitherm update   (runs: {cmd_text})" if info["can_update"] else f"Update: {cmd_text}")
+        print(f"Update: kitherm update   (runs: {cmd_text})" if info["can_update"]
+              else f"Download the new app: {cmd_text}" if info["kind"] == "app" else f"Update: {cmd_text}")
+        return 1
+    if info["kind"] == "app":
+        print(f"Download the new KiTherm app: {cmd_text}")
         return 1
     if not info["can_update"]:
         print(f"KiTherm can't update this copy by itself ({info['why']}). Run:\n  {cmd_text}")

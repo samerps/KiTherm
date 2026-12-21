@@ -1,0 +1,9 @@
+# What the standalone app's runtime carries besides KiTherm itself
+# (the same set as kitherm[all]). Pinned per platform in locks/ by
+#   python packaging/build.py lock
+numpy
+scipy
+zstandard
+gmsh>=4.11,<5
+sparta-solver>=0.3.9,<0.4
+matplotlib

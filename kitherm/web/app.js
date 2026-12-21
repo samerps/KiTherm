@@ -229,7 +229,9 @@ function renderUpdate() {
     h += `<p><b>KiTherm ${esc(lt.tag)}</b>${lt.date ? ` (${esc(lt.date)})` : ""} · <a href="${esc(lt.url)}" target="_blank" rel="noopener">release notes on GitHub ›</a></p>`;
     if (lt.notes) h += `<details><summary>What's new</summary><div class="notes">${esc(lt.notes)}</div></details>`;
     const cmd = (inst.command_text || "").replace("vX.Y.Z", lt.tag);
-    h += inst.can_update
+    h += inst.kind === "app"
+      ? `<p class="hint">Download the new KiTherm app from the <a href="${esc(lt.url || inst.url)}" target="_blank" rel="noopener">release page</a> and install it over this one; your settings and projects stay.</p>`
+      : inst.can_update
       ? `<div class="row tight"><button type="button" id="updGo" class="primary">Update to ${esc(lt.tag)} and restart</button>
          <span class="hint">saves the project, closes KiTherm, installs with uv and starts it again on this board; this page reloads</span></div>`
       : `<p class="hint">KiTherm can't update this copy by itself (${esc(inst.why || "?")}). Run:<br><code class="cmd">${esc(cmd)}</code></p>`;

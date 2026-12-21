@@ -193,6 +193,9 @@ def maybe_relaunch(argv: list[str]) -> None:
     first. Otherwise __main__ stops with the setup page (setup_page)."""
     if os.environ.get(SWITCHED) or os.environ.get("KT_NO_PY_SWITCH"):
         return
+    from . import runtime
+    if runtime.standalone():       # the app's own Python has everything: never leave it
+        return
     me = this_python()
     p, src = chosen_python()
     chosen_is_me = p and os.path.realpath(p) == os.path.realpath(sys.executable) and \

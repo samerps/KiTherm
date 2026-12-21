@@ -1,0 +1,6 @@
+{
+ "runtime": 1,
+ "python": "3.12.13",
+ "macos_min": "14.0",
+ "about": "runtime: raise it whenever runtime.lock or python changes (a new app download is then needed); python: the python-build-standalone version uv installs; macos_min: the oldest macOS the app runs on (NumPy's Mac wheels need 14)"
+}
