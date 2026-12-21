@@ -1,0 +1,72 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<!-- YouTube thumbnails for the step-by-step spot, 1280x720, in the spot's style: ?v=a|b|c -->
+<style>
+@font-face{font-family:KTSerif;font-weight:200 900;src:url(assets/SourceSerif4.ttf)}
+@font-face{font-family:KTSerif;font-weight:200 900;font-style:italic;src:url(assets/SourceSerif4-Italic.ttf)}
+html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:#F1EEE9;color:#1d1b18;font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased}
+.v{display:none;position:relative;width:1280px;height:720px}
+.serif{font-family:KTSerif;letter-spacing:-.015em;line-height:1.04}
+.card{position:absolute;border-radius:16px;overflow:hidden;background:#f5f6f8;border:1px solid #e6e1d9;box-shadow:0 24px 60px rgba(70,45,20,.18)}
+.card img{display:block;width:100%}
+.glow{position:absolute;border-radius:60px;filter:blur(56px);background:linear-gradient(115deg,#7a1f6e,#d4483f 35%,#f57d15 65%,#fac127)}
+.pill{position:absolute;background:#fff;border-radius:14px;border:1px solid #e6e1d9;box-shadow:0 14px 40px rgba(70,45,20,.14);
+  display:flex;align-items:center;gap:16px;padding:16px 22px;font-size:22px;font-weight:600;white-space:nowrap}
+.dot{width:26px;height:26px;border-radius:50%;flex:none;background:radial-gradient(circle,#fcffa4 0,#fac127 22%,#f57d15 45%,#d4483f 66%,rgba(122,31,110,0) 72%)}
+.it{font-style:italic;color:#fe5e06}
+</style></head><body>
+<!-- A: the title left, the exploded 3D board right -->
+<div class="v" id="a">
+  <img src="assets/kitherm-logo-horizontal.svg" style="position:absolute;left:70px;top:70px;width:330px">
+  <div class="serif" style="position:absolute;left:66px;top:200px;font-size:78px;white-space:nowrap">Your KiCad board,<br><span class="it">thermally</span><br>simulated.</div>
+  <div style="position:absolute;left:72px;bottom:70px;font-size:26px;color:#6d675f;font-weight:500">Free and open source · under a minute</div>
+  <div class="glow" style="left:740px;top:110px;width:480px;height:480px;opacity:.5"></div>
+  <div class="card" style="left:720px;top:85px;width:510px"><img src="assets/board3d_c/f_0095.jpg"></div>
+</div>
+<!-- B: the title left, the 3D temperature and its K/W right -->
+<div class="v" id="b">
+  <img src="assets/kitherm-logo-horizontal.svg" style="position:absolute;left:70px;top:70px;width:330px">
+  <div class="serif" style="position:absolute;left:66px;top:215px;font-size:88px;width:600px">From KiCad<br>to <span class="it">K/W</span>,<br>in one tool.</div>
+  <div style="position:absolute;left:72px;bottom:70px;font-size:26px;color:#6d675f;font-weight:500">Free and open source</div>
+  <div class="glow" style="left:670px;top:110px;width:540px;height:400px;opacity:.6"></div>
+  <div class="card" style="left:650px;top:80px;width:580px"><img src="assets/res3d_c/f_0040.jpg"></div>
+  <div class="pill" style="left:690px;top:560px;font-size:20px"><span class="dot"></span>Power MOSFET to the cold plate<span class="serif" style="font-size:40px;font-weight:500;margin-left:18px">8.1 K/W</span></div>
+</div>
+<!-- C: the exploded board big in the middle, a short title over it -->
+<div class="v" id="c">
+  <div class="glow" style="left:380px;top:170px;width:520px;height:500px;opacity:.55"></div>
+  <div class="card" style="left:355px;top:145px;width:570px;border-radius:18px"><img src="assets/board3d_c/f_0095.jpg"></div>
+  <div class="serif" style="position:absolute;left:0;top:34px;width:1280px;text-align:center;font-size:82px">KiCad thermal simulation</div>
+  <img src="assets/kitherm-logo-horizontal.svg" style="position:absolute;left:1010px;bottom:36px;width:230px">
+  <div class="pill" style="left:40px;bottom:40px;font-size:24px"><span class="dot"></span>in under a minute</div>
+</div>
+<!-- D: the title left, the temperature over the KiCad render right -->
+<div class="v" id="d">
+  <img src="assets/kitherm-logo-horizontal.svg" style="position:absolute;left:70px;top:70px;width:330px">
+  <div class="serif" style="position:absolute;left:66px;top:200px;font-size:78px;white-space:nowrap">Your KiCad board,<br><span class="it">thermally</span><br>simulated.</div>
+  <div style="position:absolute;left:72px;bottom:70px;font-size:26px;color:#6d675f;font-weight:500">Free and open source · under a minute</div>
+  <div class="glow" style="left:735px;top:100px;width:500px;height:480px;opacity:.55"></div>
+  <div class="card" style="left:700px;top:70px;width:560px;border-radius:14px;background:#2a2530;border:none"><img src="assets/overlay_board.png"></div>
+</div>
+<!-- E: the same board, tilted in 3D, with its K/W -->
+<div class="v" id="e">
+  <img src="assets/kitherm-logo-horizontal.svg" style="position:absolute;left:70px;top:70px;width:330px">
+  <div class="serif" style="position:absolute;left:66px;top:200px;font-size:78px;white-space:nowrap">Your KiCad board,<br><span class="it">thermally</span><br>simulated.</div>
+  <div style="position:absolute;left:72px;bottom:70px;font-size:26px;color:#6d675f;font-weight:500">Free and open source · under a minute</div>
+  <div style="position:absolute;left:640px;top:40px;width:640px;height:640px;perspective:1400px">
+    <div class="glow" style="left:80px;top:140px;width:520px;height:420px;opacity:.6"></div>
+    <div style="position:absolute;left:60px;top:70px;width:560px;transform:rotateX(38deg) rotateZ(-24deg);transform-origin:50% 50%;
+      border-radius:10px;overflow:hidden;box-shadow:0 60px 80px rgba(60,30,10,.35)"><img src="assets/overlay_board.png" style="display:block;width:100%"></div>
+  </div>
+  <div class="pill" style="left:700px;top:590px;font-size:19px;padding:12px 18px"><span class="dot"></span>Power MOSFET to the cold plate<span class="serif" style="font-size:34px;font-weight:500;margin-left:12px">8.1 K/W</span></div>
+</div>
+<!-- F: the board big, bleeding off the right, title over the canvas -->
+<div class="v" id="f">
+  <div style="position:absolute;left:560px;top:-40px;width:820px;height:800px;overflow:hidden">
+    <img src="assets/overlay_board.png" style="position:absolute;left:0;top:-20px;width:860px">
+    <div style="position:absolute;inset:0;background:linear-gradient(90deg,#F1EEE9 0%,rgba(241,238,233,.85) 12%,rgba(241,238,233,0) 38%)"></div>
+  </div>
+  <img src="assets/kitherm-logo-horizontal.svg" style="position:absolute;left:70px;top:70px;width:330px">
+  <div class="serif" style="position:absolute;left:66px;top:200px;font-size:84px;white-space:nowrap">Your KiCad<br>board,<br><span class="it">thermally</span><br>simulated.</div>
+</div>
+<script>document.getElementById(new URLSearchParams(location.search).get("v")||"a").style.display="block";</script>
+</body></html>

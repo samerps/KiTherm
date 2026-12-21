@@ -8,7 +8,8 @@ status lines, a soft glow under the key screen); the colours, type, mark and mus
 Draft 1 (12 Dec 2026): 50 s, 1920×1080. Draft 2 (12 Dec): 55 s, adds two real 3D views (the board in 3D with
 its layers exploding, and the 3D temperature, both slowly orbiting) and a 4:5 cut (1080×1350, LinkedIn and
 Instagram feeds) from the same stage (`?fmt=45`). Draft 4 (12 Dec): the final logo (the horizontal logo over the title,
-the stacked logo on the end card). 24 fps. Not committed (no mp4 in the repository).
+the stacked logo on the end card). Draft 5 (13 Dec): 30 fps (the house frame rate from now on; the 3D orbits
+re-taken as 120 frames). Not committed (no mp4 in the repository).
 
 ## Scenes (stage.html, `S`)
 
@@ -43,24 +44,27 @@ cp ../../logo/kitherm-logo-horizontal.svg ../../logo/kitherm-logo.svg assets/   
 curl -L -o assets/SourceSerif4.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/sourceserif4/SourceSerif4%5Bopsz,wght%5D.ttf"
 curl -L -o assets/SourceSerif4-Italic.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/sourceserif4/SourceSerif4-Italic%5Bopsz,wght%5D.ttf"
 # 3. frames, music, video
-node record.js stage.html /tmp/frames --fmt 169          # or --fmt 45 for 4:5; 1325 frames, about 90 s
+node record.js stage.html /tmp/frames --fmt 169          # or --fmt 45 for 4:5; 1656 frames, about 2 min
 python make_bed.py /tmp/bed.wav /tmp/frames/cues.json    # the music, cued from the stage's CUES
-ffmpeg -framerate 24 -i /tmp/frames/f_%05d.jpg -i /tmp/bed.wav -c:v libx264 -crf 18 -pix_fmt yuv420p \
+ffmpeg -framerate 30 -i /tmp/frames/f_%05d.jpg -i /tmp/bed.wav -c:v libx264 -crf 18 -pix_fmt yuv420p \
   -c:a aac -b:a 192k -shortest -movflags +faststart kitherm_step_spot.mp4
 ```
 
 `node record.js stage.html out --stills 2.6,18.5` writes single frames; `?t=12.3` on stage.html shows
 one frame in a browser. `styleframes.html?v=b` (4:5, "Do thermal vias matter?") and `?v=c` (the same
 results on the app's navy) are the two other concepts' styleframes (`v=b` also needs
-`assets/true_plated.png`, the vias short's true-scale section, and `wordmark_light.png` from `../tools/brand.py`).
+`assets/true_plated.png`, the vias short's true-scale section).
 
 ## Files
 
 - `stage.html`: every element and its keyframes; `seek(t)` sets the whole frame (no CSS animation, so
   each frame is exact).
-- `record.js`: Playwright, steps t at 24 fps and screenshots each frame.
+- `record.js`: Playwright, steps t at 30 fps and screenshots each frame.
 - `make_bed.py`: the music (104 BPM, F major, electric-piano pad, marimba pluck, soft pulse) and the
   whooshes, clicks and chime, cued to the same scene times. Synthesized here, free to use.
+- `thumbnail.html`: the YouTube thumbnails (`?v=a` to `f`; d to f use `assets/overlay_board.png`, the top-surface
+  temperature laid over a `kicad-cli pcb render --side top --quality high` of the board, lined up on the
+  mounting holes).
 - `grab_cards.js`, `crop.py`: the app cards (light theme, 2x) from a running UI.
-- `grab_3d.js`: the two 3D orbits (96 frames each, the mouse dragging the view; the board's explode slider
+- `grab_3d.js`: the two 3D orbits (120 frames each, 30 fps, the mouse dragging the view; the board's explode slider
   rises in the middle), played back by `orbit()` in stage.html.

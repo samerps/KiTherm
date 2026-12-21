@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<!-- KiTherm 0.4.0 release spot (the voxel method), in the step-by-step spot's style. Same engine as stage.html:: one HTML stage, every frame set by seek(t) (deterministic, no CSS animation).
+     record.js steps t at 30 fps and screenshots each frame. Assets are crops of the real app (light theme).
+     ?fmt=169 (1920x1080, YouTube, the default) or ?fmt=45 (1080x1350, LinkedIn / Instagram feed). -->
+<style>
+@font-face{font-family:KTSerif;font-weight:200 900;src:url(assets/SourceSerif4.ttf)}
+@font-face{font-family:KTSerif;font-weight:200 900;font-style:italic;src:url(assets/SourceSerif4-Italic.ttf)}
+:root{--bg:#F1EEE9;--ink:#1d1b18;--mute:#8d877e}
+html,body{margin:0;overflow:hidden;background:var(--bg)}
+body{font-family:Inter,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;position:relative}
+.e{position:absolute;left:50%;top:50%;will-change:transform,opacity,filter;opacity:0}
+.cap{font-family:KTSerif;font-size:62px;font-weight:420;letter-spacing:-.01em;white-space:nowrap;font-variation-settings:"opsz" 48}
+.card{background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 1px 0 rgba(0,0,0,.04),0 28px 70px rgba(70,45,20,.13);border:1px solid #e6e1d9}
+.card img{display:block;width:100%}
+.glow{border-radius:60px;filter:blur(64px);background:linear-gradient(115deg,#7a1f6e,#d4483f 35%,#f57d15 65%,#fac127)}
+.pill{background:#fff;border-radius:16px;border:1px solid #e6e1d9;box-shadow:0 14px 40px rgba(70,45,20,.10);
+  display:flex;align-items:center;gap:22px;padding:22px 26px;width:540px;box-sizing:border-box;font-size:27px;font-weight:500}
+.pill .sw{margin-left:auto;width:68px;height:38px;border-radius:19px;background:#ddd8d0;position:relative;flex:none}
+.pill .sw i{position:absolute;left:4px;top:4px;width:30px;height:30px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.pill .ic{width:16px;height:16px;border-radius:5px;background:#f97316;flex:none}
+.pill small{display:block;font-size:20px;color:var(--mute);font-weight:400;margin-top:3px}
+.status{display:flex;align-items:center;gap:22px;font-family:KTSerif;font-style:italic;font-size:46px;white-space:nowrap}
+.dot{width:34px;height:34px;border-radius:50%;flex:none;
+  background:radial-gradient(circle,#fcffa4 0,#fac127 22%,#f57d15 45%,#d4483f 66%,rgba(122,31,110,0) 72%)}
+.shim{background:linear-gradient(90deg,#a39d94 0%,#a39d94 38%,#1d1b18 50%,#a39d94 62%,#a39d94 100%);background-size:300% 100%;
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.title{font-family:KTSerif;font-size:76px;font-weight:400;text-align:center;line-height:1.12;letter-spacing:-.015em;white-space:nowrap}
+.title span{display:inline-block;will-change:opacity,filter,transform}
+.hl{border:4px solid #f97316;border-radius:10px;box-sizing:border-box}
+.url{font-size:30px;color:var(--mute);letter-spacing:.01em}
+/* 4:5 */
+body.v .title{font-size:60px}
+body.v .cap{font-size:56px}
+body.v .pill{width:470px;padding:18px 22px;font-size:25px;gap:16px}
+body.v .pill small{font-size:18px}
+.bars{background:#fff;border-radius:18px;border:1px solid #e6e1d9;box-shadow:0 28px 70px rgba(70,45,20,.13);padding:34px 40px 26px;box-sizing:border-box;width:1240px}
+.bars .r{display:grid;grid-template-columns:270px 1fr;align-items:center;gap:6px 22px;margin-bottom:16px;font-size:24px}
+.bars .lab{font-weight:500;grid-row:span 2}
+.bars .b{height:22px;border-radius:11px;display:flex;align-items:center;white-space:nowrap}
+.bars .b span{margin-left:calc(100% + 14px);font-size:21px;font-weight:600}
+.bars .m{background:#c9c3ba}.bars .m span{color:#8d877e}
+.bars .v{background:linear-gradient(90deg,#fe5e06,#ff3744)}.bars .v span{color:#e8501a}
+.bars .key{display:flex;gap:30px;font-size:20px;color:#8d877e;margin-top:10px}
+.bars .key i{display:inline-block;width:16px;height:16px;border-radius:5px;margin-right:8px;vertical-align:-2px}
+.dots{display:grid;grid-template-columns:repeat(10,44px);gap:18px}
+.dots i{width:44px;height:44px;border-radius:50%;background:#ddd8d0;display:block}
+body.v .bars{width:1000px;padding:28px 30px 20px}
+body.v .bars .r{grid-template-columns:200px 1fr;font-size:21px}
+body.v .bars .b span{font-size:19px}
+.how{padding:22px 26px 18px;box-sizing:border-box}
+.how h3{margin:0 0 12px;font-family:KTSerif;font-weight:500;font-size:40px;letter-spacing:-.01em;display:flex;align-items:baseline;gap:16px}
+.how h3 small{font-family:Inter;font-size:20px;font-weight:500;color:#8d877e;letter-spacing:0}
+.how canvas{display:block}
+.how .sub{position:relative;height:66px;margin-top:12px;font-size:23px;color:#4a463f;line-height:1.35}
+.how .sub div{position:absolute;left:0;top:0;right:0}
+.legend{display:flex;gap:28px;font-size:21px;color:#6f6a62;white-space:nowrap}
+.legend i{display:inline-block;width:18px;height:18px;border-radius:5px;margin-right:9px;vertical-align:-3px}
+body.v .how h3{font-size:34px}
+body.v .how .sub{font-size:21px;height:58px}
+body.v .legend{gap:18px;font-size:19px}
+</style></head><body>
+
+<!-- intro -->
+<img id="mark" class="e" src="assets/kitherm-logo-horizontal.svg" style="width:470px">
+<div id="title" class="e title">Version 0.4.0:<br>introducing the voxel-based solver</div>
+
+<!-- captions -->
+<div id="c1" class="e cap">Two ways to solve the same board.</div>
+<div id="c2" class="e cap">No mesh to build. A grid of cells.</div>
+<div id="c3" class="e cap">How each one sees your board.</div>
+<div id="c4" class="e cap">True to scale, vias and all.</div>
+<div id="c5" class="e cap">Solved on your Mac’s GPU.</div>
+<div id="c6" class="e cap">7 to 17× faster than the mesh.</div>
+<div id="c7" class="e cap">Checked against 30 measured boards.</div>
+<div id="c8" class="e cap">Also new in 0.4.0.</div>
+
+<!-- 1 method -->
+<div id="k1" class="e card" style="width:1000px"><img src="assets/v040/method_mesh.png"></div>
+<div id="k1v" class="e card" style="width:1000px"><img src="assets/v040/method_voxel.png"></div>
+<!-- 2 grid -->
+<div id="k2" class="e card" style="width:1040px"><img src="assets/v040/cellsizes.png"></div>
+<div id="p2" class="e pill" style="width:760px"><span class="dot" style="width:28px;height:28px"></span><div>3.16 M cells, made in 1 second<small>no mesh to build, no mesh to wait for</small></div></div>
+<!-- 3 how: mesh vs voxel, a section through a power MOSFET (assets/how.json, ../howto/make_how.py) -->
+<div id="hm" class="e card how"><h3>Mesh <small>the method so far</small></h3><canvas id="cm"></canvas>
+  <div class="sub"><div id="hm1">Triangles follow every edge: small where the details are small, large where they are not.</div><div id="hm2">Each triangle shares heat with its neighbours. Minutes to build, then the solve.</div></div></div>
+<div id="hv" class="e card how"><h3>Voxel grid <small>new in 0.4.0</small></h3><canvas id="cv"></canvas>
+  <div class="sub"><div id="hv1">Equal columns, rows on every layer. Each cell takes the material at its centre.</div><div id="hv2">Each cell shares heat with its six neighbours. Built in a second, solved on the GPU.</div></div></div>
+<div id="lg" class="e legend"><span><i style="background:#d48a4a"></i>copper and vias</span><span><i style="background:#b9c79a"></i>board</span><span><i style="background:#55525c"></i>package</span><span><i style="background:#9db0cc"></i>die</span><span><i style="background:#1d2b4c"></i>cold plate</span></div>
+<!-- 4 section -->
+<div id="k4" class="e card" style="width:1560px;background:#f5f6f8"><img src="assets/v040/sec_q2_b.png"></div>
+<div id="p4" class="e pill" style="width:640px"><span class="ic" style="background:#e5007e"></span><div>The 5×6 mm power MOSFET and its vias<small>section through the grid, height × 1</small></div></div>
+<!-- 5 solve -->
+<div id="s5" class="e status"><span class="dot"></span><span class="shim">Solving on the GPU…</span></div>
+<div id="g5" class="e glow" style="width:880px;height:740px"></div>
+<div id="k5" class="e card" style="width:860px;background:#f5f6f8"><img id="i5" src="assets/v040/res3d_c/f_0000.jpg"></div>
+<div id="k5t" class="e card" style="width:860px"><img src="assets/v040/table.png"></div>
+<div id="p5" class="e pill" style="width:860px"><span class="dot" style="width:28px;height:28px"></span><div>Power MOSFET to the cold plate<small>voxel grid · and the mesh method on the same board</small></div>
+  <span style="margin-left:auto;font-family:KTSerif;font-size:44px;font-weight:500;white-space:nowrap">8.5 <span style="color:#8d877e;font-size:30px">vs 8.1</span> K/W</span></div>
+<!-- 6 speed -->
+<div id="k6" class="e bars"></div>
+<!-- 7 measured -->
+<div id="k7" class="e dots"></div>
+<div id="p7a" class="e pill" style="width:900px"><span class="dot" style="width:28px;height:28px"></span><div>Within −3.8 to +5.2 % of the mesh method<small>on all 30 boards with published θJA, still air and fans</small></div></div>
+<div id="p7b" class="e pill" style="width:900px"><span class="ic" style="background:#2563eb"></span><div>With a fan: within 4.8 % of the measurements<small>air solved in the same grid, on the GPU</small></div></div>
+<!-- 8 more -->
+<div id="q1" class="e pill"><span class="ic"></span><div>Still air and fans<small>air in the same grid, no air mesh</small></div><span class="sw"><i></i></span></div>
+<div id="q2" class="e pill"><span class="ic"></span><div>STEP part models<small>solids, die and attach on the grid</small></div><span class="sw"><i></i></span></div>
+<div id="q3" class="e pill"><span class="ic"></span><div>Automatic cell size<small>and a check of it</small></div><span class="sw"><i></i></span></div>
+<div id="q4" class="e pill"><span class="ic"></span><div>Coupling, sweeps, reports<small>every study on the grid</small></div><span class="sw"><i></i></span></div>
+
+<!-- outro -->
+<div id="o1" class="e cap">Apple Silicon Macs today. More GPUs later.</div>
+<div id="o2" class="e cap">Free and open source.</div>
+<img id="wm" class="e" src="assets/kitherm-logo.svg" style="width:330px">
+<div id="url" class="e url">KiTherm 0.4.0 · samerps.github.io/KiTherm</div>
+
+<script src="assets/how.js"></script>
+<script>
+const FMT = new URLSearchParams(location.search).get("fmt") || "169";
+const V = FMT === "45";                                   // the 4:5 social cut
+const WW = V ? 1080 : 1920, HH = V ? 1350 : 1080;
+document.documentElement.style.width = document.body.style.width = WW + "px";
+document.documentElement.style.height = document.body.style.height = HH + "px";
+if (V) document.body.classList.add("v");
+const $ = (id) => document.getElementById(id);
+const setW = (id, w) => { $(id).style.width = w + "px"; };
+
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const ease = (u) => (u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);   // easeInOutCubic
+const eout = (u) => 1 - Math.pow(1 - u, 4);                                       // easeOutQuart
+const D = { x: 0, y: 0, s: 1, o: 0, b: 0 };
+// keys: [[t, {x,y,s,o,b}, easing], ...]; held before the first and after the last key
+function kf(id, t, keys) {
+  let p = { ...D, ...keys[0][1] };
+  for (let i = 0; i < keys.length - 1; i++) {
+    const [t0, a] = keys[i], [t1, b, e] = keys[i + 1];
+    const A = { ...p, ...a }, B = { ...A, ...b };
+    if (t >= t1) { p = B; continue; }
+    if (t > t0) { const u = (e || ease)(clamp((t - t0) / (t1 - t0))); for (const k in B) p[k] = A[k] + (B[k] - A[k]) * u; }
+    else p = A;
+    break;
+  }
+  const el = $(id);
+  el.style.opacity = p.o;
+  el.style.transform = `translate(-50%,-50%) translate(${p.x}px,${p.y}px) scale(${p.s})`;
+  if (el.classList.contains("glow")) el.style.filter = `blur(${64 + p.b}px)`;
+  else el.style.filter = p.b > .05 ? `blur(${p.b}px)` : "none";
+  el.style.visibility = p.o < .002 ? "hidden" : "visible";
+}
+const CAP_UP = V ? -552 : -438;                           // where a caption sits once its card is up
+// a caption that arrives in the centre, then rises to the top as its card comes up
+function caption(id, t, T, dur, up = 1.25) {
+  kf(id, t, [[T, { o: 0, b: 14, s: 1.02 }], [T + .7, { o: 1, b: 0, s: 1 }, eout], [T + up, {}], [T + up + .8, { y: CAP_UP, s: .7 }, eout],
+             [T + dur - .55, {}], [T + dur, { o: 0, y: CAP_UP - 32 }]]);
+}
+function card(id, t, T0, T1, x = 0, y = 62, s = 1) {
+  T0 += .15;
+  kf(id, t, [[T0, { x, y: y + (V ? 800 : 640), o: 0, s: s * .97 }], [T0 + 1.0, { y, o: 1, s }, eout], [T1 - .55, { s: s * 1.025 }, (u) => u],
+             [T1, { y: y - 60, o: 0 }]]);
+}
+function glow(id, t, T0, T1, x = 0, y = 62, peak = .55) {
+  kf(id, t, [[T0, { x, y, o: 0, s: .8 }], [T0 + 1.6, { o: peak, s: 1.02 }], [T1 - .7, { o: peak * .8, s: 1.06 }], [T1, { o: 0 }]]);
+}
+function pill(id, t, T0, T1, x, y, on) {
+  kf(id, t, [[T0, { x: x + 120, y, o: 0, b: 6 }], [T0 + .6, { x, o: 1, b: 0 }, eout], [T1 - .5, {}], [T1, { o: 0, y: y - 40 }]]);
+  if (on === undefined) return;
+  const u = ease(clamp((t - on) / .3)), sw = $(id).querySelector(".sw");
+  if (!sw) return;
+  sw.style.background = `rgb(${221 + (249 - 221) * u},${216 + (115 - 216) * u},${208 + (22 - 208) * u})`;
+  sw.querySelector("i").style.transform = `translateX(${30 * u}px)`;
+}
+function status(id, t, T0, T1, y = 40) {
+  kf(id, t, [[T0, { y, o: 0, b: 8 }], [T0 + .5, { o: 1, b: 0 }, eout], [T1 - .4, {}], [T1, { o: 0, b: 6 }]]);
+  const el = $(id), sh = el.querySelector(".shim"), dot = el.querySelector(".dot");
+  if (sh) sh.style.backgroundPosition = `${100 - ((t - T0) * 55) % 150}% 0`;
+  if (dot) dot.style.transform = `scale(${1 + .18 * Math.sin((t - T0) * 6.2)})`;
+}
+function words(id, t, T0, step = .14) {
+  $(id).querySelectorAll("span").forEach((w, i) => {
+    const u = eout(clamp((t - T0 - i * step) / .7));
+    w.style.opacity = u; w.style.filter = `blur(${(1 - u) * 12}px)`; w.style.transform = `translateY(${(1 - u) * 18}px)`;
+  });
+}
+// an orbit capture (120 frames, grab_3d.js, taken as 30 fps) played from T0 at `rate` of real time, held on its last frame
+function orbit(img, dir, t, T0, rate = 1, n = 120) {
+  const i = Math.round(clamp((t - T0) * 30 * rate, 0, n - 1));
+  const src = `assets/${dir}/f_${String(i).padStart(4, "0")}.jpg`;
+  if (!$(img).src.endsWith(src)) $(img).src = src;
+}
+
+(() => { const el = $("title"); el.innerHTML = el.innerHTML.split("<br>").map(l => l.split(" ").map(w => `<span>${w}</span>`).join(" ")).join("<br>"); })();
+// the speed chart (case_studies/voxel_method: buck board, same Mac, seconds from project file to part temperatures)
+const SPEED = [["Conduction only", 198, 16], ["Fan 2 m/s, laminar", 520, 66], ["Fan 2 m/s, LVEL", 535, 31], ["0.3 m/s + buoyancy", 537, 80], ["Still air", 746, 75]];
+$("k6").innerHTML = SPEED.map(([l, m, v]) => `<div class="r"><div class="lab">${l}</div><div class="b m" data-w="${m}"><span>${m} s</span></div><div class="b v" data-w="${v}"><span>${v} s · ${Math.round(m / v)}×</span></div></div>`).join("") +
+  `<div class="key"><span><i style="background:#c9c3ba"></i>mesh method: geometry, Gmsh mesh, solve</span><span><i style="background:#fe5e06"></i>voxel method: everything, on the GPU</span><span>buck board, same Mac</span></div>`;
+$("k7").innerHTML = Array.from({ length: 30 }, () => "<i></i>").join("");
+if (V) { setW("k1", 960); setW("k1v", 960); setW("k2", 980); setW("p2", 860); setW("k4", 1000); setW("p4", 860);
+  setW("k5", 820); setW("g5", 860); setW("p7a", 960); setW("p7b", 960); $("k7").style.gridTemplateColumns = "repeat(6,52px)";
+  $("k7").querySelectorAll("i").forEach(i => { i.style.width = i.style.height = "52px"; }); }
+const MAXS = 746;
+function bars(t, T0) {
+  $("k6").querySelectorAll(".b").forEach((b, n) => {
+    const r = n >> 1, isV = n & 1, u = eout(clamp((t - T0 - r * .25 - (isV ? .35 : 0)) / .9));
+    b.style.width = (u * (+b.dataset.w / MAXS) * (V ? 52 : 62)) + "%";
+    b.querySelector("span").style.opacity = clamp((u - .6) / .4);
+  });
+}
+function dots(t, T0) {
+  $("k7").querySelectorAll("i").forEach((d, n) => {
+    const u = clamp((t - T0 - n * .05) / .25);
+    d.style.background = u > 0 ? `rgba(${221 + (254 - 221) * u},${216 + (94 - 216) * u},${208 + (6 - 208) * u},1)` : "#ddd8d0";
+    d.style.transform = `scale(${1 + .25 * Math.sin(Math.PI * u)})`;
+  });
+}
+function flip(img, dir, t, T0, dur, n, pad = 3) {
+  const i = Math.round(clamp((t - T0) / dur, 0, 1) * (n - 1));
+  const src = `assets/${dir}/f_${String(i).padStart(pad, "0")}.jpg`;
+  if (!$(img).src.endsWith(src)) $(img).src = src;
+}
+
+const S = { intro: 0, board: 4.6, method: 4.6, layers: 9.2, grid: 21.0, section: 25.9, solve: 30.9, speed: 39.4, measured: 45.6, more: 51.4, outro: 56.2 };
+const END = 62.7;
+const HOW = 11.8;
+const PILLS = [0, 1, 2, 3].map(i => [S.more + 1.9 + i * .3, S.more + 2.7 + i * .4]);
+const CUES = { S, END, whoosh: [[S.method, 1.45], [S.grid, 1.45], [S.layers, 1.45], [S.section, 1.45], [S.solve, 3.15], [S.speed, 1.45], [S.measured, 1.45]].map(([a, b]) => a + b),
+  soft_whoosh: [S.solve + 3.95, S.layers + 6.9], pill_in: PILLS.map(p => p[0]).concat([S.grid + 2.4, S.section + 2.8, S.layers + 7.0]), toggle: PILLS.map(p => p[1]).concat([S.method + 2.8]),
+  click: [S.solve + 5.6, S.measured + 4.0, S.measured + 4.5], chime: [S.solve + 6.0, S.measured + 3.4, S.layers + 9.4],
+  outro_lines: [0, 1].map(i => S.outro + i * 1.6), wordmark: S.outro + 3.3 };
+
+// ---- 3 how: the two methods on one section (2D picture of the 3D methods)
+const HD = window.HOWD, MC = [null, "#b9c79a", "#d48a4a", "#b8bcc4", "#55525c", "#9db0cc", "#e6dcc4"];
+const hex = (h) => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
+const MRGB = MC.map(c => c && hex(c));
+const INF = ["#000004", "#1f0c48", "#550f6d", "#88226a", "#ba3655", "#e35933", "#f98e09", "#f8c932", "#fcffa4"].map(hex);
+function inferno(v) { v = clamp(v) * (INF.length - 1); const i = Math.min(INF.length - 2, Math.floor(v)), f = v - i;
+  return INF[i].map((a, k) => a + (INF[i + 1][k] - a) * f); }
+const mix = (a, b, u) => a.map((x, k) => x + (b[k] - x) * u);
+const rgb = (c, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+const CW = V ? 940 : 800, PLATE = 16, CH = Math.round(CW * HD.H / HD.W) + PLATE + 4;
+const TCEN = HD.tri.map(([a, b, c]) => (HD.pts[a][0] + HD.pts[b][0] + HD.pts[c][0]) / 3);
+const JIT = HD.tri.map((_, i) => ((i * 7919) % 97) / 97);
+["cm", "cv"].forEach(id => { const c = $(id); c.width = CW * 2; c.height = CH * 2; c.style.width = CW + "px"; c.style.height = CH + "px"; });
+["hm", "hv"].forEach(id => setW(id, CW + 52));
+const PX = (x) => x / HD.W * CW, PZ = (z) => (CH - PLATE - 4) - z / HD.W * CW;
+// heat colour of snapshot u (0..1 along the 30 snapshots) for element row arr
+function heatAt(arr, i, u) { const r = arr[i], f = clamp(u) * (r.length - 1), a = Math.floor(f), b = Math.min(r.length - 1, a + 1);
+  return (r[a] + (r[b] - r[a]) * (f - a)) / 255; }
+function drawBase(g, alpha) {
+  g.fillStyle = "#1d2b4c"; g.fillRect(0, CH - PLATE, CW, PLATE);
+  g.fillStyle = "rgba(255,255,255,.75)"; g.font = "500 11px Inter"; g.fillText("cold plate", 8, CH - 4.5);
+  if (alpha <= 0) return;
+  g.globalAlpha = alpha;
+  for (const [x0, x1, z0, z1, m] of HD.rects) { g.fillStyle = MC[m]; g.fillRect(PX(x0), PZ(z1), PX(x1) - PX(x0), PZ(z0) - PZ(z1)); }
+  g.globalAlpha = 1;
+}
+function how(t, T) {
+  caption("c3", t, T, HOW);
+  const yM = V ? -205 : 40, yV = V ? 255 : 40, xM = V ? 0 : -450, xV = V ? 0 : 450;
+  card("hm", t, T + 1.2, T + HOW, xM, yM); card("hv", t, T + 1.45, T + HOW, xV, yV);
+  kf("lg", t, [[T + 2.2, { y: V ? 560 : 345, o: 0 }], [T + 2.9, { o: 1 }, eout], [T + HOW - .5, {}], [T + HOW, { o: 0 }]]);
+  const sw = (a, b, T1) => { const u = ease(clamp((t - T1) / .5)); $(a).style.opacity = 1 - u; $(b).style.opacity = u; };
+  sw("hm1", "hm2", T + 6.8); sw("hv1", "hv2", T + 6.8);
+  if (t < T + 1.0 || t > T + HOW + .1) return;
+  const B0 = T + 2.6, MD = 3.6, VD = 1.1, H0 = T + 6.9, MH = 3.4, VH = 2.0;
+  // mesh
+  let g = $("cm").getContext("2d"); g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, CW, CH);
+  const hb = clamp((t - H0) / .6), um = clamp((t - H0) / MH), uv = clamp((t - H0) / VH);
+  drawBase(g, 1);
+  g.lineWidth = .55; g.lineJoin = "round";
+  HD.tri.forEach(([a, b, c], i) => {
+    const ta = B0 + (TCEN[i] / HD.W) * MD * .85 + JIT[i] * MD * .15, u = clamp((t - ta) / .3);
+    if (u <= 0) return;
+    let col = MRGB[HD.tm[i]]; if (hb > 0) { const v = heatAt(HD.tT, i, 1); col = mix(col, inferno(.06 + .94 * v), hb * ease(clamp((um * 1.15 - (1 - Math.pow(v, .4))) / .15))); }
+    g.beginPath(); g.moveTo(PX(HD.pts[a][0]), PZ(HD.pts[a][1])); g.lineTo(PX(HD.pts[b][0]), PZ(HD.pts[b][1])); g.lineTo(PX(HD.pts[c][0]), PZ(HD.pts[c][1])); g.closePath();
+    g.fillStyle = rgb(col); g.fill(); g.strokeStyle = `rgba(255,255,255,${.6 * u})`; g.stroke();
+  });
+  // voxels
+  g = $("cv").getContext("2d"); g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, CW, CH);
+  const ug = clamp((t - B0) / .5);
+  drawBase(g, 1 - ease(clamp((t - B0 - .4) / VD)));
+  HD.vox.forEach(([x0, x1, z0, z1, m], i) => {
+    const ta = B0 + .4 + (x0 / HD.W) * VD * .9, u = clamp((t - ta) / .2);
+    if (u <= 0) return;
+    let col = MRGB[m]; if (hb > 0) { const v = heatAt(HD.vT, i, 1); col = mix(col, inferno(.06 + .94 * v), hb * ease(clamp((uv * 1.15 - (1 - Math.pow(v, .4))) / .15))); }
+    g.fillStyle = rgb(col, u); g.fillRect(PX(x0), PZ(z1), PX(x1) - PX(x0), PZ(z0) - PZ(z1));
+  });
+  if (ug > 0) {   // the grid lines, drawn in first
+    g.strokeStyle = `rgba(255,255,255,${.7 * ug})`; g.lineWidth = .6; g.beginPath();
+    const zt = PZ(HD.zs[HD.zs.length - 1]), zb = PZ(0);
+    HD.xs.forEach(x => { g.moveTo(PX(x), zb); g.lineTo(PX(x), zb + (zt - zb) * ug); });
+    HD.zs.forEach(z => { g.moveTo(0, PZ(z)); g.lineTo(CW * ug, PZ(z)); });
+    g.stroke();
+  }
+}
+function seekAt(t) {
+  // intro
+  kf("mark", t, [[.2, { y: -200, o: 0, s: .9, b: 10 }], [1.1, { o: 1, s: 1, b: 0 }, eout], [3.9, {}], [4.6, { o: 0, y: -250 }]]);
+  kf("title", t, [[0, { y: 30, o: 1 }], [3.9, {}], [4.6, { o: 0, y: -20, b: 8 }]]);
+  words("title", t, .6);
+  // 1 method: mesh, then the voxel grid picked
+  caption("c1", t, S.method, 4.6);
+  card("k1", t, S.method + 1.3, S.method + 4.6, 0, V ? 0 : 40);
+  kf("k1v", t, [[S.method + 2.75, { x: 0, y: V ? 0 : 40, o: 0 }], [S.method + 2.95, { o: 1 }], [S.method + 4.05, { s: 1.02 }, (u) => u], [S.method + 4.6, { y: (V ? 0 : 40) - 60, o: 0 }]]);
+  // 2 the grid's cell sizes
+  caption("c2", t, S.grid, 4.9); card("k2", t, S.grid + 1.3, S.grid + 4.9, 0, V ? -60 : 0);
+  pill("p2", t, S.grid + 2.4, S.grid + 4.9, 0, V ? 330 : 330);
+  // 3 the grid, plane by plane from the bottom copper up
+  how(t, S.layers);
+  // 4 true-scale section through the MOSFET
+  caption("c4", t, S.section, 5.0); card("k4", t, S.section + 1.3, S.section + 5.0, 0, V ? -20 : 40);
+  pill("p4", t, S.section + 2.8, S.section + 5.0, 0, V ? 330 : 380);
+  // 5 solve on the GPU
+  caption("c5", t, S.solve, 8.5);
+  status("s5", t, S.solve + 1.5, S.solve + 3.3, 60);
+  const R = V ? [0, -150] : [-420, 62], TB = V ? [0, 345] : [480, -90], KW = V ? [0, 540] : [480, 190];
+  glow("g5", t, S.solve + 3.0, S.solve + 8.5, R[0], R[1], .5); card("k5", t, S.solve + 3.0, S.solve + 8.5, R[0], R[1]);
+  orbit("i5", "v040/res3d_c", t, S.solve + 3.2, .75);
+  card("k5t", t, S.solve + 3.8, S.solve + 8.5, TB[0], TB[1]);
+  pill("p5", t, S.solve + 5.6, S.solve + 8.5, KW[0], KW[1]);
+  // 6 speed
+  caption("c6", t, S.speed, 6.2); card("k6", t, S.speed + 1.3, S.speed + 6.2, 0, V ? 20 : 60);
+  bars(t, S.speed + 2.3);
+  // 7 measured boards
+  caption("c7", t, S.measured, 5.8);
+  card("k7", t, S.measured + 1.3, S.measured + 5.8, 0, V ? -180 : -120);
+  dots(t, S.measured + 1.9);
+  pill("p7a", t, S.measured + 3.4, S.measured + 5.8, 0, V ? 170 : 150);
+  pill("p7b", t, S.measured + 3.9, S.measured + 5.8, 0, V ? 300 : 270);
+  // 8 also new
+  caption("c8", t, S.more, 4.8);
+  const QP = V ? [[0, -170], [0, -40], [0, 90], [0, 220]] : [[-290, -40], [290, -40], [-290, 90], [290, 90]];
+  QP.forEach(([x, y], i) => pill("q" + (i + 1), t, PILLS[i][0], S.more + 4.8, x, y + 40, PILLS[i][1]));
+  // outro
+  CUES.outro_lines.forEach((T, i) => kf("o" + (i + 1), t, [[T, { o: 0, b: 12 }], [T + .6, { o: 1, b: 0 }, eout], [T + 1.25, {}], [T + 1.6, { o: 0, b: 8 }]]));
+  const W = CUES.wordmark;
+  kf("wm", t, [[W, { y: -50, o: 0, s: .94, b: 10 }], [W + .9, { o: 1, s: 1, b: 0 }, eout], [END - .6, {}], [END, { o: 0 }]]);
+  kf("url", t, [[W + .7, { y: 250, o: 0 }], [W + 1.4, { o: 1 }, eout], [END - .6, {}], [END, { o: 0 }]]);
+}
+// the whole spot played faster (Sam, 15 Dec: about 50 s): every time in it scaled by RATE
+const RATE = 62.7 / 50;
+const scaleCues = (o) => typeof o === "number" ? o / RATE : Array.isArray(o) ? o.map(scaleCues) : Object.fromEntries(Object.entries(o).map(([k, v]) => [k, scaleCues(v)]));
+window.seek = (t) => seekAt(t * RATE); window.END = END / RATE; window.CUES = scaleCues(CUES); window.SIZE = [WW, HH];
+seek(+(new URLSearchParams(location.search).get("t") || 0));
+</script></body></html>

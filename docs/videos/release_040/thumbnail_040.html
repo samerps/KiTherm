@@ -1,0 +1,48 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<!-- YouTube thumbnails for the 0.4.0 voxel spot, 1280x720: ?v=a|b|c. Images: assets/thumb040 (the mesh vs voxel scene's canvases). -->
+<style>
+@font-face{font-family:KTSerif;font-weight:200 900;src:url(assets/SourceSerif4.ttf)}
+@font-face{font-family:KTSerif;font-weight:200 900;font-style:italic;src:url(assets/SourceSerif4-Italic.ttf)}
+html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:#F1EEE9;color:#1d1b18;font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased}
+.v{display:none;position:relative;width:1280px;height:720px}
+.serif{font-family:KTSerif;letter-spacing:-.015em;line-height:1.04}
+.panel{position:absolute;background:#fff;border-radius:16px;border:1px solid #e6e1d9;box-shadow:0 24px 60px rgba(70,45,20,.18);padding:16px 18px 18px;box-sizing:border-box}
+.panel img{display:block;width:100%}
+.panel b{display:block;font-family:KTSerif;font-weight:500;font-size:30px;margin:0 0 10px 2px;letter-spacing:-.01em}
+.panel b small{font-family:Inter;font-size:16px;color:#8d877e;font-weight:500;margin-left:10px;letter-spacing:0}
+.glow{position:absolute;border-radius:60px;filter:blur(56px);background:linear-gradient(115deg,#7a1f6e,#d4483f 35%,#f57d15 65%,#fac127)}
+.it{font-style:italic;color:#fe5e06}
+.tag{position:absolute;font-size:24px;color:#6d675f;font-weight:500}
+.vs{position:absolute;font-family:KTSerif;font-style:italic;font-size:44px;color:#8d877e}
+</style></head><body>
+<!-- A: title left, mesh over voxel (temperature) right -->
+<div class="v" id="a">
+  <img src="assets/kitherm-logo-horizontal.svg" style="position:absolute;left:64px;top:64px;width:300px">
+  <div class="serif" style="position:absolute;left:60px;top:190px;font-size:84px">Introducing<br>the <span class="it">voxel</span><br>solver</div>
+  <div class="tag" style="left:66px;bottom:64px">KiTherm 0.4.0 · free and open source</div>
+  <div class="glow" style="left:620px;top:120px;width:600px;height:480px;opacity:.45"></div>
+  <div class="panel" style="left:590px;top:60px;width:630px"><b>Mesh<small>the method so far</small></b><img src="assets/thumb040/cm_temp.png"></div>
+  <div class="panel" style="left:590px;top:375px;width:630px"><b>Voxel grid<small>new in 0.4.0</small></b><img src="assets/thumb040/cv_temp.png"></div>
+</div>
+<!-- B: big side-by-side, title on top -->
+<div class="v" id="b">
+  <img src="assets/kitherm-logo-horizontal.svg" style="position:absolute;left:56px;top:50px;width:250px">
+  <div class="tag" style="right:60px;top:66px;font-size:26px">Version 0.4.0</div>
+  <div class="serif" style="position:absolute;left:0;right:0;top:150px;text-align:center;font-size:92px">Mesh <span class="it">vs</span> voxels</div>
+  <div class="glow" style="left:120px;top:330px;width:1040px;height:300px;opacity:.4"></div>
+  <div class="panel" style="left:40px;top:330px;width:590px"><b>Mesh</b><img src="assets/thumb040/cm_temp.png"></div>
+  <div class="panel" style="left:650px;top:330px;width:590px"><b>Voxel grid</b><img src="assets/thumb040/cv_temp.png"></div>
+  <div class="tag" style="left:0;right:0;bottom:46px;text-align:center">Introducing the voxel-based solver · free and open source</div>
+</div>
+<!-- C: materials mesh -> heated voxels, title left -->
+<div class="v" id="c">
+  <img src="assets/kitherm-logo-horizontal.svg" style="position:absolute;left:64px;top:64px;width:300px">
+  <div class="serif" style="position:absolute;left:60px;top:200px;font-size:80px">No mesh.<br>Just a <span class="it">grid</span>.</div>
+  <div class="tag" style="left:66px;top:410px;font-size:28px;color:#1d1b18">The voxel-based solver,<br>new in KiTherm 0.4.0</div>
+  <div class="tag" style="left:66px;bottom:64px">7 to 17× faster than the mesh</div>
+  <div class="glow" style="left:640px;top:360px;width:580px;height:260px;opacity:.5"></div>
+  <div class="panel" style="left:600px;top:60px;width:620px;opacity:.96"><b>Mesh<small>triangles on every edge</small></b><img src="assets/thumb040/cm_mat.png"></div>
+  <div class="panel" style="left:600px;top:375px;width:620px"><b>Voxel grid<small>solved on the GPU</small></b><img src="assets/thumb040/cv_temp.png"></div>
+</div>
+<script>document.getElementById(new URLSearchParams(location.search).get("v") || "a").style.display = "block";</script>
+</body></html>

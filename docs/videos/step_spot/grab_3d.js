@@ -1,11 +1,11 @@
-// Orbit captures of the app's 3D views, one JPEG per video frame (the box at 2x), for stage.html.
-//   node grab_3d.js <server url with ?open=...> <assets dir> [--n 96]
+// Orbit captures of the app's 3D views, one JPEG per video frame at 30 fps (the box at 2x), for stage.html.
+//   node grab_3d.js <server url with ?open=...> <assets dir> [--n 120]
 // board3d/: the Board step's 3D view, a slow orbit with the layers exploding in the middle;
 // res3d/: the Results step's 3D temperature view, a slow orbit.
 const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path");
 const [url, out] = process.argv.slice(2);
-const N = +(process.argv.includes("--n") ? process.argv[process.argv.indexOf("--n") + 1] : 96);
+const N = +(process.argv.includes("--n") ? process.argv[process.argv.indexOf("--n") + 1] : 120);
 (async () => {
   const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   const ctx = await b.newContext({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 2 });
