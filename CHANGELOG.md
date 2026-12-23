@@ -69,6 +69,10 @@ Fixes:
   the nets of zones, vias and tracks in KiCad 9 files (net codes) were read
   as numbers, not names, so net selection missed them. Both fixed, checked
   with kicad-cli 9.0.9 ([#61](https://github.com/samerps/KiTherm/pull/61)).
+- KiCad 10: a board with a track that has a solder-mask opening (an
+  exposed track, saved as `(layers "F.Cu" "F.Mask")` rather than
+  `(layer "F.Cu")`) failed to open with a `TypeError` in the board
+  reader. Tracks and arcs now take their copper layer from either form.
 
 Documentation:
 
