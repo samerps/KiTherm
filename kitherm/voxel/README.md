@@ -6,11 +6,11 @@ phase 2 of the plan ("Plan: adding the voxel solver alongside the mesh
 solver", Dec 2026): what is here, how it fits together, how to run it on a
 Mac, and what each next phase starts from.
 
-## Decisions it follows (Sam, Dec 2026)
+## Decisions it follows
 
 - The voxel method sits **alongside** the mesh method; each project picks
   one (`"method": "voxel"`), existing projects stay on the mesh method.
-- **GPU only**: Metal now, CUDA later (through CuPy). **No PyTorch**, and
+- **GPU only**: Metal and CUDA (through CuPy). **No PyTorch**, and
   **no CPU solve path**. The C++ shim (`msl_host.py`) exists only so tests
   can run the same kernels on machines without a GPU.
 - Offered in *Board › Method* for every project since 0.4.0 (it was behind
@@ -18,6 +18,13 @@ Mac, and what each next phase starts from.
   `case_studies/voxel_studies`).
 - A feature the voxel method cannot do stops the run with a message; it is
   never simplified quietly (`__init__.unsupported`, `__init__.notes`).
+
+CUDA is selected with `KITHERM_VOXEL_BACKEND=cuda`. It requires an NVIDIA
+GPU, a compatible CUDA driver, and CuPy (install the `voxel-cuda` project
+extra in a source checkout). Board, airflow, and coupled energy kernels
+compile on first use through NVRTC. Airflow uses host-side setup for the
+grid and energy coefficients, while flow and energy iterations run on the
+GPU.
 
 ## Module layout
 

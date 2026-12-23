@@ -22,9 +22,9 @@ How it works (case_studies/voxel_gpu has the study behind it):
     case.py       the case folder: results.json, voxel.npz, grid.vtr, and the
                   views the app's Results step asks for
 
-The solve runs only on the GPU (Sam, Dec 2026): Metal on Apple Silicon now,
-CUDA later. There is no CPU solve path; msl_host compiles the same kernels as
-C++ so the tests can check them on machines without a GPU.
+The solve runs only on the GPU: Metal on Apple Silicon and CUDA on NVIDIA GPUs
+support board and airflow solves. There is no CPU solve path; msl_host
+compiles the same kernels as C++ so tests can check them without a GPU.
 """
 
 
@@ -47,24 +47,33 @@ _GPU: dict = {}
 
 def gpu_info() -> dict:
     """{available, device, why, working_set_bytes} for the app, without
-    compiling the kernels (cached). working_set_bytes: Metal's
-    recommendedMaxWorkingSetSize (0 when unknown; the automatic cell size's
+    compiling the kernels (cached). working_set_bytes: the GPU's recommended
+    budget (0 when unknown; the automatic cell size's
     cell budget, autosize.gpu_cells)."""
     if _GPU:
         return _GPU
     import os
     import platform
-    if os.environ.get("KITHERM_VOXEL_BACKEND") == "shim":
+    requested = os.environ.get("KITHERM_VOXEL_BACKEND")
+    if requested == "shim":
         _GPU.update(available=True, device="CPU shim (tests only)", why="")
-    elif platform.system() != "Darwin":
-        _GPU.update(available=False, device=None, why="only Apple GPUs (Metal) are supported so far (CUDA is planned)")
+    elif requested == "cuda" or (requested is None and platform.system() != "Darwin"):
+        try:
+            from .cuda import Cuda
+            m_ = Cuda()
+            _GPU.update(available=True, device=m_.name, backend="cuda", why="",
+                        working_set_bytes=m_.working_set)
+        except Exception as e:          # noqa: BLE001
+            _GPU.update(available=False, device=None, backend="cuda", why=f"the CUDA GPU could not be used: {e}")
     else:
         try:
             from .metal import Metal
             m_ = Metal()
-            _GPU.update(available=True, device=m_.name, why="", working_set_bytes=getattr(m_, "working_set", 0) or 0)
+            _GPU.update(available=True, device=m_.name, backend="metal", why="",
+                        working_set_bytes=getattr(m_, "working_set", 0) or 0)
         except Exception as e:          # noqa: BLE001
-            _GPU.update(available=False, device=None, why=f"the Metal GPU could not be used: {e}")
+            _GPU.update(available=False, device=None, backend="metal",
+                        why=f"the Metal GPU could not be used: {e}")
     return _GPU
 
 

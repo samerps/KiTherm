@@ -103,7 +103,7 @@ every setting: only a new run is needed.
 | | Mesh | Voxel grid |
 |---|---|---|
 | How | Gmsh fills the board and parts with tetrahedra that follow every edge; SPARTA or Elmer solves | the board, vias and parts on a grid whose rows follow the stack-up; built in about a second, solved on the GPU |
-| Runs on | any computer | an Apple Silicon Mac (Metal); CUDA is planned |
+| Runs on | any computer | Apple Silicon Mac (Metal), or NVIDIA GPU (CUDA) |
 | Buck example, Apple M4, file to temperatures | 198 s (conduction) to 746 s (still air simulated) | 16 s to 80 s: **7–17× faster** |
 | Cell or element size | *Auto all sizes*, or the adaptive mesh | automatic, from the narrowest copper next to each heat source; *Check this cell size* |
 | Not yet | | the KiCad (kicad-cli) copper; with the air simulated, the coupling matrix, thermal network, sweep, grid check and heat paths |

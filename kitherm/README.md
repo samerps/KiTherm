@@ -38,7 +38,8 @@ has the details.
 | Gmsh | meshing | yours (Homebrew, apt, conda, the Gmsh SDK, any Python), else fetched by KiTherm (`kitherm setup`) |
 | SPARTA (AGPL-3.0) | the fast sparse solver behind the default solver | yours (any Python), else fetched by KiTherm; without it, SciPy's direct solver |
 | Elmer FEM (`ElmerSolver`), optional | the other solver (Solve › Solver › Elmer) | <https://www.elmerfem.org> (packages for Windows and Ubuntu; build from source on macOS) |
-| An Apple Silicon Mac (optional) | the voxel method (*Board › Method › Voxel grid*), solved on its GPU | Metal is part of macOS: nothing to install. Other computers use the mesh method (CUDA is planned) |
+| An Apple Silicon Mac (optional) | voxel board and airflow solves (*Board › Method › Voxel grid*) | Metal is part of macOS: nothing to install |
+| An NVIDIA GPU (optional) | voxel board and airflow solves | install the `voxel-cuda` extra from a source checkout |
 | KiCad 9+ `kicad-cli` (recommended) | exports the board's copper for the model: faster and with KiCad's exact shapes | comes with KiCad; found in the standard install folders or set under *Settings › Tool locations*. Without it the built-in copper reader is used |
 
 Steps 1 to 4 of the UI use only the Python standard library, so you can set
