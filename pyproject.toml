@@ -40,6 +40,8 @@ gmsh = ["gmsh>=4.11,<5"]
 # SPARTA (AGPL-3.0, from PyPI) in KiTherm's environment; forces it
 # on any platform (built from source where it has no wheel)
 sparta = ["sparta-solver>=0.3.9,<0.4"]
+# NVIDIA CUDA backend for the voxel solver (CuPy supplies NVRTC).
+voxel-cuda = ["cupy-cuda13x[ctk]>=14,<15"]
 
 [project.scripts]
 kitherm = "kitherm.__main__:main"

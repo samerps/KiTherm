@@ -8,7 +8,7 @@
     python -m kitherm report project.thermal.json [--case NAME] [--json] [--limit "Q*=125,U1=100"]
     python -m kitherm run   project.thermal.json [--case NAME] [--json] [--limit ...]   # build (if needed) + solve + report
        --method voxel|mesh (build, solve, run): the project's "method" for this run;
-       voxel = a rectilinear grid solved on the GPU (Apple Metal), no Gmsh mesh
+       voxel = a rectilinear grid solved on the GPU (Apple Metal or NVIDIA CUDA), no Gmsh mesh
     python -m kitherm sources project.thermal.json [list]               # the heat sources
     python -m kitherm sources project.thermal.json add Q1-Q8 [--power W] [--type PRESET]
     python -m kitherm sources project.thermal.json set "Q*" --power W   # change their power

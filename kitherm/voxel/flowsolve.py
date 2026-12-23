@@ -177,25 +177,25 @@ class SteadyFlow:
     def _new(self, a, dtype=np.float32):
         a = np.ascontiguousarray(np.asarray(a, dtype))
         buf = self.B.buffer(a.shape, dtype)
-        self.B.view(buf)[...] = a
+        self.B.put(buf, a)
         return buf
 
     def _put(self, buf, a):
         """Host write into a device buffer: sync first, so no queued dispatch sees the new value."""
         self.B.sync()
-        self.B.view(buf)[...] = a
+        self.B.put(buf, a)
 
     def get(self, buf):
         """A float64 host copy of a device buffer (syncs)."""
         self.B.sync()
-        return self.B.view(buf).astype(np.float64)
+        return self.B.to_host(buf).astype(np.float64)
 
     def d(self, *v):
         key = tuple(int(a) for a in v)
         buf = self._dims.get(key)
         if buf is None:
             buf = self.B.buffer((len(key),), np.int32)
-            self.B.view(buf)[...] = key
+            self.B.put(buf, key)
             self._dims[key] = buf
         return buf
 
@@ -240,7 +240,13 @@ class SteadyFlow:
         B.dispatch("cell_rate", [self.rate, self.q["u"], self.q["v"], self.q["w"], *self.W, self.d(nx, ny, nz)], self.n)
         rate = self.get(self.rate)
         hxy = np.maximum(g.dx[None, None, :], g.dy[None, :, None])
-        tau = (self.cfl / np.maximum(rate, self.floor * self.U_ref / hxy)).astype(np.float32).astype(np.float64)
+        denom = np.maximum(rate, self.floor * self.U_ref / hxy)
+        if not np.isfinite(denom).all():
+            raise RuntimeError("The airflow velocity became non-finite while updating the pressure step.")
+        # tau is uploaded as float32 and multiplies each pressure-face conductance.
+        # Keep a positive representable floor so very large transient velocities
+        # cannot round a face weight to zero and make the pressure matrix singular.
+        tau = np.maximum(self.cfl / denom, 1e-20).astype(np.float32).astype(np.float64)
         self._put(self.tauc, tau)
         G, Gb = [], np.zeros(self.shape)
         A = {2: g.dz[:, None] * g.dy[None, :], 1: g.dz[:, None] * g.dx[None, :], 0: g.dy[:, None] * g.dx[None, :]}
@@ -256,7 +262,18 @@ class SteadyFlow:
                 if self.kinds[side + name] in ("outlet", "open"):
                     s = tuple(i if k == ax else slice(None) for k in range(3))
                     Gb[s] += A[ax] / (dw / 2) * self.F[s] * tf[s]
-        op = Operator(self.pGx * G[0], self.pGy * G[1], self.pGz * G[2], Gb, self.F)
+        Gx, Gy, Gz = self.pGx * G[0], self.pGy * G[1], self.pGz * G[2]
+        # A voxel can be fluid while having no open pressure face (for example,
+        # a one-cell air pocket fully surrounded by solids). Its pressure row
+        # is identically zero, which makes the multigrid line pivots singular.
+        # Such a cell has no velocity face and contributes no divergence, so
+        # give it the same identity row as a solid cell in the pressure solve.
+        degree = Gb.copy()
+        degree[:, :, :-1] += Gx; degree[:, :, 1:] += Gx
+        degree[:, :-1, :] += Gy; degree[:, 1:, :] += Gy
+        degree[:-1] += Gz; degree[1:] += Gz
+        pressure_active = self.F & (degree > 0)
+        op = Operator(Gx, Gy, Gz, Gb, pressure_active)
         it_before = self.P.iters if self.P is not None else 0
         self.P = PoissonGMG(op, B, pre=1, post=1)
         self.P.iters = it_before
