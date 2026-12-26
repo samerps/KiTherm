@@ -95,6 +95,8 @@ def items(proj: dict) -> list[dict]:
         "Leftover analysis working cases", "nothing")
     add("elmer_mesh", [out / "elmer_mesh"], "Elmer-format mesh (shared)", "nothing (made again on the next solve)")
     add("mesh_npz", [out / "mesh.npz"], "Binary mesh for the own solver (shared)", "nothing (made again on the next solve)")
+    add("current", [out / "current"], "Copper of the nets with a current (KiCad export)",
+        "nothing (exported again on the next kitherm current)")
     add("preview", [out / "preview"], "Mesh preview images", "nothing (painted again on request)")
     add("blender", [out / "blender"], "Blender export", "nothing (exported again on request)")
     add("geometry", [out / "geometry.brep", out / "geometry.json"], "Merged geometry cache",

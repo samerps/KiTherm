@@ -1,7 +1,7 @@
 """Command-line helpers for scripted and agent-driven runs (issue #29):
-heat sources by reference (`kitherm sources`), temperature limits with a
-pass/fail exit code (`kitherm report --limit`), and the short log
-(`--quiet`)."""
+heat sources by reference (`kitherm sources`), currents by pad
+(`kitherm current`), temperature limits with a pass/fail exit code
+(`kitherm report --limit`), and the short log (`--quiet`)."""
 from __future__ import annotations
 
 import fnmatch
@@ -89,6 +89,40 @@ def remove_sources(proj: dict, spec: str) -> dict:
     refs, unmatched = match_refs(spec, [s["ref"] for s in srcs])
     proj["sources"] = [s for s in srcs if s["ref"] not in refs]
     return dict(removed=refs, unmatched=unmatched)
+
+
+def set_current(proj: dict, net: str, words: list[str], kind: str = "dc") -> dict:
+    """Set a net's current: words are PAD=AMPS (into the copper; "rest" for
+    what the others leave), kind "dc" or "ripple" (amps RMS). Replaces the
+    net's entry of that kind. Returns the entry."""
+    pads = []
+    for w in words:
+        if "=" not in w:
+            raise ValueError(f"'{w}': write it as PAD=AMPS, e.g. L4.2=10, or PAD=rest")
+        name, a = w.rsplit("=", 1)
+        try:
+            pads.append(dict(pad=name.strip(), A="rest" if a.strip().lower() == "rest" else float(a)))
+        except ValueError:
+            raise ValueError(f"'{w}': '{a}' is not a number of amps") from None
+    e = dict(net=net, kind=kind, pads=pads)
+    cur = proj.setdefault("currents", [])
+    same = [i for i, x in enumerate(cur) if x.get("net") == net and x.get("kind", "dc") == kind]
+    if same:
+        cur[same[0]] = e
+    else:
+        cur.append(e)
+    return e
+
+
+def remove_current(proj: dict, net: str) -> int:
+    """Remove a net's currents, DC and ripple. Returns how many there were."""
+    cur = proj.get("currents") or []
+    left = [e for e in cur if e.get("net") != net]
+    if left:
+        proj["currents"] = left
+    else:
+        proj.pop("currents", None)
+    return len(cur) - len(left)
 
 
 # ---------------------------------------------------------------- limits

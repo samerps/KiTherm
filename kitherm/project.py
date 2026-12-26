@@ -488,6 +488,9 @@ def validate(project: dict, board: kicad.Board | None = None) -> list[str]:
             errs.append(f"{s['ref']}: 'pads only' contact needs an attach thickness > 0 (the solder).")
         if s["attach"]["t"] > 0 and s["attach"]["k"] <= 0:
             errs.append(f"{s['ref']}: attach conductivity must be > 0.")
+    if project.get("currents"):
+        from .current import spec
+        errs += spec.validate(project, board)
     used = {}
     has_sink = False
     refs_src = [s["ref"] for s in project.get("sources", [])]

@@ -1413,6 +1413,60 @@ python -m kitherm sources board.thermal.json remove Q7,Q8
 python -m kitherm sources board.thermal.json list
 ```
 
+**Current in copper**: the voltage drop and copper loss of a net, from the
+current you give its pads (`kitherm/current/`). It needs no heat sources and
+no thermal mesh, and takes seconds. **These losses are not yet added to the
+thermal runs as heat.**
+
+- `set` gives a net its current in amps: positive where it flows into the
+  copper, negative where it leaves. One pad can take the `rest`.
+- A pad is `REFERENCE.NUMBER`; a reference alone (`Q2`) is all of its pads on
+  that net.
+- `--ripple` sets the net's ripple in amps RMS, beside its DC. Give them
+  separately: one RMS figure for both is wrong when they enter at different
+  pads. Their losses add.
+- With no word after the project, it solves. `--temp` is the copper's
+  temperature (20°C by default), `--size` the largest triangle (0.5mm),
+  `--json` prints the result as JSON, with every via.
+
+```bash
+python -m kitherm current board.thermal.json set VOUT L4.2=10 J2.2=rest
+```
+
+```bash
+python -m kitherm current board.thermal.json set VIN C17.1=4.3 Q1.5=rest --ripple
+```
+
+```bash
+python -m kitherm current board.thermal.json --temp 60
+```
+
+```bash
+python -m kitherm current board.thermal.json list
+```
+
+```bash
+python -m kitherm current board.thermal.json remove VIN
+```
+
+How it works, and what it leaves out:
+
+- Each copper layer is a flat sheet of triangles with KiCad's exact outlines
+  (or the built-in reader's, as for the mesh). Vias and plated holes join the
+  layers through their plating (`via_plating`).
+- A soldered pad is one voltage. The first pad listed is 0V.
+- Checked against exact formulas (tracks at any angle within 0.1%, two round
+  pads on a plane within 0.5%), and on the buck example against a full 3D
+  Elmer solve of KiCad's STEP copper: VOUT 372µΩ against 370µΩ, SW 82.4µΩ
+  against 81.7µΩ.
+- Skin and proximity effects are left out, so ripple loss reads low where
+  copper is thicker than the skin depth (92µm at 500kHz) or the current
+  crowds towards its return path.
+- Solder and leads in plated holes are left out, except at a pad with a
+  current.
+- Finished copper and plating can be thinner than nominal, and the resistance
+  follows them directly.
+
 **Pass/fail against temperature limits**, for scripts and agents. `--limit`
 gives each source a Tmax limit in °C; for each source, the first pattern
 that matches applies, and the flag can be repeated.
@@ -1488,6 +1542,7 @@ Output goes in `thermal_sim/` next to the project file:
 - `model.msh`, `model.json`: the mesh, plus group names, volumes and surface
   areas
 - `elmer_mesh/`: `model.msh` in Elmer's format (`mesh_io.py`)
+- `current/`: KiCad's copper of each net with a current (STEP)
 - `<case>/`: one folder per case, with `case.sif`, `solver.log`,
   `scalars.dat`, `results.json` and `mesh/case_t0001.vtu`
 
@@ -2327,6 +2382,7 @@ mesh view of the Wireless Power Coil EM project. Nothing is added to the
 | `model/` | Gmsh geometry, surface groups and mesh: `build()` in `builder.py`, one module per stage (`frame`, `construct`, `surfaces`, `sizes`, `meshing`) and the pieces they build with (`copper`, `kicad_copper`, `vias`, `pads`, `solder`, `parts`, `checks`, `cache`, `keys`) |
 | `airbox/` | Forced and still air on the mesh method: settings (`config`), the air box and its mesh (`box`, `airmesh`, `obstacles`, `tiles`), the flow solve (`airsolve`), the quick, one-way and frozen methods (`quick`, `oneway`, `frozen`) and the board <-> air loop (`loop`, `casemesh`) |
 | `via_cell.py` | 2D axisymmetric via cells: per-via-type conductivity (via model auto / 2d), block k_z, cache |
+| `current/` | Current in the copper: the project's currents (`spec`), one net's copper (`copper`), the electrical solve (`sheet`), the tables of `kitherm current` (`run`) |
 | `elmer.py` | Elmer case writer, Elmer discovery and runner |
 | `settings.py` | Your settings (`~/.config/kitherm/settings.json`) and the experimental-feature switches; standard library only |
 | `adapt.py` | Adaptive mesh: error estimate, sizes for the next pass, pass loop |

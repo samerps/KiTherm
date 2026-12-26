@@ -36,6 +36,12 @@ New:
   and its licence and notices (SPARTA is AGPL-3.0-or-later, used
   unmodified; `kitherm/licenses/sparta/`). `KT_SPARTA_AUTOFETCH=0` turns
   the automatic fetch off.
+- **Voltage drop and copper loss from the command line.** `kitherm current`
+  takes the current at a net's pads (DC, and ripple in amps RMS beside it)
+  and gives the net's voltage drop, resistance and loss, its current density
+  and each via's current. It solves KiCad's exact copper on every layer in
+  seconds, with no thermal mesh. The losses are not yet part of the thermal
+  runs.
 
 Changes:
 

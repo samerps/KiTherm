@@ -126,6 +126,12 @@ The tooltip on a grey face says the same.
     `list`. References can be ranges, wildcards or lists; the bodies are
     sized as the browser sizes them (outline, or parts.json 3D-model sizes).
   - `kitherm run P --quiet --json --limit "Q*=125"`.
+  - `kitherm current P set VOUT L4.2=10 J2.2=rest [--ripple]`, then
+    `kitherm current P [--temp C] [--json]`: voltage drop and copper loss of a
+    net (`kitherm/current/`), not yet heat in the thermal runs. A drill rim
+    must stay a hole with a plated wall in the sheet: tied to one voltage it
+    read 4% low against 3D (buck SW), and a pad's contact edge lies 0.44 x
+    the copper thickness inside the pad (another 4%).
 - **Exit codes:**
   - 0: within every limit;
   - 3: over a limit;

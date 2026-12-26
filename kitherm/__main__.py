@@ -18,6 +18,12 @@
        applies); exit code 0 within every limit, 3 over a limit, 2 a limit
        that names no source, 1 any other error. --json: the report as JSON
        on stdout (the log goes to stderr). --quiet: problems and summaries only.
+    python -m kitherm current project.thermal.json [--temp C] [--size MM] [--json]
+       voltage drop and copper loss of the nets with a current (no thermal solve)
+    python -m kitherm current project.thermal.json set NET PAD=AMPS PAD=rest [--ripple]
+       amps into the copper at each pad (L4.2=10; negative: out of it; rest: what
+       the others leave); --ripple: amps RMS, beside the net's DC
+    python -m kitherm current project.thermal.json list | remove NET
     python -m kitherm adapt project.thermal.json [--case NAME] [--passes N] [--again]   # adaptive mesh: coarse start, refine, re-solve (reuses an up-to-date adapted mesh unless --again)
     python -m kitherm coupling project.thermal.json [--case NAME]   # thermal coupling matrix (one solve per source)
     python -m kitherm network project.thermal.json [--case NAME]    # thermal network per source (Rth jc, solder, PCB, ...)
@@ -116,7 +122,14 @@ def cmd_build(proj):
     model.build(proj, log=_log)
 
 
+def _currents_note(proj):
+    if proj.get("currents"):
+        _log("note: the currents set on this project's nets are not part of the thermal solve yet; "
+             "their loss: kitherm current")
+
+
 def cmd_solve(proj, case):
+    _currents_note(proj)
     if P.method(proj) == "voxel":
         return cmd_solve_voxel(proj, case)
     from . import elmer
@@ -271,6 +284,40 @@ def cmd_sources(proj, words, power=None, preset=None):
               + ("  (3D part model)" if P.step_model(s) else ""))
 
 
+def cmd_current(proj, words, T=20.0, size=None, ripple=False, as_json=False):
+    """`kitherm current PROJECT [list | set NET PAD=AMPS ... | remove NET]`;
+    with no word: solve them."""
+    from . import cli_tools as C
+    from .current import run as R
+    from .current import spec
+    act = words[0] if words else "solve"
+    if size is not None and size <= 0:
+        sys.exit("current: --size must be above 0")
+    if act not in ("solve", "list", "set", "remove") or (act in ("set", "remove") and len(words) < 2):
+        sys.exit("current: use  list,  set NET PAD=AMPS PAD=rest [--ripple]  or  remove NET")
+    try:
+        if act == "solve":
+            r = R.run(proj, T, size or R.SIZE, log=_log)
+            print(json.dumps(r, indent=1, default=float) if as_json else R.text(r), flush=True)
+            return
+        if act == "set":
+            e = C.set_current(proj, words[1], words[2:], "ripple" if ripple else "dc")
+            errs = spec.validate(dict(currents=[e]), P.load_board(proj))
+            if errs:
+                sys.exit("current set: " + "\n  ".join(errs))
+        elif act == "remove" and not C.remove_current(proj, words[1]):
+            sys.exit(f"current remove: no current is set on net {words[1]}")
+        if act != "list":
+            P.save(proj, proj["_path"])
+        for e in proj.get("currents") or []:
+            print(f"{spec.label(e)}: " + ", ".join(f"{p['pad']} {a:+g}A" for p, a in zip(e["pads"], spec.amps(e)))
+                  + ("" if e.get("enabled", True) else "  (off)"))
+        if not proj.get("currents"):
+            print("no currents")
+    except (ValueError, RuntimeError) as e:
+        sys.exit(f"error: {e}")
+
+
 def cmd_adapt(proj, case, passes=None, again=False):
     from .gmsh_loader import import_gmsh
     from .version import text
@@ -377,6 +424,7 @@ def cmd_report_pdf(proj, case):
 
 def cmd_run(proj, case, as_json=False, limits=None):
     if P.method(proj) == "voxel":
+        _currents_note(proj)
         cmd_solve_voxel(proj, case)
         cmd_report(proj, case, as_json, limits)
         return
@@ -569,19 +617,23 @@ def main(argv=None):
         from . import parts3d
         return parts3d.main(argv[1:])
     cmds = {"ui", "init", "check", "build", "solve", "report", "run", "adapt", "env", "parts", "clean", "blender-export",
-            "coupling", "sweep", "report-pdf", "network", "vias", "airflow", "setup", "sources", "grid"}
+            "coupling", "sweep", "report-pdf", "network", "vias", "airflow", "setup", "sources", "grid", "current"}
     if not argv or argv[0] not in cmds:
         argv = ["ui"] + argv
     ap = argparse.ArgumentParser(prog="python -m kitherm")
     ap.add_argument("cmd", choices=sorted(cmds))
     ap.add_argument("path", nargs="?")
-    ap.add_argument("words", nargs="*", help="sources: list | add REFS | set REFS | remove REFS")
+    ap.add_argument("words", nargs="*", help="sources: list | add REFS | set REFS | remove REFS; "
+                    "current: list | set NET PAD=AMPS PAD=rest | remove NET")
+    ap.add_argument("--temp", type=float, default=20.0, help="current: the copper's temperature in C (default 20)")
+    ap.add_argument("--size", type=float, help="current: the largest triangle in mm (default 0.5)")
+    ap.add_argument("--ripple", action="store_true", help="current set: ripple, in amps RMS, instead of DC")
     ap.add_argument("--case")
     ap.add_argument("--method", choices=P.METHODS, help="build, solve, run, report: mesh or voxel, for this run "
                     "(default: the project's \"method\", else mesh)")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--no-browser", action="store_true")
-    ap.add_argument("--json", action="store_true", help="env, report, run, grid: the report as JSON")
+    ap.add_argument("--json", action="store_true", help="env, report, run, grid, current: the report as JSON")
     ap.add_argument("--check", action="store_true",
                     help="grid: solve on grids x 1.5 and x 0.75 too and estimate the grid error (voxel method)")
     ap.add_argument("--limit", action="append",
@@ -605,9 +657,9 @@ def main(argv=None):
     ap.add_argument("--again", action="store_true",
                     help="adapt: start over from the coarse mesh instead of reusing the adapted mesh")
     a = ap.parse_args(argv)
-    if a.words and a.cmd != "sources":
+    if a.words and a.cmd not in ("sources", "current"):
         ap.error(f"unexpected arguments: {' '.join(a.words)}")
-    LOG.update(quiet=a.quiet, stderr=a.json and a.cmd in ("report", "run"))
+    LOG.update(quiet=a.quiet, stderr=a.json and a.cmd in ("report", "run", "current"))
     if a.quiet:
         os.environ["KITHERM_QUIET"] = "1"         # kitherm/model: Gmsh prints errors only (its own warnings go)
 
@@ -665,6 +717,7 @@ def main(argv=None):
          "report": lambda: cmd_report(proj, a.case, a.json, a.limit),
          "run": lambda: cmd_run(proj, a.case, a.json, a.limit),
          "sources": lambda: cmd_sources(proj, a.words, a.power, a.preset),
+         "current": lambda: cmd_current(proj, a.words, a.temp, a.size, a.ripple, a.json),
          "adapt": lambda: cmd_adapt(proj, a.case, a.passes, a.again),
          "grid": lambda: cmd_grid(proj, a.case, a.check, a.json),
          "coupling": lambda: cmd_coupling(proj, a.case),
