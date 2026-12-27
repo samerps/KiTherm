@@ -400,11 +400,10 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
     there too (local_lines). h_part None: uniform h. dz_body_max: part cells
     grow in z from dz_body next to every flat face of a part up to this."""
     import time
-    from .. import kicad
+    from .. import kicad, project as P
     t0 = time.perf_counter()
     mat = proj.get("materials") or {}
     k_cu = float(mat.get("copper_k", 385.0))
-    kd_map = {k: float(v) for k, v in (mat.get("dielectric_k") or {}).items()}
     L_ = layout(proj, None, nz_cu=nz_cu, dz_diel=dz_diel, n_attach=n_attach, dz_body=dz_body, air=air, ratio=ratio,
                 dz_body_max=dz_body_max, log=log)
     board, levels, region, left_out = L_["board"], L_["levels"], L_["region"], L_["left_out"]
@@ -429,8 +428,9 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
     # ---- dielectric
     for i, L in enumerate(lv):
         if L["type"] == "dielectric":
-            k = kd_map.get(L["name"], 0.3)
-            kx[L["k0"]:L["k1"]] = ky[L["k0"]:L["k1"]] = kz[L["k0"]:L["k1"]] = k
+            kxy, k = P.dielectric_k(mat, L["name"])
+            kx[L["k0"]:L["k1"]] = ky[L["k0"]:L["k1"]] = kxy
+            kz[L["k0"]:L["k1"]] = k
 
     # ---- vias (in the dielectric between their outer lands)
     from .. import via_cell
@@ -458,9 +458,9 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
         for k in ks:
             if cu_cells[k]:
                 continue                     # copper layers: after the copper (below)
-            kd = kz[k]
-            beta = (kv - kd) / (kv + kd)
-            kxy = kd * (1 + phi * beta) / (1 - phi * beta)
+            kd, kd_xy = kz[k], kx[k]
+            beta = (kv - kd_xy) / (kv + kd_xy)
+            kxy = kd_xy * (1 + phi * beta) / (1 - phi * beta)
             kz[k] = phi * kv + (1 - phi) * kd
             kx[k] = np.where(phi > 0, kxy, kx[k]); ky[k] = np.where(phi > 0, kxy, ky[k])
         n_via += len(pts)
@@ -474,7 +474,7 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
         if L["type"] != "copper":
             continue
         outer = i == 0 or i == len(lv) - 1
-        k_fill = 0.0 if outer else kd_map.get(lv[i - 1]["name"], 0.3)
+        k_fill, k_fill_z = (0.0, 0.0) if outer else P.dielectric_k(mat, lv[i - 1]["name"])
         polys = [[_poly_m(lp, cx, cy) for lp in loops] for loops in cu_polys.get(L["name"], [])]
         if outer:
             Lx, Ly, Wl = coverage(polys, xf, yf, s, walls=True)
@@ -482,6 +482,7 @@ def build(proj, h=0.2e-3, s=4, nz_cu=1, dz_diel=0.2e-3, n_attach=1, dz_body=0.5e
         else:
             Lx, Ly = coverage(polys, xf, yf, s)
         kx_l, ky_l, kz_l, f = mix(Lx, Ly, xf, yf, k_cu, k_fill, s)
+        kz_l = kz_l + (1 - f) * (k_fill_z - k_fill)
         frac[L["name"]] = f
         for k in range(L["k0"], L["k1"]):
             kx[k], ky[k], kz[k] = kx_l, ky_l, kz_l

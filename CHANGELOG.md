@@ -40,8 +40,14 @@ New:
   takes the current at a net's pads (DC, and ripple in amps RMS beside it)
   and gives the net's voltage drop, resistance and loss, its current density
   and each via's current. It solves KiCad's exact copper on every layer in
-  seconds, with no thermal mesh. The losses are not yet part of the thermal
-  runs.
+  seconds, with no thermal mesh.
+- **Joule heating.** The thermal runs add those losses as heat where they
+  arise, tracks, planes and via barrels, in the mesh and the voxel method.
+  The copper's resistance follows its temperature, and a current with no
+  steady temperature stops the run. Needs the SPARTA solver.
+- **FR4's in-plane conductivity** can differ from the one through the board
+  (`materials.dielectric_k_inplane` in the project file). Without it, results
+  are as before.
 
 Changes:
 

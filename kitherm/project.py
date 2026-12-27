@@ -369,6 +369,20 @@ def output_dir(project: dict) -> Path:
     return (base / project.get("output_dir", "thermal_sim")).resolve()
 
 
+def dielectric_k(materials: dict, layer: str | None = None) -> tuple[float, float]:
+    """(in-plane, through-plane) conductivity of a dielectric layer (W/mK);
+    without a layer: the mean over all of them. materials.dielectric_k holds
+    the through-plane value and, unless materials.dielectric_k_inplane has one
+    for the layer, the in-plane value too. (The glass weave carries heat along
+    the board: FR4 is about 0.3 through it and 0.5 to 0.9 along it.)"""
+    kz, kxy = materials.get("dielectric_k") or {}, materials.get("dielectric_k_inplane") or {}
+    if layer is None:
+        ks = [dielectric_k(materials, n) for n in kz] or [(0.3, 0.3)]
+        return sum(k[0] for k in ks) / len(ks), sum(k[1] for k in ks) / len(ks)
+    k = float(kz.get(layer, 0.3))
+    return float(kxy.get(layer) or k), k
+
+
 def interface_resistance(bc: dict) -> float:
     """Area resistance (m2K/W) of the layers between a fixed-temperature
     boundary and the board: solder mask, TIM, gap pad... (bc["interface"]:
@@ -457,7 +471,7 @@ def validate(project: dict, board: kicad.Board | None = None) -> list[str]:
         except Exception as e:      # noqa: BLE001
             return [f"cannot read board: {e}"]
     refs = {f.ref for f in board.footprints}
-    if not project.get("sources"):
+    if not project.get("sources") and not any(c.get("enabled", True) for c in project.get("currents") or []):
         errs.append("No heat sources: pick at least one component and give it a power.")
     seen = set()
     for s in project.get("sources", []):

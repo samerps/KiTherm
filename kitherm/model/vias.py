@@ -71,17 +71,18 @@ def _via_blocks(holes, min_count=4, link=1.5):
     return out
 
 
-def via_block_k(drill, plating, k_cu, k_d, phi, k_fill=0.0, k_via=None, kz=None):
+def via_block_k(drill, plating, k_cu, k_d, phi, k_fill=0.0, k_via=None, kz=None, k_d_xy=None):
     """(k_xy, k_xy, k_z) of a block standing for a via array (via_mode "blocks").
     k_z: parallel (Voigt) mix of the via's k (k_via, default the area formula)
     and the resin, or `kz` given (e.g. calibrated on a 2D via cell). k_xy: the
     barrel ring around its core as a coated-cylinder inclusion (exact in 2D),
-    mixed into the resin with the 2D Maxwell-Garnett formula."""
+    mixed into the resin (k_d_xy in-plane, default k_d) with the 2D Maxwell-Garnett formula."""
     kv = via_k_eff(drill, plating, k_cu, k_fill) if k_via is None else k_via
     z = kz if kz is not None else phi * kv + (1 - phi) * k_d
     r = drill / 2
     lam = (max(r - plating, 0.0) / r) ** 2 if r > 0 else 0.0
     kc = k_fill if k_fill > 0 else 0.026
     k_inc = k_cu * ((kc + k_cu) + (kc - k_cu) * lam) / ((kc + k_cu) - (kc - k_cu) * lam)
+    k_d = k_d if k_d_xy is None else k_d_xy
     xy = k_d * ((k_inc + k_d) + phi * (k_inc - k_d)) / ((k_inc + k_d) - phi * (k_inc - k_d))
     return xy, xy, z

@@ -151,10 +151,19 @@ def solve_air(proj, B, log=print, settle=None, grid=None, cfl=None, relax=None, 
               tau_its=(5, 10, 20, 40, 80, 160, 320)):
     """The board in forced or still air on the GPU backend B. -> dict(res, dom, theta, flow, nut)."""
     from .. import airbox
+    from ..current import heat
     s = dict(settings(proj), **(grid or {}))
     t0 = time.perf_counter()
     dom = AD.build(proj, log=lambda *a: None, obstacles=True, **grid_args(s))
     g, buoy = dom["grid"], dom["buoyancy"]
+    # the loss of the project's currents, followed from check to check
+    copper, q_parts = heat.make(proj, lambda: heat.in_grid(dom["raster"]), log), dom["q"]
+
+    def copper_loss(th):
+        if copper is not None:
+            copper.step(None if th is None else th.ravel() + dom["T_in"], moved=True)
+            dom["q"] = q_parts + copper.load.reshape(q_parts.shape)
+    copper_loss(None)
     t_build = time.perf_counter() - t0
     cfl = cfl or (2.0 if buoy else 5.0)              # still air drives itself: smaller steps, relaxed feedback
     relax = relax or (0.5 if buoy else 1.0)
@@ -192,6 +201,8 @@ def solve_air(proj, B, log=print, settle=None, grid=None, cfl=None, relax=None, 
             continue
         res = flow.res_norm()
         te = time.perf_counter()
+        if theta is not None:
+            copper_loss(theta)
         new, einfo = steady_energy(turb.energy_dom(), flow.flow_np(), rhoc, B, x0=theta, tol=1e-6, tol_K=0.02)
         theta = new if theta is None else relax * new + (1 - relax) * theta
         if buoy:
@@ -228,7 +239,7 @@ def solve_air(proj, B, log=print, settle=None, grid=None, cfl=None, relax=None, 
     res = dict(status=status, settled=status == "settled", iterations=flow.it, cfl=cfl, relax=relax, scheme=scheme,
                turbulence=mode, mean=mean, band=band, history=hist, energy=einfo, timing=timing,
                poisson_iters=flow.P.iters, cells=int(g.size), fluid=n_fluid, grid=g.describe(), settings=s,
-               nut_over_nu_max=float(nut.max() / nu) if nut is not None else 0.0, backend=B.name)
+               nut_over_nu_max=float(nut.max() / nu) if nut is not None else 0.0, backend=B.name, copper=copper)
     return dict(res=res, dom=dom, edom=edom, theta=th_final, flow=flow.flow_np(), nut=nut)
 
 
@@ -433,6 +444,10 @@ def results(proj, case, out_air):
                sources=sources, boundaries=bcs, surfaces=surfaces, bodies=bodies, cells=res["cells"],
                active_cells=int(act.sum()), grid=res["grid"], voxel=res["settings"], timing=res["timing"],
                linear_solves=None, gpu=res["backend"], airflow=airflow, ambient_C=ta)
+    if res["copper"] is not None:
+        from ..current import heat
+        out["copper"] = res["copper"].data
+        notes.append(heat.note(out["copper"]))
     out["vtu"] = str(P_.output_dir(proj) / case / "grid.vtr")
     return out, faces_h
 
@@ -456,7 +471,7 @@ def write(case_dir, proj, out_air, results_, faces_h, log=print):
     ux, uy, uz = cell_velocity(out_air["flow"])
     fluid = dom["fluid"]
     Tair = np.where(fluid, theta + T_in, np.nan).astype(np.float32)
-    meta_res = dict(nat_h=None, grid=res["grid"], settings=res["settings"], timing=res["timing"])
+    meta_res = dict(nat_h=None, grid=res["grid"], settings=res["settings"], timing=res["timing"], copper=res["copper"])
     d = C.write(case_dir, proj, meta_res, r, th_amb, recs, [dict(name="air", type="airflow", groups=sorted(dom["groups"]))],
                 results_, log=log, face_h=faces_h, z_shift_mm=zs_mm,
                 vtr_cells={"AirTemperature": Tair, "AirSpeed": np.sqrt(ux ** 2 + uy ** 2 + uz ** 2).astype(np.float32)},

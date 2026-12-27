@@ -304,6 +304,8 @@ def assemble(X, tet, body, tri, bnd, setup, T_lin=None):
     for b, q in setup["q"].items():
         m = body == b
         np.add.at(f, tet[m].ravel(), np.repeat(q * V[m] / 4.0, 4))
+    if setup.get("node_W") is not None:
+        f += setup["node_W"]
     Kb, fb = K.tocsr(), f.copy()     # bulk only: Elmer's "Temperature Loads" = Kb T - fb
     vals, R, C = [], [], []
     fixed = np.zeros(n, bool)
@@ -1046,6 +1048,9 @@ def read_case(case_dir: Path, log=print):
             X, _, tet, body, tri, bnd = read_mesh_2d(case_dir / "mesh")
         else:
             X, _, tet, body, tri, bnd = read_mesh(case_dir / "mesh")
+    if dim == 3:             # the loss of the project's currents, W per node (current/heat.py)
+        from .current.heat import read_load
+        setup["node_W"] = read_load(case_dir, len(X))
     T_lin = None
     if dim == 3 and setup["restart"] and setup["nl_max"] == 1 and any(b.get("eps") for b in setup["bcs"]):
         # one Picard step from the restart field, as Elmer: radiation frozen at it
@@ -1072,7 +1077,8 @@ def _default_kind(kind):
 def solve_case_units(case_dir: Path, groups: dict, kind: str | None = None, log=print, backend: str | None = None,
                      hybrid=None) -> dict:
     """Superposition on one factorisation (analysis.coupling): the case folder
-    is solved once with every heat source off (T0) and once per source with
+    is solved once with every heat source off (T0), once with only the loss of
+    its currents (T_copper; None without currents) and once per source with
     only that source's bodies heated (groups: {ref: [body ids]}, at the Heat
     Source the case.sif gives them), all on one factor of the same matrix.
     The case must be linear: any boundaries, but radiation only when it is
@@ -1080,7 +1086,7 @@ def solve_case_units(case_dir: Path, groups: dict, kind: str | None = None, log=
     elmer.write_rad_lin).
 
     Writes the case's VTU with T0 (so results.Case can read the folder) and
-    returns dict(stats, X, T0 (K), T={ref: field (K)}, loads={ref: nodal
+    returns dict(stats, X, T0 (K), T_copper (K), T={ref: field (K)}, loads={ref: nodal
     boundary heat (W)}), each T[ref] equal to a solve of the case with only
     that source on."""
     case_dir = Path(case_dir)
@@ -1090,7 +1096,7 @@ def solve_case_units(case_dir: Path, groups: dict, kind: str | None = None, log=
     if dim != 3:
         raise RuntimeError("superposition solve: 3D cases only")
     src_bodies = {int(b) for bs in groups.values() for b in bs}
-    setup0 = dict(setup, q={b: q for b, q in setup["q"].items() if int(b) not in src_bodies})
+    setup0 = dict(setup, q={b: q for b, q in setup["q"].items() if int(b) not in src_bodies}, node_W=None)
     t1 = time.perf_counter()
     K, f0, fixed, Tfix, rad, ex = assemble(X * setup["scale"], tet, body, tri, bnd, setup0, T_lin=T_lin)
     if rad:
@@ -1117,9 +1123,14 @@ def solve_case_units(case_dir: Path, groups: dict, kind: str | None = None, log=
     rhs0 = f0[free] - K[free][:, fixed] @ Tfix[fixed]
     lin = Linear(kind, backend=backend, hybrid=hybrid, log=log)
     refs = list(groups)
-    sols = lin.solve_many(Kff, [rhs0] + [fsrc[r][free] for r in refs])
+    f_cu = setup.get("node_W")
+    sols = lin.solve_many(Kff, [rhs0] + ([f_cu[free]] if f_cu is not None else []) + [fsrc[r][free] for r in refs])
     T0 = np.where(fixed, Tfix, 0.0)
     T0[free] = next(sols)
+    T_copper = None
+    if f_cu is not None:
+        T_copper = T0.copy()
+        T_copper[free] += next(sols)
     out_T, out_loads = {}, {}
     for r in refs:
         u = np.zeros(n)
@@ -1138,7 +1149,7 @@ def solve_case_units(case_dir: Path, groups: dict, kind: str | None = None, log=
     (case_dir / "fem_stats.json").write_text(json.dumps(stats, indent=1))
     log("  " + ", ".join(f"{k} {v:.3g}" if isinstance(v, float) else f"{k} {v}" for k, v in stats.items()
                          if not isinstance(v, (list, dict))))
-    return dict(stats, X=X, T0=T0, T=out_T, loads=out_loads)
+    return dict(stats, X=X, T0=T0, T_copper=T_copper, T=out_T, loads=out_loads)
 
 
 def solve_case(case_dir: Path, kind: str | None = None, log=print, write=True, backend: str | None = None,

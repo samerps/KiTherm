@@ -343,7 +343,11 @@ for the whole app, not one board:
 
    *The stack-up block of the buck DC-DC board, with the via types listed under it.*
 
-   - Conductivity of copper and of each dielectric layer.
+   - Conductivity of copper and of each dielectric layer. FR4 carries heat
+     better along the board than through it (about 0.5 to 0.9 against
+     0.3W/mK, from the glass weave). KiTherm uses one value for both unless
+     the project file gives the in-plane one:
+     `"materials": {"dielectric_k_inplane": {"dielectric 1": 0.6}}`.
    - Which copper features to include (zones, tracks), and whether
      to read custom pad shapes.
      - **Custom pads** (common in imported footprints, e.g. an SO-8FL drain
@@ -1415,8 +1419,8 @@ python -m kitherm sources board.thermal.json list
 
 **Current in copper**: the voltage drop and copper loss of a net, from the
 current you give its pads (`kitherm/current/`). It needs no heat sources and
-no thermal mesh, and takes seconds. **These losses are not yet added to the
-thermal runs as heat.**
+no thermal mesh, and takes seconds. `kitherm run` adds the losses to the
+thermal model as heat (below).
 
 - `set` gives a net its current in amps: positive where it flows into the
   copper, negative where it leaves. One pad can take the `rest`.
@@ -1449,7 +1453,7 @@ python -m kitherm current board.thermal.json list
 python -m kitherm current board.thermal.json remove VIN
 ```
 
-How it works, and what it leaves out:
+How the losses are worked out:
 
 - Each copper layer is a flat sheet of triangles with KiCad's exact outlines
   (or the built-in reader's, as for the mesh). Vias and plated holes join the
@@ -1459,11 +1463,37 @@ How it works, and what it leaves out:
   pads on a plane within 0.5%), and on the buck example against a full 3D
   Elmer solve of KiCad's STEP copper: VOUT 372µΩ against 370µΩ, SW 82.4µΩ
   against 81.7µΩ.
-- Skin and proximity effects are left out, so ripple loss reads low where
+
+With currents set, `kitherm run` heats the copper too, in the mesh and the
+voxel method:
+
+- Every triangle of the electrical mesh and every via barrel puts its loss
+  into the board where it is.
+- Copper's resistance rises 0.39% per K, so KiTherm solves the temperatures
+  and the loss in turn until less than 0.3% of the loss still changes
+  (usually 2 to 4 solves).
+- **No steady state:** when a watt of loss heats the copper enough to add
+  more than another watt, the run stops, says so and leaves no results.
+- The copper loss counts in the power in, and the notes with the results
+  give it per net. `kitherm run --json` has it as `copper_loss_W`,
+  `results.json` has the tables of `kitherm current` under `copper`.
+- With the airflow simulation, the loss follows the temperatures from round
+  to round. The coupling matrix, the thermal network and what-if keep the
+  loss the case was solved with.
+- Copper outside the simulated region adds no heat; the notes say how much.
+- It needs the SPARTA solver. With Elmer chosen, the run stops and says so.
+- Checked on a copper strip on a cold plate against the exact answer: both
+  methods within 1.5% of the temperature rise.
+- On the buck example at 30A (still air) the copper loss is 0.77W and adds
+  6.6 to 8.6K at the parts. The mesh and the voxel method (0.4mm cells) agree
+  on that added rise within 0.25K, and on the loss within 0.5%.
+
+What is not in the losses:
+
+- Skin and proximity effects, so ripple loss reads low where
   copper is thicker than the skin depth (92µm at 500kHz) or the current
   crowds towards its return path.
-- Solder and leads in plated holes are left out, except at a pad with a
-  current.
+- Solder and leads in plated holes, except at a pad with a current.
 - Finished copper and plating can be thinner than nominal, and the resistance
   follows them directly.
 
@@ -2382,7 +2412,7 @@ mesh view of the Wireless Power Coil EM project. Nothing is added to the
 | `model/` | Gmsh geometry, surface groups and mesh: `build()` in `builder.py`, one module per stage (`frame`, `construct`, `surfaces`, `sizes`, `meshing`) and the pieces they build with (`copper`, `kicad_copper`, `vias`, `pads`, `solder`, `parts`, `checks`, `cache`, `keys`) |
 | `airbox/` | Forced and still air on the mesh method: settings (`config`), the air box and its mesh (`box`, `airmesh`, `obstacles`, `tiles`), the flow solve (`airsolve`), the quick, one-way and frozen methods (`quick`, `oneway`, `frozen`) and the board <-> air loop (`loop`, `casemesh`) |
 | `via_cell.py` | 2D axisymmetric via cells: per-via-type conductivity (via model auto / 2d), block k_z, cache |
-| `current/` | Current in the copper: the project's currents (`spec`), one net's copper (`copper`), the electrical solve (`sheet`), the tables of `kitherm current` (`run`) |
+| `current/` | Current in the copper: the project's currents (`spec`), one net's copper (`copper`), the electrical solve (`sheet`), the tables of `kitherm current` (`run`), the loss as heat in the thermal runs (`heat`) |
 | `elmer.py` | Elmer case writer, Elmer discovery and runner |
 | `settings.py` | Your settings (`~/.config/kitherm/settings.json`) and the experimental-feature switches; standard library only |
 | `adapt.py` | Adaptive mesh: error estimate, sizes for the next pass, pass loop |

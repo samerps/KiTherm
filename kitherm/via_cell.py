@@ -478,6 +478,7 @@ def resolve(proj: dict, info: dict, out: Path, log=print, base=None, engine=None
     not use the area formula, plus "_types" (a summary for results). Explicit
     materials.via_k entries win; via blocks get k_z from the cell unless
     via_model is "area" (then the closed form in elmer.body_conductivity)."""
+    from . import project as P
     from .model import via_block_k
     mat = proj["materials"]
     mode = mat.get("via_model") or "auto"
@@ -503,10 +504,10 @@ def resolve(proj: dict, info: dict, out: Path, log=print, base=None, engine=None
                 if expl is not None or want:
                     d = v["drill"]
                     phi = v["count"] * math.pi * d * d / 4 / v["area"]
-                    kd = [float(x) for x in (mat.get("dielectric_k") or {}).values()] or [0.3]
+                    kd_xy, kd = P.dielectric_k(mat)
                     kz = row.get("kz_block") if want else None
-                    res[n] = via_block_k(d, vt.plating, vt.k_cu, sum(kd) / len(kd), phi, vt.fill_k,
-                                         k_via=expl, kz=kz)
+                    res[n] = via_block_k(d, vt.plating, vt.k_cu, kd, phi, vt.fill_k,
+                                         k_via=expl, kz=kz, k_d_xy=kd_xy)
             elif expl is not None or want:
                 res[n] = row["k"]
         summary.append(row)

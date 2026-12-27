@@ -91,9 +91,11 @@ def _run_board_loop(proj: dict, case: str = "airflow", log=print, max_rounds=12)
     else:
         d, mt, fs = solve_flow(m, meta, st, air_dir, log)
     engine = elmer.solver_engine(None, proj)
+    elmer.check_currents(proj, engine)
     # 1. the board case with its own boundaries (still air): the mesh and a start
     log(f"airflow loop: solving the board case '{case}' with its own boundaries first ...")
-    case_dir = elmer.solve(proj, case, log=log, engine=engine)
+    # (without the currents' heat, which can be too much for still air; it comes in below)
+    case_dir = elmer.solve(dict(proj, currents=[]), case, log=log, engine=engine)
     if buoy:
         import shutil
         d = case_dir / "flow"
@@ -165,8 +167,14 @@ def _run_board_loop(proj: dict, case: str = "airflow", log=print, max_rounds=12)
     if mask_r:
         log(f"airflow loop: {len(mask_r)} board tiles under the solder mask (t/k in series with the air's h)")
 
+    # the loss of the project's currents: each round from the board temperatures of the round before
+    copper = elmer.copper_heat(proj, case_dir, info, log=lambda *_: None)
+
     def solid_solve(robin):
         t0 = time.time()
+        if copper is not None:
+            copper.step(elmer.node_temperatures(case_dir), moved=True)
+            copper.save(case_dir)
         tiles = {t: (robin[to_air[t]][0] * scale[to_air[t]], robin[to_air[t]][1], eps_of.get(bt[t][1], 0.0))
                  for t in bt if t not in covered}
         tiles.update({t: (0.0, T_in, 0.0) for t in covered})

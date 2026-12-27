@@ -128,7 +128,8 @@ The tooltip on a grey face says the same.
   - `kitherm run P --quiet --json --limit "Q*=125"`.
   - `kitherm current P set VOUT L4.2=10 J2.2=rest [--ripple]`, then
     `kitherm current P [--temp C] [--json]`: voltage drop and copper loss of a
-    net (`kitherm/current/`), not yet heat in the thermal runs. A drill rim
+    net (`kitherm/current/`); `kitherm run` adds it as heat (`current/heat.py`:
+    one weight matrix spreads the loss and reads the temperature back). A drill rim
     must stay a hole with a plated wall in the sheet: tied to one voltage it
     read 4% low against 3D (buck SW), and a pad's contact edge lies 0.44 x
     the copper thickness inside the pad (another 4%).
@@ -1989,7 +1990,7 @@ Phases 1–4 of `kitherm/docs/AIRFLOW_PLAN.md`: core, verification, the air box,
     - the loop's start h has a conduction floor k_air / 5 mm.
   - **The quick method is mixed** since 4d: `apply_quick` turns every
     convection boundary natural with `h_forced`, and `natural.mixed` blends
-    (h_N³ + h_F³)^(1/3) in `bc_parts` and `_natural_iterations`.
+    (h_N³ + h_F³)^(1/3) in `bc_parts` and `_settle`.
     - The 4-layer buck DC-DC board at 2 m/s: Q2 66.08 °C; at 0 m/s it equals natural, 83.90 °C.
     - AN-1520: −0.4 … −3.3 % against measured (forced-only: −0.7 … +1.4 %).
   - **Slow-fan guard:** `richardson_est` (Ri at a 30 K rise) drives the

@@ -1,9 +1,10 @@
 """Solve a KiTherm project's conduction case on the voxel grid (GPU).
 
-The loops follow the mesh method (elmer._natural_iterations + fem.solve_system):
+The loops follow the mesh method (elmer._settle + fem.solve_system):
   outer loop  natural-convection h per surface group from its mean surface
               temperature, until every h moves < 1 % (natural.TOL), at most
-              natural.MAX_SOLVES solves;
+              natural.MAX_SOLVES solves; and the loss of the project's
+              currents from the copper's temperature (current/heat.py);
   inner loop  radiation to ambient (grey, no view factors), Newton on the face
               temperature, h_rad = 4 eps sigma T0^3 about the last face
               temperature, until the largest face-temperature change < 1e-4 K.
@@ -98,15 +99,18 @@ def _solve(op, b, x0, tol, solver):
 
 
 def solve_project(proj, solver=None, tol=1e-9, log=print, frozen_h=None, rad_tol=1e-4, max_rad=30, grid=None,
-                  rad_lin=None):
-    """-> (res, raster, theta, recs, prts). solver: None (the GPU backend),
+                  rad_lin=None, copper_W=None):
+    """-> (res, raster, theta, recs, prts), res["copper"] being the loss of the
+    project's currents (current/heat.CopperHeat) or None. solver: None (the GPU backend),
     a backend name, or a callable(op, b, x0, tol) -> (x, info) for tests.
     frozen_h: natural-convection h per group, kept (no h loop).
+    copper_W: W per cell of the currents, kept (no loop with the temperature).
     rad_lin: callable(Faces) -> face temperatures (K) of a solved case:
     radiation linearised there (the secant h_rad = eps sigma (Tf^2 + Ta^2)
     (Tf + Ta), frozen), so the problem is linear and one solve settles it
     (the studies' unit solves, kitherm.voxel.studies; as elmer's _rad_lin)."""
     from .. import natural as N
+    from ..current import heat
     g = dict(settings(proj, log=log), **(grid or {}))
     if grid and "cell_mm" in grid:
         g.pop("auto", None)                      # a size given here is not the automatic one
@@ -121,6 +125,18 @@ def solve_project(proj, solver=None, tol=1e-9, log=print, frozen_h=None, rad_tol
             by[row["model"]] = by.get(row["model"], 0) + row["count"]
         log("vias: " + ", ".join(f"{n} by {m}" for m, n in by.items())
             + f" (via model: {(proj.get('materials') or {}).get('via_model') or 'auto'})")
+    q_parts = r.model.q
+    copper = None
+    if copper_W is not None:
+        if copper_W.size != q_parts.size:
+            raise RuntimeError("the grid is not the one this case was solved on (the project changed): "
+                               "solve the case again first")
+        r.model.q = q_parts + copper_W.reshape(q_parts.shape)
+    else:
+        copper = heat.make(proj, lambda: heat.in_grid(r), log)
+        if copper is not None:
+            copper.step(None)
+            r.model.q = q_parts + copper.load.reshape(q_parts.shape)
     groups = SU.classify(r)
     groups, split, op_mask = SU.split_mask(groups, proj, r.frame, log=log)
     info = SU.board_info(r, proj)
@@ -190,8 +206,8 @@ def solve_project(proj, solver=None, tol=1e-9, log=print, frozen_h=None, rad_tol
             if worst < rad_tol or not any(p.get("eps", 0) > 0 for _, k, p, _ in recs if k == "conv"):
                 break
         n_solve += 1
-        nat_parts = [p for p in prts if p.get("nat_key")]
-        if not nat_parts or frozen_h:
+        nat_parts = [] if frozen_h else [p for p in prts if p.get("nat_key")]
+        if not nat_parts and copper is None:
             break
         temps = group_surface_temps(recs, theta, ta)
         cur = {p["nat_key"]: p["h_natural"] for p in nat_parts}
@@ -206,16 +222,23 @@ def solve_project(proj, solver=None, tol=1e-9, log=print, frozen_h=None, rad_tol
             hn = N.mixed(N.h_value(kind, L, temps[gname] - ta, ta), p.get("h_forced"))
             new[key] = hn
             worst = max(worst, abs(hn / cur[key] - 1))
-        hist.append(dict(solve=n_solve, worst=worst))
-        log(f"natural convection, solve {n_solve}: largest h change {100 * worst:.1f} % "
-            f"({len(solves)} linear solves so far)")
-        if worst < N.TOL or n_solve >= N.MAX_SOLVES:
+        if nat_parts:
+            hist.append(dict(solve=n_solve, worst=worst))
+            log(f"natural convection, solve {n_solve}: largest h change {100 * worst:.1f} % "
+                f"({len(solves)} linear solves so far)")
+        settled = worst < N.TOL or n_solve >= N.MAX_SOLVES
+        if not settled:
+            nat_h = new
+        if copper is not None:
+            settled = copper.step(theta.ravel() + ta, moved=not settled) and settled
+            if not settled:
+                r.model.q = q_parts + copper.load.reshape(q_parts.shape)
+        if settled:
             break
-        nat_h = new
     timing["total"] = time.perf_counter() - t0
     res = dict(natural=hist, linear_solves=len(solves), solves=solves, timing=timing, nat_h=nat_h,
                grid=r.model.grid.describe(), cells=int(r.model.grid.size), active=int(r.model.active.sum()),
-               settings=g)
+               settings=g, copper=copper)
     return res, r, theta, recs, prts
 
 
@@ -247,6 +270,7 @@ def face_heat(f, kind, p, G, theta):
 def results(proj, case, res, r, theta, recs, prts, extra=None):
     """results.json in the mesh method's shape (results.Case.analyse)."""
     from .. import project as P_
+    from ..current import heat
     ta = float(proj.get("ambient_C", 25.0))
     m = r.model
     act = m.active
@@ -338,6 +362,9 @@ def results(proj, case, res, r, theta, recs, prts, extra=None):
                timing=res["timing"], linear_solves=res["linear_solves"],
                cg_iterations=[int(x.get("inner_iters", 0)) for x in res["solves"]],
                gpu=(res["solves"] or [{}])[-1].get("backend"), via_types=r.frame.get("via_types") or [])
+    if res.get("copper") is not None:
+        out["copper"] = res["copper"].data
+        notes.append(heat.note(out["copper"]))
     out["vtu"] = str(P_.output_dir(proj) / case / "grid.vtr")      # the ParaView file the Results step names
     out.update(extra or {})
     return out

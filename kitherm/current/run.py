@@ -68,13 +68,12 @@ def build(proj: dict, board: kicad.Board, net: str, terminals: list, size: float
             gmsh.option.setNumber("General.NumThreads", threads)
 
 
-def solve_net(net: sheet.Net, sets: dict, T: float = 20.0) -> dict:
+def table(net: sheet.Net, sets: dict, sols: list) -> dict:
     """The net's table: each current set's voltages and loss, and the vias.
-    sets: {"dc" | "ripple": amps per terminal} (spec.by_net)."""
-    kinds = list(sets)
-    sols = net.solve([sets[k] for k in kinds], T)
+    sets: {"dc" | "ripple": amps per terminal} (spec.by_net); sols: net.solve
+    of each, in the same order."""
     out = dict(sets={}, loss_W=sum(s["loss_W"] for s in sols), via_loss_W=sum(s["via_W"] for s in sols))
-    for k, s in zip(kinds, sols):
+    for k, s in zip(sets, sols):
         used = [i for i, a in enumerate(sets[k]) if a]
         v = [s["V"][i] for i in used]
         drop, through = max(v) - min(v), sum(a for a in sets[k] if a > 0)
@@ -99,7 +98,7 @@ def solve_net(net: sheet.Net, sets: dict, T: float = 20.0) -> dict:
 def run(proj: dict, T: float = 20.0, size: float = SIZE, only=None, log=print) -> dict:
     """Solve the project's currents at one copper temperature T (C); only:
     these nets. Raises ValueError with the problems when the currents aren't
-    valid. -> dict(T_C, nets={net: solve_net's table + source, triangles}, loss_W)"""
+    valid. -> dict(T_C, nets={net: table's + source, triangles}, loss_W)"""
     board = P.load_board(proj)
     if not spec.enabled(proj):
         raise ValueError("the project has no currents yet: add some with  kitherm current PROJECT set NET PAD=AMPS PAD=rest")
@@ -116,7 +115,7 @@ def run(proj: dict, T: float = 20.0, size: float = SIZE, only=None, log=print) -
         terminals, sets = nets[name]
         try:
             net, source = build(proj, board, name, terminals, size, log)
-            r = solve_net(net, sets, T)
+            r = table(net, sets, net.solve(list(sets.values()), T))
         except sheet.NotConnected as e:
             raise ValueError(f"{name}: {e}") from None
         out["nets"][name] = dict(r, source=source, triangles=len(net.tri))

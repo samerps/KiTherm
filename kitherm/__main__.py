@@ -122,14 +122,7 @@ def cmd_build(proj):
     model.build(proj, log=_log)
 
 
-def _currents_note(proj):
-    if proj.get("currents"):
-        _log("note: the currents set on this project's nets are not part of the thermal solve yet; "
-             "their loss: kitherm current")
-
-
 def cmd_solve(proj, case):
-    _currents_note(proj)
     if P.method(proj) == "voxel":
         return cmd_solve_voxel(proj, case)
     from . import elmer
@@ -146,6 +139,7 @@ def cmd_solve(proj, case):
 
 def cmd_solve_voxel(proj, case):
     from .version import text
+    from .current.heat import Runaway
     from .voxel import VoxelUnavailable
     _log(f"kitherm {text()}")
     errs = P.validate(proj)
@@ -154,7 +148,7 @@ def cmd_solve_voxel(proj, case):
     from .voxel.solve import run
     try:
         run(proj, case, log=_log)
-    except VoxelUnavailable as e:
+    except (VoxelUnavailable, Runaway) as e:
         sys.exit(f"error: {e}")
 
 
@@ -187,6 +181,8 @@ def cmd_report(proj, case, as_json=False, limits=None):
                             for s, row in zip(r["sources"], (chk or {}).get("rows") or [{}] * len(r["sources"]))],
                    boundaries=[dict(name=b["name"], heat_out_W=b["heat_out_W"]) for b in r["boundaries"]],
                    notes=r.get("notes") or [], results=str(c.dir / "results.json"))
+        if r.get("copper"):
+            out["copper_loss_W"] = r["copper"]["loss_W"]
         if chk:
             out.update(ok=chk["ok"], unmatched_limits=chk["unmatched"])
         print(json.dumps(_rounded(out), indent=1, default=float), flush=True)
@@ -424,7 +420,6 @@ def cmd_report_pdf(proj, case):
 
 def cmd_run(proj, case, as_json=False, limits=None):
     if P.method(proj) == "voxel":
-        _currents_note(proj)
         cmd_solve_voxel(proj, case)
         cmd_report(proj, case, as_json, limits)
         return
@@ -447,9 +442,10 @@ def cmd_airflow(proj, case=None, mesh_only=False, loop=False, frozen=False, buoy
     case's board temperatures. buoyancy: the project's airflow.buoyancy
     turned on for this run."""
     from . import airbox
+    from .current.heat import Runaway
     try:
         _cmd_airflow(airbox, proj, case, mesh_only, loop, frozen, buoyancy)
-    except airbox.FlowNotSettled as e:
+    except (airbox.FlowNotSettled, Runaway) as e:
         print(f"ERROR: {e}", flush=True)       # the browser shows this line (Run step)
         sys.exit(3)
 

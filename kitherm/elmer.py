@@ -227,14 +227,16 @@ def read_names(mesh_dir: Path):
 
 
 def body_conductivity(name: str, info: dict, proj: dict, via_k: dict | None = None) -> float:
-    """Conductivity of a model volume (W/mK), or (kx, ky, kz) for a via block.
+    """Conductivity of a model volume (W/mK), or (kx, ky, kz) for a via block
+    and for a dielectric with its own in-plane value (project.dielectric_k).
     via_k: {volume name: k} from via_cell.resolve (2D-cell via types)."""
     if via_k and name in via_k:
         return via_k[name]
     mat = proj["materials"]
     kind = info["volumes"][name]["kind"]
     if kind == "dielectric":
-        return float(mat["dielectric_k"].get(info["volumes"][name]["layer"], 0.3))
+        kxy, k = P.dielectric_k(mat, info["volumes"][name]["layer"])
+        return k if kxy == k else (kxy, kxy, k)
     if kind == "copper":
         return float(mat["copper_k"])
     if kind == "via" and info["volumes"][name].get("block"):
@@ -243,11 +245,11 @@ def body_conductivity(name: str, info: dict, proj: dict, via_k: dict | None = No
         v = info["volumes"][name]
         d = v["drill"]
         phi = v["count"] * math.pi * d * d / 4 / v["area"]
-        kd = [float(x) for x in (mat.get("dielectric_k") or {}).values()] or [0.3]
+        kd_xy, kd = P.dielectric_k(mat)
         kz = next((float(k) for key, k in (mat.get("via_block_kz") or {}).items() if abs(float(key) - d) < 1e-4), None)
         kv = next((float(k) for key, k in (mat.get("via_k") or {}).items() if abs(float(key) - d) < 1e-4), None)
-        return via_block_k(d, mat["via_plating"], mat["copper_k"], sum(kd) / len(kd), phi,
-                           mat.get("via_fill_k", 0.0), k_via=kv, kz=kz)
+        return via_block_k(d, mat["via_plating"], mat["copper_k"], kd, phi,
+                           mat.get("via_fill_k", 0.0), k_via=kv, kz=kz, k_d_xy=kd_xy)
     if kind == "via":
         d = info["volumes"][name]["drill"]
         over = mat.get("via_k") or {}      # optional {drill mm: k}, e.g. from a 2D axisymmetric cell
@@ -634,42 +636,74 @@ def _run_case(case_dir: Path, engine: str, log, base, backend: str | None = None
     return ok, problem, text
 
 
-def _natural_iterations(case_dir, proj, info, out, case, precond, log, base, kw, engine="elmer"):
-    """Natural-convection boundaries: update each surface's h from its solved
-    mean temperature and solve again until every h moves by less than 1 %
-    (natural.TOL), at most natural.MAX_SOLVES solves in all. Frozen h
-    (proj["_natural_h"], superposition variants) skips this."""
+def check_currents(proj: dict, engine: str):
+    from .current import spec
+    if engine != "own" and spec.enabled(proj):
+        raise RuntimeError("the project has currents in its copper, and their heat works with the SPARTA solver only, not "
+                           "with Elmer: choose SPARTA in the Solve step, or switch the currents off")
+
+
+def copper_heat(proj: dict, case_dir: Path, info: dict, log=print):
+    """The loss of the project's currents in a case folder's mesh
+    (current/heat.py), not solved yet; None without currents."""
+    from .current import heat
+    return heat.make(proj, lambda: heat.in_mesh(case_dir, info), log)
+
+
+def node_temperatures(case_dir: Path):
+    """The solved temperature (C) of every node of a case folder's mesh."""
+    from .results import read_vtu
+    return read_vtu(Path(case_dir) / "mesh" / "case_t0001.vtu")[3] - K0
+
+
+def _settle(case_dir, proj, info, out, case, precond, log, base, kw, engine="elmer", copper=None):
+    """What depends on the temperatures it causes: solve again until it has settled.
+    - Natural-convection boundaries: each surface's h from its solved mean
+      temperature, until every h moves by less than 1 % (natural.TOL), at most
+      natural.MAX_SOLVES solves in all. Frozen h (proj["_natural_h"],
+      superposition variants) skips this.
+    - copper (copper_heat): the loss of the currents from the solved copper
+      temperatures, until less than 0.3 % of it still moves (heat.SETTLED)."""
     from . import natural as N
     meta = json.loads((case_dir / "case.json").read_text())
-    nat = meta.get("natural_h")
-    if not nat or proj.get("_natural_h"):
-        return True, None
+    nat = None if proj.get("_natural_h") else meta.get("natural_h")
     from .results import group_temperatures
     bcs = {b["nat_key"]: b for b in meta["bcs"] if b.get("nat_key")}
-    for it in range(1, N.MAX_SOLVES):
-        temps = group_temperatures(out, case)
-        new, worst, lines = {}, 0.0, []
-        for key, b in bcs.items():
-            g = key.split(":", 1)[1]
-            ta = float(b.get("T", meta["ambient_C"]))
-            if g not in temps:
-                new[key] = nat[key]
-                continue
-            kind, L = N.group_geometry(g, proj, info)
-            h = N.mixed(N.h_value(kind, L, temps[g] - ta, ta), b.get("h_forced"))   # + a fan's forced h, if any
-            new[key] = h
-            worst = max(worst, abs(h / nat[key] - 1))
-            lines.append(f"{g} {temps[g] - ta:+.1f} K -> {h:.2f}")
-        log(f"natural convection, solve {it}: h W/m²K " + ", ".join(lines) + f" (largest change {100 * worst:.1f} %)")
-        if worst < N.TOL:
-            return True, None
-        nat = new
-        write_sif(case_dir, proj, info, log=lambda m: None, precond=precond, nat_h=nat, **kw)
-        log(f"running {'SPARTA (our FE assembly, fem.py)' if engine == 'own' else 'ElmerSolver'} for case '{case}' again with the updated h ...")
+    it = 0
+    while nat or copper is not None:
+        it += 1
+        settled = True
+        if nat and it >= N.MAX_SOLVES:
+            log(f"natural convection: stopped after {N.MAX_SOLVES} solves (h still moving by over {100 * N.TOL:.0f} %)")
+            nat = None
+        if nat:
+            temps = group_temperatures(out, case)
+            new, worst, lines = {}, 0.0, []
+            for key, b in bcs.items():
+                g = key.split(":", 1)[1]
+                ta = float(b.get("T", meta["ambient_C"]))
+                if g not in temps:
+                    new[key] = nat[key]
+                    continue
+                kind, L = N.group_geometry(g, proj, info)
+                h = N.mixed(N.h_value(kind, L, temps[g] - ta, ta), b.get("h_forced"))   # + a fan's forced h, if any
+                new[key] = h
+                worst = max(worst, abs(h / nat[key] - 1))
+                lines.append(f"{g} {temps[g] - ta:+.1f} K -> {h:.2f}")
+            log(f"natural convection, solve {it}: h W/m²K " + ", ".join(lines) + f" (largest change {100 * worst:.1f} %)")
+            if worst >= N.TOL:
+                nat, settled = new, False
+        if copper is not None:
+            settled = copper.step(node_temperatures(case_dir), moved=not settled) and settled
+            copper.save(case_dir)
+        if settled:
+            break
+        if nat:
+            write_sif(case_dir, proj, info, log=lambda m: None, precond=precond, nat_h=nat, **kw)
+        log(f"running {'SPARTA (our FE assembly, fem.py)' if engine == 'own' else 'ElmerSolver'} for case '{case}' again ...")
         ok, problem, _ = _run_case(case_dir, engine, log, base, own_backend(proj))
         if not ok:
             return False, problem
-    log(f"natural convection: stopped after {N.MAX_SOLVES} solves (h still moving by over {100 * N.TOL:.0f} %)")
     return True, None
 
 
@@ -732,7 +766,7 @@ def write_sif(case_dir: Path, proj: dict, info: dict, log=print, precond: str | 
     kmap, bf = {}, {}
     for n, (name, bid) in enumerate(sorted(bodies.items(), key=lambda x: x[1]), 1):
         k = body_conductivity(name, info, proj, via_k)
-        if isinstance(k, tuple):           # anisotropic (via blocks): (kx, ky, kz), z = board normal
+        if isinstance(k, tuple):           # anisotropic: (kx, ky, kz), z = board normal
             kmap[name] = k[2]
             kline = f"  Heat Conductivity(3,3) = Real {k[0]:.6g} 0 0  0 {k[1]:.6g} 0  0 0 {k[2]:.6g}"
         else:
@@ -896,6 +930,8 @@ def solve(proj: dict, case: str | None = None, log=print, engine: str | None = N
     this instead of fem.solve_case once the case folder is written (the
     coupling study's superposition solve, fem.solve_case_units)."""
     engine = solver_engine(engine, proj)
+    from .current import heat
+    check_currents(proj, engine)
     if engine == "own":
         _check_own(log)
     out = P.output_dir(proj)
@@ -955,6 +991,14 @@ def solve(proj: dict, case: str | None = None, log=print, engine: str | None = N
     from . import mask as _mask
     mask_split = _mask.split_case_mesh(case_dir, proj, info, out, log=log)
     mask_op = _mask._cached_openings(proj, out) if _mask.mode(proj) == "board" else None
+    copper = None
+    if proj.get("_copper_loss"):                 # superposition variants: a solved case's loss, frozen
+        heat.copy(proj["_copper_loss"], case_dir)
+    else:
+        copper = copper_heat(proj, case_dir, info, log)
+        if copper is not None:
+            copper.step(None)
+            copper.save(case_dir)
     chain = ["own"] if engine == "own" else solver_chain(proj, info.get("nodes"), info, direct=direct_method(log))
     for precond in chain:
         sif_precond = None if precond == "own" else precond      # the own solver ignores the linear-system keys
@@ -965,10 +1009,15 @@ def solve(proj: dict, case: str | None = None, log=print, engine: str | None = N
         else:
             ok, problem, text = _run_case(case_dir, engine, log, base, own_backend(proj))
         if ok:
-            ok, problem = _natural_iterations(case_dir, proj, info, out, case, sif_precond, log, base,
-                                              dict(via_k=via_k, mask_split=mask_split, mask_op=mask_op), engine)
+            try:
+                ok, problem = _settle(case_dir, proj, info, out, case, sif_precond, log, base,
+                                      dict(via_k=via_k, mask_split=mask_split, mask_op=mask_op), engine, copper)
+            except heat.Runaway:
+                shutil.rmtree(case_dir)          # no steady state: nothing to show
+                raise
             if not ok:
-                raise RuntimeError(f"ElmerSolver failed while updating natural-convection h: {problem}")
+                raise RuntimeError(f"{'the SPARTA solver' if engine == 'own' else 'ElmerSolver'} failed while updating "
+                                   f"the natural-convection h or the copper loss: {problem}")
         if ok:
             if problem:
                 log("warning: " + problem)

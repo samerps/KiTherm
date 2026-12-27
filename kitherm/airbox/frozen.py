@@ -137,8 +137,10 @@ def run_frozen(proj: dict, case: str, log=print) -> dict:
     meta = json.loads((out / "air" / key / "meta.json").read_text())
     T_in = float(st["T_in"])
     engine = elmer.solver_engine(None, proj)
+    elmer.check_currents(proj, engine)
     log(f"saved h: solving the board case '{case}' with its own boundaries (for the mesh and the tiles) ...")
-    case_dir = elmer.solve(proj, case, log=log, engine=engine)
+    # (without the currents' heat, which can be too much for still air; it comes in below)
+    case_dir = elmer.solve(dict(proj, currents=[]), case, log=log, engine=engine)
     info = json.loads((case_dir / "model.json").read_text())
     cm = json.loads((case_dir / "case.json").read_text())
     conv = air_bcs(cm["bcs"])
@@ -180,9 +182,18 @@ def run_frozen(proj: dict, case: str, log=print) -> dict:
         log(f"saved h: {len(mask_r)} board tiles under the solder mask (t/k in series with h)")
     elmer.write_sif(case_dir, proj, info, log=lambda *_: None, precond=precond, via_k=via_k,
                     mask_split=mask_split, mask_op=mask_op, tile_bcs=dict(tiles=tiles, replaced=groups, mask_r=mask_r))
-    ok, problem, _ = elmer._run_case(case_dir, engine, lambda *_: None, None, elmer.own_backend(proj))
-    if not ok:
-        raise RuntimeError(f"board solve with the saved h failed: {problem}")
+    copper = elmer.copper_heat(proj, case_dir, info, log=lambda *_: None)
+    if copper is not None:                   # the loss of the project's currents: from the start's temperatures
+        copper.step(elmer.node_temperatures(case_dir))
+        copper.save(case_dir)
+    settled = False
+    while not settled:
+        ok, problem, _ = elmer._run_case(case_dir, engine, lambda *_: None, None, elmer.own_backend(proj))
+        if not ok:
+            raise RuntimeError(f"board solve with the saved h failed: {problem}")
+        settled = copper is None or copper.step(elmer.node_temperatures(case_dir))
+        if copper is not None:
+            copper.save(case_dir)
     cm2 = json.loads((case_dir / "case.json").read_text())
     for k_ in ("engine", "own_backend", "own_fallbacks", "own_gpu", "peak_mem", "precond", "mesh_nodes", "mesh_elements"):
         if k_ in cm and k_ not in cm2:

@@ -94,6 +94,8 @@ def write(case_dir: Path, proj: dict, res: dict, r, theta, recs, prts, results: 
                 gpu=results.get("gpu"), frame=dict(cx=fr["cx_mm"], cy=fr["cy_mm"]),
                 project={k: v for k, v in proj.items() if not k.startswith("_")})
     (case_dir / "case.json").write_text(json.dumps(meta, indent=1, default=_json))
+    if res.get("copper") is not None:                      # W per cell of the currents, for the studies
+        res["copper"].save(case_dir)
     (case_dir / "results.json").write_text(json.dumps(results, indent=1, default=_json))
     return case_dir
 

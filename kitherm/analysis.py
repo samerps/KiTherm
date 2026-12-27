@@ -154,11 +154,20 @@ def _uniform_boundaries(proj: dict, t_ref: float) -> bool:
     return True
 
 
+def _powers(q: dict, ref: str | None = None, copper_loss: str | None = None):
+    """Set a unit solve's heat (in place): 1 W in source ref, nothing in the
+    others, and no currents or (copper_loss: a solved case's folder) the loss
+    they had in that case."""
+    for s in q["sources"]:
+        P.set_source_power(s, 1.0 if s["ref"] == ref else 0.0)
+    q["currents"], q["_copper_loss"] = [], copper_loss
+
+
 def _coupling_batch(proj: dict, case: str, refs: list, nat_h, rad_lin, log=print):
     """The coupling's unit solves on one factorisation (own engine,
     fem.solve_case_units): one case folder "_cpl_<case>_batch" with every
     source at 1 W is written as a unit solve would be, then solved once with
-    no power (T0) and once per source. -> (results.Case of the folder, the
+    no power (T0), once with only the loss of the case's currents and once per source. -> (results.Case of the folder, the
     solve's dict, {body name: ref})."""
     import os
     from . import elmer, fem
@@ -169,6 +178,7 @@ def _coupling_batch(proj: dict, case: str, refs: list, nat_h, rad_lin, log=print
         q["_natural_h"] = nat_h
     if rad_lin is not None:
         q["_rad_lin"] = dict(T_C=rad_lin.temp, X=rad_lin.X)
+    q["_copper_loss"] = str(P.output_dir(proj) / case)
     name = "_" + P.safe(f"cpl_{case}_batch")
     held = {}
 
@@ -194,6 +204,7 @@ def _coupling_batch(proj: dict, case: str, refs: list, nat_h, rad_lin, log=print
             ok, problem = False, f"{type(e).__name__}: {e}"
             lines.append(problem)
         held["owner"] = owner
+        (case_dir / "copper_loss.json").unlink(missing_ok=True)      # the fields read from this folder are without it
         text = "\n".join(lines)
         (case_dir / "solver.log").write_text(text + "\n")
         return ok, problem, text
@@ -226,7 +237,7 @@ def coupling(proj: dict, case: str, log=print, on_unit=None, linearise_radiation
     on_unit(ref, case) is called with each unit solve (the thermal network
     uses them). Natural h and radiation are frozen at the case's
     temperatures, so the unit solves are linear and superpose exactly to the
-    case at its own powers. linearise_radiation=False leaves radiation
+    case at its own powers. The loss of the case's currents is frozen too. linearise_radiation=False leaves radiation
     non-linear in the unit solves (the old behaviour; for comparison only).
     A voxel case: kitherm.voxel.studies.coupling (one operator, one solve per source)."""
     if _is_voxel(proj, case):
@@ -246,8 +257,10 @@ def coupling(proj: dict, case: str, log=print, on_unit=None, linearise_radiation
     rad_lin = base if (rad and linearise_radiation) else None
     if rad_lin is not None:
         log("coupling: radiation linearised at the case's temperatures (a frozen radiation h on every face)")
+    copper = res.get("copper") is not None      # the case's currents: their loss is kept as solved, in T0
     arrays = {}
     T0 = {r: np.full(len(nodes[r]), t_ref) for r in refs}
+    T_cu = None                                 # the field with no power but that loss
     zero_solved = False
     theta = {i: {} for i in refs}
     heat = {}
@@ -273,8 +286,8 @@ def coupling(proj: dict, case: str, log=print, on_unit=None, linearise_radiation
                 "on the same factor ===")
             T0 = {i: r["T0"][nodes[i]] - K0 for i in refs}
             zero_solved = True
-        for i in refs:
-            arrays["T0|" + i] = T0[i]
+        if copper:
+            T_cu = {i: r["T_copper"][nodes[i]] - K0 for i in refs}
         for n, j in enumerate(refs, 1):
             log(f"=== coupling: {j} at 1 W, the others off ({n} of {len(refs)}) ===")
             c = _unit_view(cb, r["T"][j], r["loads"][j], j, owner)
@@ -288,19 +301,23 @@ def coupling(proj: dict, case: str, log=print, on_unit=None, linearise_radiation
         _drop(proj, f"cpl_{case}_batch")
     if batch is None and not _uniform_boundaries(proj, t_ref):
         log("=== coupling: boundaries not all at the reference temperature: solving with no power ===")
-        c, _ = _variant(proj, f"cpl_{case}_zero", lambda q: [P.set_source_power(s, 0.0) for s in q["sources"]], log,
+        c, _ = _variant(proj, f"cpl_{case}_zero", _powers, log,
                         nat_h=base.meta.get("natural_h"), rad_lin=rad_lin)
         T0 = {r: c.temp[nodes[r]].copy() for r in refs}
         _drop(proj, f"cpl_{case}_zero")
         zero_solved = True
-    for r in refs if batch is None else []:
-        arrays["T0|" + r] = T0[r]
+    if batch is None and copper:
+        log("=== coupling: the loss of the case's currents, every source off ===")
+        c, _ = _variant(proj, f"cpl_{case}_copper", lambda q: _powers(q, copper_loss=str(base.dir)), log,
+                        nat_h=base.meta.get("natural_h"), rad_lin=rad_lin)
+        T_cu = {r: c.temp[nodes[r]].copy() for r in refs}
+        _drop(proj, f"cpl_{case}_copper")
+    for r in refs:
+        arrays["T0|" + r] = (T_cu or T0)[r]
     for n, j in enumerate(refs if batch is None else [], 1):
         log(f"=== coupling: {j} at 1 W, the others off ({n} of {len(refs)}) ===")
         tag = f"cpl_{case}_{j}"
-        c, _ = _variant(proj, tag, lambda q, j=j: [P.set_source_power(s, 1.0 if s["ref"] == j else 0.0)
-                                                  for s in q["sources"]], log, nat_h=base.meta.get("natural_h"),
-                        rad_lin=rad_lin)
+        c, _ = _variant(proj, tag, lambda q, j=j: _powers(q, j), log, nat_h=base.meta.get("natural_h"), rad_lin=rad_lin)
         if len(c.temp) != len(base.temp):
             raise RuntimeError("the variant solved on a different mesh; solve the case again first")
         for i in refs:
@@ -484,7 +501,7 @@ def network(proj: dict, case: str, log=print) -> dict:
     qb0 = _boundary_q(base)
     insitu = {r: network_of(base, r, t_ref, fc, qb0, powers[r]) for r in refs}
     unit = {}
-    if len(refs) == 1 and _uniform_boundaries(proj, t_ref) and powers[refs[0]] > 0:
+    if len(refs) == 1 and _uniform_boundaries(proj, t_ref) and powers[refs[0]] > 0 and not res.get("copper"):
         r, pw = refs[0], powers[refs[0]]
         n = dict(insitu[r])
         for key in ("Tj", "Tj_mean", "Tc", "Tb", "Tx", "T_part_surface"):

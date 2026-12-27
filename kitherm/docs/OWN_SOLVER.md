@@ -143,7 +143,7 @@ iterative fallback (AMG-preconditioned CG) is needed.
 - **Engine:** `elmer.solve(proj, case, engine="own")`, the project's
   `solver.engine` (Run step), `KT_SOLVER=own` or the setting `solver_engine`
   runs the whole pipeline with fem.py.
-- **Natural convection:** the same h loop as Elmer (`_natural_iterations`
+- **Natural convection:** the same h loop as Elmer (`_settle`
   via `_run_case`); same final h to 1e-7 on 6 cases.
 - **Solder mask:** the masked / exposed split, also on the binary mesh
   (`mask._split_npz`); 6 cases within 0.01–1.2 mK of Elmer.

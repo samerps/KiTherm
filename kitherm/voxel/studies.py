@@ -91,12 +91,14 @@ class Units:
     """The case linearised at its temperatures, with one field per source at 1 W.
 
     theta0     the field with no power, only the boundaries (K above ambient)
+    copper     the field of the loss of the case's currents alone, frozen (K; 0.0 without)
     unit[ref]  the field of ref alone at 1 W, boundaries at zero (K per W)
-    field(powers) = theta0 + sum P_j unit[j]
+    field(powers) = theta0 + copper + sum P_j unit[j]
     """
 
     def __init__(self, proj: dict, case: str, refs=None, log=print, solver=None):
         from . import solve as S
+        from ..current.heat import read_load
         from .fv import assemble, face_conductances
         t0 = time.perf_counter()
         self.proj = proj
@@ -106,6 +108,7 @@ class Units:
         q = copy.deepcopy(case_grid(proj, self.base))
         for s in q["sources"]:
             P.set_source_power(s, 1.0)
+        q["currents"] = []                      # (their loss as the case has it: copper_W, below)
         self.radiation = any(b["type"] == "convection" and float(b.get("emissivity") or 0) > 0
                              for b in P.boundaries(proj))
         self.natural = any(b["type"] == "convection" and b.get("h_mode") == "natural"
@@ -115,8 +118,10 @@ class Units:
             solver = backend(solver)
         self.solver = solver
         log("voxel: the case linearised at its temperatures (natural h frozen, radiation h frozen per face)")
+        copper_W = read_load(self.base.dir, self.base.Tc.size)
         _, r, _, recs, prts = S.solve_project(q, solver=solver, log=log, frozen_h=meta.get("natural_h"),
-                                              rad_lin=face_lookup(self.base) if self.radiation else None)
+                                              rad_lin=face_lookup(self.base) if self.radiation else None,
+                                              copper_W=copper_W)
         if r.model.grid.shape != self.base.Tc.shape:
             raise RuntimeError("the grid is not the one this case was solved on (the project changed): "
                                "solve the case again first")
@@ -126,8 +131,11 @@ class Units:
         self.op = op
         act = m.active
         q_all = m.q.astype(np.float64)
+        q_cu = copper_W.reshape(q_all.shape) if copper_W is not None else None
         b_bc = b - q_all
         b_bc[~act] = 0.0
+        if q_cu is not None:
+            q_all -= q_cu
         refs = [s["ref"] for s in proj["sources"]] if refs is None else list(refs)
         self.refs = [x for x in refs if x in r.sources and r.sources[x]["body"].any()]
         self.qj = {x: np.where(r.sources[x]["body"], q_all, 0.0) for x in self.refs}
@@ -140,6 +148,7 @@ class Units:
         self._gmg = None
         log(f"=== unit solves: no power, then {len(self.refs)} source(s) at 1 W, on one operator ===")
         self.theta0 = self._solve(b_bc)
+        self.copper = self._solve(q_cu.copy()) if q_cu is not None else 0.0
         self.unit = {}
         for n, x in enumerate(self.refs, 1):
             log(f"=== {x} at 1 W, the others off ({n} of {len(self.refs)}) ===")
@@ -163,7 +172,7 @@ class Units:
         return x
 
     def field(self, powers: dict):
-        th = self.theta0.copy()
+        th = self.theta0 + self.copper
         for x in self.refs:
             th += float(powers.get(x, 0) or 0) * self.unit[x]
         return th
@@ -192,7 +201,7 @@ def coupling(proj: dict, case: str, log=print, units: Units | None = None, solve
     arrays, theta = {}, {i: {} for i in refs}
     heat = {}
     for i in refs:
-        arrays["T0|" + i] = (U.theta0 + ta)[U.r.sources[i]["body"]]
+        arrays["T0|" + i] = (U.theta0 + U.copper + ta)[U.r.sources[i]["body"]]
     for j in refs:
         for i in refs:
             f = U.unit[j][U.r.sources[i]["body"]]

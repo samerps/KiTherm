@@ -463,6 +463,10 @@ class Case:
         # only the heat sources in the model (a cropped region leaves some out)
         modelled = {v.get("ref") for v in self.model.get("volumes", {}).values() if v.get("kind") == "source"}
         p_in = sum(P_.source_power(s) for s in proj["sources"] if not modelled or s["ref"] in modelled)
+        from .current import heat
+        copper = heat.read(self.dir)
+        if copper is not None:
+            p_in += copper["loss_W"]
         fixed = [b for b in meta["bcs"] if b["type"] == "fixed" or b.get("via_interface")]   # rise above the plate
         # rises above the coolest fixed temperature, else above the ambient air
         t_ref = min([float(b["T"]) for b in fixed]) if fixed else float(meta["ambient_C"])
@@ -622,6 +626,9 @@ class Case:
                    vias=self.meta.get("vias"))
         if airflow is not None:
             res["airflow"] = airflow
+        if copper is not None:
+            res["copper"] = copper
+            notes.append(heat.note(copper))
         (self.dir / "results.json").write_text(json.dumps(res, indent=1))
         return res
 
