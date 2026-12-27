@@ -162,6 +162,7 @@ def _build(proj: dict, out: Path, log, mesh_override=None, smap=None, adapt=None
     raise RuntimeError("meshing failed")
 
 
+COPPER = "copper"        # the copper's key beside the sources in a pass's T_max and rise (current in copper)
 STATE = "adapt_state.json"
 
 
@@ -300,6 +301,9 @@ def run(proj: dict, case: str | None = None, passes: int | None = None, log=prin
             m = np.isin(c.body, names)
             if m.any():                # its attach / solder sits on the board: its coolest point is the board under it
                 row["T_base"][s["ref"]] = round(float(c.temp[np.unique(c.T[m])].min()), 3)
+        if r.get("copper"):            # current in copper: the hottest copper settles too (the project may have no other heat)
+            row["T_max"][COPPER] = round(r["copper"]["T_max_C"], 3)
+            row["rise"][COPPER] = round(r["copper"]["T_max_C"] - r["T_ref_C"], 3)
         done = False
         tol = {k: max(tol_K, tol_pct / 100 * max(row["rise"].get(k, 0), 1e-9)) for k in row["T_max"]}
         if history:

@@ -9,6 +9,8 @@ import os
 import re
 from pathlib import Path
 
+from .. import project as P
+from ..current import spec
 from .solder import fillet_height
 
 # Bump when the geometry code changes, so existing meshes are rebuilt.
@@ -80,6 +82,10 @@ def _fingerprint(proj: dict, board_file: Path, with_mesh: bool) -> str:
             return {k: norm(x) for k, x in v.items()}
         return [norm(x) for x in v]
     keys["_model_version"] = MODEL_VERSION
+    if with_mesh and proj.get("currents") and (proj.get("mesh") or {}).get("track_edges") is not False:
+        nets = spec.track_nets(proj, P.load_board(proj))
+        if nets:                             # finer along these tracks (sizes._track_edge_fields); the amps don't matter
+            keys["_track_edges"] = [1, sorted(nets)]
     if (proj.get("geometry") or {}).get("copper_source", "kicad") == "kicad":
         # the copper comes from kicad-cli when it is there (else the built-in reader)
         from .. import kicad_step

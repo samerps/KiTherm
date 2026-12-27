@@ -1526,6 +1526,14 @@ voxel method:
 - It needs the SPARTA solver. With Elmer chosen, the run stops and says so.
 - Checked on a copper strip on a cold plate against the exact answer: both
   methods within 1.5% of the temperature rise.
+- **A lone narrow track** is the hard case: most of its rise is in the
+  laminate within a few track widths. The mesh method makes elements of 0.2×
+  the track's width along the edges of tracks with a current (the nets
+  decide, not the amps; `mesh.track_edges: false` turns it off). A bare 0.7mm
+  track on a cold plate then reads 12% low against the exact answer (40%
+  without), and the voxel method 4% low with 0.1mm cells. Tracks inside a
+  copper area are not affected. Prefer the voxel method when a lone track
+  is what you are after.
 - On the buck example at 30A (still air) the copper loss is 0.77W and adds
   6.6 to 8.6K at the parts. The mesh and the voxel method (0.4mm cells) agree
   on that added rise within 0.25K, and on the loss within 0.5%.

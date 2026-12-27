@@ -44,7 +44,9 @@ New:
 - **Joule heating.** The thermal runs add those losses as heat where they
   arise, tracks, planes and via barrels, in the mesh and the voxel method.
   The copper's resistance follows its temperature, and a current with no
-  steady temperature stops the run. Needs the SPARTA solver.
+  steady temperature stops the run. Needs the SPARTA solver. The mesh is
+  finer along the tracks of nets with a current, and the adaptive mesh
+  follows the copper's temperature too.
 - **Currents in the app.** Heat sources has a tab *Current in copper*: click
   the pads, type the amps, and *Check copper* shows the drop, loss and
   current density without a thermal run. Results show the current density and
