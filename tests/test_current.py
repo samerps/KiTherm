@@ -3,6 +3,7 @@ the project file, `kitherm current`. A full 3D solve of a buck board net is
 compared too (test_buck_nets_match_a_3d_solve)."""
 import json
 import math
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -241,8 +242,10 @@ def test_dc_and_ripple_share_the_terminals():
 # ------------------------------------------------------------ the command
 
 def cli(*args):
+    # one Gmsh thread: with more, two runs can mesh the same copper a triangle or two
+    # apart, and their losses then differ by about 1e-6
     return subprocess.run([sys.executable, "-m", "kitherm", *map(str, args)], cwd=ROOT, capture_output=True, text=True,
-                          timeout=120)
+                          timeout=120, env=dict(os.environ, KT_THREADS="1"))
 
 
 @needs_gmsh
