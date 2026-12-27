@@ -6,10 +6,13 @@ from __future__ import annotations
 
 import os
 
+from ..current import spec
 from .frame import Frame
 from .options import gmsh_threads
 
 PAD_EDGE_FRACTION = 0.25        # pad-edge element size = this x the part's near size
+TRACK_EDGE_FRACTION = 0.2       # element size along the edges of a track with a current = this x its width
+TRACK_EDGE_GROWTH = 0.4         # and how much it grows per mm away from them
 
 
 def _pad_edge_fields(gmsh, owner, sources_meta, levels, per_part, fine, size_max, board_vols, mesh):
@@ -62,6 +65,62 @@ def _pad_edge_fields(gmsh, owner, sources_meta, levels, per_part, fine, size_max
         out.append(fr)
         notes.append(f"{ref} {h:g}")
     return out, ("pad edges " + ", ".join(notes) + " mm") if notes else ""
+
+
+def _track_edge_fields(fr: Frame, owner, board_vols):
+    """Size fields along the edges of the tracks of nets with a current (the
+    project's currents): TRACK_EDGE_FRACTION x the track's width at the edge,
+    growing away from it. Such a track heats itself, and most of its rise is in
+    the laminate within a few track widths: at the usual sizes a lone 0.7 mm
+    track on a cold plate read 40 % low, with these 12 % (test_copper_heat.py). A track inside a
+    pour has no edges of its own and changes nothing. mesh["track_edges"] =
+    False turns it off; mesh["track_edge_frac"] changes the fraction.
+    -> ([field tags], log text)."""
+    import numpy as np
+    if fr.mesh.get("track_edges") is False or not board_vols or not fr.geo.get("include_tracks", True):
+        return [], ""
+    nets = spec.track_nets(fr.proj, fr.board)
+    tracks = {}
+    for layer, net, xa, ya, xb, yb, w in fr.board.tracks:
+        if net in nets and fr.on_net(net) and fr.in_region([(xa, ya), (xb, yb)]):
+            tracks.setdefault(layer, []).append((*fr.local(xa, ya), *fr.local(xb, yb), w))
+    mdl = fr.gmsh.model
+    cu = [t for t, k in owner.items() if k.startswith("cu_")]
+    curves = {c for v in cu for f in mdl.getAdjacencies(3, v)[1] for c in mdl.getAdjacencies(2, f)[1]} if tracks else ()
+    by_width: dict = {}
+    for c in curves:
+        lo, hi = mdl.getParametrizationBounds(1, c)
+        P = np.array(mdl.getValue(1, c, [lo[0] + f * (hi[0] - lo[0]) for f in (0.2, 0.5, 0.8)])).reshape(3, 3)
+        if abs(P[2, 2] - P[0, 2]) > 1e-4:
+            continue                                     # upright, between the copper's two faces
+        for lev in fr.levels:
+            if lev["type"] == "copper" and lev["z0"] - 1e-3 < P[1, 2] < lev["z1"] + 1e-3 and lev["name"] in tracks:
+                t = np.array(tracks[lev["name"]], float)
+                a, u = t[:, 0:2], t[:, 2:4] - t[:, 0:2]
+                at = np.clip(np.einsum("pti,ti->pt", P[:, None, :2] - a, u) / np.maximum((u * u).sum(1), 1e-12), 0, 1)
+                off = np.linalg.norm(P[:, None, :2] - a - at[..., None] * u, axis=2) - t[:, 4] / 2
+                hit = np.flatnonzero((np.abs(off) < 5e-3).all(axis=0))      # all three points on the edge of one track
+                if len(hit):
+                    by_width.setdefault(round(float(t[hit[0], 4]), 3), []).append(c)
+                break
+    out, sizes = [], []
+    size_max = float(fr.mesh["max"])
+    frac = float(fr.mesh.get("track_edge_frac") or TRACK_EDGE_FRACTION)
+    for w, cs in sorted(by_width.items()):
+        h = min(max(0.005, frac * w), size_max)
+        fd = mdl.mesh.field.add("Distance")
+        mdl.mesh.field.setNumbers(fd, "CurvesList", sorted(cs))
+        mdl.mesh.field.setNumber(fd, "Sampling", 200)
+        ft = mdl.mesh.field.add("Threshold")
+        for k, v in dict(InField=fd, SizeMin=h, SizeMax=size_max, DistMin=h, DistMax=h + 1e-3 + (size_max - h) / TRACK_EDGE_GROWTH).items():
+            mdl.mesh.field.setNumber(ft, k, v)
+        fre = mdl.mesh.field.add("Restrict")
+        mdl.mesh.field.setNumber(fre, "InField", ft)
+        mdl.mesh.field.setNumbers(fre, "VolumesList", board_vols)
+        mdl.mesh.field.setNumber(fre, "IncludeBoundary", 1)
+        out.append(fre)
+        sizes.append(f"{h:.3g}")
+    return out, (f"edges of the tracks with a current {', '.join(sizes)} mm" if out else "")
 
 
 def _size_fields(fr: Frame, owner, kinds, sources_meta, part_size, size_map):
@@ -138,6 +197,9 @@ def _size_fields(fr: Frame, owner, kinds, sources_meta, part_size, size_map):
     # source fixes the spreading at its root.
     edge_fields, edge_txt = _pad_edge_fields(gmsh, owner, sources_meta, levels, per_part, fine, size_max,
                                              board_vols, mesh)
+    track_fields, track_txt = _track_edge_fields(fr, owner, board_vols)
+    edge_fields += track_fields
+    edge_txt = "; ".join(t for t in (edge_txt, track_txt) if t)
     fields += edge_fields
     # "in heat sources": one size inside the bodies and attach layers
     if src_vols and size_src is not None and not per_part:

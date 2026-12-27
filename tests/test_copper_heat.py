@@ -306,3 +306,67 @@ def test_another_copper_thickness_in_the_same_process(tmp_path):
     thin = heat.CopperHeat(p, quiet).nets[0][1].thick.max()
     p["geometry"]["layer_thickness"] = {"F.Cu": 2 * CU}
     assert heat.CopperHeat(p, quiet).nets[0][1].thick.max() == pytest.approx(2 * thin)
+
+
+def lone_track(folder, width=0.7, amps=4.0):
+    """A bare track of net N across a 30 x 20 mm board, on a cold plate."""
+    p = strip(folder, amps)
+    f = folder / "strip.kicad_pcb"
+    zones = f.read_text().index("(zone ")
+    s = f.read_text()[:zones].replace(f"(end {LENGTH} {WIDTH})", "(end 30 20)").replace(f"(size 1.0 {WIDTH})", f"(size 1.0 {width})")
+    s = s.replace(f"(at {LENGTH - 0.5} {WIDTH / 2})", "(at 29.5 10)").replace(f"(at 0.5 {WIDTH / 2})", "(at 0.5 10)")
+    f.write_text(s + f'(segment (start 0.5 10) (end 29.5 10) (width {width}) (layer "F.Cu") (net "N"))\n)\n')
+    p["mesh"] = dict(p["mesh"], fine=0.1, copper=0.5, max=2.0)
+    p["voxel"] = dict(cell_mm=0.1, dz_dielectric_mm=0.1)
+    return p
+
+
+def slab_resistance(width, k, thick):
+    """K per W/mm of an isothermal strip on a slab over a cold plate, no
+    heat out of the top: half a stripline (conformal map, exact)."""
+    from scipy.special import ellipk
+    m = np.tanh(np.pi * width / (4 * thick)) ** 2
+    return ellipk(1 - m) / (2 * k * 1e-3 * ellipk(m))
+
+
+@pytest.mark.parametrize("method", METHODS)
+def test_lone_track_against_the_exact_answer(tmp_path, method):
+    """The laminate under the edges of a narrow track carries most of its
+    rise: without finer elements there the mesh method read this one 40 % low.
+    What is left (linear elements at the edge's singularity) is on the low side."""
+    r = solve(lone_track(tmp_path / "b"), method)
+    R = slab_resistance(0.7, K_FR4, CORE)
+    q = 1.724e-5 * 4.0 ** 2 / (0.7 * CU)                    # W/mm at 20 C
+    rise = q * R * (1 + 3.93e-3 * (PLATE - 20)) / (1 - 3.93e-3 * q * R)
+    assert r["copper"]["T_max_C"] - PLATE == pytest.approx(rise, rel=0.13 if method == "mesh" else 0.06)
+
+
+@needs_gmsh
+def test_track_edges_and_the_mesh_fingerprint(tmp_path):
+    """Only the nets decide the finer mesh, not the amps; without a current
+    on a track a project keeps its mesh."""
+    from kitherm import model
+    p = lone_track(tmp_path / "b")
+    f = P.board_path(p)
+    first = model.geometry_hash(p, f)
+    p["currents"][0]["pads"][0]["A"] = 9
+    assert model.geometry_hash(p, f) == first
+    off = dict(p, mesh=dict(p["mesh"], track_edges=False))
+    none = dict(p, currents=[])
+    assert len({first, model.geometry_hash(off, f), model.geometry_hash(none, f)}) == 3
+    plain = strip(tmp_path / "zone", 5.0)                   # copper areas only
+    z = P.board_path(plain)
+    assert model.geometry_hash(plain, z) == model.geometry_hash(dict(plain, currents=[]), z)
+    fine, coarse = (model.build(q, log=quiet)["elements"] for q in (p, off))
+    assert fine > 2 * coarse
+
+
+@needs_gmsh
+def test_adaptive_mesh_without_heat_sources(tmp_path):
+    """The copper's temperature is followed when current is the only heat."""
+    from kitherm import adapt
+    p = lone_track(tmp_path / "b")
+    P.save(p, p["_path"])
+    history = adapt.run(p, passes=1, log=quiet)
+    assert [list(row["T_max"]) for row in history] == [["copper"], ["copper"]]
+    assert history[1]["change_K"] >= 0

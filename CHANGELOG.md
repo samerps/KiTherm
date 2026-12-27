@@ -44,7 +44,9 @@ New:
 - **Joule heating.** The thermal runs add those losses as heat where they
   arise, tracks, planes and via barrels, in the mesh and the voxel method.
   The copper's resistance follows its temperature, and a current with no
-  steady temperature stops the run. Needs the SPARTA solver.
+  steady temperature stops the run. Needs the SPARTA solver. The mesh is
+  finer along the tracks of nets with a current, and the adaptive mesh
+  follows the copper's temperature too.
 - **FR4's in-plane conductivity** can differ from the one through the board
   (`materials.dielectric_k_inplane` in the project file). Without it, results
   are as before.

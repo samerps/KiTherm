@@ -86,6 +86,11 @@ def enabled(project: dict) -> list[dict]:
     return [e for e in project.get("currents") or [] if e.get("enabled", True)]
 
 
+def track_nets(project: dict, board: kicad.Board) -> set[str]:
+    """The nets with a current that have tracks: the mesh is finer along them."""
+    return {str(e.get("net")) for e in enabled(project)} & {t[1] for t in board.tracks}
+
+
 def validate(project: dict, board: kicad.Board) -> list[str]:
     """Problems in the project's currents, one line each (empty: none)."""
     errs, seen = [], set()
