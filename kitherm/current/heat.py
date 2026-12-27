@@ -45,7 +45,8 @@ def _nets(proj: dict, board: kicad.Board, log) -> list:
     """[(name, sheet.Net, currents per kind, source)] of the project."""
     path = P.board_path(proj)
     geo, mat = proj.get("geometry") or {}, proj.get("materials") or {}
-    base = (str(path), path.stat().st_mtime_ns, geo.get("copper_source"), geo.get("custom_pads"), mat.get("via_plating"))
+    base = (str(path), path.stat().st_mtime_ns, geo.get("copper_source"), geo.get("custom_pads"), mat.get("via_plating"),
+            tuple(board.layer_z().items()))
     for k in [k for k in _NETS if k[0] != base]:
         del _NETS[k]
     out = []

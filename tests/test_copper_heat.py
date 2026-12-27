@@ -296,3 +296,13 @@ def test_in_plane_k_in_both_methods(tmp_path):
     m = raster.build(p, h=0.5e-3, log=quiet).model
     k = m.grid.shape[0] // 2 - 2
     assert m.kx[k].max() == m.ky[k].max() == 0.9 and m.kz[k].max() == 0.3
+
+
+@needs_gmsh
+def test_another_copper_thickness_in_the_same_process(tmp_path):
+    """The electrical meshes are kept between solves, but not when a sweep
+    changes a layer's thickness."""
+    p = strip(tmp_path, 10)
+    thin = heat.CopperHeat(p, quiet).nets[0][1].thick.max()
+    p["geometry"]["layer_thickness"] = {"F.Cu": 2 * CU}
+    assert heat.CopperHeat(p, quiet).nets[0][1].thick.max() == pytest.approx(2 * thin)
