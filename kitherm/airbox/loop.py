@@ -393,6 +393,8 @@ def _run_board_loop(proj: dict, case: str = "airflow", log=print, max_rounds=12)
         if k_ in cm and k_ not in cm2:
             cm2[k_] = cm[k_]
     (case_dir / "case.json").write_text(json.dumps(cm2, indent=1))
+    if copper is not None:
+        copper.save(case_dir, pictures=True)
     r = Case(out, case).analyse()
     summary = dict(case=case, converged=res["converged"], rounds=res["rounds"], history=res["history"],
                    engine=engine, air_solver=last.get("solver"), flow=fs, times=dict(times, total=round(time.time() - t0, 1)),

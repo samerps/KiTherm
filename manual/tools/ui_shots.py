@@ -7,7 +7,9 @@ Start KiTherm with a solved copy of the buck DC-DC example first (case
     python manual/tools/ui_shots.py /path/to/buck_dcdc.thermal.json OUT_DIR [shot ...]
 
 Shots: steps_nav board_open board_browse board_3d sources bcs mesh solve
-results results_more bc_fan settings materials vias parts; and for the voxel
+results results_more bc_fan settings materials vias parts, currents and
+results_current on a project with currents (Check copper pressed once, and a
+case solved with them); and for the voxel
 method board_method voxel_grid solve_voxel results_voxel voxel_air, on a copy
 switched to Board › Method › Voxel grid with a solved case "voxel"
 (`kitherm run <project> --method voxel --case voxel`; on a computer with no
@@ -181,6 +183,18 @@ with sync_playwright() as p:
              marks=[('#srcList .src[data-i="0"] label:has(input[data-k="power"])', "2")], pad=6, max_h=430)
     shot("sources", sources)
 
+    # --- 2 Heat sources, the tab for currents: the project needs currents and one Check copper
+    def currents():
+        go_step(pg, 2, 2500)
+        pg.click('#srcSeg button[data-tab="cu"]')
+        pg.wait_for_timeout(4000)
+        if not pg.query_selector("#cuBox .src.cu.act"):
+            pg.click("#cuBox .src.cu .tog")
+            pg.wait_for_timeout(1000)
+        crop(pg, f("sources_current"), [".box:has(#v2Seg)", ".box:has(#srcSeg)"],
+             marks=[('#srcSeg button[data-tab="cu"]', "1"), ("#cuBox .src.cu", "2"), ("#cuCheck", "3")], pad=2, max_h=900)
+    shot("currents", currents)
+
     # --- 6 Boundary conditions (internal step 4)
     def bcs():
         go_step(pg, 4, 1500)
@@ -218,6 +232,18 @@ with sync_playwright() as p:
         crop(pg, f("results_3d"), [".box:has(#viewSeg)"], pad=6)
         pg.click('#viewSeg button:has-text("Top")')
     shot("results", results)
+
+    # --- 9 Results of a case solved with currents (the one that opens first)
+    def results_current():
+        go_step(pg, 7, 1500)
+        pg.wait_for_timeout(8000)
+        pg.click('#qtySeg button[data-q="J"]')
+        pg.wait_for_timeout(4000)
+        crop(pg, f("results_current"), [".box:has(#viewSeg)"],
+             marks=[("#qtySeg", "1"), ("#cuResLayers", "2")], pad=6)
+        crop(pg, f("results_copper"), ["#cuRes"], pad=6)
+        pg.click('#qtySeg button[data-q="T"]')
+    shot("results_current", results_current)
 
     # --- 4 Materials (internal 3) and 5 Vias (internal 10)
     def materials():

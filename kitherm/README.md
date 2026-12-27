@@ -278,6 +278,29 @@ for the whole app, not one board:
 
    *Use the 3D model…* on a card builds that part from its STEP model
    instead (next step).
+
+   **Current in copper** (the second tab): heat made by the current in
+   tracks, planes and vias.
+
+   ![Heat sources, the tab Current in copper (1): the VOUT card with its two pads and amps (2), and the Check copper button (3); the pads show their amps on the board](../docs/images/ui/sources_current.png)
+
+   *Open the tab (1), click pads on the board and type their amps (2), then press Check copper (3). The buck DC-DC board at 30A.*
+
+   - **Set a current:** click a pad on the board, or pick a net under *Add a
+     net…*. Type the amps going *into the copper* at one pad; the last pad
+     *takes the rest*. Pads on other layers show after picking the layer.
+   - **Ripple:** *+ Add ripple* gives the net a second list, in amps RMS.
+   - **Each net's card** shows its voltage drop and loss; untick it to leave
+     that current out.
+   - **Check copper** works out the drop, current density and loss of every
+     net without a thermal run, with all copper at the temperature you type
+     (40 seconds for the four nets here). *Current density* and *Voltage* above the board then show each
+     layer.
+   - **The thermal run** adds these losses as heat, at the copper's own
+     temperature. It needs the SPARTA solver.
+
+   How the losses are worked out, and what they leave out: *Current in
+   copper* under [Command line](#command-line).
 3. **Part models.** For the parts that matter, use the real STEP model
    instead of a box, solid by solid (see [Real 3D part models](#real-3d-part-models)).
    Pick a part on the left and choose *3D model*. Its solids are listed and
@@ -346,8 +369,8 @@ for the whole app, not one board:
    - Conductivity of copper and of each dielectric layer. FR4 carries heat
      better along the board than through it (about 0.5 to 0.9 against
      0.3W/mK, from the glass weave). KiTherm uses one value for both unless
-     the project file gives the in-plane one:
-     `"materials": {"dielectric_k_inplane": {"dielectric 1": 0.6}}`.
+     you type the second one, *in-plane*
+     (`materials.dielectric_k_inplane` in the project file).
    - Which copper features to include (zones, tracks), and whether
      to read custom pad shapes.
      - **Custom pads** (common in imported footprints, e.g. an SO-8FL drain
@@ -1184,6 +1207,21 @@ for the whole app, not one board:
 
    *A cross-section: pick the view (1), the source to cut through (2) and the direction (3). The vias under Q2 show as warm columns.*
 
+   **A case with currents** also has *Current density* and *Voltage*, one
+   copper layer at a time.
+
+   ![Results, Current density (1) on In2.Cu (2): the current crowds near J2, where VOUT leaves the board](../docs/images/ui/results_current.png)
+
+   *Pick what to show (1) and the copper layer (2). Hover for the value at a point. The buck DC-DC board at 30A: VOUT crowds towards J2.*
+
+   - **The scale stops** below the highest values, which sit at sharp corners
+     and pad edges; the line under it gives the real maximum.
+   - **Voltage** is for one net, as millivolts below its highest pad.
+
+   ![The tables of a case with currents: loss, voltage drop, resistance, density and temperature of each net, and the busiest vias](../docs/images/ui/results_copper.png)
+
+   *Click a net to see its voltage, or a via to find it on the board. Density is the value 99.9% of the net's copper stays below.*
+
    A voxel case opens in the same step, with the same cards and views. The
    cross-section draws one rectangle per cell, with no smoothing, and the
    case folder holds `grid.vtr` for ParaView in place of the `.vtu`.
@@ -1431,7 +1469,9 @@ thermal model as heat (below).
   pads. Their losses add.
 - With no word after the project, it solves. `--temp` is the copper's
   temperature (20°C by default), `--size` the largest triangle (0.5mm),
-  `--json` prints the result as JSON, with every via.
+  `--json` prints the result as JSON, with every via. `--save` keeps the
+  pictures of the current density and voltage for the app, as its *Check
+  copper* does.
 
 ```bash
 python -m kitherm current board.thermal.json set VOUT L4.2=10 J2.2=rest
@@ -1475,8 +1515,10 @@ voxel method:
 - **No steady state:** when a watt of loss heats the copper enough to add
   more than another watt, the run stops, says so and leaves no results.
 - The copper loss counts in the power in, and the notes with the results
-  give it per net. `kitherm run --json` has it as `copper_loss_W`,
-  `results.json` has the tables of `kitherm current` under `copper`.
+  give it per net. `kitherm run --json` has it as `copper_loss_W`, and each
+  net and via under `copper`; `results.json` has the tables of
+  `kitherm current` there. The PDF report gets a page with the current
+  density of each layer and one with the tables.
 - With the airflow simulation, the loss follows the temperatures from round
   to round. The coupling matrix, the thermal network and what-if keep the
   loss the case was solved with.
@@ -1572,9 +1614,11 @@ Output goes in `thermal_sim/` next to the project file:
 - `model.msh`, `model.json`: the mesh, plus group names, volumes and surface
   areas
 - `elmer_mesh/`: `model.msh` in Elmer's format (`mesh_io.py`)
-- `current/`: KiCad's copper of each net with a current (STEP)
+- `current/`: KiCad's copper of each net with a current (STEP), and the last
+  *Check copper* (`check.json`, `check.npz`)
 - `<case>/`: one folder per case, with `case.sif`, `solver.log`,
-  `scalars.dat`, `results.json` and `mesh/case_t0001.vtu`
+  `scalars.dat`, `results.json` and `mesh/case_t0001.vtu`; with currents,
+  also `copper_fields.npz` (current density and voltage of each layer)
 
 ## The model
 
@@ -2412,7 +2456,7 @@ mesh view of the Wireless Power Coil EM project. Nothing is added to the
 | `model/` | Gmsh geometry, surface groups and mesh: `build()` in `builder.py`, one module per stage (`frame`, `construct`, `surfaces`, `sizes`, `meshing`) and the pieces they build with (`copper`, `kicad_copper`, `vias`, `pads`, `solder`, `parts`, `checks`, `cache`, `keys`) |
 | `airbox/` | Forced and still air on the mesh method: settings (`config`), the air box and its mesh (`box`, `airmesh`, `obstacles`, `tiles`), the flow solve (`airsolve`), the quick, one-way and frozen methods (`quick`, `oneway`, `frozen`) and the board <-> air loop (`loop`, `casemesh`) |
 | `via_cell.py` | 2D axisymmetric via cells: per-via-type conductivity (via model auto / 2d), block k_z, cache |
-| `current/` | Current in the copper: the project's currents (`spec`), one net's copper (`copper`), the electrical solve (`sheet`), the tables of `kitherm current` (`run`), the loss as heat in the thermal runs (`heat`) |
+| `current/` | Current in the copper: the project's currents (`spec`), one net's copper (`copper`), the electrical solve (`sheet`), the tables of `kitherm current` (`run`), the loss as heat in the thermal runs (`heat`), the pictures per layer and Check copper (`view`) |
 | `elmer.py` | Elmer case writer, Elmer discovery and runner |
 | `settings.py` | Your settings (`~/.config/kitherm/settings.json`) and the experimental-feature switches; standard library only |
 | `adapt.py` | Adaptive mesh: error estimate, sizes for the next pass, pass loop |

@@ -271,6 +271,48 @@ def test_post_guards(app):
     assert app.call("/index.html", b"{}")[0] == 404
 
 
+def wait_for_job(app, seconds=120):
+    """The last state of the running job, and its log."""
+    t0 = time.time()
+    while True:
+        st = app.json("/api/job?since=0")
+        if not st["running"] or time.time() - t0 > seconds:
+            return st, "\n".join(st["lines"])
+        time.sleep(0.2)
+
+
+def test_current_in_copper(app, tmp_path):
+    """Heat sources › Current in copper: problems while the currents are typed
+    in, Check copper as a job, its pictures, and out of date after a change."""
+    from test_copper_heat import strip
+    p = strip(tmp_path, 12)
+    pp = p["_path"]
+    P.save(p, pp)
+    pg = dict(project=P.load(pp), project_path=pp)
+    q = urllib.parse.quote(pp)
+    assert app.json("/api/current", pg) == dict(check=None, problems=[])
+    assert "Check copper" in json.loads(app.call(f"/api/copper_view?project={q}")[2])["error"]
+    pads = pg["project"]["currents"][0]["pads"]
+    pads[0]["A"] = None
+    assert "J1.1" in app.json("/api/current", pg)["problems"][0]
+    pads[0]["A"] = 12
+    assert app.json("/api/run", dict(pg, stage="current", T=60))["started"] == ["current"]
+    st, log = wait_for_job(app)
+    assert st["returncode"] == 0, log[-2000:]
+    c = app.json("/api/current", pg)["check"]
+    assert c["fresh"] and c["T_C"] == 60 and c["nets"]["N"]["sets"]["dc"]["current_A"] == pytest.approx(12)
+    code, ctype, data = app.call(f"/api/copper_view?project={q}&layer=F.Cu")
+    n = int.from_bytes(data[:4], "little")
+    h = json.loads(data[4:4 + n])
+    assert code == 200 and ctype == "application/octet-stream" and h["layer"] == "F.Cu" and len(data) == 4 + n + 5 * h["w"] * h["h"]
+    pads[0]["A"] = 14
+    assert app.json("/api/current", pg)["check"]["fresh"] is False
+    pads[0]["pad"] = "J9.1"                                     # the job says what is wrong
+    app.json("/api/run", dict(pg, stage="current", T=60))
+    st, log = wait_for_job(app)
+    assert st["returncode"] and "error: problems with the project's currents" in log and "J9" in log
+
+
 def test_job_solve_and_report(app):
     """Solve step › Run: `kitherm solve` and `report` in a child process,
     the log streamed through /api/job."""
@@ -278,13 +320,7 @@ def test_job_solve_and_report(app):
     r = app.json("/api/run", pg)
     assert r["started"] == ["solve", "report"]
     assert "already running" in app.json("/api/run", pg, status=400)["error"]
-    t0, st = time.time(), {}
-    while time.time() - t0 < 120:
-        st = app.json("/api/job?since=0")
-        if not st["running"]:
-            break
-        time.sleep(0.2)
-    log = "\n".join(st["lines"])
+    st, log = wait_for_job(app)
     assert not st["running"] and st["returncode"] == 0, log[-2000:]
     assert "case web: 2.000 W in" in log
     assert (P.output_dir(P.load(app.pp)) / "web" / "results.json").exists()

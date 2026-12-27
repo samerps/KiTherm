@@ -26,7 +26,7 @@ import numpy as np
 
 from .. import kicad
 from .. import project as P
-from . import run, sheet, spec
+from . import run, sheet, spec, view
 
 SETTLED = 0.003       # the loop ends when less than this share of the loss is still moving, in size or in place
 MAX_PASSES = 15
@@ -78,6 +78,7 @@ class CopperHeat:
         self.nets = _nets(proj, self.board, log)
         self.at: list = []
         self.load = self.data = None
+        self.sols: list = []                    # the last electrical solutions, per net (sheet.Net.solve)
         self.passes, self.cold = 0, 0.0         # thermal solves so far; W with the copper at ambient
         self.gains: list = []                   # (W put into the model, W the copper then loses), nothing else changing
 
@@ -124,6 +125,7 @@ class CopperHeat:
         """(load, data) with the copper at the model's temperatures T (C per
         unknown; None: all at the ambient temperature)."""
         load, tables, left, hot = 0.0, {}, 0.0, -np.inf
+        self.sols = []
         for (name, net, sets, source), (A, inside) in zip(self.nets, self.at):
             nt = len(net.tri)
             Te = np.full(A.shape[0], self.ambient)
@@ -134,6 +136,7 @@ class CopperHeat:
                 sols = net.solve(list(sets.values()), Te[:nt], Te[nt:])
             except sheet.NotConnected as e:
                 raise ValueError(f"{name}: {e}") from None
+            self.sols.append(sols)
             w = np.concatenate([sum(s["w"] for s in sols), sum(s["barrel_W"] for s in sols)])
             load = load + A.T @ w
             out = float(w[~inside].sum())
@@ -185,12 +188,16 @@ class CopperHeat:
         self.cold = self.cold or w
         self.load, self.data = load, dict(data, loss_W=w, passes=self.passes)
 
-    def save(self, case_dir: Path):
+    def save(self, case_dir: Path, pictures: bool = False):
         """The load and its tables into a case folder: fem.py adds the load
-        to the heat, results.py reads the tables."""
+        to the heat, results.py reads the tables. pictures: current density and
+        voltage per layer too (view.py), once the loss is final."""
         i = np.nonzero(self.load)[0]
         np.savez(Path(case_dir) / f"{FILE}.npz", i=i, W=self.load[i])
         (Path(case_dir) / f"{FILE}.json").write_text(json.dumps(self.data, indent=1))
+        if pictures:
+            view.save(Path(case_dir) / view.FILE, view.fields(
+                self.board, [(name, net, sets, s) for (name, net, sets, _), s in zip(self.nets, self.sols)]))
 
 
 def make(proj: dict, locate, log=print) -> CopperHeat | None:
@@ -221,6 +228,20 @@ def copy(src: Path, dst: Path):
     for f in (f"{FILE}.npz", f"{FILE}.json"):
         if (Path(src) / f).exists():
             shutil.copy2(Path(src) / f, Path(dst) / f)
+
+
+def summary(data: dict) -> dict:
+    """The tables in short: the nets, the largest loss first, and every via
+    with a current, the busiest first (drop and resistance: of the DC, or of
+    the ripple of a net without DC)."""
+    nets, vias = [], []
+    for name, t in sorted(data["nets"].items(), key=lambda x: -x[1]["loss_W"]):
+        s = t["sets"].get("dc") or t["sets"]["ripple"]
+        nets.append(dict(net=name, loss_mW=1e3 * t["loss_W"], drop_mV=1e3 * s["drop_V"], R_uohm=1e6 * s["resistance_ohm"],
+                         density_A_per_mm2=t["J_A_per_mm2"], T_max_C=t["T_max_C"]))
+        vias += [dict(net=name, x_mm=v["x"], y_mm=v["y"], drill_mm=v["drill"], current_A=v["I_A"],
+                      loss_mW=1e3 * v["loss_W"]) for v in t["vias"] if v["I_A"] > 0]
+    return dict(nets=nets, vias=sorted(vias, key=lambda v: -v["current_A"]))
 
 
 def note(data: dict) -> str:

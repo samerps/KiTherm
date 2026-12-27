@@ -95,10 +95,11 @@ def table(net: sheet.Net, sets: dict, sols: list) -> dict:
     return out
 
 
-def run(proj: dict, T: float = 20.0, size: float = SIZE, only=None, log=print) -> dict:
+def run(proj: dict, T: float = 20.0, size: float = SIZE, only=None, log=print, solved=None) -> dict:
     """Solve the project's currents at one copper temperature T (C); only:
     these nets. Raises ValueError with the problems when the currents aren't
-    valid. -> dict(T_C, nets={net: table's + source, triangles}, loss_W)"""
+    valid. solved(name, net, currents per kind, solutions): called for each net.
+    -> dict(T_C, nets={net: table's + source, triangles}, loss_W)"""
     board = P.load_board(proj)
     if not spec.enabled(proj):
         raise ValueError("the project has no currents yet: add some with  kitherm current PROJECT set NET PAD=AMPS PAD=rest")
@@ -115,10 +116,12 @@ def run(proj: dict, T: float = 20.0, size: float = SIZE, only=None, log=print) -
         terminals, sets = nets[name]
         try:
             net, source = build(proj, board, name, terminals, size, log)
-            r = table(net, sets, net.solve(list(sets.values()), T))
+            sols = net.solve(list(sets.values()), T)
         except sheet.NotConnected as e:
             raise ValueError(f"{name}: {e}") from None
-        out["nets"][name] = dict(r, source=source, triangles=len(net.tri))
+        if solved:
+            solved(name, net, sets, sols)
+        out["nets"][name] = dict(table(net, sets, sols), source=source, triangles=len(net.tri))
         log(f"{name}: {len(net.tri)} triangles, copper from {'KiCad' if source == 'KiCad' else 'the board file'}, "
             f"{time.perf_counter() - t:.1f} s")
     out["loss_W"] = sum(n["loss_W"] for n in out["nets"].values())

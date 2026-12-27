@@ -11,12 +11,16 @@ from .jobs import get_case, JOB, mesh_state, _result_files
 class RunApi:
     """Running and reading cases: jobs (build, solve, mesh), cases, results,
     analyses and sweeps, reports, result views."""
+    _COPPER = (None, None)      # (key, fields): the copper pictures shown last (api_copper_view)
 
     def api_run(self, q, body):
         proj = body["project"]
         proj["_path"] = body["project_path"]
         P.save(proj, proj["_path"])
         stage = body.get("stage", "all")
+        if stage == "current":                # Heat sources > Current in copper > Check copper (current/view.py)
+            JOB.start(["current"], proj["_path"], None, ["--save", "--temp", f"{float(body.get('T', 20)):g}"])
+            return dict(started=["current"])
         if stage not in ("parts", "blender"):
             errs = P.validate(proj)
             if errs:
@@ -100,6 +104,8 @@ class RunApi:
         af = out / q["case"] / "air_field.npz"
         if not af.exists() and (out / q["case"] / "air.npz").exists():
             af = out / q["case"] / "air.npz"   # the voxel method's air (kitherm.voxel.air)
+        from ..current import view
+        r["copper_view"] = (out / q["case"] / view.FILE).exists()     # current density and voltage per layer
         r["air_view"] = af.exists()            # Results › 3D can show the air
         if af.exists():
             r["stamp"] = max(r["stamp"] or 0, af.stat().st_mtime)
@@ -170,6 +176,29 @@ class RunApi:
         if f.parent != d or not f.is_file() or f.suffix not in (".png", ".pdf"):
             raise FileNotFoundError("no such report file")
         return ("application/pdf" if f.suffix == ".pdf" else "image/png", f.read_bytes())
+
+    def api_current(self, q, body):
+        """Heat sources > Current in copper: the last Check copper (None: none
+        yet; fresh: the project is still as it was) and what is wrong with the
+        currents as they are in the browser."""
+        from ..current import spec, view
+        proj = body["project"]
+        proj["_path"] = body["project_path"]
+        return dict(check=view.last_check(proj), problems=spec.validate(proj, P.load_board(proj)))
+
+    def api_copper_view(self, q, body):
+        """Current density and voltage of one copper layer (view.payload), of
+        a solved case or, without a case, of the last Check copper."""
+        from ..current import view
+        proj = P.load(q["project"])
+        f = P.output_dir(proj) / P.safe(q["case"]) / view.FILE if q.get("case") else view.check_files(proj)[1]
+        if not f.exists():
+            raise FileNotFoundError("no current density here: solve the case (or press Check copper) first")
+        key = (str(f), f.stat().st_mtime_ns)
+        have = RunApi._COPPER
+        if have[0] != key:
+            have = RunApi._COPPER = (key, view.load(f))
+        return ("application/octet-stream", view.payload(have[1], q.get("layer")))
 
     def api_view(self, q, body):
         proj = P.load(q["project"])

@@ -45,9 +45,13 @@ New:
   arise, tracks, planes and via barrels, in the mesh and the voxel method.
   The copper's resistance follows its temperature, and a current with no
   steady temperature stops the run. Needs the SPARTA solver.
+- **Currents in the app.** Heat sources has a tab *Current in copper*: click
+  the pads, type the amps, and *Check copper* shows the drop, loss and
+  current density without a thermal run. Results show the current density and
+  voltage of every copper layer, and tables of the nets and vias; the PDF
+  report has them too.
 - **FR4's in-plane conductivity** can differ from the one through the board
-  (`materials.dielectric_k_inplane` in the project file). Without it, results
-  are as before.
+  (Materials & geometry, *in-plane*). Without it, results are as before.
 
 Changes:
 
@@ -63,6 +67,7 @@ Changes:
 
 Fixes:
 
+- A heat source's Width, Length and Thickness were missing from its card.
 - Voxel grid step with the air simulated: the preview showed the board's
   grid (board and parts at the Grid step's cell size) instead of the grid
   the air run solves on. It now shows the air run's grid: the air box,

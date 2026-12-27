@@ -193,7 +193,7 @@ def run_frozen(proj: dict, case: str, log=print) -> dict:
             raise RuntimeError(f"board solve with the saved h failed: {problem}")
         settled = copper is None or copper.step(elmer.node_temperatures(case_dir))
         if copper is not None:
-            copper.save(case_dir)
+            copper.save(case_dir, pictures=settled)
     cm2 = json.loads((case_dir / "case.json").read_text())
     for k_ in ("engine", "own_backend", "own_fallbacks", "own_gpu", "peak_mem", "precond", "mesh_nodes", "mesh_elements"):
         if k_ in cm and k_ not in cm2:

@@ -107,24 +107,41 @@
     <!-- 2 SOURCES -->
     <section class="step" data-step="2">
       <h2>2 · Pick the components that generate heat</h2>
-      <p class="hint">Click components on the board to add or remove them. Each one becomes a block (the part body) sitting on the board, with the power spread through its volume. Sizes default to the package outline on the footprint's fab layer, or to its courtyard (<i>Body outline</i>) — edit them to match the real part.</p>
+      <p class="hint"><span id="hint2parts">Click components on the board to add or remove them. Each one becomes a block (the part body) sitting on the board, with the power spread through its volume. Sizes default to the package outline on the footprint's fab layer, or to its courtyard (<i>Body outline</i>) — edit them to match the real part. Copper that carries tens of amps heats up too: <i>Current in copper</i>.</span>
+      <span id="hint2cu" class="hidden">Give a net its current: amps go into the copper at one pad and out at another. KiTherm works out the voltage drop, the current density and the loss on every copper layer and via, and the thermal run heats the board with that loss (copper's resistance rises 0.39% per K, so the two are solved together).</span></p>
       <div class="two">
         <div class="box">
-          <div class="row tight"><h3 class="grow">Heat sources</h3><button id="collapseAll" title="Collapse or expand all heat-source cards">Collapse all</button><label class="tight" title="The default for heat sources you add from now on (each one's card can switch its own box): sized from the package outline drawn on the footprint's fab layer (F.Fab / B.Fab; the courtyard when the fab layer has no credible outline), or the courtyard, which adds the placement margin around the part">New bodies <select id="bodyOutline"><option value="fab">package (fab)</option><option value="courtyard">courtyard</option></select></label><button id="useModelSizes" title="Copy the body sizes measured from 3D models (or edited in Step 1 › Components) into all heat sources">Use 3D-model sizes</button><span id="totalPower" class="pill"></span></div>
+          <div class="row tight"><h3 class="grow">Heat sources</h3><div class="seg" id="srcSeg"><button data-tab="parts" class="on">Parts · <span id="totalPower"></span></button><button data-tab="cu">Current in copper<span id="cuTotal"></span></button></div></div>
+          <div id="srcParts">
+          <div class="row tight"><button id="collapseAll" title="Collapse or expand all heat-source cards">Collapse all</button><label class="tight" title="The default for heat sources you add from now on (each one's card can switch its own box): sized from the package outline drawn on the footprint's fab layer (F.Fab / B.Fab; the courtyard when the fab layer has no credible outline), or the courtyard, which adds the placement margin around the part">New bodies <select id="bodyOutline"><option value="fab">package (fab)</option><option value="courtyard">courtyard</option></select></label><button id="useModelSizes" title="Copy the body sizes measured from 3D models (or edited in Step 1 › Components) into all heat sources">Use 3D-model sizes</button></div>
           <div id="srcList" class="srclist"><p class="hint">No components selected yet.</p></div>
+          </div>
+          <div id="cuBox" class="hidden" data-keep>
+            <div id="cuList" class="srclist"></div>
+            <div class="row tight" id="cuGo"><select id="cuAdd" aria-label="add a net"></select><label class="tight" title="Copper's resistance rises 0.39% per K. The thermal run uses the temperatures it solves instead of this one.">copper at <input type="number" id="cuT" step="5"> °C</label><button class="primary" id="cuCheck">Check copper</button></div>
+            <p class="hint" id="cuState"></p>
+            <p class="warn hidden" id="cuElmer">⚠ The heat of currents works with the SPARTA solver only: choose it in the Solve step.</p>
+          </div>
         </div>
         <div class="box viewbox">
           <div class="row tight"><h3 class="grow">Board</h3>
             <div class="seg" id="v2Seg"><button data-v="2d" class="on">Pick on the board</button><button data-v="3d">3D</button></div></div>
           <div id="v2_2d">
-            <div class="row tight">
+            <div class="row tight wrap hidden" id="cuBar">
+              <div class="seg" id="cuMode"><button data-m="pads" class="on">Pads</button><button data-m="J">Current density</button><button data-m="V">Voltage</button></div>
+              <div id="cuLayers"></div>
+              <button id="cuFit" title="Reset zoom">⤢</button>
+            </div>
+            <div class="row tight" id="v2pick">
               <div class="seg" id="sideSeg"><button data-side="top" class="on">Top</button><button data-side="bottom">Bottom</button></div>
               <input id="refFilter" placeholder="add by reference, e.g. Q* or U1,U2" class="grow">
               <button id="addMatching">Add</button>
               <button id="fitBtn" title="Reset zoom">⤢</button>
             </div>
             <div class="boardview viewer" id="bv2"></div>
-            <p class="hint">Click a part to add or remove it. Ctrl + scroll (or pinch) to zoom, drag to pan. Filled = heat source.</p>
+            <div class="legend hidden" id="cuLegend"><span></span><div class="bar"></div><span></span><span></span></div>
+            <p class="hint hidden" id="cuHint" data-keep></p>
+            <p class="hint" id="hintPick">Click a part to add or remove it. Ctrl + scroll (or pinch) to zoom, drag to pan. Filled = heat source.</p>
           </div>
           <div id="v2_3d" class="hidden">
             <div class="row tight"><label class="chk"><input type="checkbox" id="v2others" checked> show other parts</label></div>
@@ -507,6 +524,11 @@
             <table class="data" id="bcTable"></table>
             <p class="hint" id="balance"></p>
             </div>
+            <div class="box hidden" id="cuRes">
+            <h3>Current in copper</h3>
+            <table class="data" id="cuNets"></table>
+            <div id="cuVias"></div>
+            </div>
             <div class="box hidden" id="airRes">
             <h3>Airflow</h3>
             <div id="airResBody"></div>
@@ -514,7 +536,9 @@
           </div>
           <div class="box viewbox">
             <div class="row tight">
-              <h3>Temperature</h3>
+              <h3 id="tempHead">Temperature</h3>
+              <div class="seg hidden" id="qtySeg"><button data-q="T" class="on">Temperature</button><button data-q="J">Current density</button><button data-q="V">Voltage</button></div>
+              <span id="cuCtl" class="hidden row tight"><span id="cuResLayers"></span><label id="cuNetL">net <select id="cuNet"></select></label></span>
               <div class="seg" id="viewSeg"><button data-view="top" class="on">Top</button><button data-view="bottom">Bottom</button><button data-view="slice">Cross-section</button><button data-view="3d">3D</button><button data-view="h" id="viewH" title="the heat-transfer coefficient h each surface got (natural convection: from its own temperature)">h map</button></div>
               <span id="sliceCtl" class="hidden row tight">
                 <label>through <select id="sliceSrc"></select></label>
@@ -536,11 +560,14 @@
                 <label class="chk" id="airOwnL" title="air temperature on its own colour scale instead of the board's"><input type="checkbox" id="airOwn"> own scale</label>
               </div>
               <p class="hint" id="airNote"></p></div>
-            <div class="legend"><span id="lgMin"></span><div class="bar" id="lgBar"></div><span id="lgMax"></span><span id="lgUnit">°C</span></div>
+            <div class="legend" id="mapLegend"><span id="lgMin"></span><div class="bar" id="lgBar"></div><span id="lgMax"></span><span id="lgUnit">°C</span></div>
             <div class="row tight rangectl"><label class="chk"><input type="checkbox" id="rgAuto" checked> auto range</label>
               <label>min <input type="number" id="rgMin" step="any" style="width:6em" disabled> °C</label>
               <label>max <input type="number" id="rgMax" step="any" style="width:6em" disabled> °C</label>
               <span class="hint" id="rgInfo"></span></div>
+            <div class="row tight rangectl hidden" id="cuRange"><label class="chk"><input type="checkbox" id="cuAuto" checked> auto range</label>
+              <label>max <input type="number" id="cuMax" step="any" min="0" style="width:6em"> <span id="cuMaxU"></span></label>
+              <span class="hint" id="cuMaxInfo"></span></div>
           </div>
         </div>
         <div class="anapanel box">
@@ -649,6 +676,7 @@
 <script src="charts.js"></script>
 <script src="analysis_ui.js"></script>
 <script src="partmodels.js"></script>
+<script src="currents.js"></script>
 <script src="hints.js"></script>
 </body>
 </html>

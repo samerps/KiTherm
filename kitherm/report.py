@@ -33,6 +33,50 @@ def _plt():
     return plt
 
 
+def _copper(plt, copper: dict, case_dir: Path, case: str, keep):
+    """Two pages for the currents in the copper: density per layer, and the tables."""
+    from .current import heat, view
+    if (case_dir / view.FILE).exists():
+        f = view.load(case_dir / view.FILE)
+        hd = f["head"]
+        n, cols = len(hd["layers"]), 2
+        rows = (n + cols - 1) // cols
+        wide, tall = hd["w"] * hd["px"], hd["h"] * hd["px"]
+        fig, axs = plt.subplots(rows, cols, figsize=(11, 1.2 + rows * 5 * min(tall / wide, 1.6)), squeeze=False, layout="constrained")
+        for ax in axs.ravel()[n:]:
+            ax.axis("off")
+        for k, ax in enumerate(axs.ravel()[:n]):
+            ax.set_facecolor("#e8ede6")
+            im = ax.imshow(np.where(f["net"][k] > 0, f["J"][k] * hd["J_step"], np.nan), cmap="viridis", vmin=0, vmax=hd["J_show"],
+                           extent=(hd["x0"], hd["x0"] + wide, hd["y0"] + tall, hd["y0"]), interpolation="nearest")
+            ax.set_title(f"{hd['layers'][k]}: 0.1% of the copper above {hd['peak'][k]:.3g} A/mm²" if hd["peak"][k] else
+                         f"{hd['layers'][k]}: no current", fontsize=10)
+            ax.set_xlabel("x mm")
+            ax.set_ylabel("y mm")
+        fig.colorbar(im, ax=axs, label="A/mm² (DC and ripple, RMS)", shrink=0.7, extend="max")
+        fig.suptitle(f"Current density, case '{case}' (every layer seen from above; plain: no current set)")
+        keep(fig, "02_current_density")
+    s = heat.summary(copper)
+    nets = [[t["net"], f"{t['loss_mW']:.3g}", f"{t['drop_mV']:.3g}", f"{t['R_uohm']:.3g}",
+             f"{t['density_A_per_mm2']:.3g}", "-" if t["T_max_C"] is None else f"{t['T_max_C']:.1f}"] for t in s["nets"]]
+    vias = [[f"{v['x_mm']:.2f}, {v['y_mm']:.2f}", v["net"], f"{v['drill_mm']:g}", f"{v['current_A']:.3g}", f"{v['loss_mW']:.3g}"]
+            for v in s["vias"][:15]]
+    tables = [(nets, ["Net", "Loss mW", "Drop mV", "R µΩ", "Density A/mm²", "Tmax C"],
+               f"Current in copper: {copper['loss_W']:.3f} W")]
+    if vias:
+        tables.append((vias, ["Via at mm", "Net", "Drill mm", "Current A", "Loss mW"],
+                       f"The {len(vias)} busiest of {len(s['vias'])} vias" if len(vias) < len(s["vias"]) else "Vias"))
+    fig, axs = plt.subplots(len(tables), 1, figsize=(8.27, 1.2 + 0.3 * sum(len(t[0]) + 3 for t in tables)), squeeze=False,
+                            gridspec_kw=dict(height_ratios=[len(t[0]) + 1 for t in tables], hspace=0.35))
+    for ax, (rows, heads, title) in zip(axs.ravel(), tables):
+        ax.axis("off")
+        ax.set_title(title, loc="left", fontsize=11)
+        t = ax.table(cellText=rows, colLabels=heads, bbox=[0, 0, 1, 1])
+        t.auto_set_font_size(False)
+        t.set_fontsize(9)
+    keep(fig, "03_copper")
+
+
 def export(proj: dict, case: str, log=print) -> list[Path]:
     plt = _plt()
     from matplotlib.backends.backend_pdf import PdfPages
@@ -63,6 +107,9 @@ def export(proj: dict, case: str, log=print) -> list[Path]:
     ax.text(0.02, 0.98, "\n".join(lines), va="top", fontsize=11, family="sans-serif", transform=ax.transAxes)
     rows = [[s["ref"], f"{s['power_W']:.3f}", f"{s['T_max_C']:.2f}", f"{s['rise_K']:.2f}",
              "-" if s["rth_K_per_W"] is None else f"{s['rth_K_per_W']:.2f}"] for s in res["sources"]]
+    if res.get("copper"):
+        cu = res["copper"]
+        rows.append(["Copper (current)", f"{cu['loss_W']:.3f}", f"{cu['T_max_C']:.2f}", f"{cu['T_max_C'] - res['T_ref_C']:.2f}", "-"])
     if rows:
         t = ax.table(cellText=rows, colLabels=["Source", "Power W", "Tmax C", "Rise K", "Rth K/W"],
                      bbox=[0.02, 0.62, 0.96, 0.04 * (len(rows) + 1)])
@@ -100,6 +147,9 @@ def export(proj: dict, case: str, log=print) -> list[Path]:
         ax.set_ylabel("y mm")
         fig.colorbar(tc, ax=ax, label="°C", shrink=0.8)
         keep(fig, f"01_map_{side}")
+
+    if res.get("copper"):
+        _copper(plt, res["copper"], P.output_dir(proj) / case, case, keep)
 
     # ---- coupling
     cp = an.get("coupling")

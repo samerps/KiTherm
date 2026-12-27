@@ -695,7 +695,7 @@ def _settle(case_dir, proj, info, out, case, precond, log, base, kw, engine="elm
                 nat, settled = new, False
         if copper is not None:
             settled = copper.step(node_temperatures(case_dir), moved=not settled) and settled
-            copper.save(case_dir)
+            copper.save(case_dir, pictures=settled)
         if settled:
             break
         if nat:

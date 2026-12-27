@@ -34,7 +34,8 @@ class Job:
     def running(self):
         return self.active
 
-    def start(self, stages, project_path, case):
+    def start(self, stages, project_path, case, args=()):
+        """args: more words for the command line of every stage."""
         with self.lock:
             if self.running():
                 raise RuntimeError("a job is already running")
@@ -47,14 +48,14 @@ class Job:
             self.guard_msg = None
             self.stopped = False
             self.active = True
-        threading.Thread(target=self._run, args=(project_path, case), daemon=True).start()
+        threading.Thread(target=self._run, args=(project_path, case, list(args)), daemon=True).start()
 
     def _emit(self, line):
         if len(self.lines) == self.lines.maxlen:
             self.offset += 1
         self.lines.append(line)
 
-    def _run(self, project_path, case):
+    def _run(self, project_path, case, args):
         env = dict(os.environ)
         env["PYTHONPATH"] = str(PKG_PARENT) + os.pathsep + env.get("PYTHONPATH", "")
         env["PYTHONUNBUFFERED"] = "1"
@@ -73,6 +74,7 @@ class Job:
                                        "coupling", "sweep", "report-pdf", "network", "airflow", "airflow-loop",
                                        "airflow-frozen"):
                 cmd += ["--case", case]
+            cmd += args
             self._emit(f"=== {self.stage} ===")
             try:
                 grp = (dict(start_new_session=True) if os.name != "nt"

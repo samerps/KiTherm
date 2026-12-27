@@ -157,7 +157,7 @@ function updateNav() {
   $$("#steps button").forEach((b) => (b.disabled = +b.dataset.step > 1 && +b.dataset.step !== 11 && !S.proj));
   const p = S.proj;
   if (!p) return;
-  const done = { 1: true, 2: p.sources.length > 0, 9: p.sources.length > 0 && p.sources.every((s) => !s.body_model || s.body_model.enabled === false || (s.body_model.solids || []).length), 3: true, 10: true, 4: p.boundaries.length > 0, 5: isVoxel() || S.data?.mesh?.fresh && !(S.data.mesh.air?.needed && !S.data.mesh.air?.exists), 6: false, 7: false };
+  const done = { 1: true, 2: p.sources.length > 0 || (p.currents || []).length > 0, 9: p.sources.length > 0 && p.sources.every((s) => !s.body_model || s.body_model.enabled === false || (s.body_model.solids || []).length), 3: true, 10: true, 4: p.boundaries.length > 0, 5: isVoxel() || S.data?.mesh?.fresh && !(S.data.mesh.air?.needed && !S.data.mesh.air?.exists), 6: false, 7: false };
   $$("#steps button").forEach((b) => b.classList.toggle("done", !!done[b.dataset.step] && +b.dataset.step !== S.step));
 }
 
@@ -894,11 +894,13 @@ function outlineSelect(s, f) {
 function renderStep2() {
   $$("#sideSeg button").forEach((b) => b.classList.toggle("on", b.dataset.side === S.side));
   draw3d2Soon();
-  boardView($("#bv2"), { mode: "select" });
+  $("#bv2").classList.remove("cu");
+  if (CU.tab !== "cu" || CU.path !== S.path) boardView($("#bv2"), { mode: "select" });
+  renderCurrents();
   $("#bodyOutline").value = S.proj.body_outline || "fab";
   const list = $("#srcList");
   const P = S.proj.sources;
-  $("#totalPower").textContent = `${fmt(P.reduce((a, s) => a + (+s.power || 0), 0), 3)} W total`;
+  $("#totalPower").textContent = `${fmt(P.reduce((a, s) => a + (+s.power || 0), 0), 3)} W`;
   if (!P.length) { list.innerHTML = `<p class="hint">No components selected yet.</p>`; return; }
   const outRefs = new Set(sourcesOutside().map((x) => x.ref));
   list.innerHTML = P.map((s, i) => {
@@ -965,7 +967,7 @@ function renderStep2() {
       else { const [a, c] = k.split("."); const v = parseFloat(inp.value); if (c) s[a][c] = v; else s[a] = v; }
       changed();
       if (k === "body.w" || k === "body.h") renderStep2();      // the outline select shows "own size"
-      if (k === "power") $("#totalPower").textContent = `${fmt(P.reduce((a, x) => a + (+x.power || 0), 0), 3)} W total`;
+      if (k === "power") $("#totalPower").textContent = `${fmt(P.reduce((a, x) => a + (+x.power || 0), 0), 3)} W`;
     }));
     $$("[data-outline]", card).forEach((sel) => sel.addEventListener("change", () => {
       const f = fpByRef(s.ref); if (!f || sel.value === "custom") return;
@@ -1208,14 +1210,20 @@ function renderThickness() {
 function renderStep3() {
   const m = S.proj.materials, g = S.proj.geometry;
   const st = S.data.board.stackup;
-  const row = (label, key, val, unit, hint, mat) => `<tr><td>${label}</td><td><input type="number" step="any" data-m="${key}" value="${val}"> ${unit}</td><td>${mat ? `<select data-mm="${key}">${matOptions(val)}</select>` : `<span class="hint">${hint || ""}</span>`}</td></tr>`;
+  const row = (label, key, val, unit, hint, mat, more = "") => `<tr><td>${label}</td><td><input type="number" step="any" data-m="${key}" value="${val}"> ${unit}</td><td>${mat ? `<select data-mm="${key}">${matOptions(val)}</select>${more}` : `<span class="hint">${hint || ""}</span>`}</td></tr>`;
   let h = row("Copper conductivity", "copper_k", m.copper_k, "W/mK", "pure copper 385–398 (also the via plating, Vias step)", false);
   for (const l of st.filter((x) => x.type === "dielectric"))
-    h += row(`${esc(l.name)} <span class="hint">(${esc(l.material || "dielectric")}, ${fmt(l.thickness * 1000, 0)} µm)</span>`, "d:" + l.name, m.dielectric_k[l.name] ?? 0.3, "W/mK", "", true);
+    h += row(`${esc(l.name)} <span class="hint">(${esc(l.material || "dielectric")}, ${fmt(l.thickness * 1000, 0)} µm)</span>`, "d:" + l.name, m.dielectric_k[l.name] ?? 0.3, "W/mK", "", true,
+      ` <label class="inpl" title="The glass weave conducts better along the board than through it. Empty: the same as through it. It counts most for lone tracks: the default 0.3 W/mK runs them hot, 0.5 to 0.9 is typical of FR4 in-plane.">in-plane <input type="number" step="any" min="0" data-mi="${esc(l.name)}" value="${(m.dielectric_k_inplane || {})[l.name] ?? ""}" placeholder="${m.dielectric_k[l.name] ?? 0.3}"> W/mK</label>`);
   $("#matTable").innerHTML = h;
   renderThickness();
   const setM = (key, v) => { if (key.startsWith("d:")) m.dielectric_k[key.slice(2)] = v; else m[key] = v; changed(); draw3d3Soon(); };
   $$("#matTable [data-m]").forEach((i) => i.addEventListener("change", () => setM(i.dataset.m, parseFloat(i.value))));
+  $$("#matTable [data-mi]").forEach((i) => i.addEventListener("change", () => {
+    const v = parseFloat(i.value), all = Object.entries(m.dielectric_k_inplane || {}).filter(([n]) => n !== i.dataset.mi);
+    if (v > 0) all.push([i.dataset.mi, v]); else i.value = "";
+    m.dielectric_k_inplane = Object.fromEntries(all); changed();
+  }));
   $$("#matTable [data-mm]").forEach((s) => s.addEventListener("change", () => { if (s.value) { setM(s.dataset.mm, parseFloat(s.value)); renderStep3(); } }));
   $("#cuSource").value = g.copper_source || "kicad";
   $("#cuSource").disabled = isVoxel();
@@ -2226,15 +2234,15 @@ async function renderStudy() {
     (st.type === "general" && S.proj.solver.adapt && S.proj.solver.adapt.enabled ? " (adaptive: several mesh + solve passes)" : "") +
     (airOn() && am === "quick" ? " · forced air, quick: one textbook h on every convection face" : "");
 }
-async function startJob(stage) {
+async function startJob(stage, more = {}) {      // -> true once it runs
   const off = offInUse();
-  if (off.length && stage !== "parts") {
+  if (off.length && stage !== "parts" && stage !== "current") {
     alert(off.map(offText).join("\n\n"));
     return;
   }
   clearTimeout(S.saveTimer);
   try {
-    await api("run", { project: S.proj, project_path: S.path, stage, case: S.proj.case });
+    await api("run", { project: S.proj, project_path: S.path, stage, case: S.proj.case, ...more });
   } catch (e) { alert(e.message); return; }
   $("#log5").textContent = ""; $("#log6").textContent = ""; $("#log1").textContent = "";
   for (const id of ["#jobErr5", "#jobErr6"]) { const e = $(id); if (e) { e.classList.add("hidden"); e.textContent = ""; } }
@@ -2244,11 +2252,12 @@ async function startJob(stage) {
   S.jobSince = 0;
   if (!S.polling) S.polling = setInterval(pollJob, 700);
   setRunning(true);
+  return true;
 }
 // a voxel project on a computer whose GPU the voxel method can't use: the run is refused, so Run is off
 const voxNoGpu = () => isVoxel() && !!S.env && !!S.env.voxel && S.env.voxel.available === false;
 function setRunning(on) {
-  ["#meshBtn", "#solveBtn", "#allBtn", "#readModels", "#gvCheckBtn"].forEach((s) => { if ($(s)) $(s).disabled = on; });
+  ["#meshBtn", "#solveBtn", "#allBtn", "#readModels", "#gvCheckBtn", "#cuCheck"].forEach((s) => { if ($(s)) $(s).disabled = on; });
   if ($("#solveBtn") && voxNoGpu()) $("#solveBtn").disabled = true;
   if ($("#gvCheckBtn") && voxNoGpu()) $("#gvCheckBtn").disabled = true;
   ["#stopMeshBtn", "#stopBtn"].forEach((s) => { if ($(s)) $(s).disabled = !on; });
@@ -2270,10 +2279,12 @@ async function pollJob() {
   if (r.lines.length) {
     for (const id of ["#log5", "#log6", "#log1", "#logB", "#logA", "#logV", "#logG"]) { const el = $(id); if (!el) continue; el.textContent += r.lines.join("\n") + "\n"; el.scrollTop = el.scrollHeight; }
   }
+  if (r.running) cuJob(r);
   if (!r.running) {
     clearInterval(S.polling); S.polling = null; setRunning(false);
     if (typeof anaJobDone === "function") anaJobDone(r);
     await save();
+    cuJob(r);
     if (S.step === 5) loadMeshPreview();
     const lb = $("#logB").textContent;
     if (lb.includes("=== blender-export ===")) {
@@ -2600,6 +2611,7 @@ async function loadResult(name) {
   $("#srcTable").innerHTML = `<tr><th>Source</th><th>Power W</th><th>T max °C</th><th>Rise K</th><th>Rth K/W</th></tr>` +
     r.sources.map((s) => `<tr><td>${esc(s.ref)}</td><td>${fmt(s.power_W, 3)}</td><td>${fmt(s.T_max_C, 2)}${s.band_K > 0.005 ? ` <span class="hint" title="the flow swayed: the mean, ± half the range seen">± ${fmt(s.band_K, 2)}</span>` : ""}</td><td>${fmt(s.rise_K, 2)}</td><td>${s.rth_K_per_W === null ? "–" : fmt(s.rth_K_per_W, 2)}</td></tr>` +
       (s.solids || []).map((o) => `<tr class="solid"><td title="${esc(o.role === "source" ? "makes heat" : "carries heat")}">↳ ${esc(o.name)}</td><td>${o.role === "source" ? fmt(o.power_W, 3) : "–"}</td><td>${fmt(o.T_max_C, 2)}</td><td colspan="2" class="hint">mean ${fmt(o.T_mean_C, 1)} °C · k ${fmt(o.k, 3)}</td></tr>`).join("")).join("");
+  cuResult(r, name);
   const anyRad = r.boundaries.some((b) => b.conv_W != null);
   const surf = r.surfaces || {};
   $("#bcTable").innerHTML = `<tr><th>Boundary</th><th>Heat out W</th><th>Share</th>${anyRad ? "<th>Convection W</th><th>Radiation W</th>" : ""}</tr>` +
@@ -2626,8 +2638,9 @@ async function loadResult(name) {
     : r.energy_from === "boundary law" ? " · from the convection / flux boundary laws"
     : r.energy_from === "air outflow + radiation" ? " · out: the heat the air carries out of the box, plus radiation"
     : " · fixed-temperature heat estimated from element gradients (Elmer's reaction heat was not saved): rough on coarse meshes";
-  $("#balance").textContent = `Heat out ${fmt(r.heat_out_W, 3)} W vs ${fmt(r.power_in_W, 3)} W in` + how +
-    (r.notes || []).map((n) => ". Note: " + n).join("") +
+  $("#balance").textContent = (r.copper ? `Heat in ${fmt(r.power_in_W, 3)} W: parts ${fmt(r.power_in_W - r.copper.loss_W, 3)} W, copper ${fmt(r.copper.loss_W, 3)} W. Heat out ${fmt(r.heat_out_W, 3)} W`
+    : `Heat out ${fmt(r.heat_out_W, 3)} W vs ${fmt(r.power_in_W, 3)} W in`) + how +
+    (r.notes || []).map((n) => ". Note: " + n.replace(/\.$/, "")).join("") +
     (r.adapt && r.adapt.kind === "grid" && r.adapt.history && r.adapt.history.length ? (() => {
       const h = r.adapt.history, last = h[h.length - 1];
       return `. Grid check: ${h.length - 1} refinement pass(es), ${h.map((p) => (p.active / 1e3).toFixed(0) + "k").join(" → ")} cells` +
@@ -2881,8 +2894,9 @@ async function load3dResult(refit = false) {
 }
 async function loadView() {
   const name = $("#caseSel").value;
+  if (cuLoadView()) return;             // Current density, Voltage (currents.js)
   const is3d = S.view === "3d" || S.view === "h";
-  if (!is3d) $$(".rangectl").forEach((e) => e.classList.remove("hidden"));
+  if (!is3d) $$(".rangectl").forEach((e) => e.classList.toggle("hidden", e.id === "cuRange"));
   $("#mapWrap").classList.toggle("hidden", is3d); $("#r3dWrap").classList.toggle("hidden", !is3d);
   $("#r3dCtl").classList.toggle("hidden", !is3d);
   if (is3d) { $("#sliceCtl").classList.add("hidden"); return load3dResult(); }
@@ -2906,6 +2920,7 @@ function cmap(t) {
   return `rgb(${Math.round(a[0] + (b[0] - a[0]) * f)},${Math.round(a[1] + (b[1] - a[1]) * f)},${Math.round(a[2] + (b[2] - a[2]) * f)})`;
 }
 function drawMap() {
+  if (cuView()) return cuDrawMap();
   // Analysis > Compare cases: the difference map replaces the temperatures (top / bottom)
   const diff = S.diffMaps && S.view !== "slice" && S.view !== "3d" ? S.diffMaps[S.view] : null;
   const v = diff || S.viewData; if (!v) return;
@@ -2982,6 +2997,7 @@ function drawMap() {
   if (typeof anaOverlay === "function") anaOverlay(ctx, S.mapXf);
 }
 function mapHover(ev) {
+  if (cuView()) return cuHover(ev);
   const X = S.mapXf; if (!X) return;
   const r = $("#map").getBoundingClientRect();
   const px = ((ev.clientX - r.left) * X.dpr - X.ox) / X.s, py = ((ev.clientY - r.top) * X.dpr - X.oy) / X.s;

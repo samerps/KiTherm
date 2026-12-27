@@ -182,7 +182,9 @@ def cmd_report(proj, case, as_json=False, limits=None):
                    boundaries=[dict(name=b["name"], heat_out_W=b["heat_out_W"]) for b in r["boundaries"]],
                    notes=r.get("notes") or [], results=str(c.dir / "results.json"))
         if r.get("copper"):
+            from .current import heat
             out["copper_loss_W"] = r["copper"]["loss_W"]
+            out["copper"] = heat.summary(r["copper"])
         if chk:
             out.update(ok=chk["ok"], unmatched_limits=chk["unmatched"])
         print(json.dumps(_rounded(out), indent=1, default=float), flush=True)
@@ -280,12 +282,12 @@ def cmd_sources(proj, words, power=None, preset=None):
               + ("  (3D part model)" if P.step_model(s) else ""))
 
 
-def cmd_current(proj, words, T=20.0, size=None, ripple=False, as_json=False):
+def cmd_current(proj, words, T=20.0, size=None, ripple=False, as_json=False, save=False):
     """`kitherm current PROJECT [list | set NET PAD=AMPS ... | remove NET]`;
     with no word: solve them."""
     from . import cli_tools as C
     from .current import run as R
-    from .current import spec
+    from .current import spec, view
     act = words[0] if words else "solve"
     if size is not None and size <= 0:
         sys.exit("current: --size must be above 0")
@@ -293,7 +295,7 @@ def cmd_current(proj, words, T=20.0, size=None, ripple=False, as_json=False):
         sys.exit("current: use  list,  set NET PAD=AMPS PAD=rest [--ripple]  or  remove NET")
     try:
         if act == "solve":
-            r = R.run(proj, T, size or R.SIZE, log=_log)
+            r = (view.check if save else R.run)(proj, T, size or R.SIZE, log=_log)
             print(json.dumps(r, indent=1, default=float) if as_json else R.text(r), flush=True)
             return
         if act == "set":
@@ -624,6 +626,7 @@ def main(argv=None):
     ap.add_argument("--temp", type=float, default=20.0, help="current: the copper's temperature in C (default 20)")
     ap.add_argument("--size", type=float, help="current: the largest triangle in mm (default 0.5)")
     ap.add_argument("--ripple", action="store_true", help="current set: ripple, in amps RMS, instead of DC")
+    ap.add_argument("--save", action="store_true", help="current: keep the result for the app's Current in copper tab")
     ap.add_argument("--case")
     ap.add_argument("--method", choices=P.METHODS, help="build, solve, run, report: mesh or voxel, for this run "
                     "(default: the project's \"method\", else mesh)")
@@ -713,7 +716,7 @@ def main(argv=None):
          "report": lambda: cmd_report(proj, a.case, a.json, a.limit),
          "run": lambda: cmd_run(proj, a.case, a.json, a.limit),
          "sources": lambda: cmd_sources(proj, a.words, a.power, a.preset),
-         "current": lambda: cmd_current(proj, a.words, a.temp, a.size, a.ripple, a.json),
+         "current": lambda: cmd_current(proj, a.words, a.temp, a.size, a.ripple, a.json, a.save),
          "adapt": lambda: cmd_adapt(proj, a.case, a.passes, a.again),
          "grid": lambda: cmd_grid(proj, a.case, a.check, a.json),
          "coupling": lambda: cmd_coupling(proj, a.case),
