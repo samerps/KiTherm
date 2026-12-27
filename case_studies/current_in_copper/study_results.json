@@ -1,0 +1,909 @@
+{
+ "via_mesh_paper_27mil_4p75A": {
+  "track_C": 73.63,
+  "via_C": 71.58,
+  "measured_C": [
+   66.0,
+   64.5
+  ],
+  "TRM_C": [
+   72.0,
+   70.0
+  ],
+  "loss_W": 1.6272,
+  "energy_error_pct": -0.008279013413654003,
+  "unknowns": 201232,
+  "seconds": 15.8
+ },
+ "via_mesh_paper_27mil_6p65A": {
+  "track_C": 129.52,
+  "via_C": 124.62,
+  "measured_C": [
+   114.0,
+   109.0
+  ],
+  "TRM_C": [
+   118.0,
+   112.0
+  ],
+  "loss_W": 3.669,
+  "energy_error_pct": -0.018009450512922957,
+  "unknowns": 201232,
+  "seconds": 10.9
+ },
+ "via_mesh_paper_200mil_4p75A": {
+  "track_C": 29.74,
+  "via_C": 31.0,
+  "measured_C": [
+   30.5,
+   31.5
+  ],
+  "TRM_C": [
+   30.0,
+   31.0
+  ],
+  "loss_W": 0.218,
+  "energy_error_pct": -0.001265551385403668,
+  "unknowns": 67313,
+  "seconds": 6.3
+ },
+ "via_mesh_paper_200mil_8p55A": {
+  "track_C": 39.8,
+  "via_C": 44.07,
+  "measured_C": [
+   40.5,
+   44.5
+  ],
+  "TRM_C": [
+   40.0,
+   45.0
+  ],
+  "loss_W": 0.7337,
+  "energy_error_pct": -0.0038290229713279027,
+  "unknowns": 67313,
+  "seconds": 3.8
+ },
+ "via_mesh_default_27mil_4p75A": {
+  "track_C": 103.61,
+  "via_C": 99.51,
+  "measured_C": [
+   66.0,
+   64.5
+  ],
+  "TRM_C": [
+   72.0,
+   70.0
+  ],
+  "loss_W": 1.758,
+  "energy_error_pct": -0.02018015428548495,
+  "unknowns": 202049,
+  "seconds": 19.6
+ },
+ "via_mesh_default_27mil_6p65A": {
+  "track_C": 203.12,
+  "via_C": 192.69,
+  "measured_C": [
+   114.0,
+   109.0
+  ],
+  "TRM_C": [
+   118.0,
+   112.0
+  ],
+  "loss_W": 4.2815,
+  "energy_error_pct": -0.04464223156176504,
+  "unknowns": 202049,
+  "seconds": 14.1
+ },
+ "via_mesh_default_200mil_4p75A": {
+  "track_C": 31.31,
+  "via_C": 32.71,
+  "measured_C": [
+   30.5,
+   31.5
+  ],
+  "TRM_C": [
+   30.0,
+   31.0
+  ],
+  "loss_W": 0.2198,
+  "energy_error_pct": -0.002558836929136063,
+  "unknowns": 67324,
+  "seconds": 6.2
+ },
+ "via_mesh_default_200mil_8p55A": {
+  "track_C": 44.63,
+  "via_C": 49.44,
+  "measured_C": [
+   40.5,
+   44.5
+  ],
+  "TRM_C": [
+   40.0,
+   45.0
+  ],
+  "loss_W": 0.7458,
+  "energy_error_pct": -0.007564082345844964,
+  "unknowns": 67324,
+  "seconds": 4.0
+ },
+ "via_mesh_inplane_27mil_4p75A": {
+  "track_C": 77.47,
+  "via_C": 74.27,
+  "measured_C": [
+   66.0,
+   64.5
+  ],
+  "TRM_C": [
+   72.0,
+   70.0
+  ],
+  "loss_W": 1.6429,
+  "energy_error_pct": -0.008413153778366501,
+  "unknowns": 201423,
+  "seconds": 16.3
+ },
+ "via_mesh_inplane_27mil_6p65A": {
+  "track_C": 139.79,
+  "via_C": 131.85,
+  "measured_C": [
+   114.0,
+   109.0
+  ],
+  "TRM_C": [
+   118.0,
+   112.0
+  ],
+  "loss_W": 3.7591,
+  "energy_error_pct": -0.018495692116754895,
+  "unknowns": 201423,
+  "seconds": 13.3
+ },
+ "via_mesh_inplane_200mil_4p75A": {
+  "track_C": 29.83,
+  "via_C": 31.08,
+  "measured_C": [
+   30.5,
+   31.5
+  ],
+  "TRM_C": [
+   30.0,
+   31.0
+  ],
+  "loss_W": 0.2181,
+  "energy_error_pct": -0.001264007034347842,
+  "unknowns": 67274,
+  "seconds": 6.6
+ },
+ "via_mesh_inplane_200mil_8p55A": {
+  "track_C": 40.08,
+  "via_C": 44.36,
+  "measured_C": [
+   40.5,
+   44.5
+  ],
+  "TRM_C": [
+   40.0,
+   45.0
+  ],
+  "loss_W": 0.7344,
+  "energy_error_pct": -0.0038249534277836543,
+  "unknowns": 67274,
+  "seconds": 3.8
+ },
+ "via_voxel_paper_27mil_4p75A_c04": {
+  "track_C": 77.28,
+  "via_C": 74.14,
+  "measured_C": [
+   66.0,
+   64.5
+  ],
+  "TRM_C": [
+   72.0,
+   70.0
+  ],
+  "loss_W": 1.6428,
+  "energy_error_pct": 3.994454914947379e-08,
+  "unknowns": 494361,
+  "seconds": 15.6
+ },
+ "via_voxel_paper_27mil_6p65A_c04": {
+  "track_C": 139.29,
+  "via_C": 131.48,
+  "measured_C": [
+   114.0,
+   109.0
+  ],
+  "TRM_C": [
+   118.0,
+   112.0
+  ],
+  "loss_W": 3.7576,
+  "energy_error_pct": 4.337358272955749e-12,
+  "unknowns": 494361,
+  "seconds": 25.0
+ },
+ "via_voxel_paper_200mil_4p75A_c04": {
+  "track_C": 29.97,
+  "via_C": 31.29,
+  "measured_C": [
+   30.5,
+   31.5
+  ],
+  "TRM_C": [
+   30.0,
+   31.0
+  ],
+  "loss_W": 0.2182,
+  "energy_error_pct": 5.85437135160511e-11,
+  "unknowns": 494361,
+  "seconds": 18.4
+ },
+ "via_voxel_paper_200mil_8p55A_c04": {
+  "track_C": 40.54,
+  "via_C": 45.05,
+  "measured_C": [
+   40.5,
+   44.5
+  ],
+  "TRM_C": [
+   40.0,
+   45.0
+  ],
+  "loss_W": 0.7357,
+  "energy_error_pct": 1.6144621616920568e-07,
+  "unknowns": 494361,
+  "seconds": 17.0
+ },
+ "via_voxel_paper_27mil_4p75A_c02": {
+  "track_C": 76.36,
+  "via_C": 73.87,
+  "measured_C": [
+   66.0,
+   64.5
+  ],
+  "TRM_C": [
+   72.0,
+   70.0
+  ],
+  "loss_W": 1.6387,
+  "energy_error_pct": 4.326808050751825e-08,
+  "unknowns": 1967625,
+  "seconds": 40.1
+ },
+ "via_voxel_paper_27mil_6p65A_c02": {
+  "track_C": 136.4,
+  "via_C": 130.32,
+  "measured_C": [
+   114.0,
+   109.0
+  ],
+  "TRM_C": [
+   118.0,
+   112.0
+  ],
+  "loss_W": 3.7259,
+  "energy_error_pct": 6.526936806290411e-07,
+  "unknowns": 1967625,
+  "seconds": 61.4
+ },
+ "via_voxel_paper_200mil_4p75A_c02": {
+  "track_C": 29.93,
+  "via_C": 31.23,
+  "measured_C": [
+   30.5,
+   31.5
+  ],
+  "TRM_C": [
+   30.0,
+   31.0
+  ],
+  "loss_W": 0.2182,
+  "energy_error_pct": -1.2602203835721952e-09,
+  "unknowns": 1967625,
+  "seconds": 45.5
+ },
+ "via_voxel_paper_200mil_8p55A_c02": {
+  "track_C": 40.43,
+  "via_C": 44.86,
+  "measured_C": [
+   40.5,
+   44.5
+  ],
+  "TRM_C": [
+   40.0,
+   45.0
+  ],
+  "loss_W": 0.7354,
+  "energy_error_pct": 1.735783020075284e-07,
+  "unknowns": 1967625,
+  "seconds": 43.1
+ },
+ "ipc_2oz_mesh_25mil_10K": {
+  "amps": 2.27,
+  "rise_K": 9.98,
+  "fit_K": 10.02,
+  "loss_W": 0.6392,
+  "energy_error_pct": -0.0028167576475357065,
+  "unknowns": 329886,
+  "seconds": 32.9
+ },
+ "ipc_2oz_mesh_25mil_30K": {
+  "amps": 3.93,
+  "rise_K": 30.42,
+  "fit_K": 30.04,
+  "loss_W": 2.0541,
+  "energy_error_pct": -0.008345879889812276,
+  "unknowns": 329886,
+  "seconds": 14.5
+ },
+ "ipc_2oz_mesh_25mil_60K": {
+  "amps": 5.55,
+  "rise_K": 63.97,
+  "fit_K": 59.91,
+  "loss_W": 4.5519,
+  "energy_error_pct": -0.017373234998260403,
+  "unknowns": 329886,
+  "seconds": 18.2
+ },
+ "ipc_2oz_mesh_50mil_10K": {
+  "amps": 3.38,
+  "rise_K": 10.12,
+  "fit_K": 10.01,
+  "loss_W": 0.7089,
+  "energy_error_pct": -0.0030745463005667534,
+  "unknowns": 246075,
+  "seconds": 24.4
+ },
+ "ipc_2oz_mesh_50mil_30K": {
+  "amps": 5.85,
+  "rise_K": 30.61,
+  "fit_K": 29.99,
+  "loss_W": 2.2764,
+  "energy_error_pct": -0.009045780422701186,
+  "unknowns": 246075,
+  "seconds": 12.1
+ },
+ "ipc_2oz_mesh_50mil_60K": {
+  "amps": 8.27,
+  "rise_K": 63.96,
+  "fit_K": 59.94,
+  "loss_W": 5.0496,
+  "energy_error_pct": -0.018751369290530714,
+  "unknowns": 246075,
+  "seconds": 14.2
+ },
+ "ipc_2oz_mesh_75mil_10K": {
+  "amps": 4.26,
+  "rise_K": 10.05,
+  "fit_K": 9.98,
+  "loss_W": 0.7505,
+  "energy_error_pct": -0.003136783586729763,
+  "unknowns": 206024,
+  "seconds": 20.0
+ },
+ "ipc_2oz_mesh_75mil_30K": {
+  "amps": 7.39,
+  "rise_K": 30.38,
+  "fit_K": 30.03,
+  "loss_W": 2.4196,
+  "energy_error_pct": -0.009239561962848778,
+  "unknowns": 206024,
+  "seconds": 9.6
+ },
+ "ipc_2oz_mesh_75mil_60K": {
+  "amps": 10.45,
+  "rise_K": 63.05,
+  "fit_K": 60.04,
+  "loss_W": 5.3595,
+  "energy_error_pct": -0.01909600187989691,
+  "unknowns": 206024,
+  "seconds": 12.5
+ },
+ "ipc_2oz_mesh_100mil_10K": {
+  "amps": 5.03,
+  "rise_K": 9.96,
+  "fit_K": 9.99,
+  "loss_W": 0.7845,
+  "energy_error_pct": -0.00324276961870511,
+  "unknowns": 184633,
+  "seconds": 17.0
+ },
+ "ipc_2oz_mesh_100mil_30K": {
+  "amps": 8.72,
+  "rise_K": 29.9,
+  "fit_K": 30.03,
+  "loss_W": 2.5228,
+  "energy_error_pct": -0.009526001263725947,
+  "unknowns": 184633,
+  "seconds": 8.8
+ },
+ "ipc_2oz_mesh_100mil_60K": {
+  "amps": 12.33,
+  "rise_K": 61.64,
+  "fit_K": 60.04,
+  "loss_W": 5.5726,
+  "energy_error_pct": -0.01961892124467109,
+  "unknowns": 184633,
+  "seconds": 11.8
+ },
+ "ipc_3oz_mesh_25mil_30K": {
+  "amps": 4.81,
+  "rise_K": 30.49,
+  "fit_K": 30.0,
+  "loss_W": 2.051,
+  "energy_error_pct": -0.008502193522931844,
+  "unknowns": 331704,
+  "seconds": 31.2
+ },
+ "ipc_3oz_mesh_50mil_30K": {
+  "amps": 7.17,
+  "rise_K": 30.76,
+  "fit_K": 30.04,
+  "loss_W": 2.28,
+  "energy_error_pct": -0.009097985059789997,
+  "unknowns": 245378,
+  "seconds": 23.5
+ },
+ "ipc_3oz_mesh_75mil_30K": {
+  "amps": 9.05,
+  "rise_K": 30.48,
+  "fit_K": 30.02,
+  "loss_W": 2.4194,
+  "energy_error_pct": -0.00936147326801161,
+  "unknowns": 205570,
+  "seconds": 18.5
+ },
+ "ipc_3oz_mesh_100mil_30K": {
+  "amps": 10.67,
+  "rise_K": 29.94,
+  "fit_K": 29.97,
+  "loss_W": 2.518,
+  "energy_error_pct": -0.009773081908726102,
+  "unknowns": 185168,
+  "seconds": 16.5
+ },
+ "ipc_2oz_voxel_25mil_30K": {
+  "amps": 3.93,
+  "rise_K": 31.22,
+  "fit_K": 30.04,
+  "loss_W": 2.06,
+  "energy_error_pct": 4.9367369479786465e-12,
+  "unknowns": 2294820,
+  "seconds": 74.4
+ },
+ "via_mesh_paper_27mil_4p75A_plating25": {
+  "track_C": 73.77,
+  "via_C": 73.9,
+  "measured_C": [
+   66.0,
+   64.5
+  ],
+  "TRM_C": [
+   72.0,
+   70.0
+  ],
+  "loss_W": 1.6385,
+  "energy_error_pct": -0.008306146379149693,
+  "unknowns": 201214,
+  "seconds": 16.3
+ },
+ "via_mesh_paper_27mil_6p65A_plating25": {
+  "track_C": 129.86,
+  "via_C": 130.13,
+  "measured_C": [
+   114.0,
+   109.0
+  ],
+  "TRM_C": [
+   118.0,
+   112.0
+  ],
+  "loss_W": 3.6989,
+  "energy_error_pct": -0.018111694331437795,
+  "unknowns": 201214,
+  "seconds": 11.1
+ },
+ "via_mesh_paper_200mil_4p75A_plating25": {
+  "track_C": 29.9,
+  "via_C": 31.65,
+  "measured_C": [
+   30.5,
+   31.5
+  ],
+  "TRM_C": [
+   30.0,
+   31.0
+  ],
+  "loss_W": 0.2265,
+  "energy_error_pct": -0.0013198739364669466,
+  "unknowns": 67335,
+  "seconds": 6.0
+ },
+ "via_mesh_paper_200mil_8p55A_plating25": {
+  "track_C": 40.29,
+  "via_C": 46.3,
+  "measured_C": [
+   40.5,
+   44.5
+  ],
+  "TRM_C": [
+   40.0,
+   45.0
+  ],
+  "loss_W": 0.7645,
+  "energy_error_pct": -0.004008956277885219,
+  "unknowns": 67335,
+  "seconds": 3.7
+ },
+ "via_mesh_paper_27mil_4p75A_barecu": {
+  "track_C": 74.6,
+  "via_C": 72.48,
+  "measured_C": [
+   66.0,
+   64.5
+  ],
+  "TRM_C": [
+   72.0,
+   70.0
+  ],
+  "loss_W": 1.6316,
+  "energy_error_pct": -0.008648667993161155,
+  "unknowns": 201774,
+  "seconds": 16.3
+ },
+ "via_mesh_paper_27mil_6p65A_barecu": {
+  "track_C": 132.2,
+  "via_C": 127.04,
+  "measured_C": [
+   114.0,
+   109.0
+  ],
+  "TRM_C": [
+   118.0,
+   112.0
+  ],
+  "loss_W": 3.6911,
+  "energy_error_pct": -0.018967030438998608,
+  "unknowns": 201774,
+  "seconds": 11.1
+ },
+ "via_mesh_paper_200mil_4p75A_barecu": {
+  "track_C": 30.13,
+  "via_C": 31.45,
+  "measured_C": [
+   30.5,
+   31.5
+  ],
+  "TRM_C": [
+   30.0,
+   31.0
+  ],
+  "loss_W": 0.2189,
+  "energy_error_pct": -0.0014755816912305428,
+  "unknowns": 67335,
+  "seconds": 6.4
+ },
+ "via_mesh_paper_200mil_8p55A_barecu": {
+  "track_C": 40.95,
+  "via_C": 45.42,
+  "measured_C": [
+   40.5,
+   44.5
+  ],
+  "TRM_C": [
+   40.0,
+   45.0
+  ],
+  "loss_W": 0.7366,
+  "energy_error_pct": -0.00443912676511465,
+  "unknowns": 67335,
+  "seconds": 3.6
+ },
+ "via_mesh_paper_27mil_4p75A_fine": {
+  "track_C": 74.25,
+  "via_C": 72.04,
+  "measured_C": [
+   66.0,
+   64.5
+  ],
+  "TRM_C": [
+   72.0,
+   70.0
+  ],
+  "loss_W": 1.6296,
+  "energy_error_pct": -0.007889403429548367,
+  "unknowns": 481639,
+  "seconds": 42.5
+ },
+ "via_mesh_paper_27mil_6p65A_fine": {
+  "track_C": 131.14,
+  "via_C": 125.82,
+  "measured_C": [
+   114.0,
+   109.0
+  ],
+  "TRM_C": [
+   118.0,
+   112.0
+  ],
+  "loss_W": 3.6813,
+  "energy_error_pct": -0.01709999982619142,
+  "unknowns": 481639,
+  "seconds": 25.2
+ },
+ "via_mesh_paper_200mil_4p75A_fine": {
+  "track_C": 29.81,
+  "via_C": 31.08,
+  "measured_C": [
+   30.5,
+   31.5
+  ],
+  "TRM_C": [
+   30.0,
+   31.0
+  ],
+  "loss_W": 0.2181,
+  "energy_error_pct": -0.0010122796171751099,
+  "unknowns": 225677,
+  "seconds": 17.5
+ },
+ "via_mesh_paper_200mil_8p55A_fine": {
+  "track_C": 40.03,
+  "via_C": 44.35,
+  "measured_C": [
+   40.5,
+   44.5
+  ],
+  "TRM_C": [
+   40.0,
+   45.0
+  ],
+  "loss_W": 0.7343,
+  "energy_error_pct": -0.0030234888127018997,
+  "unknowns": 225677,
+  "seconds": 9.8
+ },
+ "ipc_2oz_voxel_100mil_30K": {
+  "amps": 8.72,
+  "rise_K": 31.96,
+  "fit_K": 30.03,
+  "loss_W": 2.5403,
+  "energy_error_pct": -8.059206114188296e-12,
+  "unknowns": 2294820,
+  "seconds": 73.7
+ },
+ "ipc_2oz_mesh_25mil_30K_fine": {
+  "amps": 3.93,
+  "rise_K": 30.68,
+  "fit_K": 30.04,
+  "loss_W": 2.0559,
+  "energy_error_pct": -0.008371247478836741,
+  "unknowns": 716680,
+  "seconds": 77.9
+ },
+ "buck_mesh_0A": {
+  "amps": 0,
+  "T_max_C": {
+   "Q2": 88.55,
+   "Q1": 81.45,
+   "L4": 79.03,
+   "U1": 73.37
+  },
+  "parts_W": 3.5,
+  "loss_W": 0.0,
+  "nets_W": {
+   "VOUT": 0.0,
+   "SW": 0.0,
+   "VIN": 0.0,
+   "GND": 0.0
+  },
+  "energy_error_pct": -0.0006565440344122786,
+  "unknowns": 3207548,
+  "seconds": 219.1
+ },
+ "buck_mesh_10A": {
+  "amps": 10,
+  "T_max_C": {
+   "Q2": 89.42,
+   "Q1": 82.3,
+   "L4": 79.96,
+   "U1": 74.11
+  },
+  "parts_W": 3.5,
+  "loss_W": 0.0828,
+  "nets_W": {
+   "VOUT": 0.0442,
+   "SW": 0.0103,
+   "VIN": 0.0069,
+   "GND": 0.0216
+  },
+  "energy_error_pct": -0.0006735898187823328,
+  "unknowns": 3207548,
+  "seconds": 222.4
+ },
+ "buck_mesh_20A": {
+  "amps": 20,
+  "T_max_C": {
+   "Q2": 92.03,
+   "Q1": 84.88,
+   "L4": 82.74,
+   "U1": 76.31
+  },
+  "parts_W": 3.5,
+  "loss_W": 0.3346,
+  "nets_W": {
+   "VOUT": 0.1787,
+   "SW": 0.0414,
+   "VIN": 0.0277,
+   "GND": 0.0872
+  },
+  "energy_error_pct": -0.0007259365188202588,
+  "unknowns": 3207548,
+  "seconds": 222.0
+ },
+ "buck_mesh_30A": {
+  "amps": 30,
+  "T_max_C": {
+   "Q2": 96.41,
+   "Q1": 89.2,
+   "L4": 87.42,
+   "U1": 80.01
+  },
+  "parts_W": 3.5,
+  "loss_W": 0.7656,
+  "nets_W": {
+   "VOUT": 0.4096,
+   "SW": 0.0944,
+   "VIN": 0.0631,
+   "GND": 0.1993
+  },
+  "energy_error_pct": -0.0008173189066850268,
+  "unknowns": 3207548,
+  "seconds": 243.7
+ },
+ "buck_voxel_0A": {
+  "amps": 0,
+  "T_max_C": {
+   "Q2": 90.38,
+   "Q1": 82.1,
+   "L4": 79.9,
+   "U1": 74.89
+  },
+  "parts_W": 3.5,
+  "loss_W": 0.0,
+  "nets_W": {
+   "VOUT": 0.0,
+   "SW": 0.0,
+   "VIN": 0.0,
+   "GND": 0.0
+  },
+  "energy_error_pct": 1.2795009493332373e-08,
+  "unknowns": 793728,
+  "seconds": 116.9
+ },
+ "buck_voxel_10A": {
+  "amps": 10,
+  "T_max_C": {
+   "Q2": 91.27,
+   "Q1": 82.98,
+   "L4": 80.84,
+   "U1": 75.63
+  },
+  "parts_W": 3.5,
+  "loss_W": 0.0831,
+  "nets_W": {
+   "VOUT": 0.0443,
+   "SW": 0.0103,
+   "VIN": 0.0069,
+   "GND": 0.0217
+  },
+  "energy_error_pct": 1.653301019692158e-08,
+  "unknowns": 793728,
+  "seconds": 120.5
+ },
+ "buck_voxel_20A": {
+  "amps": 20,
+  "T_max_C": {
+   "Q2": 93.95,
+   "Q1": 85.6,
+   "L4": 83.68,
+   "U1": 77.84
+  },
+  "parts_W": 3.5,
+  "loss_W": 0.3357,
+  "nets_W": {
+   "VOUT": 0.1793,
+   "SW": 0.0416,
+   "VIN": 0.0277,
+   "GND": 0.0875
+  },
+  "energy_error_pct": 3.408318615041692e-08,
+  "unknowns": 793728,
+  "seconds": 120.3
+ },
+ "buck_voxel_30A": {
+  "amps": 30,
+  "T_max_C": {
+   "Q2": 98.45,
+   "Q1": 90.03,
+   "L4": 88.46,
+   "U1": 81.55
+  },
+  "parts_W": 3.5,
+  "loss_W": 0.7685,
+  "nets_W": {
+   "VOUT": 0.4111,
+   "SW": 0.095,
+   "VIN": 0.0632,
+   "GND": 0.1999
+  },
+  "energy_error_pct": 1.0118028977754947e-07,
+  "unknowns": 793728,
+  "seconds": 116.2
+ },
+ "via_mesh_paper_27mil_4p75A_before": {
+  "track_C": 67.84,
+  "via_C": 66.85,
+  "measured_C": [
+   66.0,
+   64.5
+  ],
+  "TRM_C": [
+   72.0,
+   70.0
+  ],
+  "loss_W": 1.6041,
+  "energy_error_pct": -0.029352502203529095,
+  "unknowns": 56257,
+  "seconds": 3.0
+ },
+ "via_mesh_paper_27mil_6p65A_before": {
+  "track_C": 114.82,
+  "via_C": 112.64,
+  "measured_C": [
+   114.0,
+   109.0
+  ],
+  "TRM_C": [
+   118.0,
+   112.0
+  ],
+  "loss_W": 3.5554,
+  "energy_error_pct": -0.06815022881791677,
+  "unknowns": 56257,
+  "seconds": 3.6
+ },
+ "via_mesh_paper_200mil_4p75A_before": {
+  "track_C": 29.69,
+  "via_C": 30.94,
+  "measured_C": [
+   30.5,
+   31.5
+  ],
+  "TRM_C": [
+   30.0,
+   31.0
+  ],
+  "loss_W": 0.218,
+  "energy_error_pct": -0.0026472071470701685,
+  "unknowns": 56257,
+  "seconds": 3.1
+ },
+ "via_mesh_paper_200mil_8p55A_before": {
+  "track_C": 39.62,
+  "via_C": 43.86,
+  "measured_C": [
+   40.5,
+   44.5
+  ],
+  "TRM_C": [
+   40.0,
+   45.0
+  ],
+  "loss_W": 0.7333,
+  "energy_error_pct": -0.008295727133154572,
+  "unknowns": 56257,
+  "seconds": 3.3
+ }
+}

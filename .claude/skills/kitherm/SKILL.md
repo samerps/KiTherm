@@ -133,6 +133,10 @@ The tooltip on a grey face says the same.
     must stay a hole with a plated wall in the sheet: tied to one voltage it
     read 4% low against 3D (buck SW), and a pad's contact edge lies 0.44 x
     the copper thickness inside the pad (another 4%).
+    Lone narrow tracks need fine elements along their edges (`track_edges`,
+    `model/sizes.py`; 0.7mm track on a cold plate: 40% low without, 12% with,
+    voxel 4%) and FR4's in-plane k (0.3 reads twice the measured rise). The
+    adaptive mesh stops too early on such a track: use the voxel method.
 - **Exit codes:**
   - 0: within every limit;
   - 3: over a limit;

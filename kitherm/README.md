@@ -370,7 +370,10 @@ for the whole app, not one board:
      better along the board than through it (about 0.5 to 0.9 against
      0.3W/mK, from the glass weave). KiTherm uses one value for both unless
      you type the second one, *in-plane*
-     (`materials.dielectric_k_inplane` in the project file).
+     (`materials.dielectric_k_inplane` in the project file). Do type it, 0.5
+     to 0.7W/mK, when a lone narrow track carries a current: with 0.3 its
+     rise reads up to twice too high
+     ([case_studies/current_in_copper](../case_studies/current_in_copper)).
    - Which copper features to include (zones, tracks), and whether
      to read custom pad shapes.
      - **Custom pads** (common in imported footprints, e.g. an SO-8FL drain
@@ -1534,6 +1537,11 @@ voxel method:
   without), and the voxel method 4% low with 0.1mm cells. Tracks inside a
   copper area are not affected. Prefer the voxel method when a lone track
   is what you are after.
+- Checked against a measured board and the IPC-2152 charts
+  ([case_studies/current_in_copper](../case_studies/current_in_copper)): a
+  200mil track within 1K of the thermocouples, a 27mil track 17 to 25% of the
+  rise high, and sixteen IPC-2152 tracks within 0.8K of the charts' fit up to
+  a 30K rise (2 to 4K above it at 60K).
 - On the buck example at 30A (still air) the copper loss is 0.77W and adds
   6.6 to 8.6K at the parts. The mesh and the voxel method (0.4mm cells) agree
   on that added rise within 0.25K, and on the loss within 0.5%.

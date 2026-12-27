@@ -347,6 +347,19 @@
    "source": "Datasheet θJA ratings: Vishay IRFP460A and Infineon IRFP4668 (TO-247, 40 K/W max), Infineon IRLR024N (D-Pak, 110 K/W max, 50 K/W max on a 1 in² FR-4 pad); boards not given",
    "steps": [9, 7],
    "date": "2026-12-10"
+  },
+  {
+   "id": "current-in-copper",
+   "title": "Current in copper",
+   "blurb": "Self-heating copper against a measured board and the IPC-2152 charts.",
+   "group": "Vias",
+   "docs": "case-studies/current_in_copper/",
+   "kind": "case study",
+   "file": "case_studies/current_in_copper/current_in_copper_slides.pdf",
+   "summary": "Copper heated by its own current, checked three ways. Adam and Brooks's measured board (27 and 200mil tracks through one 10mil via, still air): the wide track is within 1K of the thermocouples, the narrow one reads 17 to 25% of the rise high, as the IPC-2152 fit does. Sixteen IPC-2152 tracks (25 to 100mil, 2 and 3oz): within 0.8K of the charts' fit up to a 30K rise, 2 to 4K above it at 60K. The buck example from 0 to 30A, mesh against voxel. FR4's in-plane conductivity decides a lone narrow track. The study also led to finer elements along tracks with a current.",
+   "source": "Adam and Brooks, TRM Case Study No. 2 (2016), thermocouples; IPC-2152 charts through Brooks and Adam's fit (2015), test board of IPC-TM-650 2.5.4.1A",
+   "steps": [2, 3, 5],
+   "date": "2026-12-27"
   }
  ]
 }
