@@ -3,7 +3,7 @@
 KiTherm is released as a git tag and a
 [GitHub release](https://github.com/samerps/KiTherm/releases) with the wheel
 and source archive attached. It is not on PyPI; users install a release's
-wheel (under 1 MB; the git repository would fetch over 100 MB of history):
+wheel (about 1 MB; the git repository would fetch over 100 MB of history):
 
 ```bash
 uv tool install "kitherm @ https://github.com/samerps/KiTherm/releases/download/vX.Y.Z/kitherm-X.Y.Z-py3-none-any.whl"

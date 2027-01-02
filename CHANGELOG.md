@@ -12,22 +12,38 @@ Documentation: <https://samerps.github.io/KiTherm/>. Videos: the
 [quick start](https://youtu.be/mEjBIi8OUYw) and more in
 [`docs/videos`](https://github.com/samerps/KiTherm/tree/main/docs/videos).
 
-## Unreleased (0.4.1)
+## 0.5.0 (2027-01-02)
 
-Changed:
+Current in copper: type the amps at a net's pads and KiTherm gives the
+voltage drop, the current density and the loss on every layer and via, and
+heats the board with it. SPARTA, the fast solver, now comes with KiTherm.
 
-- **Installs and updates fetch the release's wheel (under 1 MB)**, not the
-  git repository: `uv tool install "kitherm @ git+…@vX.Y.Z"` downloaded the
-  whole history, over 100 MB, for a 1 MB package. *Update and restart*
-  installs the new release's wheel; copies installed from git still update
-  by themselves.
-- **KiTherm needs Python 3.10 or newer.** Python 3.9 has been end-of-life
-  since October 2025, and CI now tests 3.10 and 3.13. macOS's built-in
-  `python3` (3.9.6, from the Command Line Tools) was never the one to use:
-  KiTherm switches to Homebrew's Python when it has NumPy.
+**Updating from 0.4.0:** *Settings › Updates* works for copies installed
+from git. A 0.4.0 installed from its wheel says it can't update by itself;
+run the install command at the end of these notes with `--force` after
+`uv tool install` instead. Later updates are automatic for both. Your settings
+and caches move to the new folder names at the first start (see *Changed*).
 
-New:
+### New
 
+- **Joule heating.** The thermal runs add the loss of the currents you give
+  as heat where it arises, tracks, planes and via barrels, in the mesh and
+  the voxel method. The copper's resistance follows its temperature, and a
+  current with no steady temperature stops the run. Needs the SPARTA
+  solver. The mesh is finer along the tracks of nets with a current, and the
+  adaptive mesh follows the copper's temperature too
+  ([#77](https://github.com/samerps/KiTherm/pull/77)).
+- **Currents in the app.** Heat sources has a tab *Current in copper*: click
+  the pads, type the amps, and *Check copper* shows the drop, loss and
+  current density without a thermal run. Results show the current density and
+  voltage of every copper layer, and tables of the nets and vias; the PDF
+  report has them too ([#78](https://github.com/samerps/KiTherm/pull/78)).
+- **Voltage drop and copper loss from the command line.** `kitherm current`
+  takes the current at a net's pads (DC, and ripple in amps RMS beside it)
+  and gives the net's voltage drop, resistance and loss, its current density
+  and each via's current. It solves KiCad's exact copper on every layer in
+  seconds, with no thermal mesh
+  ([#76](https://github.com/samerps/KiTherm/pull/76)).
 - **SPARTA comes with KiTherm.** The fast solver no longer needs a separate
   step: the first time KiTherm finds no SPARTA on the computer, it fetches
   the pinned wheel for it (0.3.9) from the KiTherm release's assets, else
@@ -35,29 +51,18 @@ New:
   is still used first. Every release now carries SPARTA's wheels, its source
   and its licence and notices (SPARTA is AGPL-3.0-or-later, used
   unmodified; `kitherm/licenses/sparta/`). `KT_SPARTA_AUTOFETCH=0` turns
-  the automatic fetch off.
-- **Voltage drop and copper loss from the command line.** `kitherm current`
-  takes the current at a net's pads (DC, and ripple in amps RMS beside it)
-  and gives the net's voltage drop, resistance and loss, its current density
-  and each via's current. It solves KiCad's exact copper on every layer in
-  seconds, with no thermal mesh.
-- **Joule heating.** The thermal runs add those losses as heat where they
-  arise, tracks, planes and via barrels, in the mesh and the voxel method.
-  The copper's resistance follows its temperature, and a current with no
-  steady temperature stops the run. Needs the SPARTA solver. The mesh is
-  finer along the tracks of nets with a current, and the adaptive mesh
-  follows the copper's temperature too. Checked against a measured board and
-  the IPC-2152 charts (`case_studies/current_in_copper`).
-- **Currents in the app.** Heat sources has a tab *Current in copper*: click
-  the pads, type the amps, and *Check copper* shows the drop, loss and
-  current density without a thermal run. Results show the current density and
-  voltage of every copper layer, and tables of the nets and vias; the PDF
-  report has them too.
+  the automatic fetch off ([#44](https://github.com/samerps/KiTherm/pull/44)).
 - **FR4's in-plane conductivity** can differ from the one through the board
-  (Materials & geometry, *in-plane*). Without it, results are as before.
+  (Materials & geometry, *in-plane*). Without it, results are as before
+  ([#77](https://github.com/samerps/KiTherm/pull/77)).
 
-Changes:
+### Changed
 
+- **KiTherm needs Python 3.10 or newer.** Python 3.9 has been end-of-life
+  since October 2025, and CI now tests 3.10 and 3.13. macOS's built-in
+  `python3` (3.9.6, from the Command Line Tools) was never the one to use:
+  KiTherm switches to Homebrew's Python when it has NumPy
+  ([#67](https://github.com/samerps/KiTherm/pull/67)).
 - **The old name `kicad_thermal` is gone.** The `kicad_thermal` package
   (`python -m kicad_thermal`, `from kicad_thermal import ...`) and the
   `kicad-thermal` command are removed: use `kitherm` (`python -m kitherm`,
@@ -66,23 +71,35 @@ Changes:
   `~/.cache/kicad_thermal` becomes `~/.cache/kitherm`. The first start of
   this version moves them (settings, your SPARTA wheels, fetched Gmsh and
   SPARTA, caches), so nothing is set up or fetched again; an older KiTherm
-  started afterwards no longer sees them.
+  started afterwards no longer sees them
+  ([#66](https://github.com/samerps/KiTherm/pull/66)).
 
-Fixes:
+### Faster
 
-- A heat source's Width, Length and Thickness were missing from its card.
+- **Installs and updates fetch the release's wheel (about 1 MB)**, not the
+  git repository: `uv tool install "kitherm @ git+…@vX.Y.Z"` downloaded the
+  whole history, over 100 MB, for a 1 MB package. *Update and restart*
+  installs the new release's wheel; copies installed from git still update
+  by themselves ([#67](https://github.com/samerps/KiTherm/pull/67)).
+
+### Fixed
+
+- A heat source's Width, Length and Thickness were missing from its card
+  ([#78](https://github.com/samerps/KiTherm/pull/78)).
 - Voxel grid step with the air simulated: the preview showed the board's
   grid (board and parts at the Grid step's cell size) instead of the grid
   the air run solves on. It now shows the air run's grid: the air box,
   the air cells, the parts in the air's way and the air cell sizes (which
   can be set here as on the Airflow card), with the box's size and the air
-  cell count, and the box outlined in 3D.
+  cell count, and the box outlined in 3D
+  ([#57](https://github.com/samerps/KiTherm/pull/57)).
 - Voxel grid step: the board saved again in KiCad while the step is on
   show left the previous design on screen until a setting changed. The
   step now checks the board file (every 2 s while on show, and when the
   page gets the focus back) and makes the board and grid again; a plane
   asked for from an older grid is refused as stale rather than drawn on
-  the wrong grid. Opening another project starts its grid view afresh.
+  the wrong grid. Opening another project starts its grid view afresh
+  ([#57](https://github.com/samerps/KiTherm/pull/57)).
 - KiCad 9: copper from KiCad always failed (kicad-cli 9 has no
   `--no-extra-pad-thickness`, and its pads, always 5 um thicker, added
   copper planes), so KiTherm quietly used its built-in copper reader. And
@@ -90,8 +107,13 @@ Fixes:
   as numbers, not names, so net selection missed them. Both fixed, checked
   with kicad-cli 9.0.9 ([#61](https://github.com/samerps/KiTherm/pull/61)).
 
-Documentation:
+### Documentation
 
+- **Case study: current in copper**, with a slide deck: a 200 mil track is
+  within 1 K of a measured board's thermocouples, its 27 mil track reads 17
+  to 25 % high, and tracks on their own are within 0.8 K of the IPC-2152
+  charts' fit up to a 30 K rise (`case_studies/current_in_copper`)
+  ([#79](https://github.com/samerps/KiTherm/pull/79)).
 - **Two ways to solve: mesh or voxel.** The README says how the two
   methods differ and when to pick each, with a side-by-side picture of a
   MOSFET section on the mesh and on the voxel grid. The step pages on the
@@ -99,14 +121,28 @@ Documentation:
   *Board › Method*, step 7 (now *Mesh or voxel grid*: the automatic cell
   size, the grid planes, the air grid), the fan on a voxel project, the GPU
   and the grid check in *Solve*, and a voxel case in *Results*. The
-  installation guide lists the Apple Silicon GPU.
+  installation guide lists the Apple Silicon GPU
+  ([#58](https://github.com/samerps/KiTherm/pull/58)).
+- **Videos:** [the voxel-based solver](https://youtu.be/qjmqAy0KI-M)
+  ([#60](https://github.com/samerps/KiTherm/pull/60)) and
+  [the Joule heating solver](https://youtu.be/ZH0CrUTSxSM).
 
-Project:
+### Project
 
 - **Weekly KiCad and Elmer tests.** A new workflow, *kicad-elmer*, runs
   the tests that need kicad-cli (KiCad 10) or Elmer every Monday,
   each in the tool's container image; the usual tests can run neither
   ([#61](https://github.com/samerps/KiTherm/pull/61)).
+- **Faster and wider tests:** in parallel, with SPARTA and the optional
+  packages installed, and new ones for the command line, the app's API,
+  the adaptive mesh and the air; coverage went from 53 % to 73 %
+  ([#63](https://github.com/samerps/KiTherm/pull/63),
+  [#64](https://github.com/samerps/KiTherm/pull/64),
+  [#65](https://github.com/samerps/KiTherm/pull/65)).
+- **The largest files are split into packages** (`model`, `airbox`,
+  `parts3d`, `server`) and the settings have their own module, with no
+  change in what they do ([#62](https://github.com/samerps/KiTherm/pull/62),
+  [#68](https://github.com/samerps/KiTherm/pull/68)).
 
 ## 0.4.0 (2026-12-13)
 

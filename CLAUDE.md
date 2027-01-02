@@ -2,7 +2,7 @@
 
 KiCad → Gmsh → Elmer (or SPARTA) steady-state thermal simulation
 (`kitherm/`), set up step by step in the browser. The old name `kicad_thermal` was
-dropped in 0.4.1; its `~/.config` and `~/.cache` folders move to `kitherm`
+dropped in 0.5.0; its `~/.config` and `~/.cache` folders move to `kitherm`
 on first start (`kitherm/settings.py`).
 
 - **Docs:** `kitherm/README.md`. Documentation site
