@@ -1,9 +1,17 @@
 # KiTherm
 
-KiCad → Gmsh → Elmer (or SPARTA) steady-state thermal simulation
-(`kitherm/`), set up step by step in the browser. The old name `kicad_thermal` was
-dropped in 0.4.1; its `~/.config` and `~/.cache` folders move to `kitherm`
-on first start (`kitherm/settings.py`).
+Steady-state thermal simulation of KiCad boards (`kitherm/`), set up step by
+step in the browser. A project picks its method (`"method"`):
+
+- **mesh** (default): Gmsh, then SPARTA (default) or Elmer. Any computer.
+- **voxel** (`kitherm/voxel/`): a grid of cells, no mesh, solved only on the
+  GPU (Apple's Metal so far; no CPU solve: Sam, Dec 2026). What it can't do
+  stops the run with a message, never a quiet simplification.
+
+`kitherm/current/` works out the voltage drop and Joule heating of currents
+in the copper. The heat goes into runs of both methods, but not with Elmer:
+that run stops and says so. The old name `kicad_thermal` was dropped in 0.4.1;
+its folders move on first start (`kitherm/settings.py`).
 
 - **Docs:** `kitherm/README.md`. Documentation site
   (<https://samerps.github.io/KiTherm/>): `mkdocs.yml`, `manual/`; most pages
@@ -13,7 +21,8 @@ on first start (`kitherm/settings.py`).
   as MP4 in `manual/assets/media/`, not GIF):
   `manual/contributing/writing-docs.md`.
 - **Measured notes, pitfalls and timings:**
-  `.claude/skills/kitherm/SKILL.md`.
+  `.claude/skills/kitherm/SKILL.md`; the voxel method's modules and open
+  caveats: `kitherm/voxel/README.md`.
 - **Example projects:** `examples/*` (ready-to-run boards).
 - **Studies against published data:** `case_studies/*` (each folder has its own
   README / REPORT).
@@ -43,6 +52,14 @@ list decks (Sam, Dec 2026). Open the page to check it.
   PR against main, and merge the PR only when asked, as a squash merge (one
   commit per PR on main). Never merge locally and push to main directly.
   Resolve conflicts on the branch (merge main into it), not on main.
+  PR descriptions leave out the "Requested by" line (Sam, Dec 2026).
+- **Checks before a PR**, as in CI (`.github/workflows/tests.yml`):
+  `uvx ruff@0.17.8 check --select F,E9 kitherm tests` and, with
+  `tests/requirements.txt` installed,
+  `OMP_NUM_THREADS=1 python -m pytest -q -n auto tests` (for documentation
+  only: `tests/test_decks.py tests/test_media_sizes.py`).
+- **Changelog:** a change users will notice gets a line under *Unreleased*
+  in `CHANGELOG.md`, in the same PR.
 - Improvements to work under review go onto that PR's branch; ask before
   opening a new PR (stacked or not).
 - No build stamp to commit: `kitherm/build.json` is written when the package
@@ -54,7 +71,9 @@ list decks (Sam, Dec 2026). Open the page to check it.
   the photos in a deck). `tests/test_media_sizes.py` caps a picture at
   1 MB and any other file at 3 MB.
 - **Blender renders:** Cycles render defaults (unless the user asks otherwise): **64 samples**, adaptive sampling with a **noise threshold of 0.1**, **denoising on the GPU** (OpenImageDenoise, `denoising_use_gpu`), and **Persistent Data** on (`render.use_persistent_data`).
-- **Videos:** their sources live in `docs/videos/` (the scripts in `docs/videos/tools/`); **no mp4 video is ever committed** (Sam, Dec 2026): finished videos go on YouTube, drafts and renders stay outside Git, no Git LFS. `.gitignore` ignores every `*.mp4` except the short silent docs clips in `manual/assets/media/`. Every video is **30 fps** (Sam, Dec 2026). Every
+- **Videos:** their sources live in `docs/videos/` (the scripts in `docs/videos/tools/`); **no mp4 video is ever committed** (Sam, Dec 2026): finished videos go on YouTube, drafts and renders stay outside Git, no Git LFS. `.gitignore` ignores every `*.mp4` except the short silent docs clips in `manual/assets/media/`. Every video is **30 fps** (Sam, Dec 2026).
+  **Spots** (under a minute) have no voice, only music and UI sounds: the app's own cards on a light canvas,
+  serif captions, 16:9 and 4:5 (`docs/videos/step_spot/STYLE.md`). Every
   voiced video uses the approved voice and pace in `docs/videos/voice.json`: Piper **en_GB-cori-high** (Cori,
   public domain) in the **"firm"** delivery (length 0.85, noise 0.4, noise w 0.5, 250 Hz cut, 3.5 kHz lift,
   light compression), the music bed 16 dB under the voice, the recording at 1.25× with quiet holds at 3×,
