@@ -12,6 +12,16 @@ Documentation: <https://samerps.github.io/KiTherm/>. Videos: the
 [quick start](https://youtu.be/mEjBIi8OUYw) and more in
 [`docs/videos`](https://github.com/samerps/KiTherm/tree/main/docs/videos).
 
+## Unreleased
+
+### Fixed
+
+- **Gmsh 5 works.** Gmsh 5.0 came out on 18 December 2026 and is what
+  `brew install gmsh` and `pip install gmsh` now give; KiTherm refused it and
+  said Gmsh was missing. It now takes Gmsh 4.11 to 5.x. `kitherm setup` still
+  fetches 4.15.2. When KiTherm finds a Gmsh it can't use, `kitherm env` and
+  the start page name it and say why.
+
 ## 0.5.0 (2027-01-02)
 
 Current in copper: type the amps at a net's pads and KiTherm gives the

@@ -16,10 +16,10 @@ whole story):
 
 gmsh.py loads libgmsh from its own (real) folder, so adding that folder to
 sys.path is enough. The library must match the Python's architecture
-(arm64 vs x86_64 on a Mac). Versions below 4.11 are passed over, and so is
-Gmsh 5 (unreleased) unless the experimental Gmsh nightly is on. While it is
-on: KiTherm's fetched nightly first, then (not fetched) a Gmsh 5 of the
-user's own anywhere in the order above, then the order above.
+(arm64 vs x86_64 on a Mac). Versions outside fetch.ACCEPT (4.11 to 5.x) are
+passed over. While the experimental Gmsh nightly is on: KiTherm's fetched
+nightly first, then (not fetched) a Gmsh 5 of the user's own anywhere in the
+order above, then the order above.
 """
 from __future__ import annotations
 
@@ -35,6 +35,7 @@ from pathlib import Path
 from . import fetch
 
 _source: dict = {}
+PASSED_OVER = "Found gmsh.py but could not use it from: "
 
 
 def _brew_dirs():
@@ -146,7 +147,7 @@ OWN5 = "your own Gmsh 5"
 
 
 def _own5_label(where: str) -> str:
-    return f"{OWN5} ({where}, experimental)"
+    return f"{OWN5} ({where})"
 
 
 def _is5(v) -> bool:
@@ -278,11 +279,16 @@ def import_gmsh():
             "(Settings > Tool locations) or in the GMSH_PYTHON environment variable.")
     if fetch.gmsh_nightly():
         hint += ("\n  The Gmsh nightly is on: fetch it (Settings › Experimental › Gmsh nightly, or kitherm setup "
-                 "--gmsh-nightly), or use your own Gmsh 5 (GMSH_PYTHON, or pip install -i "
-                 "https://gmsh.info/python-packages-dev-nox gmsh).")
+                 "--gmsh-nightly), or switch it off.")
     if tried:
-        hint += "\n  Found gmsh.py but could not use it from: " + "; ".join(tried)
+        hint += f"\n  {PASSED_OVER}" + "; ".join(tried)
     raise ImportError(hint)
+
+
+def passed_over(error) -> str:
+    """Why the copies that were found could not be used (too old, too new, a
+    library that doesn't load), from import_gmsh's error; "" if none was."""
+    return str(error or "").partition(PASSED_OVER)[2].strip()
 
 
 def source() -> dict:

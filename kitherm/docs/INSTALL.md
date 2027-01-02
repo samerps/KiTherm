@@ -165,8 +165,9 @@ KiTherm uses a Gmsh you already have:
 - **a `pip install gmsh`** in any Python on your PATH. Only its `gmsh.py` is
   linked into KiTherm's cache, never that Python's other packages.
 
-Otherwise `kitherm setup` fetches Gmsh 4.15.2. Versions older than 4.11 are
-passed over. `kitherm env` and Settings › Tool locations say which copy is
+Otherwise `kitherm setup` fetches Gmsh 4.15.2. KiTherm works with Gmsh 4.11 to
+5.x, so the Gmsh 5 that Homebrew and pip install since December 2026 is fine;
+an older one is passed over. `kitherm env` and Settings › Tool locations say which copy is
 used and where it came from.
 
 If Gmsh is somewhere else, set its Python folder in the app under
@@ -382,6 +383,7 @@ python -m pip install psutil
 | Problem | What to do |
 |---|---|
 | *Python 3.9.6, numpy missing* (macOS) | The tool was started with macOS's built-in `/usr/bin/python3` (Python 3.9.6, older than the 3.10 KiTherm needs): `/usr/bin` came before `/opt/homebrew/bin` in PATH (a terminal opened before Homebrew's setup ran, e.g. an old VS Code terminal). The tool now switches to Homebrew's Python by itself when it has numpy. Check with `which -a python3`; open a new terminal, or start it with `/opt/homebrew/bin/python3 -m kitherm`. |
+| *Gmsh missing*, with Gmsh 5 installed | KiTherm 0.5.0 and older only take Gmsh 4. Update KiTherm (*Settings › Updates*, or `kitherm update`), or run `kitherm setup`, which fetches Gmsh 4.15.2 beside yours. |
 | *Gmsh not found* | Install Gmsh for the Python you start the tool with (section 1), or set the Gmsh folder in Tool locations. A Homebrew Gmsh is found under `/opt/homebrew` or `/usr/local`. |
 | *Elmer not found* | Set the Elmer `bin` folder in Tool locations, or put `ElmerSolver` on the PATH and restart the app. |
 | Embedded 3D models are not read | Install `zstandard` (`python3 -m pip install zstandard`); without it those parts keep their estimated size. |

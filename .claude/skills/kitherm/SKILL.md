@@ -684,7 +684,15 @@ volumes). Runs on the same machine, single-threaded unless noted:
     second scratch model, 35 s in a full build (vias done at 1 s, last
     copper line at 37 s; ~22 s of it is the STEP import itself).
 
-## Gmsh nightly (5.0, experimental feature `gmsh_nightly`)
+## Gmsh 5 and the nightly (experimental feature `gmsh_nightly`)
+
+- Gmsh 5.0.0 was released on 18 Dec 2026 (PyPI, Homebrew). `fetch.ACCEPT`
+  takes 4.11 to 5.x; the pinned copy (`PINS`) and the `[all]` / `[gmsh]`
+  extras stay on 4.x. CI runs 4.x on Python 3.10 and 5.x on Python 3.13.
+- Gmsh 5's own default 3D algorithm is 11 (parallel Delaunay); KiTherm sets
+  `Mesh.Algorithm3D` itself, so its meshes don't change algorithm.
+- A copy outside the accepted versions is named with the reason
+  (`gmsh_loader.passed_over`) in `kitherm env` and on the start page.
 
 - `fetch.fetch_gmsh_nightly` downloads `gmsh.info/bin/<OS>/<asset>-sdk.tgz|zip`
   (Linux `gmsh-nox-git-Linux64-sdk.tgz`, macOS `gmsh-git-MacOSARM-sdk.tgz` /
@@ -694,7 +702,7 @@ volumes). Runs on the same machine, single-threaded unless noted:
   upstream = no download. `KT_GMSH_NIGHTLY_URL` points it at a fake site
   (tests); `KT_GMSH_NIGHTLY=0/1` overrides the setting.
 - While on: the loader tries the nightly first and skips the remembered
-  Gmsh; versions up to 5.x are accepted; `geometry_hash` gets
+  Gmsh; `geometry_hash` gets
   `_gmsh_nightly`, so 4.x and nightly meshes never reuse each other.
   Not fetched -> a Gmsh 5 of the user's own first (`gmsh_loader.own_gmsh5`:
   Tool locations, GMSH_PYTHON, system dirs, this Python, other Pythons; no
@@ -704,12 +712,10 @@ volumes). Runs on the same machine, single-threaded unless noted:
   Settings › Tool locations adds "Next build: …" after a switch or fetch
   (builds are subprocesses and pick it up). Ticking the switch with no copy
   and no own Gmsh 5 starts the fetch.
-- Switch off: a Gmsh 5 is passed over with `fetch.why_not` ("unreleased: …
-  Gmsh nightly on"), not "older than 4.11".
-- Own Gmsh 5 side by side: `pip install --pre --no-deps --target ~/gmsh5 -i
-  https://gmsh.info/python-packages-dev-nox gmsh`, then GMSH_PYTHON=~/gmsh5
-  (checked: loads and meshes). A plain `pip install --pre -i …` into a venv
-  with system site-packages says "already satisfied" by 4.x.
+- Own development build side by side: `pip install --pre --no-deps --target
+  ~/gmsh5 -i https://gmsh.info/python-packages-dev-nox gmsh`, then
+  GMSH_PYTHON=~/gmsh5 (checked: loads and meshes). A plain `pip install --pre
+  -i …` into a venv with system site-packages says "already satisfied" by 4.x.
 - BMS C1 power-stage region (9.16 M tets, 8 TOLL sources), 4.15.2 vs
   5.0.0.dev20261201, same machine, back to back: copper conversion 676 ->
   345 s, fragment 643 -> 505 s, surface 80 -> 60 s, volume 599 -> 227 s,
@@ -1255,7 +1261,7 @@ the two example boards: the 50 × 46 mm 4-layer buck DC-DC board
 
   More on finding them:
   - `gmsh.py` uses `realpath(__file__)` to find libgmsh, so a symlink works.
-    Below Gmsh 4.11 and outside SPARTA 0.3.9–0.4 is passed over.
+    Outside Gmsh 4.11–5.x and outside SPARTA 0.3.9–0.4 is passed over.
   - `KT_FIND_EXISTING=0` skips steps 3 and 5. Use it to test the
     nothing-installed path in a container, which has its own copies under
     `/usr/local`.

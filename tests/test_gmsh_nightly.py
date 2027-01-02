@@ -70,13 +70,14 @@ def test_asset_per_platform(monkeypatch):
         assert fetch.nightly_asset() == want, (plat, mach)
 
 
-def test_switch_widens_the_accepted_versions(monkeypatch):
-    monkeypatch.setenv("KT_GMSH_NIGHTLY", "0")
-    assert fetch.accepted("gmsh", "4.15.2") and not fetch.accepted("gmsh", "5.0.0")
-    monkeypatch.setenv("KT_GMSH_NIGHTLY", "1")
+@pytest.mark.parametrize("nightly", ["0", "1"])
+def test_accepted_versions(monkeypatch, nightly):
+    """Gmsh 4.11 to 5.x, whether the nightly is on or not: 5.0 is what
+    Homebrew and pip install since its release (2026-12-18)."""
+    monkeypatch.setenv("KT_GMSH_NIGHTLY", nightly)
     assert fetch.accepted("gmsh", "4.15.2") and fetch.accepted("gmsh", "5.0.0")
     assert not fetch.accepted("gmsh", "6.0.0") and not fetch.accepted("gmsh", "4.10")
-    assert not fetch.accepted("sparta", "0.4.0")            # only Gmsh is widened
+    assert fetch.accepted("sparta", "0.3.9") and not fetch.accepted("sparta", "0.4.0")
 
 
 def test_fetch_update_and_checks(linux_cache):
@@ -148,11 +149,8 @@ def test_loader_prefers_the_nightly(tmp_path):
     assert "days old" in notes                       # fetched at epoch 0: due an update
 
 
-def test_why_not_names_the_switch(monkeypatch):
-    monkeypatch.setenv("KT_GMSH_NIGHTLY", "0")
+def test_why_not():
     assert "older than 4.11" in fetch.why_not("gmsh", "4.10.5")
-    assert "Gmsh nightly on" in fetch.why_not("gmsh", "5.0.0")        # not "older than 4.11"
-    monkeypatch.setenv("KT_GMSH_NIGHTLY", "1")
     assert "newer than" in fetch.why_not("gmsh", "6.0.0")
 
 
@@ -181,16 +179,36 @@ def _fake_gmsh(d: Path, version: str) -> Path:
 def test_own_gmsh5_beats_a_4x_found_first(tmp_path):
     """Switch on, nothing fetched: the user's own Gmsh 5 (here the Tool
     locations setting) wins over a 4.15 that comes first (GMSH_PYTHON); with
-    the switch off the 4.15 is used and the 5.0 is named as passed over."""
+    the switch off the order is the usual one and the 4.15 is used."""
     home = tmp_path / "home"
     g4, g5 = _fake_gmsh(tmp_path / "g4", "4.15.2"), _fake_gmsh(tmp_path / "g5", "5.0.0")
     code = ("from kitherm import gmsh_loader as g; m = g.import_gmsh(); "
             "print(m.__version__, g.source()['source']); print('|'.join(g.nightly_notes()))")
     first, notes = _run_loader(tmp_path, home, code, gmsh_python=g4, setting={"gmsh_python": str(g5)})[:2]
-    assert first.startswith("5.0.0 your own Gmsh 5 (your setting (Tool locations), experimental)")
+    assert first.startswith("5.0.0 your own Gmsh 5 (your setting (Tool locations))")
     assert "not fetched; using your own Gmsh 5" in notes
     first = _run_loader(tmp_path, home, code, nightly="0", gmsh_python=g4, setting={"gmsh_python": str(g5)})[0]
     assert first.startswith("4.15.2 GMSH_PYTHON")
+
+
+def test_released_gmsh5_is_used_without_the_switch(tmp_path):
+    """`brew install gmsh` and `pip install gmsh` give Gmsh 5: used as it is."""
+    home, g5 = tmp_path / "home", _fake_gmsh(tmp_path / "g5", "5.0.0")
+    code = "from kitherm import gmsh_loader as g; m = g.import_gmsh(); print(m.__version__, g.source()['source'])"
+    assert _run_loader(tmp_path, home, code, nightly="0", gmsh_python=g5)[0] == "5.0.0 GMSH_PYTHON"
+
+
+def test_a_gmsh_that_is_too_new_is_named(tmp_path):
+    """Found but not usable: `kitherm env` and the start page say which copy
+    and why, not just "missing"."""
+    home, g6 = tmp_path / "home", _fake_gmsh(tmp_path / "g6", "6.0.0")
+    code = ("import sys; sys.path[:] = [p for p in sys.path if 'site-packages' not in p]\n"      # no real Gmsh
+            "from kitherm import __main__ as m, gmsh_loader as g, setup_page\n"
+            "where = g.describe()[1]\n"
+            "print([x['detail'] for x in setup_page.missing_required() if x['name'] == 'gmsh'][0])\n"
+            "print([r for r in m.env_report(dict(gmsh=None, gmsh_where=where)).splitlines() if ' Gmsh ' in r][0])")
+    for line in _run_loader(tmp_path, home, code, nightly="0", gmsh_python=g6)[:2]:
+        assert "found, but not usable" in line and "Gmsh 6.0.0: newer than KiTherm supports" in line
 
 
 def test_planned_says_what_the_next_build_uses(tmp_path):

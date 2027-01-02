@@ -196,7 +196,7 @@ function showGmshWhere(e) {
   if (!e || !el) return;
   const gnx = e.gmsh_nightly || {}, nx = gnx.next || {};
   const nextGmsh = gnx.on && nx.version && nx.version !== e.gmsh ? `\nNext build: Gmsh ${nx.version} from ${nx.source}`
-    : !gnx.on && e.gmsh && /^5\./.test(e.gmsh) ? "\nNext build: the released Gmsh (the Gmsh nightly is off)" : "";
+    : !gnx.on && e.gmsh && /nightly/.test((e.gmsh_source || {}).source || "") ? "\nNext build: the released Gmsh (the Gmsh nightly is off)" : "";
   el.textContent = (e.gmsh ? `Gmsh ${e.gmsh} from ${e.gmsh_where}` : e.gmsh_where) + nextGmsh;
   el.style.color = e.gmsh ? "" : "var(--err)";
   el.style.whiteSpace = "pre-wrap";
@@ -334,8 +334,8 @@ const FEATURES = [
     "Airflow around the board › <i>Still air</i>, or <i>Fan</i> › <i>include buoyancy</i>: the warm air rises, the flow solved again every round. Hours a run and about 4 GB; against measurement on two boards (TI AN-1520: +7 / −0.5 %). Needs the airflow simulation."],
   ["adaptive_mesh", "Adaptive mesh",
     "Solve › <i>Adaptive mesh</i>: starts from a coarse mesh and re-meshes where the estimated error is largest, pass by pass, until every source's Tmax moves by less than 0.5 % of its rise; each pass costs one mesh and one solve. The adapted mesh is kept for later solves."],
-  ["gmsh_nightly", "Gmsh nightly (5.0, unreleased)",
-    "Meshes with Gmsh's nightly development build (5.0) from gmsh.info instead of the released Gmsh 4.x. It meshed a 9 M-tetrahedron board 39 % faster with the same temperatures (see the user guide), but it changes every night and may break a build: meshes made with it are kept apart from 4.x meshes, and switching it off goes back to the released Gmsh. Ticking it fetches the nightly into KiTherm's own folder, beside your Gmsh (or point Tool locations at a Gmsh 5 of your own); update it now and then (below, or <code>kitherm setup --gmsh-nightly</code>)."],
+  ["gmsh_nightly", "Gmsh nightly (development build)",
+    "Meshes with Gmsh's nightly development build from gmsh.info instead of the released Gmsh: for trying what comes after the latest release. It changes every night and may break a build: meshes made with it are kept apart from the others, and switching it off goes back to the released Gmsh. Ticking it fetches the nightly into KiTherm's own folder, beside your Gmsh; update it now and then (below, or <code>kitherm setup --gmsh-nightly</code>)."],
   ["via_blocks", "Dense via arrays as one block",
     "Vias › each dense via array becomes one block of the equivalent conductivity: fewer elements; the mesh is rebuilt."],
 ];

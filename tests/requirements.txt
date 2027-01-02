@@ -3,7 +3,7 @@
 #   OMP_NUM_THREADS=1 python -m pytest -q -n auto tests
 numpy
 scipy
-gmsh>=4.11,<5
+gmsh>=4.11,<5           # CI also runs the tests on Gmsh 5 (tests.yml)
 pytest
 pytest-xdist
 # without these, tests are skipped rather than run

@@ -37,10 +37,11 @@ def missing_required() -> list[dict]:
         if importlib.util.find_spec(m) is None:
             out.append(dict(name=m, what=WHAT[m], detail="not installed"))
     try:
-        from .gmsh_loader import import_gmsh
+        from .gmsh_loader import import_gmsh, passed_over
         import_gmsh()
     except Exception as e:          # noqa: BLE001  (ImportError, or its library failed to load)
-        first = str(e).splitlines()[0] if str(e) else type(e).__name__
+        unusable = passed_over(e)
+        first = f"found, but not usable: {unusable}" if unusable else str(e).splitlines()[0] if str(e) else type(e).__name__
         out.append(dict(name="gmsh", what=WHAT["gmsh"], detail=first))
     return out             # (zstandard is optional: kitherm env reports it)
 
