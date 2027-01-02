@@ -1,6 +1,6 @@
 ---
 name: kitherm
-description: Set up, run and debug steady-state 3D thermal simulations of KiCad boards with the kitherm tool in this repo (KiCad .kicad_pcb -> Gmsh mesh -> Elmer HeatSolver -> results). Use when the user wants a thermal simulation of a PCB/module, asks about heat sources, die/package temperatures, thermal resistance, vias, boundary conditions (cold plate, convection, heatsink), or when kitherm meshing or solving fails.
+description: Set up, run and debug steady-state 3D thermal simulations of KiCad boards with the kitherm tool in this repo (KiCad .kicad_pcb -> Gmsh mesh -> SPARTA or Elmer, or a voxel grid on the GPU -> results). Use when the user wants a thermal simulation of a PCB/module, asks about heat sources, die/package temperatures, thermal resistance, vias, boundary conditions (cold plate, convection, heatsink), the voxel method, or when kitherm meshing or solving fails.
 ---
 
 # KiTherm: thermal simulation of KiCad boards (`kitherm`)
@@ -147,6 +147,65 @@ The tooltip on a grey face says the same.
   - `--quiet` is a keyword filter (`cli_tools.keep_quiet`). The browser's
     jobs don't pass it, so their logs are complete.
 
+## Voxel method (`kitherm/voxel/`)
+
+The second way to solve a project (`"method": "voxel"`, or `kitherm run P
+--method voxel --case voxel`). Modules, air-flow caveats and the Mac how-to:
+`kitherm/voxel/README.md`. What goes wrong most easily:
+
+- **No Mac, no answer.** It solves only on Apple's Metal. In a cloud
+  container `KITHERM_VOXEL_BACKEND=shim` runs the same kernels on the CPU
+  (needs g++): for tests only, and its times say nothing about the GPU. Set
+  `voxel.cell_mm` to 0.5-1 mm there: *auto* gives the buck board 0.2 mm,
+  3 M cells, slow on the shim.
+- **CI never touches Metal**, only the shim. A change to `msl*.py`,
+  `metal.py` or `native.py` needs a run on a Mac too. One GPU run at a time
+  on a 16 GB Mac.
+- **Metal has no float64.** The device solves in float32 and the host
+  corrects the residual in float64 (`solve_refined_native`). Keep fast math
+  off.
+- **Shared with the mesh method:** boundaries, mask split and interface
+  layers are `elmer.bc_parts` itself, so a change there reaches both. The
+  choice of each via's k is not: `raster.via_conductivities` repeats the
+  order in `elmer.body_conductivity`. Change both.
+- **Refuse, don't simplify.** What it can't do goes in
+  `voxel.unsupported` (stops the run); what it does differently goes in
+  `voxel.notes` (shown with the results). In the app, mesh-only controls get
+  the class `meshonly` and voxel-only ones `voxelonly`.
+- **Comparing with a mesh case:**
+  - Set `geometry.copper_source: "builtin"` in the mesh project: the voxel
+    method never reads the kicad-cli copper.
+  - The voxel rises read 1-3 % higher with convection and 3-6.6 % on a cold
+    plate (buck). That is not all voxel error: about half of the cold-plate
+    gap closes when the mesh is refined, and the mesh's per-part sizes leave
+    it 1-4 % low at a part's edge. Refine both before blaming one.
+- **Cell size:** the answer jumps a little as copper edges cross cell faces,
+  so never extrapolate it (Richardson); `kitherm grid P --check` reports the
+  change to the finer grid. A fixed 0.2 mm was up to 4.8 % off on thin
+  tracks, *auto* within 1.7 %. Local refinement (`cell_part_mm`) is off by
+  default: with several parts its long thin cells slow the multigrid.
+- **STEP parts** (`partgrid.py`):
+  - Where solids overlap, the later one wins, as in the mesh. KiCad's DPAK
+    draws its moulding over the tab: the wrong order gave 83.9 K/W
+    against 48.5.
+  - With no copper under a part, the attach has to fill the copper layer's
+    height (`raster._fill_gap`). Left empty, the part floated: 1025 K
+    against 203 K.
+- **With the air simulated:**
+  - The run has its own grid (`air_cell_mm`, `air_dz_part_mm`); `cell_mm`
+    and the other board sizes are not used. The Voxel grid step must draw
+    that one: both take it from `airdomain.air_raster` and `air.grid_args`.
+  - The mask's resistance goes only on faces between a solid and air, by
+    `Faces.dirs`. On the wrong faces it made Q2 1.9 K too hot.
+  - Laminar flow past tall parts may never settle: it ends *swaying*, a
+    mean with a ± range. `FlowNotSettled` leaves no results.
+- **Not explained yet:** in air, the buck's Q1 and L4 read 1.0-2.9 K cooler
+  than with the mesh method, and the heat through its first dielectric
+  reads 8.6 % above the mesh's at 0.5 and 0.2 mm cells
+  (`case_studies/voxel_studies`).
+- **`case_studies/voxel_gpu` is a frozen archive** of the first study: don't
+  fix or import its code.
+
 ## Materials
 
 - **`project.MATERIALS`** holds names → k. Projects store the *names*,
@@ -193,7 +252,7 @@ The tooltip on a grey face says the same.
   - 271 iterations / 26 s vs BiCGStab 974 / 76 s on the reference mesh.
   - CG + ILU0 stalls; ILU2 is needed.
   - Engine: `elmer.solver_engine(arg, proj)`: argument > `KT_SOLVER` >
-    project `solver.engine` (Run step) > setting `solver_engine` > "elmer".
+    project `solver.engine` (Run step) > setting `solver_engine` > `default_engine()`.
     "own" = fem.py + SPARTA through `solve(engine="own")`; the same
     case.sif, natural loop (`_run_case`), mask split and via cells; binary
     mesh (`mesh_io.cached` → mesh.npz). Needs scipy (sparta-solver optional).
