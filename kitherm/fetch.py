@@ -59,10 +59,11 @@ from .settings import CACHE_DIR as CACHE
 FOUND = CACHE / "found.json"
 FETCHED = CACHE / "fetched"
 LINKED = CACHE / "linked"
-# what `kitherm setup` fetches (the versions KiTherm is tested with)
+# what `kitherm setup` fetches
 PINS = {"gmsh": ("gmsh", "4.15.2"), "sparta": ("sparta-solver", "0.3.9")}
-# the versions KiTherm accepts when it finds one: [low, high)
-ACCEPT = {"gmsh": ((4, 11), (5,)), "sparta": ((0, 3, 9), (0, 4))}
+# the versions KiTherm accepts when it finds one: [low, high). Gmsh 5.0 came out
+# on 2026-12-18 and is what Homebrew and pip install; CI runs the tests on 4.x and 5.x
+ACCEPT = {"gmsh": ((4, 11), (6,)), "sparta": ((0, 3, 9), (0, 4))}
 LABEL = {"gmsh": "Gmsh", "sparta": "SPARTA"}
 # where a copy came from, as reported (found.json, kitherm env, Settings)
 OWN = "the Python KiTherm runs on"
@@ -100,7 +101,7 @@ def vtuple(s) -> tuple:
 
 
 def gmsh_nightly() -> bool:
-    """Is the Gmsh nightly (5.0 development builds from gmsh.info) switched
+    """Is the Gmsh nightly (development builds from gmsh.info) switched
     on? KT_GMSH_NIGHTLY ("1" / "0"), else the experimental feature
     "gmsh_nightly" (Settings › Experimental). Off by default."""
     env = os.environ.get("KT_GMSH_NIGHTLY")
@@ -113,16 +114,12 @@ def gmsh_nightly() -> bool:
         return False
 
 
-# with the nightly on, Gmsh 5.x (development) is accepted too
-NIGHTLY_ACCEPT = ((4, 11), (6,))
-
-
 def accepted(kind: str, version) -> bool:
     """Whether a found version is one KiTherm works with (unknown: yes)."""
     v = vtuple(version)
     if not v:
         return True
-    lo, hi = NIGHTLY_ACCEPT if kind == "gmsh" and gmsh_nightly() else ACCEPT[kind]
+    lo, hi = ACCEPT[kind]
     return lo <= v < hi
 
 
@@ -130,11 +127,9 @@ def why_not(kind: str, version) -> str:
     """Why a found version is passed over (accepted() is False), for the
     "found but could not use" list."""
     v, lab = vtuple(version), f"{LABEL[kind]} {version}"
-    lo, hi = NIGHTLY_ACCEPT if kind == "gmsh" and gmsh_nightly() else ACCEPT[kind]
+    lo = ACCEPT[kind][0]
     if v < lo:
         return f"{lab}: older than {'.'.join(map(str, lo))}"
-    if kind == "gmsh" and v < NIGHTLY_ACCEPT[1]:
-        return f"{lab} is unreleased: KiTherm uses it only with Settings › Experimental › Gmsh nightly on"
     return f"{lab}: newer than KiTherm supports"
 
 
@@ -551,7 +546,7 @@ def status() -> dict:
 
 
 # ---------------------------------------------------------------- the Gmsh nightly (experimental)
-# Gmsh's development builds (5.0, unreleased), rebuilt every night at
+# Gmsh's development builds, rebuilt every night at
 # gmsh.info. KiTherm keeps one copy, replaced by each update; the loader uses
 # it while gmsh_nightly() is on. Breaking changes land without notice, so it
 # stays an experimental feature, off by default.

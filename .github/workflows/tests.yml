@@ -76,6 +76,10 @@ jobs:
           sudo apt-get install -y -q libglu1-mesa libxcursor1 libxinerama1 libxft2
       - name: Install the test requirements (tests/requirements.txt)
         run: uv pip install -r tests/requirements.txt
+      - name: Gmsh 5 on the newer Python (4.x, from the requirements, on the older one)
+        # people have either: `kitherm setup` fetches 4.15.2, Homebrew and pip install 5.x
+        if: matrix.python-version == '3.13'
+        run: uv pip install "gmsh>=5,<6"
       - name: Tests
         # one pytest worker per core (pytest-xdist), each held to one BLAS/OpenMP
         # thread: without that the workers' threads fight for the cores and the

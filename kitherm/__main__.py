@@ -559,8 +559,11 @@ def env_report(e: dict) -> str:
     row(bool(e.get("numpy")), "numpy", "the number crunching" if e.get("numpy") else "missing (required)", "" if e.get("numpy") else py_fix)
     setup = "kitherm setup" if uv else f"{sys.executable} -m kitherm setup"
     gs = e.get("gmsh_source") or {}
-    row(bool(e.get("gmsh")), "Gmsh", f"{e.get('gmsh')}: the mesh, from {gs.get('source') or '?'}" if e.get("gmsh") else "missing (required)",
-        "" if e.get("gmsh") else f"{setup}   (fetches it; or install Gmsh yourself, e.g. brew install gmsh)")
+    from .gmsh_loader import passed_over
+    unusable = "" if e.get("gmsh") else passed_over(e.get("gmsh_where"))        # found, but too old or too new
+    row(bool(e.get("gmsh")), "Gmsh", f"{e.get('gmsh')}: the mesh, from {gs.get('source') or '?'}" if e.get("gmsh")
+        else f"found, but not usable (required): {unusable}" if unusable else "missing (required)",
+        "" if e.get("gmsh") else f"{setup}   (fetches {'one that works' if unusable else 'it; or install Gmsh yourself, e.g. brew install gmsh'})")
     zs = sys.version_info >= (3, 14) or importlib.util.find_spec("zstandard") is not None
     row(zs or None, "zstandard", "3D models embedded in a board file" if zs
         else "not installed (optional: parts with 3D models embedded in the board keep their estimated size)",
@@ -642,7 +645,7 @@ def main(argv=None):
     ap.add_argument("--type", dest="preset", help="sources add: the heat-source type (smd_package, bare_die, ...)")
     ap.add_argument("--python", help="setup: the Python (with NumPy and SciPy) to run KiTherm on from now on")
     ap.add_argument("--gmsh-nightly", action="store_true",
-                    help="setup: fetch or update the Gmsh nightly (5.0 development builds; experimental) and switch it on")
+                    help="setup: fetch or update the Gmsh nightly (development builds; experimental) and switch it on")
     ap.add_argument("--all", action="store_true", help="clean: delete the whole thermal_sim/ folder; vias: every via type")
     ap.add_argument("--passes", type=int, help="adapt: refinement passes after the coarse start (default 3)")
     ap.add_argument("--param", help="sweep: the setting to vary (ids: python -m kitherm sweep ... --param list)")

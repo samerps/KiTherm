@@ -111,8 +111,8 @@ for the whole app, not one board:
   - *Adaptive mesh* (Solve): re-meshes where the estimated error is largest,
     pass by pass;
   - *Dense via arrays as one block* (Vias).
-  - *Gmsh nightly (5.0, unreleased)* (Mesh): meshes with Gmsh's nightly
-    development build instead of the released 4.x. See
+  - *Gmsh nightly (development build)* (Mesh): meshes with Gmsh's nightly
+    development build instead of the released Gmsh. See
     [Gmsh nightly](#gmsh-nightly-experimental) below.
 
   **Off means off.** A board that uses a feature that is off shows a notice
@@ -1928,7 +1928,7 @@ SHA-256 and keeps one copy in its tools folder. **Update** (or the same
 command again) replaces it; nothing is downloaded when gmsh.info still has
 the same build. While the switch is on:
 
-- the mesh is made with the nightly, and Gmsh 5.x is accepted;
+- the mesh is made with the nightly;
 - meshes made with it carry their own fingerprint, so switching back to the
   released Gmsh rebuilds instead of reusing them;
 - the build log names the Gmsh that meshed and notes when the nightly is not
@@ -1936,33 +1936,17 @@ the same build. While the switch is on:
 
 Set `KT_GMSH_NIGHTLY=0` (or `1`) to override the setting for one run.
 
-**Already have Gmsh 4.x?** Keep it. The nightly goes into KiTherm's own
-folder, beside your Gmsh, and is used only while the switch is on; switch it
-off and KiTherm goes back to your 4.x. There are two ways to get Gmsh 5:
+**You don't need it for Gmsh 5.** Gmsh 5.0 was released in December 2026, and
+KiTherm uses a released Gmsh 5 like any other Gmsh it finds (4.11 to 5.x), with
+the switch off. The nightly is for trying what comes after the latest release.
+It goes into KiTherm's own folder, beside your Gmsh, and is used only while the
+switch is on; switch it off and KiTherm goes back to yours. *Tool locations ›
+Gmsh* shows the copy the server loaded and, when the switch or a fetch changed
+it, the one the next build will use.
 
-1. **Fetch** (above): ticking the switch fetches it when there is no copy
-   yet. Easiest, and **Update** keeps it current.
-2. **Your own Gmsh 5,** e.g. Gmsh's development wheel in a folder of its own
-   (not over your 4.x):
-
-   ```bash
-   pip install --pre --no-deps --target ~/gmsh5 -i https://gmsh.info/python-packages-dev-nox gmsh
-   ```
-
-   then point *Settings › Tool locations › Gmsh* (or `GMSH_PYTHON`) at
-   `~/gmsh5`. Any Gmsh 5 KiTherm can find works: Tool locations,
-   `GMSH_PYTHON`, Homebrew / conda / SDK folders, or a pip install in a
-   Python.
-
-With the switch on, KiTherm uses the fetched nightly first; if none is
-fetched, a Gmsh 5 of your own wherever it finds one (even when a 4.x comes
-first in the [usual order](#what-you-need)); then the usual order. With the switch
-off, a Gmsh 5 is passed over (*Tool locations* says why). *Tool locations ›
-Gmsh* shows the copy the server loaded and, when the switch or a fetch
-changed it, the one the next build will use.
-
-Measured on LibreSolar BMS C1 (the power-stage region, 8 MOSFETs, 9.16 M
-tetrahedra, the same project and machine, one run after the other):
+**Gmsh 5 against 4.15.2.** Measured with a development build of 5.0 on LibreSolar BMS C1
+(the power-stage region, 8 MOSFETs, 9.16 M tetrahedra, the same project and
+machine, one run after the other):
 
 | stage | Gmsh 4.15.2 | 5.0.0.dev20261201 |
 |---|---|---|
