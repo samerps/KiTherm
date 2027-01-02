@@ -9,7 +9,7 @@ features()).
 
 Also the folders KiTherm keeps its own files in: CONFIG_DIR (settings, your
 SPARTA wheels) and CACHE_DIR (what it found, fetched and computed). They
-were called kicad_thermal before 0.4.1; importing this module moves them to
+were called kicad_thermal before 0.5.0; importing this module moves them to
 the new names once (migrate_old_folders).
 
 Standard library only: pyenv.py reads the "python" setting before NumPy is

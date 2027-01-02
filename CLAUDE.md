@@ -10,7 +10,7 @@ step in the browser. A project picks its method (`"method"`):
 
 `kitherm/current/` works out the voltage drop and Joule heating of currents
 in the copper. The heat goes into runs of both methods, but not with Elmer:
-that run stops and says so. The old name `kicad_thermal` was dropped in 0.4.1;
+that run stops and says so. The old name `kicad_thermal` was dropped in 0.5.0;
 its folders move on first start (`kitherm/settings.py`).
 
 - **Docs:** `kitherm/README.md`. Documentation site

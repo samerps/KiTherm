@@ -11,10 +11,10 @@ on any board.
 ## What you need
 
 Install with [uv](https://docs.astral.sh/uv/). It's one line, and only KiTherm
-itself (under 1 MB, the release's wheel):
+itself (about 1 MB, the release's wheel):
 
 ```bash
-uv tool install "kitherm @ https://github.com/samerps/KiTherm/releases/download/v0.4.0/kitherm-0.4.0-py3-none-any.whl"
+uv tool install "kitherm @ https://github.com/samerps/KiTherm/releases/download/v0.5.0/kitherm-0.5.0-py3-none-any.whl"
 ```
 
 KiTherm runs on a Python of yours, which needs NumPy and SciPy (macOS:
@@ -95,9 +95,9 @@ for the whole app, not one board:
     a corner. *Plain wheel* brings back zooming without Ctrl.
   All four are remembered in that browser.
 - **Updates:** KiTherm asks GitHub for its latest release at most once a
-  day; a newer one shows in the top bar (*v0.4.0 available*). Here are its
+  day; a newer one shows in the top bar (*v0.5.0 available*). Here are its
   release notes and, for a `uv tool install`, *Update and restart*: KiTherm
-  saves the project, closes, installs the release's wheel with uv (under
+  saves the project, closes, installs the release's wheel with uv (about
   1 MB; keeping your extras, such as `[all]`) and starts again on the same board, and the page
   reloads (about 10 s plus the download). A git clone or a pip install gets
   the command to run instead. *Check for new releases* turns the check off

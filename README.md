@@ -130,10 +130,10 @@ the [docs](https://samerps.github.io/KiTherm/reference/voxel-method/).
 2. Install KiTherm:
 
    ```bash
-   uv tool install "kitherm @ https://github.com/samerps/KiTherm/releases/download/v0.4.0/kitherm-0.4.0-py3-none-any.whl"
+   uv tool install "kitherm @ https://github.com/samerps/KiTherm/releases/download/v0.5.0/kitherm-0.5.0-py3-none-any.whl"
    ```
 
-   That is the latest release, v0.4.0 ([release notes](CHANGELOG.md)). For
+   That is the latest release, v0.5.0 ([release notes](CHANGELOG.md)). For
    the latest development version (it fetches the whole git history, over
    100 MB): `uv tool install "kitherm @ git+https://github.com/samerps/KiTherm"`.
 
@@ -167,6 +167,8 @@ A browser tab opens. The project is saved next to the board as
   (2:56): parts from their STEP models, with a die inside a MOSFET.
 - [Modelling vias](https://youtu.be/AF-ohvBx88g) (4:46): how vias are
   modelled, and plated, no vias and copper-filled vias compared.
+- [The voxel-based solver](https://youtu.be/qjmqAy0KI-M) (0:50): a board solved on a grid on the GPU.
+- [The Joule heating solver](https://youtu.be/ZH0CrUTSxSM): current and heat in PCB copper.
 
 ## Examples
 

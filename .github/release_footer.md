@@ -11,6 +11,8 @@
   - [Quick start](https://youtu.be/mEjBIi8OUYw) (2:50): your first thermal simulation, on the buck DC-DC example
   - [Heat sources, the die and 3D part models](https://youtu.be/zeEdL-ep4wY) (2:56)
   - [Modelling vias](https://youtu.be/AF-ohvBx88g) (4:46): plated, no vias and copper-filled vias compared
+  - [The voxel-based solver](https://youtu.be/qjmqAy0KI-M) (0:50): a board solved on a grid on the GPU
+  - [The Joule heating solver](https://youtu.be/ZH0CrUTSxSM): current and heat in PCB copper
 
 ## SPARTA
 

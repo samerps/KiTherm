@@ -44,11 +44,11 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 Or `brew install uv` on macOS. Open a new terminal so that `uv` and the tools
 it installs are on your PATH (`uv tool update-shell` adds them if not).
 
-**Install KiTherm** (under 1 MB: the wheel attached to the release, KiTherm
+**Install KiTherm** (about 1 MB: the wheel attached to the release, KiTherm
 only; no git needed):
 
 ```bash
-uv tool install "kitherm @ https://github.com/samerps/KiTherm/releases/download/v0.4.0/kitherm-0.4.0-py3-none-any.whl"
+uv tool install "kitherm @ https://github.com/samerps/KiTherm/releases/download/v0.5.0/kitherm-0.5.0-py3-none-any.whl"
 ```
 
 **Your Python needs NumPy and SciPy, and Gmsh needs to be installed:**
@@ -110,7 +110,7 @@ kitherm env
   - **`KT_FIND_EXISTING=0`** uses only your settings, the Python KiTherm runs
     on, and the fetched copies.
 - **Rather have uv bring everything?**
-  `uv tool install "kitherm[all] @ https://github.com/samerps/KiTherm/releases/download/v0.4.0/kitherm-0.4.0-py3-none-any.whl"`
+  `uv tool install "kitherm[all] @ https://github.com/samerps/KiTherm/releases/download/v0.5.0/kitherm-0.5.0-py3-none-any.whl"`
   puts NumPy, SciPy, zstandard, Gmsh, SPARTA and matplotlib into KiTherm's
   own environment, and KiTherm then runs there.
 
@@ -146,7 +146,7 @@ This runs on that Python's NumPy and SciPy (Homebrew: `brew install numpy
 scipy`; Linux: `sudo apt install python3-numpy python3-scipy`), and finds or
 fetches Gmsh and SPARTA as above. That Python has to be 3.10 or newer: on a
 Mac, Homebrew's `python3`, not macOS's own `/usr/bin/python3` (3.9). A clone
-is about 120 MB (pictures and slide decks); the installed tool is under 1 MB.
+is about 120 MB (pictures and slide decks); the installed tool is about 1 MB.
 
 **Which Python runs it:** the status box at the bottom left shows the
 version, and *Settings › Tool locations* shows its path. Started with a

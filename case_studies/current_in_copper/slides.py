@@ -45,7 +45,7 @@ def build():
     slides.append("""<section class="slide title"><div class="kicker">Case study · Heat sources</div>
 <h1 class="big">Current in copper</h1>
 <p class="lead">Copper that heats itself, against a measured board, the IPC-2152 charts, and mesh against voxel on a real converter.</p>
-<p class="meta">KiTherm 0.4.1 · SPARTA · 2026-12-27</p></section>""")
+<p class="meta">KiTherm 0.5.0 · SPARTA · 2026-12-27</p></section>""")
     slide("The short answer", """<div class="kpis">
 <div><span>Wide track, 200mil</span><b>within 1K</b><i>of the thermocouples</i></div>
 <div><span>IPC-2152, up to 30K</span><b>within 0.8K</b><i>of the charts' fit, 12 runs</i></div>
