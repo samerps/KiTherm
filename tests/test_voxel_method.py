@@ -59,6 +59,8 @@ def _project(tmp_path, **over):
     d = json.loads(pp.read_text())
     d.update(method="voxel", voxel={"cell_mm": 1.0, "dz_part_mm": 0.5})
     d["geometry"]["copper_source"] = "builtin"
+    # Keep these method checks independent of the example's grid-check setting.
+    d.setdefault("solver", {}).setdefault("adapt", {})["enabled"] = False
     d.update(over)
     pp.write_text(json.dumps(d))
     return P.load(pp)
@@ -69,6 +71,8 @@ def test_unsupported_features_are_refused(tmp_path):
     air = {"enabled": True, "method": "simulation", "speed_m_s": 1.0, "inlet": "-x"}
     proj = _project(tmp_path, airflow=air)
     assert P.validate(proj) == []                       # the air is in the voxel method (kitherm.voxel.air)
+    proj["solver"]["adapt"]["enabled"] = True
+    assert any("does not refine the air yet" in e for e in P.validate(proj))
     proj = _project(tmp_path / "a", airflow=air, boundaries=[      # fixed + air: phase 3 (tests/test_voxel_bc.py)
         {"name": "plate", "type": "fixed", "T": 40.0, "surfaces": ["bottom_cu", "bottom_bare"]},
         {"name": "air", "type": "convection", "h": 10, "surfaces": ["top_cu", "top_bare"]}])

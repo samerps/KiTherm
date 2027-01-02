@@ -45,8 +45,9 @@ browser.
   with buoyancy; a quick textbook h, or the air around the board simulated.
 - **Two ways to solve** ([mesh or voxel](#two-ways-to-solve-mesh-or-voxel)):
   Gmsh meshes the board and SPARTA (CPU or GPU) or Elmer FEM solves it, on
-  any computer; or the board goes on a voxel grid solved on the GPU, 7–17×
-  faster (Apple Silicon for now).
+  any computer; or the board goes on a voxel grid solved with Metal, CUDA
+  or OpenCL, including CPU execution through an OpenCL runtime. The measured
+  Apple Silicon examples run 7–17× faster than the mesh method.
 - **Results:**
   - temperature and thermal resistance per part;
   - maps, cross-sections and a 3D view;
@@ -102,16 +103,27 @@ every setting: only a new run is needed.
 
 | | Mesh | Voxel grid |
 |---|---|---|
-| How | Gmsh fills the board and parts with tetrahedra that follow every edge; SPARTA or Elmer solves | the board, vias and parts on a grid whose rows follow the stack-up; built in about a second, solved on the GPU |
-| Runs on | any computer | an Apple Silicon Mac (Metal); CUDA is planned |
+| How | Gmsh fills the board and parts with tetrahedra that follow every edge; SPARTA or Elmer solves | the board, vias and parts on a grid whose rows follow the stack-up; grid generation and setup on the CPU, solver iterations on the selected device |
+| Runs on | any computer | Apple Silicon (Metal), NVIDIA (CUDA), or a CPU / supported GPU through OpenCL |
 | Buck example, Apple M4, file to temperatures | 198 s (conduction) to 746 s (still air simulated) | 16 s to 80 s: **7–17× faster** |
 | Cell or element size | *Auto all sizes*, or the adaptive mesh | automatic, from the narrowest copper next to each heat source; *Check this cell size* |
 | Not yet | | the KiCad (kicad-cli) copper; with the air simulated, the coupling matrix, thermal network, sweep, grid check and heat paths |
 
-**Which one?** On a Mac with Apple Silicon, start with the voxel grid:
-trying layouts, parts, powers and airflow takes seconds a run. Use the mesh
-on any other computer, for what the voxel method doesn't do yet (the last
-row), and as a second opinion on a design you are about to sign off.
+Choose **Voxel Grid (Metal/CUDA)** for Metal or CUDA, or **Voxel Grid (OpenCL)**
+for a CPU or AMD/Intel GPU. Both support board-only and simulated-airflow
+solves. OpenCL's device selector lets you choose the CPU explicitly;
+Automatic prefers a supported GPU (including NVIDIA), then a CPU. Performance
+depends on the device and grid size; the timings above were measured on an
+Apple M4. Use the mesh for features the voxel method doesn't yet support
+(the last row), and as a second opinion on a design you are about to sign off.
+
+CUDA needs the `voxel-cuda` extra and an NVIDIA driver. OpenCL needs the
+`voxel-opencl` extra plus a CPU OpenCL runtime (such as PoCL) or a GPU
+OpenCL driver. Install the extra into the Python environment that launches
+KiTherm; see the [installation guide](kitherm/docs/INSTALL.md).
+
+OpenCL has been tested on an AMD CPU with PoCL and an NVIDIA RTX 3070.
+**AMD GPUs and Intel CPUs/GPUs still need testing on physical hardware.**
 
 **How close are they?** On 30 boards with published measurements the voxel
 grid reads within −3.8 to +5.2 % of the mesh, and with a fan within 4.8 %

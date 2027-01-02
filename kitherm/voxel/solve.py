@@ -348,12 +348,13 @@ def results(proj, case, res, r, theta, recs, prts, extra=None):
     if not np.all(np.isfinite(T[act])):
         problems.append("the solution has NaN/inf temperatures")
     from . import notes as _notes
-    notes = _notes(proj) + [f"Solved on the voxel grid ({res['grid']}), {res['linear_solves']} GPU solves, "
+    backend_name = (res["solves"] or [{}])[-1].get("backend", "gpu")
+    notes = _notes(proj) + [f"Solved on the voxel grid ({res['grid']}), {res['linear_solves']} {backend_name} solves, "
              f"{res['timing']['total']:.1f} s"]
     au = (res.get("settings") or {}).get("auto")
     if au:
         notes.append(f"Cell size {au['cell_mm']:g} mm, automatic: {au['why']}"
-                     + (f" (the board asked for {au['coarsened']['from_mm']:g} mm; coarsened to fit the GPU)" if au.get("coarsened") else ""))
+                     + (f" (the board asked for {au['coarsened']['from_mm']:g} mm; coarsened to fit the memory budget)" if au.get("coarsened") else ""))
     out = dict(case=case, method="voxel", engine="voxel", T_ref_C=t_ref, T_max_C=float(T[act].max()),
                T_min_C=float(T[act].min()), problems=problems, power_in_W=p_in, heat_out_W=q_out, fixed_loads_W=None,
                energy_error_pct=err_pct, energy_from="boundary law", notes=notes, adapt=None, left_out=r.frame.get("left_out") or [],
@@ -377,10 +378,12 @@ def run(proj: dict, case: str | None = None, log=print, solver=None):
     from . import case as C
     from .native import backend
     case = P.safe(case or proj.get("case") or "baseline")
+    requested = (proj.get("voxel") or {}).get("backend", "auto")
     if solver is None or isinstance(solver, str):
-        B = backend(solver)                      # fails early, with what to do, before the grid is built
+        B = backend(solver if isinstance(solver, str) else requested,
+                    opencl_device=(proj.get("voxel") or {}).get("opencl_device"))  # fail before building the grid
         solver = B
-        log(f"voxel method on the GPU ({B.name})")
+        log(f"voxel method on the {getattr(B, 'device_type', 'GPU')} ({B.name})")
     if (proj.get("airflow") or {}).get("enabled"):            # board and air together (kitherm.voxel.air)
         from . import air
         return air.run(proj, case, solver, log=log)

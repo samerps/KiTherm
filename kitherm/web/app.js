@@ -66,8 +66,8 @@ window.KT_ZOOM = (() => {
 
 const S = {
   env: null, data: null, proj: null, path: null, step: 1, side: "top",
-  activeBc: 0, view: "top", sliceAx: "x", jobSince: 0, polling: null,
-  result: null, viewData: null, saveTimer: null,
+  activeBc: 0, view: "3d", sliceAx: "x", jobSince: 0, polling: null,
+  result: null, viewData: null, viewRequest: 0, saveTimer: null, tempPalette: "inferno",
 };
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -265,12 +265,15 @@ async function doUpdate(btn) {
 function renderEnvBox() {
   const e = S.env;
   if (!e || !$("#envBox")) return;
-  const vx = isVoxel(), gi = e.voxel || {};
+  const vx = isVoxel(), raw = e.voxel || {};
+  const gi = vx && S.proj.voxel?.backend === "opencl"
+    ? openclInfo()
+    : raw;
   const row = (k, ok, v, dim) => `<div${dim ? ' class="envdim" title="used by the mesh method only"' : ""}><span>${k}</span><span class="${dim ? "" : ok ? "ok" : "bad"}" title="${esc(v)}">${dim ? "·" : ok ? "✓" : "✗"} ${esc(String(v).slice(0, 18))}</span></div>`;
   $("#envBox").innerHTML =
     row("Python", !e.py?.advice, e.python) + row("numpy", e.numpy, e.numpy ? "ok" : "not installed") +
     (e.py?.advice ? `<div class="envwarn" title="${esc(e.executable)}">${esc(e.py.advice)}</div>` : "") +
-    `<div title="${esc(gi.available ? `the voxel method runs on ${gi.device || "the GPU"}` : gi.why || "")}"><span>GPU</span><span class="${gi.available ? "ok" : vx ? "bad" : ""}">${gi.available ? "✓" : vx ? "✗" : "·"} ${esc(String(gi.available ? gi.device || "Metal" : "none usable").slice(0, 18))}</span></div>` +
+    `<div title="${esc(gi.available ? `the voxel method runs on ${gi.device || "the GPU"}` : gi.why || "")}"><span>${vx && S.proj.voxel?.backend === "opencl" ? "OpenCL" : "GPU"}</span><span class="${gi.available ? "ok" : vx ? "bad" : ""}">${gi.available ? "✓" : vx ? "✗" : "·"} ${esc(String(gi.available ? gi.device || "Metal" : "none usable").slice(0, 18))}</span></div>` +
     row("Gmsh", !!e.gmsh, e.gmsh || "not found — see Settings › Tool locations") +
     row("Elmer", !!e.elmer.mode, e.elmer.mode ? e.elmer.version || "found" : "not found", vx) +
     row("kicad-cli", !!e.kicad_cli?.found, e.kicad_cli?.found ? e.kicad_cli.version : "not found (optional)", vx) +
@@ -532,10 +535,19 @@ function renderStep1() {
 }
 
 // Board › Method: the mesh method (Gmsh + Elmer / SPARTA) or the voxel method
-// (a rectilinear grid on the GPU, kitherm/voxel); always shown since 0.4.0
+// (a rectilinear grid, kitherm/voxel); always shown since 0.4.0
 const METHODS = [["mesh", "Gmsh mesh", "Gmsh meshes the board and the parts; Elmer or SPARTA solves. Every feature, any computer."],
-  ["voxel", "Voxel grid (GPU)", "A rectilinear grid whose layers follow the stack-up, solved on the GPU: no mesh to build, seconds to a minute. Apple Silicon Macs only for now; still air and fans solve board and air together on the grid; every study and post-processing tool, and a grid check in place of the adaptive mesh."]];
+  ["voxel-gpu", "Voxel Grid (Metal/CUDA)", "A rectilinear grid whose layers follow the stack-up, solved with CUDA on NVIDIA or Metal on Apple Silicon. Supports board-only and simulated-airflow solves. Grid generation and solver setup run on the CPU; solver iterations run on the GPU. With simulated airflow, the coupling matrix, thermal network, sweeps, grid check and heat paths are not yet available."],
+  ["voxel-opencl", "Voxel Grid (OpenCL)", "The same voxel solver through OpenCL, on the CPU or a supported GPU. Tested on an AMD CPU and NVIDIA GPU; AMD GPUs and Intel CPUs/GPUs still need hardware testing. Choose a device below to test the CPU explicitly; Automatic prefers a supported GPU (including NVIDIA), then a CPU. Supports board-only and simulated-airflow solves. Grid generation and solver setup run on the CPU; solver iterations run on the selected device. With simulated airflow, the coupling matrix, thermal network, sweeps, grid check and heat paths are not yet available."]];
 const isVoxel = () => !!(S.proj && S.proj.method === "voxel");
+function openclInfo() {
+  const gi = S.env?.voxel || {}, selected = S.proj?.voxel?.opencl_device ?? "auto";
+  if (selected === "auto") return { available: gi.opencl_available, device: gi.opencl_device,
+    type: gi.opencl_device_type, why: gi.opencl_why };
+  const d = (gi.opencl_devices || []).find(d => d.index === selected);
+  return d ? { available: true, device: d.name, type: d.type }
+    : { available: false, why: `OpenCL device ${selected} is unavailable. Select another device in Board › Method.` };
+}
 // body.voxel hides the mesh-only controls (.meshonly) and shows .voxelonly ones; step 7 becomes "Voxel grid"
 function applyMethod() {
   const v = isVoxel();
@@ -550,16 +562,33 @@ function renderMethod() {
   const p = S.proj, m = p.method || "mesh";
   applyMethod();
   const gi = (S.env && S.env.voxel) || {};
+  const vx = p.voxel || {}, opencl = vx.backend === "opencl", gpuOK = !!gi.available, oi = openclInfo(), openclOK = oi.available === true;
+  const usable = opencl ? openclOK : gpuOK;
+  const selected = m === "mesh" ? "mesh" : opencl ? "voxel-opencl" : "voxel-gpu";
   el.innerHTML = `<div class="box"><h3>Method</h3>` +
-    `<div class="seg" id="methodSeg">${METHODS.map(([k, l]) => `<button data-m="${k}" class="${m === k ? "on" : ""}">${l}</button>`).join("")}</div>` +
-    `<p class="hint">${METHODS.find(([k]) => k === m)[2]} Switching keeps every setting; only a new run is needed.</p>` +
-    (m === "voxel" ? `<p class="hint" data-keep>${gi.available ? `Runs on <b>${esc(gi.device || "the GPU")}</b>. ` : ""}Cell sizes and a view of the grid: <a href="#" id="goGrid">Voxel grid ›</a></p>` : "") +
-    (m === "voxel" && gi.available === false ? `<p class="hint warnc">No usable GPU here: ${esc(gi.why || "")}. Use the mesh method on this computer.</p>` : "") + `</div>`;
+    `<div class="seg wrap" id="methodSeg">${METHODS.map(([k, l]) => `<button data-m="${k}" class="${selected === k ? "on" : ""}">${l}</button>`).join("")}</div>` +
+    `<p class="hint">${METHODS.find(([k]) => k === selected)[2]} Switching keeps every setting; only a new run is needed.</p>` +
+    (m === "voxel" && opencl ? `<label>OpenCL device <select id="openclDevice"><option value="auto">Automatic (GPU, then CPU)</option>${(gi.opencl_devices || []).map(d => `<option value="${d.index}"${vx.opencl_device === d.index ? " selected" : ""}>${esc(d.type + ": " + d.name + " — " + d.platform)}</option>`).join("")}${vx.opencl_device != null && vx.opencl_device !== "auto" && !(gi.opencl_devices || []).some(d => d.index === vx.opencl_device) ? `<option value="${esc(vx.opencl_device)}" selected>Unavailable device ${esc(vx.opencl_device)}</option>` : ""}</select></label>` : "") +
+    (m === "voxel" ? `<p class="hint" data-keep>${usable ? `Runs on <b>${esc(opencl ? oi.device || "OpenCL device" : gi.device || "GPU")}</b>. ` : ""}Cell sizes and a view of the grid: <a href="#" id="goGrid">Voxel grid ›</a></p>` : "") +
+    (m === "voxel" && !usable ? `<p class="hint warnc">${opencl ? `OpenCL unavailable: ${esc(oi.why || "install the voxel-opencl extra and a CPU runtime or GPU OpenCL driver")}.` : `No usable GPU here: ${esc(gi.why || "")}.`}</p>` : "") + `</div>`;
   wireOffFix(el, renderStep1);
+  if ($("#openclDevice")) $("#openclDevice").onchange = ev => {
+    if (ev.target.value === "auto") delete p.voxel.opencl_device;
+    else p.voxel.opencl_device = Number(ev.target.value);
+    changed(); renderMethod(); renderEnvBox();
+  };
   if ($("#goGrid")) $("#goGrid").onclick = (ev) => { ev.preventDefault(); setStep(5); };
   $$("#methodSeg button", el).forEach((b) => (b.onclick = () => {
-    p.method = b.dataset.m === "mesh" ? undefined : b.dataset.m;
-    changed(); renderMethod();
+    const choice = b.dataset.m;
+    if (choice === "mesh") p.method = undefined;
+    else {
+      p.method = "voxel";
+      p.voxel = { ...(p.voxel || {}) };
+      if (choice === "voxel-opencl") p.voxel.backend = "opencl";
+      else delete p.voxel.backend;
+      if (!Object.keys(p.voxel).length) delete p.voxel;
+    }
+    changed(); renderMethod(); renderEnvBox();
   }));
 }
 
@@ -1600,7 +1629,7 @@ function renderAirCard() {
   const el = $("#airCard");
   if (isVoxel()) {
     if (a.enabled) return renderAirCardVoxel(a, mode, el);
-    el.innerHTML = `<p class="hint">Off: the convection boundaries above use their own h (fixed, or the natural-convection correlations). <i>Still air</i> and <i>Fan</i> put a box of air around the board on the voxel grid: board, parts and air solved together on the GPU.</p>`;
+    el.innerHTML = `<p class="hint">Off: the convection boundaries above use their own h (fixed, or the natural-convection correlations). <i>Still air</i> and <i>Fan</i> put a box of air around the board on the voxel grid: board, parts and air solved together on the selected backend.</p>`;
     return;
   }
   if (!a.enabled) {
@@ -1692,7 +1721,7 @@ function wireAirCard(el) {
   if ($("#airBuoy")) $("#airBuoy").onchange = (e) => { af().buoyancy = e.target.checked; changed(); renderAirCard(); if (S.step === 6) renderStudy(); };
   loadAirInfo();
 }
-// the Airflow card of a voxel project: board, parts and air on one grid on the GPU
+// the Airflow card of a voxel project: board, parts and air on one grid
 // (kitherm/voxel/air.py); no quick or saved-h method, no air mesh, no board <-> air loop
 function renderAirCardVoxel(a, mode, el) {
   const still = mode === "still";
@@ -1730,7 +1759,7 @@ function renderAirCardVoxel(a, mode, el) {
     <div id="airObsList" class="hint">…</div></div>
   <p class="hint" id="airInfo">…</p>
   <div id="airAdvice"></div>
-  <p class="hint">Board, parts and air are solved together on one voxel grid on the GPU: no air mesh and no board-air loop. The air takes the heat from the surface cells it touches, in place of the convection boundaries' h; radiation stays (to the ambient). Steady flow, ${still || a.buoyancy ? "laminar unless set, with buoyancy" : "laminar unless set"}. On the 4-layer buck DC-DC board, against the mesh method's airflow simulation, Q2 and U1 read within about 1.4 K either way, but Q1 and L4 read 1.0–2.9 K cooler (not explained yet). Minutes a run.</p>
+  <p class="hint">Board, parts and air are solved together on one voxel grid: no air mesh and no board-air loop. The air takes the heat from the surface cells it touches, in place of the convection boundaries' h; radiation stays (to the ambient). Steady flow, ${still || a.buoyancy ? "laminar unless set, with buoyancy" : "laminar unless set"}. On the 4-layer buck DC-DC board, against the mesh method's airflow simulation, Q2 and U1 read within about 1.4 K either way, but Q1 and L4 read 1.0–2.9 K cooler (not explained yet). Minutes a run.</p>
   ${warn.map((w) => `<div class="warn">⚠ ${w}</div>`).join("")}`;
   $$("[data-va]", el).forEach((i) => (i.onchange = () => {
     const x = parseFloat(i.value);
@@ -2089,8 +2118,10 @@ function renderSolverEngine() {
 function renderStep6() {
   $("#caseName").value = S.proj.case || "baseline";
   const gi = (S.env && S.env.voxel) || {};
-  $("#voxSolver").innerHTML = gi.available ? `Voxel grid on the GPU: <b>${esc(gi.device || "Metal")}</b>`
-    : `<span class="warnc">No usable GPU here (${esc(gi.why || "unknown")}): use the mesh method on this computer.</span>`;
+  const opencl = (S.proj.voxel || {}).backend === "opencl", oi = openclInfo();
+  $("#voxSolver").innerHTML = opencl ? (oi.available ? `Voxel grid on <b>OpenCL ${esc(oi.type || "device")}: ${esc(oi.device || "")}</b>` : `<span class="warnc">OpenCL unavailable: ${esc(oi.why || "install the voxel-opencl extra and a CPU runtime or GPU OpenCL driver")}</span>`)
+    : gi.available ? `Voxel grid on the GPU: <b>${esc(gi.device || "Metal")}</b>`
+      : `<span class="warnc">No usable GPU here (${esc(gi.why || "unknown")}). Choose OpenCL in Board › Method if an OpenCL CPU or GPU is available.</span>`;
   renderSolverEngine();
   const tol = (S.proj.solver || {}).linear_tolerance;
   $("#linTol").value = ["1e-8", "1e-7", "1e-9", "1e-10"].find((v) => tol !== undefined && tol !== null && tol !== "auto" && Number(v) === Number(tol)) || "auto";
@@ -2129,9 +2160,9 @@ const STUDY_HINT = {
   sweep: "Solves the case, then once per value of one setting: every source's Tmax against it.",
 };
 const STUDY_HINT_VOXEL = {
-  coupling: "Solves the case, then the case made linear at its temperatures (natural h and radiation frozen there) once with no power and once per heat source at 1 W, on the same grid and GPU set-up: each source's self heating and how much it heats the others (K/W), and instant what-if powers in Results.",
+  coupling: "Solves the case, then the case made linear at its temperatures (natural h and radiation frozen there) once with no power and once per heat source at 1 W, on the same grid and backend set-up: each source's self heating and how much it heats the others (K/W), and instant what-if powers in Results.",
   network: "Solves the case, then once per heat source at 1 W on the same grid: a junction → case → solder → PCB → ambient resistance ladder for each source, from the exact heat across each cell face (the same solves also give the coupling matrix).",
-  sweep: "Solves the case, then once per value of one setting, each a full solve on the GPU: every source's Tmax against it.",
+  sweep: "Solves the case, then once per value of one setting, each a full solve on the selected backend: every source's Tmax against it.",
 };
 async function renderSweepRows(st) {
   let pars = [];
@@ -2160,7 +2191,7 @@ async function renderStudy() {
     b.title = "";
     b.onclick = () => { st.type = b.dataset.t; changed(); renderStudy(); };
   });
-  if (vx) {           // the voxel method: every study on the GPU; with the air simulated, the general solve only
+  if (vx) {           // the voxel method: every study on the chosen backend; with air, the general solve only
     const air_ = airOn();
     $$("#studySeg button").forEach((b) => {
       b.disabled = air_ && b.dataset.t !== "general";
@@ -2183,17 +2214,17 @@ async function renderStudy() {
         ? "Not with the air simulated yet (Boundary conditions › Airflow): untick it to run with the air."
         : "Not with the air simulated yet (Boundary conditions › Airflow).";
     }
-    const still_ = air_ && airMode() === "still";
-    $("#solveBtn").textContent = !air_ ? (gc ? "Run with the grid check on the GPU" : "Run on the GPU") : still_ ? "Run in still air on the GPU" : "Run with the fan on the GPU";
+    const still_ = air_ && airMode() === "still", device_ = (S.proj.voxel || {}).backend === "opencl" ? `OpenCL ${openclInfo().type || "device"}` : "GPU";
+    $("#solveBtn").textContent = !air_ ? (gc ? `Run with the grid check on the ${device_}` : `Run on the ${device_}`) : still_ ? `Run in still air on the ${device_}` : `Run with the fan on the ${device_}`;
     if (!S.polling) $("#solveBtn").disabled = voxNoGpu();
-    $("#solveBtn").title = voxNoGpu() ? "no usable GPU on this computer (Solver above): use the mesh method here" : "";
+    $("#solveBtn").title = voxNoGpu() ? "The selected compute device is unavailable. See Solver above for installation details." : "";
     if (st.type === "sweep" && !air_) await renderSweepRows(st);
     const extra = { general: 0, coupling: n, network: n, sweep: ((st.sweep && st.sweep.values) || []).length }[st.type] || 0;
     $("#runPlan").textContent = air_
-      ? `makes the grid with a box of air around the board, then iterates the air's flow on the GPU, solving board and air temperatures every ${(S.proj.voxel || {}).check_every || 20} iterations until the parts' temperatures settle (minutes)`
+      ? `makes the grid with a box of air around the board, then iterates the air's flow on the ${device_}, solving board and air temperatures every ${(S.proj.voxel || {}).check_every || 20} iterations until the parts' temperatures settle (minutes)`
       : gc ? `solves on the project's grid, then on finer grids (cell sizes × 0.71 a pass, about 2.8 × the cells) until every source's Tmax settles, up to ${S.proj.solver.adapt.passes || 3} refinement passes`
-      : "makes the grid, then solves on the GPU, again for natural convection and radiation until they settle (seconds to a minute)" +
-        (st.type === "coupling" || st.type === "network" ? `; then the case linearised at its temperatures, one GPU solve with no power and one per heat source at 1 W (${extra}), on the same grid`
+      : `makes the grid, then solves on the ${device_}, again for natural convection and radiation until they settle (seconds to a minute)` +
+        (st.type === "coupling" || st.type === "network" ? `; then the case linearised at its temperatures, one ${device_} solve with no power and one per heat source at 1 W (${extra}), on the same grid`
           : st.type === "sweep" ? `; then one full solve per value (${extra})` : "");
     return;
   }
@@ -2255,7 +2286,10 @@ async function startJob(stage, more = {}) {      // -> true once it runs
   return true;
 }
 // a voxel project on a computer whose GPU the voxel method can't use: the run is refused, so Run is off
-const voxNoGpu = () => isVoxel() && !!S.env && !!S.env.voxel && S.env.voxel.available === false;
+const voxNoGpu = () => {
+  if (!isVoxel() || !S.env || !S.env.voxel) return false;
+  return (S.proj.voxel || {}).backend === "opencl" ? openclInfo().available !== true : S.env.voxel.available === false;
+};
 function setRunning(on) {
   ["#meshBtn", "#solveBtn", "#allBtn", "#readModels", "#gvCheckBtn", "#cuCheck"].forEach((s) => { if ($(s)) $(s).disabled = on; });
   if ($("#solveBtn") && voxNoGpu()) $("#solveBtn").disabled = true;
@@ -2470,7 +2504,7 @@ function renderAirResultVoxel(r, a, st, inl, conv, rad, card) {
     hist.map((h) => `<tr><td>${h.it}</td><td>${h.res == null ? "–" : Number(h.res).toExponential(1)}</td>${show.map((k) => `<td>${fmt(h["T_" + k], 2)}</td>`).join("")}</tr>`).join("") + `</table></details>` : "") +
   `<table class="data"><tr><th>Face</th><th>Into the air W</th><th>Radiation W</th><th>h W/m²K</th><th>Mean T °C</th></tr>` +
     (a.faces || []).map((f) => `<tr><td>${esc(f.name)}</td><td>${fmt(f.conv_W, 3)}</td><td>${fmt(f.rad_W, 3)}</td><td>${f.h_W_m2K == null ? "–" : fmt(f.h_W_m2K, 1)}</td><td>${fmt(f.T_mean_C, 1)}</td></tr>`).join("") + `</table>` +
-  `<p class="hint">Board, parts and air were solved together on one voxel grid on the GPU: the steady flow iterated, and every ${(r.voxel || {}).check_every || 20} iterations the board's and the air's temperatures solved on it${buoy ? " (with buoyancy, the air's temperature fed back into the flow, relaxed)" : ""}, until the parts' temperatures ${sway ? "swayed around a mean" : "settled (4 checks within 0.1 K)"}. ` +
+  `<p class="hint">Board, parts and air were solved together on one voxel grid: the steady flow iterated, and every ${(r.voxel || {}).check_every || 20} iterations the board's and the air's temperatures solved on it${buoy ? " (with buoyancy, the air's temperature fed back into the flow, relaxed)" : ""}, until the parts' temperatures ${sway ? "swayed around a mean" : "settled (4 checks within 0.1 K)"}. ` +
     `h per face: the heat into the air over its area and its mean temperature above the inlet air (${fmt(a.T_in_C, 1)} °C); the h view (3D) shows it per cell face. ` +
     `On the 4-layer buck DC-DC board, against the mesh method's airflow simulation, Q2 and U1 read within about 1.4 K either way, but Q1 and L4 read 1.0–2.9 K cooler (not explained yet).` +
     (r.air_view ? ` · <a href="#" id="airShow3d">show the air in 3D ›</a>` : "") + `</p>`;
@@ -2558,14 +2592,14 @@ async function applyAirSlice() {
   const V = await v3(), h = V.parseAir(buf).head;
   const own = field === "speed" || $("#airOwn").checked;
   const lo = own ? (field === "speed" ? 0 : h.T_min) : g.userData.lo, hi = own ? h.T_max : g.userData.hi;
-  const sg = V.airSliceGroup(buf, { cx: g.userData.cx, cy: g.userData.cy, zScale: g.userData.zScale || 1, lo, hi, arrows: $("#airArrows").checked });
+  const sg = V.airSliceGroup(buf, { cx: g.userData.cx, cy: g.userData.cy, zScale: g.userData.zScale || 1, lo, hi, arrows: $("#airArrows").checked, palette: S.tempPalette });
   sg.userData.airSlice = true;
   g.add(sg);
   vw.render();
   sg.userData.own = own;
   if (own) {
     const vir = (t) => `rgb(${V.viridis(t).map(Math.round).join(",")})`;
-    colorBar("air", { lo, hi, n: 5, paint: field === "speed" ? vir : cmap, title: field === "speed" ? "air m/s" : "air °C",
+    colorBar("air", { lo, hi, n: 5, paint: field === "speed" ? vir : (t) => `rgb(${V.temperatureColor(t, S.tempPalette).map(Math.round).join(",")})`, title: field === "speed" ? "air m/s" : "air °C",
       tip: field === "speed" ? "air speed, its own scale" : "air temperature, its own scale" });
   }
   const un = h.undershoot || {};
@@ -2605,7 +2639,7 @@ async function loadResult(name) {
     ["Power in", `${fmt(r.power_in_W, 3)} W`],
     ["Energy balance", r.energy_error_pct === null ? "–" : `${r.energy_error_pct >= 0 ? "+" : ""}${fmt(r.energy_error_pct, r.energy_from === "elmer" ? 2 : 1)} %`],
     r.method === "voxel" ? ["Grid", r.airflow ? `${(r.cells / 1e6).toFixed(2)} M cells with the air` : `${(r.active_cells / 1e3).toFixed(0)}k cells`] : ["Mesh", `${(r.elements / 1e3).toFixed(0)}k tets`],
-    ["Solver", r.method === "voxel" ? `Voxel (GPU${r.gpu ? ", " + (r.gpu === "metal" ? "Metal" : r.gpu) : ""})`
+    ["Solver", r.method === "voxel" ? r.gpu === "opencl" ? "Voxel (OpenCL)" : `Voxel (${r.gpu === "cpu" ? "CPU" : "GPU"}${r.gpu && r.gpu !== "cpu" ? ", " + (r.gpu === "metal" ? "Metal" : r.gpu) : ""})`
       : r.engine === "own" ? `SPARTA${r.own_backend ? " (" + r.own_backend + ")" : ""}` : "Elmer"],
   ].map(([k, v]) => `<div class="card"><div class="k">${k}</div><div class="v">${esc(v)}</div></div>`).join("");
   $("#srcTable").innerHTML = `<tr><th>Source</th><th>Power W</th><th>T max °C</th><th>Rise K</th><th>Rth K/W</th></tr>` +
@@ -2688,7 +2722,7 @@ function setRange(update) {
   changed();
   if (S.view === "3d" && viewers.v3d7?._group) {
     const g = viewers.v3d7._group, h0 = g.userData.head;
-    const [l, h] = colourRange(h0.T_min, h0.T_max); g.userData.recolor(l, h);
+    const [l, h] = colourRange(h0.T_min, h0.T_max); g.userData.recolor(l, h, S.tempPalette);
     mainBar3d();
     // the air section follows the board's scale, unless it has its own
     g.children.filter((c) => c.userData.airSlice && !c.userData.own && c.userData.recolor &&
@@ -2804,7 +2838,7 @@ function colorBarMark(key, v) {
   m.style.top = (100 * Math.max(0, Math.min(1, (hi - v) / (hi - lo)))).toFixed(2) + "%";
   m.classList.remove("hidden");
 }
-// the main bar from the 3D group shown: temperature (inferno, the colour range) or h (viridis)
+// Side bar in the 3D canvas is the Results legend; the bottom legend is for 2D views.
 function mainBar3d() {
   const g = viewers.v3d7?._group;
   if (!g || !S.V3) return;
@@ -2814,7 +2848,8 @@ function mainBar3d() {
     colorBar("main", { lo: 0, hi: h.T_max, paint: vir, title: "h W/m²K", tip: "the heat-transfer coefficient h; grey: no convection" });
   } else {
     const c = S.rangeClamp || {};
-    colorBar("main", { lo: g.userData.lo, hi: g.userData.hi, paint: cmap, title: "°C", clampLo: c.lo, clampHi: c.hi,
+    const paint = (t) => `rgb(${S.V3.temperatureColor(t, S.tempPalette).map(Math.round).join(",")})`;
+    colorBar("main", { lo: g.userData.lo, hi: g.userData.hi, paint, title: "°C", clampLo: c.lo, clampHi: c.hi,
       tip: c.lo || c.hi ? "manual colour range: ▲ / ▼ the data goes beyond it (clamped)" : "temperature" });
   }
 }
@@ -2832,10 +2867,27 @@ async function load3dResult(refit = false) {
     S.res3d = { case: name, path: S.path, stamp, field, buffer: await r.arrayBuffer() };
     refit = !keepView;               // T <-> h on the same case: keep the camera
   }
-  const g = V.resultsScene(S.res3d.buffer, { zScale: parseFloat($("#r3dZ").value) || 1 });
+  const g = V.resultsScene(S.res3d.buffer, { zScale: parseFloat($("#r3dZ").value) || 1, palette: S.tempPalette });
+  const probeList = window.pointProbesFor3D?.() || [];
+  if (probeList.length) {
+    g.children[0]?.geometry?.computeBoundingSphere();
+    const radius = g.children[0]?.geometry?.boundingSphere?.radius / 180 || 0.5;
+    probeList.forEach((probe, i) => {
+      const marker = new V.THREE.Mesh(new V.THREE.SphereGeometry(radius, 12, 8),
+        new V.THREE.MeshBasicMaterial({ color: Charts.cat(i), depthTest: false }));
+      marker.position.set(probe.x - g.userData.cx, probe.z * g.userData.zScale, probe.y - g.userData.cy);
+      marker.renderOrder = 20; marker.userData.probeMarker = true; g.add(marker);
+    });
+  }
   const isH = g.userData.head.field === "h";
-  if (!isH) { const h0 = g.userData.head; const [l, h] = colourRange(h0.T_min, h0.T_max); g.userData.recolor(l, h); }
-  const vw = await viewer("v3d7", { opacity: 1, onHover: (hit, x, y) => {
+  $("#r3dPaletteControl").classList.toggle("hidden", isH);
+  if (!isH) { const h0 = g.userData.head; const [l, h] = colourRange(h0.T_min, h0.T_max); g.userData.recolor(l, h, S.tempPalette); }
+  const vw = await viewer("v3d7", { opacity: 1, onPointPick: (point) => {
+    const group = viewers.v3d7?._group;
+    if (!group || !window.placeProbeFrom3D) return;
+    window.placeProbeFrom3D(point.x + group.userData.cx, point.z + group.userData.cy,
+      point.y / (group.userData.zScale || 1));
+  }, onHover: (hit, x, y) => {
     const tip = $("#r3dTip");
     if (!hit) { tip.classList.add("hidden"); colorBarMark("main", null); return; }
     tip.classList.remove("hidden");
@@ -2888,37 +2940,44 @@ async function load3dResult(refit = false) {
     }
   } else {
     $("#lgUnit").textContent = "°C";
-    $("#lgBar").style.background = `linear-gradient(90deg, ${[0, .14, .29, .43, .57, .71, .86, 1].map(cmap).join(",")})`;
+    const paint = (t) => `rgb(${V.temperatureColor(t, S.tempPalette).map(Math.round).join(",")})`;
+    $("#lgBar").style.background = `linear-gradient(90deg, ${[0, .14, .29, .43, .57, .71, .86, 1].map(paint).join(",")})`;
     $("#r3dNote").textContent = `${h.triangles.toLocaleString()} surface triangles, ${(S.res3d.buffer.byteLength / 1e6).toFixed(1)} MB · drag to rotate, Ctrl + scroll (or pinch) to zoom, hover for the temperature${h.note ? " · " + h.note : ""}`;
   }
 }
 async function loadView() {
+  const request = ++S.viewRequest;
   const name = $("#caseSel").value;
   if (cuLoadView()) return;             // Current density, Voltage (currents.js)
   const is3d = S.view === "3d" || S.view === "h";
   if (!is3d) $$(".rangectl").forEach((e) => e.classList.toggle("hidden", e.id === "cuRange"));
   $("#mapWrap").classList.toggle("hidden", is3d); $("#r3dWrap").classList.toggle("hidden", !is3d);
+  $("#lgLegend").classList.toggle("hidden", is3d);
   $("#r3dCtl").classList.toggle("hidden", !is3d);
+  const diff = S.diffMaps && S.view !== "slice" && S.view !== "3d" && S.diffMaps[S.view];
+  $("#r3dPaletteControl").classList.toggle("hidden", S.view === "h" || !!diff);
   if (is3d) { $("#sliceCtl").classList.add("hidden"); return load3dResult(); }
   const q = { project: S.path, case: name, kind: S.view };
   if (S.view === "slice") {
     const f = fpByRef($("#sliceSrc").value);
     if (!f) return;
     const [, , cx, cy] = boxDims(f.box);
-    q.kind = "slice"; q.axis = S.sliceAx; q.pos = S.sliceAx === "x" ? cy : cx;
+    const off = parseFloat($("#sliceOffset").value) || 0;
+    q.kind = "slice"; q.axis = S.sliceAx;
+    q.pos = (S.sliceAx === "x" ? cy : cx) + off;
   }
   $("#sliceCtl").classList.toggle("hidden", S.view !== "slice");
-  try { S.viewData = await api("view", undefined, q); } catch (e) { alert(e.message); return; }
-  drawMap();
+  $("#sliceZScaleCtl").classList.toggle("hidden", S.view !== "slice");
+  let data;
+  try { data = await api("view", undefined, q); } catch (e) { if (request === S.viewRequest) alert(e.message); return; }
+  if (request !== S.viewRequest || S.view === "3d" || S.view === "h") return;
+  S.viewData = data;
+  // The result panel may just have become visible. Wait until the browser has
+  // applied its new dimensions before sizing and painting the canvas.
+  requestAnimationFrame(() => { if (request === S.viewRequest) drawMap(); });
 }
 
-// colour map (inferno-like)
-const CMAP = [[0, 0, 4], [40, 11, 84], [101, 21, 110], [159, 42, 99], [212, 72, 66], [245, 125, 21], [250, 193, 39], [252, 255, 164]];
-function cmap(t) {
-  t = Math.max(0, Math.min(1, t)) * (CMAP.length - 1);
-  const i = Math.min(CMAP.length - 2, Math.floor(t)), f = t - i, a = CMAP[i], b = CMAP[i + 1];
-  return `rgb(${Math.round(a[0] + (b[0] - a[0]) * f)},${Math.round(a[1] + (b[1] - a[1]) * f)},${Math.round(a[2] + (b[2] - a[2]) * f)})`;
-}
+function cmap(t) { return `rgb(${S.V3.temperatureColor(t, S.tempPalette).map(Math.round).join(",")})`; }
 function drawMap() {
   if (cuView()) return cuDrawMap();
   // Analysis > Compare cases: the difference map replaces the temperatures (top / bottom)
@@ -2935,6 +2994,11 @@ function drawMap() {
   const T = v.T.flat ? v.T.flat() : v.T;
   let lo = Infinity, hi = -Infinity;
   for (const t of T) { if (t === null) continue; if (t < lo) lo = t; if (t > hi) hi = t; }
+  // Empty slices have no samples; use the finite case limits in their legend.
+  if (!Number.isFinite(lo) || !Number.isFinite(hi)) {
+    lo = Number.isFinite(+v.T_min) ? +v.T_min : 0;
+    hi = Number.isFinite(+v.T_max) ? +v.T_max : lo + 1;
+  }
   if (hi - lo < 1e-9) hi = lo + 1e-9;
   let cmapUsed = cmap;
   if (diff) {                    // diverging, centred on 0
@@ -2945,6 +3009,15 @@ function drawMap() {
   } else [lo, hi] = colourRange(lo, hi);
   $("#lgUnit").textContent = diff ? `K (${AN.compare.other} − ${AN.compare.case})` : "°C";
   $("#lgBar").style.background = `linear-gradient(90deg, ${[0, .14, .29, .43, .57, .71, .86, 1].map(cmapUsed).join(",")})`;
+  if (S.view === "slice" && !v.polys.length) {
+    S.mapXf = null;
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--muted");
+    ctx.font = `${0.95 * remPx() * dpr}px system-ui`;
+    ctx.textAlign = "center";
+    ctx.fillText("No solved material intersects this plane", cv.width / 2, cv.height / 2);
+    ctx.textAlign = "start";
+    return;
+  }
   // geometry bounds
   let xs = [], ys = [];
   let polys;
@@ -2992,7 +3065,8 @@ function drawMap() {
   } else {
     ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--muted");
     ctx.font = `${0.8 * remPx() * dpr}px system-ui`;
-    ctx.fillText(`section ${S.sliceAx === "x" ? "along x at y" : "along y at x"} = ${fmt(v.pos, 2)} mm · vertical scale ×${fmt(zs, 1)}`, pad, cv.height - 6 * dpr);
+    ctx.fillText(`section ${S.sliceAx === "x" ? "along x at y" : "along y at x"} = ${fmt(v.pos, 2)} mm · vertical scale ×${fmt(zs, 1)}`,
+      pad, cv.height - 6 * dpr);
   }
   if (typeof anaOverlay === "function") anaOverlay(ctx, S.mapXf);
 }
@@ -3138,6 +3212,29 @@ function wire() {
   $$("#mpAx button").forEach((b) => (b.onclick = () => { S.mpAx = b.dataset.ax; $$("#mpAx button").forEach((x) => x.classList.toggle("on", x === b)); loadMeshPreview(); }));
   $("#mpSrc").onchange = loadMeshPreview;
   $("#r3dZ").addEventListener("change", () => load3dResult());
+  try {
+    const savedPalette = localStorage.getItem("kt_results_temp_palette");
+    if (["inferno", "viridis", "plasma", "turbo", "blue-white-red"].includes(savedPalette)) S.tempPalette = savedPalette;
+  } catch (e) { /* storage blocked */ }
+  $("#r3dPalette").value = S.tempPalette;
+  $("#r3dPalette").addEventListener("change", (e) => {
+    S.tempPalette = e.target.value;
+    try { localStorage.setItem("kt_results_temp_palette", S.tempPalette); } catch (err) { /* storage blocked */ }
+    if (!["3d", "h"].includes(S.view)) { drawMap(); return; }
+    const g = viewers.v3d7?._group;
+    if (g && g.userData.head.field !== "h") {
+      g.userData.recolor(g.userData.lo, g.userData.hi, S.tempPalette);
+      g.children.filter((c) => c.userData.airSlice).forEach((c) => c.userData.recolor(g.userData.lo, g.userData.hi, S.tempPalette));
+      const airBar = document.querySelector('.v3d-cbar[data-k="air"]');
+      if (airBar && airBar.dataset.title === "air °C") {
+        const lo = +airBar.dataset.lo, hi = +airBar.dataset.hi;
+        colorBar("air", { lo, hi, n: 5, paint: (t) => `rgb(${S.V3.temperatureColor(t, S.tempPalette).map(Math.round).join(",")})`, title: "air °C", tip: "air temperature, its own scale" });
+      }
+      mainBar3d();
+      $("#lgBar").style.background = `linear-gradient(90deg, ${[0, .14, .29, .43, .57, .71, .86, 1].map((t) => `rgb(${S.V3.temperatureColor(t, S.tempPalette).map(Math.round).join(",")})`).join(",")})`;
+      viewers.v3d7.render();
+    }
+  });
   $("#r3dTop").onclick = () => viewers.v3d7?.top();
   $("#r3dBottom").onclick = () => viewers.v3d7?.bottom();
   $("#r3dIso").onclick = () => load3dResult(true);
@@ -3244,12 +3341,23 @@ function wire() {
   $$("#viewSeg button").forEach((b) => (b.onclick = () => { S.view = b.dataset.view; S.viewUser = true; $$("#viewSeg button").forEach((x) => x.classList.toggle("on", x === b)); loadView(); }));
   $$("#sliceAx button").forEach((b) => (b.onclick = () => { S.sliceAx = b.dataset.ax; $$("#sliceAx button").forEach((x) => x.classList.toggle("on", x === b)); loadView(); }));
   $("#sliceSrc").onchange = loadView;
-  $("#zScale").onchange = drawMap;
+  $("#sliceOffset").onchange = loadView;
+  $("#zScale").onchange = (e) => {
+    const n = parseFloat(e.target.value);
+    if (e.target.value.trim() && (!Number.isFinite(n) || n <= 0)) e.target.value = "";
+    drawMap();
+  };
   $("#map").addEventListener("mousemove", mapHover);
   $("#map").addEventListener("mouseleave", () => $("#mapTip").classList.add("hidden"));
   window.addEventListener("resize", () => { if (S.step === 7) drawMap(); });
-  let mapW = 0;
-  new ResizeObserver(() => { const w = $("#mapWrap").clientWidth; if (S.step === 7 && w && w !== mapW) { mapW = w; drawMap(); } }).observe($("#mapWrap"));
+  let mapSize = "";
+  new ResizeObserver(() => {
+    const wrap = $("#mapWrap"), size = `${wrap.clientWidth}x${wrap.clientHeight}`;
+    if (S.step === 7 && wrap.clientWidth && wrap.clientHeight && size !== mapSize) {
+      mapSize = size;
+      requestAnimationFrame(drawMap);
+    }
+  }).observe($("#mapWrap"));
 }
 
 wire();

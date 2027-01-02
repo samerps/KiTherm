@@ -9,9 +9,9 @@ dispatched through a small backend:
                   writes it in place (unified memory, no copies); dispatches
                   are queued into one command buffer and only committed when
                   the host needs a value (the coarse solve, a residual check).
-    ShimBackend   the same MSL compiled as C++ on the CPU (kitherm.voxel.msl_host),
-                  for the tests on machines without a GPU. Not a solve path:
-                  backend() only returns it when KITHERM_VOXEL_BACKEND=shim.
+    CudaBackend   NVIDIA GPUs through CuPy/NVRTC, for board and airflow kernels.
+    OpenCLBackend GPU kernels through PyOpenCL.
+    ShimBackend   native C++ kernels for tests only.
 
 The CG scalars (r.z, p.Ap, alpha, beta) never leave the device: they live in
 a small buffer and tiny one-thread kernels update them, so a CG iteration
@@ -34,7 +34,7 @@ T_DOT = 4096                       # threads in a dot product's first pass
 
 # ------------------------------------------------------------------ backends
 class ShimBackend:
-    """The kernels compiled for the CPU (tests only). Buffers are NumPy arrays."""
+    """The CPU kernel implementation. Buffers are NumPy arrays."""
     name = "shim"
 
     def __init__(self):
@@ -65,6 +65,12 @@ class ShimBackend:
 
     def sync(self):
         self.n_sync += 1
+
+    def to_host(self, buf):
+        return np.asarray(buf).copy()
+
+    def put(self, buf, value):
+        self.view(buf)[...] = value
 
 
 class MetalBackend:
@@ -112,38 +118,132 @@ class MetalBackend:
         self.M.sync()
         self.n_sync += 1
 
+    def to_host(self, buf):
+        return self.view(buf).copy()
+
+    def put(self, buf, value):
+        self.view(buf)[...] = value
+
+
+class CudaBackend:
+    """NVIDIA CUDA backend for the voxel board and airflow MSL kernels."""
+    name = "cuda"
+
+    def __init__(self):
+        from .cuda import Cuda
+        try:
+            self.M = Cuda()
+            self.pipes = self.M.compile(MSL_ALL)
+        except Exception as e:
+            raise RuntimeError(str(e)) from None
+        self.device_name = self.M.name
+        self.working_set = self.M.working_set
+        self.loaded = set()
+        self.n_dispatch = 0
+        self.n_sync = 0
+
+    def load(self, src):
+        """Compile an additional MSL kernel module once (e.g. the airflow kernels)."""
+        if src not in self.loaded:
+            self.pipes.update(self.M.compile(src))
+            self.loaded.add(src)
+
+    def buffer(self, shape, dtype=np.float32):
+        return self.M.buffer(shape, dtype)
+
+    def view(self, buf):
+        return buf
+
+    def dispatch(self, name, args, threads):
+        self.M.dispatch(self.pipes[name], args, threads)
+        self.n_dispatch += 1
+
+    def sync(self):
+        self.M.sync()
+        self.n_sync += 1
+
+    def to_host(self, buf):
+        return self.M.cp.asnumpy(buf)
+
+    def put(self, buf, value):
+        value = np.asarray(value, dtype=buf.dtype)
+        if value.ndim == 0:
+            buf.fill(value.item())
+        else:
+            buf.set(value)
+
+
+class OpenCLBackend(CudaBackend):
+    """Portable CPU and GPU kernels through PyOpenCL."""
+    name = "opencl"
+
+    def __init__(self, device=None):
+        from .opencl import OpenCL
+        self.M = OpenCL(device)
+        self.pipes = self.M.compile(MSL_ALL)
+        self.device_name = self.M.name
+        self.device_type = self.M.device_type
+        self.working_set = self.M.working_set
+        self.loaded = set()
+        self.n_dispatch = self.n_sync = 0
+
+    def view(self, buf):
+        return buf.get()
+
+    def to_host(self, buf):
+        return buf.get()
+
 
 def make_backend(name="metal"):
-    return MetalBackend() if name == "metal" else ShimBackend()
+    return {"metal": MetalBackend, "cuda": CudaBackend, "opencl": OpenCLBackend, "shim": ShimBackend}[name]()
 
 
 _BACKENDS = {}
 
 
-def backend(name=None):
-    """The GPU backend, created once per process (compiling the kernels takes a
-    moment). name: "metal" (default) or "shim" (tests only); the environment
+def backend(name=None, opencl_device=None):
+    """The selected backend, created once per process (compiling the kernels takes a
+    moment). name: "metal", "cuda", "opencl", or "shim" (tests only); the environment
     variable KITHERM_VOXEL_BACKEND overrides the default. Raises
     VoxelUnavailable with what to do when the GPU cannot be used."""
     import os
     import platform
     from . import VoxelUnavailable
-    name = name or os.environ.get("KITHERM_VOXEL_BACKEND") or "metal"
-    if name in _BACKENDS:
-        return _BACKENDS[name]
+    default = "metal" if platform.system() == "Darwin" else "cuda"
+    name = (name or "auto").lower()
+    if name == "auto":
+        name = (os.environ.get("KITHERM_VOXEL_BACKEND") or default).lower()
+        if name == "auto":
+            name = default
+    selection = opencl_device
+    if selection in (None, "auto"):
+        selection = os.environ.get("KITHERM_OPENCL_DEVICE", "auto")
+    key = (name, str(selection)) if name == "opencl" else name
+    if key in _BACKENDS:
+        return _BACKENDS[key]
     if name == "shim":
         B = ShimBackend()
+    elif name == "opencl":
+        try:
+            B = OpenCLBackend(selection)
+        except Exception as e:
+            raise VoxelUnavailable(f"The OpenCL device could not be used: {e}") from None
+    elif name == "cuda":
+        try:
+            B = CudaBackend()
+        except RuntimeError as e:
+            raise VoxelUnavailable(f"The CUDA GPU could not be used: {e}") from None
     elif name == "metal":
         if platform.system() != "Darwin":
-            raise VoxelUnavailable("The voxel method runs on the GPU, and only Apple GPUs (Metal) are supported "
-                                   "so far (CUDA is planned). Use the mesh method on this computer.")
+            raise VoxelUnavailable("The voxel method needs an Apple GPU (Metal) or NVIDIA GPU (CUDA). "
+                                   "Use the mesh method on this computer.")
         try:
             B = MetalBackend()
         except RuntimeError as e:
             raise VoxelUnavailable(f"The Metal GPU could not be used: {e}") from None
     else:
-        raise ValueError(f"unknown voxel backend {name!r} (metal or shim)")
-    _BACKENDS[name] = B
+        raise ValueError(f"unknown voxel backend {name!r} (auto, opencl, metal, cuda or shim)")
+    _BACKENDS[key] = B
     return B
 
 
@@ -156,7 +256,7 @@ class _Lev:
 
         def put(a):
             buf = B.buffer(a.shape)
-            B.view(buf)[...] = a
+            B.put(buf, np.asarray(a, dtype=np.float32))
             return buf
         self.diag, self.Gx, self.Gy, self.Gz = put(op.diag), put(op.Gx), put(op.Gy), put(op.Gz)
         self.m, self.cp = put(L.zl.m), put(L.zl.cp)
@@ -174,7 +274,7 @@ class NativeGMG:
         self.levels = [_Lev(B, L) for L in self.host.levels]
         self.omega, self.pre, self.post = self.host.omega, self.host.pre, self.host.post
         self._dims = {}
-        w = B.buffer((1,)); B.view(w)[0] = self.omega; self.wbuf = w
+        w = B.buffer((1,)); B.put(w, [self.omega]); self.wbuf = w
         n0 = self.levels[0].n
         self.p, self.z, self.ap, self.xs, self.rs, self.bs = (B.buffer(self.levels[0].shape) for _ in range(6))
         self.part = B.buffer((T_DOT,))
@@ -187,7 +287,7 @@ class NativeGMG:
         buf = self._dims.get(key)
         if buf is None:
             buf = self.B.buffer((len(key),), np.int32)
-            self.B.view(buf)[...] = key
+            self.B.put(buf, key)
             self._dims[key] = buf
         return buf
 
@@ -204,10 +304,10 @@ class NativeGMG:
         nz, ny, nx = L.shape
         if lev == len(self.levels) - 1:                      # coarsest: direct, on the host
             B.sync()
-            bb = B.view(b).astype(np.float64).ravel()
+            bb = B.to_host(b).astype(np.float64).ravel()
             xc = np.zeros(bb.size)
             xc[self.host.cidx] = self.host.coarse.solve(bb[self.host.cidx])
-            B.view(out)[...] = xc.reshape(L.shape)
+            B.put(out, xc.astype(np.float32).reshape(L.shape))
             return
         B.dispatch("fill0", [out, self.d(L.n)], L.n)
         for _ in range(self.pre):
@@ -234,8 +334,8 @@ class NativeGMG:
         bn = float(np.linalg.norm(b_host.astype(np.float64)))
         if bn == 0.0:
             return np.zeros(L.shape, np.float32), 0, 0.0
-        B.view(self.bs)[...] = b_host
-        B.view(self.rs)[...] = b_host
+        B.put(self.bs, b_host)
+        B.put(self.rs, b_host)
         dn = self.d(n)
         B.dispatch("fill0", [self.xs, dn], n)
         self.vcycle(self.rs, self.z)
@@ -258,7 +358,7 @@ class NativeGMG:
             B.dispatch("cg_beta", [self.scal], 1)
             B.dispatch("cg_p", [self.p, self.z, self.scal, dn], n)
         B.sync()
-        return B.view(self.xs).copy(), it, rel
+        return B.to_host(self.xs), it, rel
 
 
 def solve_refined_native(op, b, backend=None, tol=1e-9, inner_tol=1e-4, max_outer=10, x0=None, log=None, gmg=None,

@@ -6,6 +6,51 @@ import numpy as np
 import pytest
 
 
+@pytest.fixture
+def multi_die_part(monkeypatch):
+    from types import SimpleNamespace
+    from kitherm import parts3d as X
+    from kitherm.voxel import partgrid as PG
+
+    ids = [("s1", None), ("die2_region_r1", "die_region"), ("die2", "die"),
+           ("die1", "die"), ("die1_attach", "attach"), ("substrate", "substrate")]
+    info = dict(ok=True, model={}, rows=[dict(id=i, added=a) for i, a in ids])
+    meshes = {}
+    for n, (ident, _) in enumerate(ids):
+        tri = _box(n, n + 0.5, 0, 0.5, 0, 0.5)
+        meshes[ident] = (tri.reshape(-1, 3), np.arange(tri.size // 3).reshape(-1, 3))
+    monkeypatch.setattr(X, 'part_info', lambda *a, **kw: info)
+    monkeypatch.setattr(X, '_row_meshes', lambda i: meshes)
+    monkeypatch.setattr(X, 'placement', lambda *a: np.eye(4)[:3].ravel())
+    monkeypatch.setattr(X, 'board_placement', lambda *a: None)
+    monkeypatch.setattr(X, 'pad_contacts', lambda *a: [])
+    board = SimpleNamespace(footprint=lambda ref: SimpleNamespace(side='top', pads=[]))
+    src = dict(ref='U1', attach={}, body_model=dict(solids=[
+        dict(id=i, name=i, k=130, role='source' if a in ('die', 'die_region') else 'conductor',
+             power=0.7 if a in ('die', 'die_region') else 0) for i, a in ids]))
+    return PG, board, src, meshes
+
+
+def test_read_multi_die_part_preserves_sources_and_refines_regions(multi_die_part):
+    PG, board, src, meshes = multi_die_part
+    p = PG.read_part({}, board, src, 0, 0, 0)
+    assert [s['id'] for s in p['solids']] == [
+        's1', 'substrate', 'die1_attach', 'die2', 'die1', 'die2_region_r1']
+    assert sum(s['power'] for s in p['solids']) == pytest.approx(2.1)
+    for ident in ('die1', 'die2', 'die2_region_r1'):
+        for ax in (0, 1):
+            points = meshes[ident][0][:, ax] * 1e-3
+            assert points.min() in p['lines'][ax]
+            assert points.max() in p['lines'][ax]
+
+
+def test_missing_part_solid_reports_ref_and_id(multi_die_part):
+    PG, board, src, meshes = multi_die_part
+    del meshes['die1']
+    with pytest.raises(ValueError, match='U1: configured solids.*die1'):
+        PG.read_part({}, board, src, 0, 0, 0)
+
+
 def _box(x0, x1, y0, y1, z0, z1):
     """A closed triangle surface of a box (m)."""
     v = np.array([[x, y, z] for z in (z0, z1) for y in (y0, y1) for x in (x0, x1)], float)

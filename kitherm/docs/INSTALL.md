@@ -4,7 +4,8 @@ KiTherm reads your `.kicad_pcb` file, builds a 3D mesh with **Gmsh**
 and solves it with its built-in solver (**SciPy + SPARTA**), or with
 **Elmer FEM** if you prefer. On an Apple Silicon Mac it can also put the
 board on a voxel grid and solve it on the GPU (the voxel method), with
-nothing more to install. You need:
+nothing more to install. Voxel board and airflow solves also support NVIDIA
+GPUs through CUDA and CuPy, and CPUs or supported GPUs through OpenCL. You need:
 
 | Tool | What for | Required |
 |---|---|---|
@@ -17,11 +18,66 @@ nothing more to install. You need:
 | KiCad 3D model libraries | part sizes and STEP part models | recommended |
 | zstandard (Python) | 3D models embedded in a board file (built into Python 3.14+; without it those parts keep their estimated size) | optional |
 | Blender 5 | the GPU mesh viewer | optional |
-| An Apple Silicon Mac (Metal, part of macOS) | the voxel method, solved on the GPU (Board step › Method; other computers use the mesh method) | optional, nothing to install |
+| An Apple Silicon Mac (Metal, part of macOS) | voxel solves on the GPU, including board and air | optional, nothing to install |
+| An NVIDIA GPU with a CUDA 13 compatible driver | voxel board and airflow solves through CuPy (install the `voxel-cuda` extra below) | optional |
+| A CPU OpenCL runtime or GPU OpenCL driver | voxel board and airflow solves through PyOpenCL (install the `voxel-opencl` extra below) | optional |
 
 Section 1 installs KiTherm, using what is already on your computer; the
 later sections add the optional tools, and the last shows how to check that
 everything is found.
+
+**NVIDIA GPU (voxel board and airflow solves).** From a KiTherm source checkout,
+first change to the folder that contains KiTherm's `pyproject.toml` (not the
+folder containing your thermal project), then install the CUDA extra into the
+Python environment you use to launch KiTherm. For example:
+
+```powershell
+Set-Location C:\GitHub\KiTherm
+python -m pip install -e ".[voxel-cuda]"
+```
+
+Replace `C:\GitHub\KiTherm` with the location of your KiTherm checkout. You
+can then launch KiTherm from any folder, including the folder containing your
+board or thermal project.
+
+The extra installs CuPy and its CUDA 13 runtime components. You still need a
+working NVIDIA driver. Start KiTherm from that same environment; on Windows
+and Linux it selects CUDA automatically when available. Choose *Board › Method
+› Voxel Grid (Metal/CUDA)* for a CUDA solve. To check the device KiTherm sees,
+run:
+
+```powershell
+python -c "from kitherm.voxel import gpu_info; print(gpu_info())"
+```
+
+The output should report `available: True`, your NVIDIA GPU name, and
+`backend: cuda`.
+
+**OpenCL (CPU or GPU, board and airflow solves).** From the source checkout's
+folder containing `pyproject.toml`, install into the Python environment
+that launches KiTherm:
+
+```powershell
+python -m pip install -e ".[voxel-opencl]"
+```
+
+The extra installs PyOpenCL, which also needs an OpenCL implementation for
+the device. A GPU's OpenCL driver does not provide CPU execution: install
+a CPU runtime such as PoCL to use the CPU. Restart KiTherm after installing
+or changing the runtime; on Windows, open a new terminal if PATH or runtime
+environment variables changed.
+
+Choose *Board › Method › Voxel Grid (OpenCL)*, then select the CPU or GPU
+in **OpenCL device**. Automatic prefers a supported GPU (including NVIDIA), then a CPU. An NVIDIA GPU can continue to use *Voxel Grid (Metal/CUDA)* with CUDA.
+The Solve step displays the selected device. The `gpu_info()` command above
+reports `opencl_available`, `opencl_devices` and the automatic device choice.
+Grid generation and solver setup use the CPU for every backend; OpenCL
+solver iterations run on the selected device.
+
+If the `kitherm` launcher and `python -m kitherm` show different devices,
+check *Settings › Tool locations* and `kitherm env`: they may be running
+different Python installations. Installing an extra in one environment
+does not install it in the other.
 
 ## 1. KiTherm
 
@@ -384,7 +440,16 @@ python -m pip install psutil
 | *Python 3.9.6, numpy missing* (macOS) | The tool was started with macOS's built-in `/usr/bin/python3` (Python 3.9.6, older than the 3.10 KiTherm needs): `/usr/bin` came before `/opt/homebrew/bin` in PATH (a terminal opened before Homebrew's setup ran, e.g. an old VS Code terminal). The tool now switches to Homebrew's Python by itself when it has numpy. Check with `which -a python3`; open a new terminal, or start it with `/opt/homebrew/bin/python3 -m kitherm`. |
 | *Gmsh not found* | Install Gmsh for the Python you start the tool with (section 1), or set the Gmsh folder in Tool locations. A Homebrew Gmsh is found under `/opt/homebrew` or `/usr/local`. |
 | *Elmer not found* | Set the Elmer `bin` folder in Tool locations, or put `ElmerSolver` on the PATH and restart the app. |
+| *CUDA GPU not available for a voxel solve* | Install KiTherm with `python -m pip install -e ".[voxel-cuda]"` in the same Python environment that starts KiTherm, then check `python -c "from kitherm.voxel import gpu_info; print(gpu_info())"`. Update the NVIDIA driver if CuPy reports that it cannot use the CUDA device. |
 | Embedded 3D models are not read | Install `zstandard` (`python3 -m pip install zstandard`); without it those parts keep their estimated size. |
 | A 3D model is not found | Check the path variable in Tool locations › 3D model folders, or pick the STEP file in the Part models step. |
 
 More help, and how each step works, is in the README.
+
+OpenCL Voxel (CPU or supported GPU, including NVIDIA): install `python -m pip install -e ".[voxel-opencl]"`,
+then install a runtime for the target device. GPU OpenCL support comes from the
+vendor's graphics driver; CPU execution requires a CPU OpenCL runtime that supports
+your processor and OS. PyOpenCL alone does not provide a runtime. See
+[PyOpenCL installation](https://documen.tician.de/pyopencl/misc.html) for runtime
+options. Select **Voxel Grid (OpenCL)** under Board > Method and choose the device.
+Use **Voxel Grid (Metal/CUDA)** for the existing NVIDIA CUDA path.

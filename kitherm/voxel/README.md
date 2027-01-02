@@ -6,18 +6,25 @@ phase 2 of the plan ("Plan: adding the voxel solver alongside the mesh
 solver", Dec 2026): what is here, how it fits together, how to run it on a
 Mac, and what each next phase starts from.
 
-## Decisions it follows (Sam, Dec 2026)
+## Decisions it follows
 
 - The voxel method sits **alongside** the mesh method; each project picks
   one (`"method": "voxel"`), existing projects stay on the mesh method.
-- **GPU only**: Metal now, CUDA later (through CuPy). **No PyTorch**, and
-  **no CPU solve path**. The C++ shim (`msl_host.py`) exists only so tests
-  can run the same kernels on machines without a GPU.
+- Metal and CUDA (through CuPy) for GPUs; OpenCL for CPUs and GPUs.
+  **No PyTorch**. The C++ shim (`msl_host.py`) is retained for kernel tests.
+  Production CPU solves use the OpenCL runtime.
 - Offered in *Board › Method* for every project since 0.4.0 (it was behind
   *Settings › Experimental* until the measured-board checks,
   `case_studies/voxel_studies`).
 - A feature the voxel method cannot do stops the run with a message; it is
   never simplified quietly (`__init__.unsupported`, `__init__.notes`).
+
+CUDA is selected with `KITHERM_VOXEL_BACKEND=cuda`. It requires an NVIDIA
+GPU, a compatible CUDA driver, and CuPy (install the `voxel-cuda` project
+extra in a source checkout). Board, airflow, and coupled energy kernels
+compile on first use through NVRTC. Airflow uses host-side setup for the
+grid and energy coefficients, while flow and energy iterations run on the
+GPU.
 
 ## Module layout
 
@@ -241,3 +248,47 @@ case_studies/voxel_gpu/test_study.py` (needs PyTorch and pyamg).
 - A case solved with the grid check keeps its finer grid in case.json; the
   studies read the grid from there (`studies.case_grid`), so they solve on
   the grid the case was solved on.
+
+## OpenCL CPU and GPU backend
+
+Install `python -m pip install -e ".[voxel-opencl]"`, plus an OpenCL 1.2 runtime
+with a compiler for the target device. PyOpenCL does not include that runtime.
+For Intel/AMD GPUs, install their OpenCL-capable graphics driver. For a CPU,
+install a CPU OpenCL runtime that supports the processor and operating system
+(for example Intel's CPU runtime for supported Intel processors, or PoCL where
+available). A graphics driver alone does not necessarily expose the CPU.
+
+Choose **Voxel Grid (OpenCL)** in Board > Method, then pick the CPU or GPU from
+the **OpenCL device** dropdown. Automatic prefers any supported GPU (including NVIDIA), then a CPU.
+Among GPUs, the first device in runtime enumeration order is used. The existing **Voxel Grid (Metal/CUDA)** option continues to
+use CUDA on NVIDIA and Metal on macOS.
+
+For scripted runs, set `voxel.backend` to `"opencl"` and optionally
+`voxel.opencl_device` to the integer device index listed by
+`gpu_info()["opencl_devices"]`. Without a project device selection,
+`KITHERM_OPENCL_DEVICE` supplies the index (default `auto`).
+Indices refer to the current runtime enumeration; reselect after changing runtimes.
+Board and airflow kernels use the same equations as CUDA and Metal. Grid creation,
+multigrid setup and double-precision defect correction still run on the host.
+Existing projects with `voxel.backend: cpu` must select OpenCL before solving.
+
+Validated on Windows with an NVIDIA GeForce RTX 3070 (8 GB), driver 617.42,
+Python 3.14 and PyOpenCL 2026.1.5. Checks cover conduction with inactive cells
+against a direct solve, channel flow against the parabolic profile, and coupled
+heat transport against a direct solve and energy balance. A 56,700-cell buck
+DC-DC board with natural convection and radiation gave 89.078508 C on both
+OpenCL and CUDA (maximum-temperature difference below 1e-8 C). This validates
+the implementation on NVIDIA. The same OpenCL regression checks also pass on
+this Windows PC's AMD CPU through PoCL 7.2, including conduction, channel flow
+and coupled heat transport. A user-run project also runs successfully on the
+CPU. AMD GPUs and Intel CPUs/GPUs still need testing on physical hardware; the NVIDIA
+timings and temperature comparison above are not CPU performance measurements.
+
+To run the OpenCL regression checks in PowerShell:
+
+```powershell
+$env:KITHERM_TEST_OPENCL = "1"
+# Optional: explicitly select the CPU's index from gpu_info()["opencl_devices"].
+# $env:KITHERM_OPENCL_DEVICE = "0"
+python -m pytest tests/test_voxel_opencl.py -q
+```

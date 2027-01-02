@@ -46,7 +46,8 @@ def run(proj: dict, case: str | None = None, passes: int | None = None, log=prin
     base = S.settings(proj)
     if solver is None or isinstance(solver, str):
         from .native import backend
-        solver = backend(solver)
+        solver = backend(solver if isinstance(solver, str) else (proj.get("voxel") or {}).get("backend", "auto"),
+                         opencl_device=(proj.get("voxel") or {}).get("opencl_device"))
     history: list[dict] = []
     converged, stopped = False, None
     out = None
@@ -152,7 +153,8 @@ def check(proj: dict, case: str | None = None, factors=CHECK_FACTORS, tol_pct=CH
     auto = base.get("auto")
     if solver is None or isinstance(solver, str):
         from .native import backend
-        solver = backend(solver)
+        solver = backend(solver if isinstance(solver, str) else (proj.get("voxel") or {}).get("backend", "auto"),
+                         opencl_device=(proj.get("voxel") or {}).get("opencl_device"))
     a, b = factors
     rows = {}
     for f in (a, b, 1.0):

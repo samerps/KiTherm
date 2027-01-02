@@ -115,7 +115,8 @@ class Units:
                            for b in proj.get("boundaries", []))
         if solver is None or isinstance(solver, str):
             from .native import backend
-            solver = backend(solver)
+            solver = backend(solver if isinstance(solver, str) else (proj.get("voxel") or {}).get("backend", "auto"),
+                         opencl_device=(proj.get("voxel") or {}).get("opencl_device"))
         self.solver = solver
         log("voxel: the case linearised at its temperatures (natural h frozen, radiation h frozen per face)")
         copper_W = read_load(self.base.dir, self.base.Tc.size)

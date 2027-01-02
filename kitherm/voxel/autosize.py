@@ -243,10 +243,13 @@ def gpu_cells(proj: dict | None = None) -> tuple[float, str]:
         gi = gpu_info()
     except Exception:              # noqa: BLE001
         gi = {}
-    ws = gi.get("working_set_bytes")
+    ws = gi.get("opencl_working_set_bytes" if v.get("backend") == "opencl" else "working_set_bytes")
+    if v.get("backend") == "opencl" and v.get("opencl_device", "auto") != "auto":
+        ws = next((d["working_set_bytes"] for d in gi.get("opencl_devices", [])
+                   if d["index"] == v["opencl_device"]), 0)
     if ws:
         n = MEMORY_SHARE * ws / BYTES_PER_CELL
-        return n, f"{MEMORY_SHARE:.0%} of the GPU's {ws / 2**30:.1f} GB working set at {BYTES_PER_CELL} bytes a cell"
+        return n, f"{MEMORY_SHARE:.0%} of the device's {ws / 2**30:.1f} GB working set at {BYTES_PER_CELL} bytes a cell"
     mem = _ram_bytes()
     n = MEMORY_SHARE * mem / BYTES_PER_CELL
     return n, f"{MEMORY_SHARE:.0%} of this computer's {mem / 2**30:.0f} GB at {BYTES_PER_CELL} bytes a cell"

@@ -62,6 +62,11 @@ def read_part(proj, board, src, cx, cy, z_top):
     ta = max(0.0, float(src["attach"].get("t", 0.0)))
     T = np.array(X.placement(fp, info["model"], cx, cy, z_top, ta)).reshape(3, 4)
     mesh = X._row_meshes(info)
+    missing = [w["id"] for w in bm["solids"]
+               if w.get("role") in ("source", "conductor") and w["id"] not in mesh]
+    if missing:
+        raise ValueError(f"{src['ref']}: configured solids are missing from its 3D model: {', '.join(missing)}; "
+                         "reinspect the part model and review its power/material settings")
     solids = []
     for w in bm["solids"]:
         if w.get("role") not in ("source", "conductor"):
@@ -70,10 +75,14 @@ def read_part(proj, board, src, cx, cy, z_top):
         q = (p @ T[:, :3].T + T[:, 3]) * 1e-3
         solids.append(dict(id=w["id"], name=w["name"], k=float(w["k"]), tri=q[t],
                            power=float(w.get("power") or 0) if w["role"] == "source" else 0.0))
-    # overlap order: the STEP file's order (the mesh method's fragment: later
-    # solids win), the added die and its attach last (cut out of the others)
+    # Keep inserted thermal geometry after the STEP solids, with heat regions
+    # after their parent dies. Metadata supports both legacy and multi-die IDs.
     order = {r["id"]: n for n, r in enumerate(info["rows"])}
-    solids.sort(key=lambda sd: (sd["id"] in ("die_attach", "die"), sd["id"] == "die", order.get(sd["id"], 1 << 20)))
+    added = {r["id"]: r.get("added") for r in info["rows"]}
+    priority = {"substrate": 1, "attach": 2, "die": 3, "die_region": 4}
+    solids.sort(key=lambda sd: (priority.get(added.get(sd["id"]),
+                                            3 if sd["id"] == "die" else 2 if sd["id"] == "die_attach" else 0),
+                                order[sd["id"]]))
     side = fp.side
     sgn = 1 if side == "top" else -1
     base = z_top * 1e-3 if side == "top" else 0.0
@@ -112,12 +121,12 @@ def read_part(proj, board, src, cx, cy, z_top):
             solder.append((q, h * 1e-3))
     levels = sorted({z for s in solids for z in flat_levels(s["tri"])} | {base + sgn * h for _, h in solder})
     ext = np.concatenate([s["tri"].reshape(-1, 3) for s in solids])
-    die = next((s for s in solids if s["id"] == "die"), None)
+    dies = [s for s in solids if added.get(s["id"]) in ("die", "die_region") or s["id"] == "die"]
     box = (ext.min(0), ext.max(0))
     lines = ([], [])
     for ax in (0, 1):
         lines[ax].extend([box[0][ax], box[1][ax]])
-        if die is not None:
+        for die in dies:
             lines[ax].extend([die["tri"][..., ax].min(), die["tri"][..., ax].max()])
     return dict(ref=src["ref"], side=side, solids=solids, solder=solder, ks=float(src["attach"].get("k", 58)), levels=levels,
                 box=box, lines=lines)

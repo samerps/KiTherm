@@ -31,6 +31,8 @@ def _project(tmp_path, boundaries=None, geometry=None, materials=None):
     d = json.loads(pp.read_text())
     d.update(method="voxel", voxel={"cell_mm": 1.0, "dz_part_mm": 0.5})
     d["geometry"]["copper_source"] = "builtin"
+    # These cases test fixed grids, independent of the example's grid check.
+    d.setdefault("solver", {}).setdefault("adapt", {})["enabled"] = False
     d["geometry"].update(geometry or {})
     d["materials"].update(materials or {})
     if boundaries is not None:

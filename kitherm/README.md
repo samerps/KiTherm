@@ -38,7 +38,9 @@ has the details.
 | Gmsh | meshing | yours (Homebrew, apt, conda, the Gmsh SDK, any Python), else fetched by KiTherm (`kitherm setup`) |
 | SPARTA (AGPL-3.0) | the fast sparse solver behind the default solver | yours (any Python), else fetched by KiTherm; without it, SciPy's direct solver |
 | Elmer FEM (`ElmerSolver`), optional | the other solver (Solve › Solver › Elmer) | <https://www.elmerfem.org> (packages for Windows and Ubuntu; build from source on macOS) |
-| An Apple Silicon Mac (optional) | the voxel method (*Board › Method › Voxel grid*), solved on its GPU | Metal is part of macOS: nothing to install. Other computers use the mesh method (CUDA is planned) |
+| An Apple Silicon Mac (optional) | voxel board and airflow solves (*Board › Method › Voxel grid*) | Metal is part of macOS: nothing to install |
+| An NVIDIA GPU (optional) | voxel board and airflow solves | install the `voxel-cuda` extra from a source checkout |
+| A CPU or AMD/Intel GPU with OpenCL (optional) | voxel board and airflow solves | install `voxel-opencl` and a runtime for the device; select it in Board › Method |
 | KiCad 9+ `kicad-cli` (recommended) | exports the board's copper for the model: faster and with KiCad's exact shapes | comes with KiCad; found in the standard install folders or set under *Settings › Tool locations*. Without it the built-in copper reader is used |
 
 Steps 1 to 4 of the UI use only the Python standard library, so you can set
@@ -2104,11 +2106,20 @@ the rest).
 
 What it needs and what it does not do yet:
 
-- **An Apple Silicon Mac** (Metal). Nothing to install: KiTherm talks to
-  macOS's own Metal library directly. The solve runs only on the GPU; CUDA
-  is planned. On other computers *Run* is off and the Solve step and
-  *Board › Method* say why. The tool list in the left column shows the GPU
-  (and dims Elmer, kicad-cli and SPARTA, which a voxel project doesn't use).
+- **A supported compute device:** Apple Silicon (Metal), NVIDIA (CUDA,
+  `voxel-cuda` extra), or a CPU/AMD/Intel GPU through OpenCL (`voxel-opencl`
+  extra plus a runtime for that device). In *Board › Method*, **Voxel Grid
+  (Metal/CUDA)** uses Metal or CUDA; **Voxel Grid (OpenCL)** provides a device
+  selector. CPU execution requires a CPU OpenCL runtime. The Solve step
+  names the selected device and explains missing dependencies.
+  Automatic OpenCL selection prefers a supported GPU (including NVIDIA),
+  then a CPU; select the CPU explicitly to test it. Grid generation and
+  solver setup run on the CPU, and solver iterations run on the selected
+  device. Board-only and simulated-airflow solves use the same backends.
+  See [installation](docs/INSTALL.md) and the [OpenCL details](voxel/README.md#opencl-cpu-and-gpu-backend),
+  including the hardware tested so far.
+  OpenCL has been tested on an AMD CPU with PoCL and an NVIDIA RTX 3070;
+  **AMD GPUs and Intel CPUs/GPUs still need testing on physical hardware.**
 - **Not yet:** the KiCad export of the copper (kicad-cli; copper is read by
   KiTherm's own board reader, and the results say so when kicad-cli is
   there), and with the air simulated: the coupling matrix, thermal network

@@ -117,7 +117,7 @@ class _Level:
 
         def put(x):
             buf = B.buffer(x.shape)
-            B.view(buf)[...] = x
+            B.put(buf, x)
             return buf
         self.D = put(D)
         self.a = tuple(put(x) for x in a)
@@ -156,7 +156,7 @@ class DevMG7:
         buf = self._dims.get(key)
         if buf is None:
             buf = self.B.buffer((len(key),), np.int32)
-            self.B.view(buf)[...] = key
+            self.B.put(buf, key)
             self._dims[key] = buf
         return buf
 
@@ -170,8 +170,8 @@ class DevMG7:
         nz, ny, nx = L.shape
         if lev == len(self.levels) - 1:
             B.sync()
-            x = self.coarse.solve(B.view(b).astype(np.float64).ravel())
-            B.view(out)[...] = x.reshape(L.shape)
+            x = self.coarse.solve(B.to_host(b).astype(np.float64).ravel())
+            B.put(out, x.reshape(L.shape))
             return
         B.dispatch("fill0", [out, self.d(L.n)], L.n)
         for _ in range(self.pre):
@@ -209,7 +209,7 @@ class FGMRES:
         self.B.sync()
         if self.Dop is self.M.levels[0].D:
             self.Dop = self.B.buffer(self.shape)
-        self.B.view(self.Dop)[...] = D
+        self.B.put(self.Dop, D)
 
     def _norm(self, a, slot):
         B, n = self.B, self.n
@@ -228,7 +228,7 @@ class FGMRES:
         nz, ny, nx = self.shape
         dn = M.d(n)
         B.sync()
-        B.view(self.b)[...] = b_host
+        B.put(self.b, b_host)
         B.dispatch("fill0", [self.x, dn], n)
         B.dispatch("copy1", [self.r, self.b, dn], n)
         bn = self._norm(self.b, m + 1) or 1.0
@@ -237,7 +237,7 @@ class FGMRES:
             beta = self._norm(self.r, m + 1)
             if beta == 0.0:
                 break
-            B.view(self.fp)[0] = 1.0 / beta
+            B.put(self.fp, [1.0 / beta])
             B.dispatch("vrow_scale", [self.V, self.r, self.fp, M.d(n, 0)], n)
             H = np.zeros((m + 1, m))
             k = 0
@@ -252,9 +252,9 @@ class FGMRES:
                     B.dispatch("mdot_final", [self.scal, self.part, M.d(T_DOT, j + 1, 0)], j + 1)
                     B.dispatch("gs_sub", [self.w, self.V, self.scal, M.d(n, j + 1, 0)], n)
                     B.sync()
-                    H[:j + 1, j] += B.view(self.scal)[:j + 1].astype(np.float64)
+                    H[:j + 1, j] += B.to_host(self.scal)[:j + 1].astype(np.float64)
                 H[j + 1, j] = self._norm(self.w, m + 2)
-                B.view(self.fp)[0] = 1.0 / max(H[j + 1, j], 1e-30)
+                B.put(self.fp, [1.0 / max(H[j + 1, j], 1e-30)])
                 B.dispatch("vrow_scale", [self.V, self.w, self.fp, M.d(n, j + 1)], n)
                 k = j + 1
                 its += 1
@@ -264,7 +264,7 @@ class FGMRES:
                 if rel <= tol or its >= maxit:
                     break
             B.sync()
-            B.view(self.y)[:k] = y
+            B.put(self.y, np.pad(y, (0, len(B.view(self.y)) - k)))
             B.dispatch("lincomb", [self.x, self.Z, self.y, M.d(n, k)], n)
             B.dispatch("resid_ns", [self.r, self.b, self.x, self.Dop, *M.levels[0].a, M.d(nx, ny, nz)], n)
             new = self._norm(self.r, m + 1) / bn
@@ -273,7 +273,7 @@ class FGMRES:
                 break
             rel = new
         B.sync()
-        return B.view(self.x).astype(np.float64), its, rel
+        return B.to_host(self.x).astype(np.float64), its, rel
 
 
 def solve7(cond, adv, ex, b, M: DevMG7, gm: FGMRES, x0=None, tol=1e-8, inner=1e-3, max_outer=12, exact=True):
