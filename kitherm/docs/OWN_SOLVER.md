@@ -1,14 +1,14 @@
-# Own FEM solver with SPARTA (exploration), and no more ElmerGrid
+# Own FEM solver with SPARTA, and no more ElmerGrid
 
-Status (2026-11-19):
+Status:
 - **ElmerGrid is no longer used.** `mesh_io.py` converts the mesh for every
   Elmer run (solve, via cells, the via-validation scripts). ElmerGrid is
   still available for one release: setting `"mesh_converter": "elmergrid"`
   or `KT_MESH_CONVERTER=elmergrid`.
-- **Own solver:** `kitherm/fem.py`, checked against Elmer. Chosen per
-  project in the Solve step (Solver: Elmer | SPARTA, project
-  `solver.engine`: `"own"`); Elmer stays the default. The UI calls it
-  *SPARTA* (2026-11-24; before, *Own + SPARTA*). SPARTA only solves the
+- **Own solver:** `kitherm/fem.py`, checked against Elmer, and the default.
+  Elmer can be picked per project in the Solve step (*Solver*, project
+  `solver.engine`: `"elmer"`). The UI calls the own solver *SPARTA*, and
+  `solver.engine` calls it `"own"`. SPARTA only solves the
   linear system; the mesh reading, the assembly and the result file are our
   code (the table below).
 
@@ -141,7 +141,7 @@ iterative fallback (AMG-preconditioned CG) is needed.
 ## Covered (the four gaps, closed 2026-11-19)
 
 - **Engine:** `elmer.solve(proj, case, engine="own")`, the project's
-  `solver.engine` (Run step), `KT_SOLVER=own` or the setting `solver_engine`
+  `solver.engine` (Solve step), `KT_SOLVER=own` or the setting `solver_engine`
   runs the whole pipeline with fem.py.
 - **Natural convection:** the same h loop as Elmer (`_settle`
   via `_run_case`); same final h to 1e-7 on 6 cases.
@@ -159,7 +159,7 @@ iterative fallback (AMG-preconditioned CG) is needed.
 - quadratic elements (the pipeline uses linear only)
 - the case still travels as sif text (write_sif → parse_sif)
 - the natural loop re-assembles and re-reads the VTU every solve
-- the GPU path: built (Run step › SPARTA on: Auto / GPU / CPU; single-precision
+- the GPU path: built (Solve step › SPARTA on: Auto / GPU / CPU; single-precision
   factorization refined to a residual of 1e-10, every solve checked and
   falling back to the GPU with equilibration, then the CPU), but not run on a
   GPU yet. `python -m kitherm.fem_bench <project> --synthetic 0.5,1,2`
@@ -167,7 +167,6 @@ iterative fallback (AMG-preconditioned CG) is needed.
 
 ## Next steps
 
-1. Decide the licence (AGPL-3.0; optional dependency with the SciPy fallback).
-3. Regression tests from `fem_check.py`; coupling via `solve_many`; the
+1. Regression tests from `fem_check.py`; coupling via `solve_many`; the
    via-validation re-run (CLAUDE.md rule) with the own solver.
-4. Keep the mesh and the factorization between natural-loop solves.
+2. Keep the mesh and the factorization between natural-loop solves.

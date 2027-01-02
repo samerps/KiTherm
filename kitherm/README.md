@@ -3,7 +3,8 @@
 Steady-state 3D thermal simulation of any KiCad board, set up step by step in
 the browser. The geometry is read straight from the `.kicad_pcb`. Gmsh builds
 the mesh, and the built-in solver (SPARTA) solves it; Elmer FEM can be used
-instead.
+instead. On an Apple Silicon Mac the board can also go on a voxel grid solved
+on the GPU. The heat comes from the parts and from the currents in the copper.
 
 It grew out of thermal scripts that were tied to one board. This tool works
 on any board.
@@ -41,9 +42,9 @@ has the details.
 | An Apple Silicon Mac (optional) | the voxel method (*Board › Method › Voxel grid*), solved on its GPU | Metal is part of macOS: nothing to install. Other computers use the mesh method (CUDA is planned) |
 | KiCad 9+ `kicad-cli` (recommended) | exports the board's copper for the model: faster and with KiCad's exact shapes | comes with KiCad; found in the standard install folders or set under *Settings › Tool locations*. Without it the built-in copper reader is used |
 
-Steps 1 to 4 of the UI use only the Python standard library, so you can set
-up a project before the rest is installed. The sidebar shows which tools were
-found. The installation guide (`kitherm/docs/INSTALL.md`, also in the app)
+The app needs NumPy, SciPy and Gmsh to open: until they are found, a start page
+says what is missing and how to get it, and can fetch Gmsh. The sidebar shows
+which tools were found. The installation guide (`kitherm/docs/INSTALL.md`, also in the app)
 has the details for each system.
 
 ## Start
@@ -138,7 +139,10 @@ for the whole app, not one board:
 
 ## The steps
 
-1. **Board.** Pick a `.kicad_pcb` file (or a `.thermal.json` project).
+1. **Board.** Pick a `.kicad_pcb` file (or a `.thermal.json` project). The
+   stack-up (copper and dielectric thicknesses), outline, zones, pads, tracks
+   and vias are read from it. A project file `<board>.thermal.json` is saved
+   next to the board and updated as you go.
    *Browse…* opens a file dialog with shortcuts to the current folder, Home,
    Desktop, Documents, Downloads, KiCad's projects and demos folders and
    KiTherm's examples (those that exist on this computer), an *Up* button, a
@@ -230,12 +234,9 @@ for the whole app, not one board:
      environment, then KiCad's own path variables (`kicad_common.json`),
      then the *3D model folders* setting (Settings › Tool locations), then
      the standard KiCad library folders.
-   - **Embedded models:** models embedded in the board file need the
-     `zstandard` package (a required dependency on Python 3.10–3.13; built
-     into Python 3.14). Without it, those parts keep their estimated size. The stack-up (copper and dielectric
-   thicknesses), outline, zones, pads, tracks and vias are read from it. A
-   project file `<board>.thermal.json` is saved next to the board and updated
-   as you go.
+   - **Embedded models:** models embedded in the board file need the optional
+     `zstandard` package (built into Python 3.14 and newer). Without it, those
+     parts keep their estimated size.
 2. **Heat sources.** A 3D view shows each heat source at its simulated size,
    coloured by type, on its attach layer. Click a part there, or on the 2D
    board, to add or remove it. *Use 3D-model sizes* copies the measured body
@@ -330,7 +331,9 @@ for the whole app, not one board:
      markings
 
    For example, an IC's body makes the heat (effective k 20) and its leads
-   and lead frame are copper alloy.
+   and lead frame are copper alloy. A moulded inductor (IHLP) body makes the
+   heat (effective k 5) with copper terminals. A resistor body is alumina, a
+   ceramic capacitor body is ceramic.
    - **IC pins are not pure copper.** Pins and exposed pads are the
      package's lead frame, normally copper alloy C194 (260 W/mK). Others
      in the list are C7025 (172) and high-conductivity C151 (350).
@@ -339,9 +342,7 @@ for the whole app, not one board:
      their pins carry 20× less heat.
    - **Plating doesn't matter thermally:** tin or NiPdAu is a few µm.
    - **The material lists are grouped:** semiconductors, metals, lead
-     frames & pins, solders & attach, package & passive bodies, board. A moulded inductor (IHLP) body makes
-   the heat (effective k 5) with copper terminals. A resistor body is
-   alumina, a ceramic capacitor body is ceramic.
+     frames & pins, solders & attach, package & passive bodies, board.
 
    *Apply suggestions* resets the table. The part's total power is the sum
    over its heat-making solids; a solid that starts making heat gets the
@@ -762,7 +763,7 @@ for the whole app, not one board:
    method has no such limit. A cold plate
    on another face keeps its fixed temperature.
 
-   Results show a *Forced air* card:
+   Results show an *Airflow* card:
    - rounds, and whether it converged;
    - the heat into the air and by radiation;
    - the outlet air's mean rise;
@@ -820,12 +821,12 @@ for the whole app, not one board:
        - With buoyancy (still air, slow fans): the 4-layer buck DC-DC board in still air within
          0.12 K of Elmer's buoyant loop, the flow 27 min against 66.
    - **A flow that does not settle stops the run** with no results (the
-     Run step shows the message), for both solvers and buoyant rounds. An
+     Solve step shows the message), for both solvers and buoyant rounds. An
      unsettled flow put the 4-layer buck DC-DC board's parts 2–3 K cool.
    - **Tall parts that shed eddies** (the 4-layer buck DC-DC board with its obstacles) have no
      laminar steady flow, so such a run stops with the message (after about
      12 steps).
-     - With the SPARTA solver, Forced air › *Turbulence: LVEL*
+     - With the SPARTA solver, Airflow around the board › *Turbulence: LVEL*
        settles such flows: an eddy viscosity from the wall distance and speed,
        as electronics-cooling codes use; the air's conductivity rises with it.
      - It reads cool: TI AN-1520's measured θJA with a fan −5 %, the 4-layer buck DC-DC board
@@ -837,7 +838,7 @@ for the whole app, not one board:
        (`examples/mhz_inverter/README.md`).
      - Laminar in weak forced air past a tall part may have no steady flow
        either (the MHz inverter at 0.1 m/s with buoyancy): use LVEL there.
-     - Results › Forced air says which model ran.
+     - Results › Airflow says which model ran.
      - `airflow.turbulence`: `auto` (laminar, the default), `lvel`,
        `lvel-wake` (experimental).
      - `case_studies/airflow_verification/README.md` › *The flow without Elmer*
@@ -868,7 +869,7 @@ for the whole app, not one board:
    (`case_studies/airflow_verification/local_check.py` runs every method on a
    project and prints PASS / FAIL).
 
-   Command line: `python -m kitherm airflow <project> --loop [--case
+   Command line: `kitherm airflow <project> --loop [--case
    NAME]` runs the same loop, and `--frozen --case NAME` the saved h. The quick
    method runs with `run` / `solve` like any case. `--mesh-only` builds the air mesh, and `--case`
    alone runs the one-way air check on a solved case. The settings are
@@ -1169,9 +1170,9 @@ for the whole app, not one board:
 
    The choice is saved in the project (`solver.study`), and the Run line
    shows how many solves it takes. When the run ends, the page opens the
-   results, with that study's view open. If Elmer isn't on the PATH, set
-   its `bin` folder under *Elmer location*. *Clean up…* frees disk space
-   (see below).
+   results, with that study's view open. If you picked Elmer and it isn't on
+   the PATH, set its `bin` folder under *Settings › Tool locations*. *Clean
+   up…* frees disk space (see below).
 
    With the voxel method the Solver row names the GPU, the **grid check**
    takes the adaptive mesh's place, and Run says *Run on the GPU*. On a
@@ -1318,8 +1319,9 @@ for the whole app, not one board:
      exactly to (Tj − Ta) / heat into the board. The diagram shows the
      ladder next to a sketch of the stack, with each node's temperature in
      the case and per W alone, plus the heating from the other sources.
-     The network ends at the model's boundary: TIM and heat sinks are not
-     modelled. Measured results, in K/W:
+     The network ends at the model's boundary. A TIM or solder mask given as
+     interface layers is part of the last term; a heatsink or plate beyond it
+     is its fixed temperature, not a part of the model. Measured results, in K/W:
      - **The 4-layer buck DC-DC board, cold plate:**
 
        | Source | Rth ja | j → case | solder | PCB |
@@ -1374,14 +1376,22 @@ materials never need a new mesh.
 
 ## Command line
 
-Everything the UI does can also be scripted. Run each command from the folder
-that contains `kitherm/`.
+Everything the UI does can also be scripted. `kitherm --help` lists every
+command and option. From a clone of the repository, run the commands in its
+folder with `python3 -m kitherm` in place of `kitherm`.
+
+`kitherm` alone, or with a board or project, opens the app; `--port 8790` picks
+another port and `--no-browser` opens no browser tab. Some commands are
+described with their subject: `grid` and `--method` under
+[Voxel method](#voxel-method), `airflow` under *Boundary conditions*, `vias`
+under [The model](#the-model), and `setup` under
+[What you need](#what-you-need).
 
 Show the version, build number and build date (also shown at the top of the
 app, and at the start of every mesh and solve log):
 
 ```bash
-python -m kitherm version
+kitherm version
 ```
 
 Is there a newer release (exit code 1 if so), and install it (a
@@ -1395,39 +1405,38 @@ kitherm update
 Write a default project file next to the board:
 
 ```bash
-python -m kitherm init board.kicad_pcb
+kitherm init board.kicad_pcb
 ```
 
 Validate a project:
 
 ```bash
-python -m kitherm check board.thermal.json
+kitherm check board.thermal.json
 ```
 
 Build the Gmsh model and mesh:
 
 ```bash
-python -m kitherm build board.thermal.json
+kitherm build board.thermal.json
 ```
 
-Convert the mesh to Elmer's format (built in, `mesh_io.py`; ElmerGrid only
-with the setting `"mesh_converter": "elmergrid"`) and run ElmerSolver for one
-case:
+Solve one case on that mesh, with the project's solver (SPARTA unless it picks
+Elmer, which gets the mesh in its own format, converted by `mesh_io.py`):
 
 ```bash
-python -m kitherm solve board.thermal.json --case baseline
+kitherm solve board.thermal.json --case baseline
 ```
 
 Print the results and write `results.json`:
 
 ```bash
-python -m kitherm report board.thermal.json --case baseline
+kitherm report board.thermal.json --case baseline
 ```
 
 Do all three (building the mesh only if needed):
 
 ```bash
-python -m kitherm run board.thermal.json --case baseline
+kitherm run board.thermal.json --case baseline
 ```
 
 **Heat sources from the command line** (`kitherm/cli_tools.py`). This does
@@ -1443,19 +1452,19 @@ matches nothing is reported, and the command exits with 1 if nothing
 changed:
 
 ```bash
-python -m kitherm sources board.thermal.json add Q1-Q8 --power 0.5
+kitherm sources board.thermal.json add Q1-Q8 --power 0.5
 ```
 
 ```bash
-python -m kitherm sources board.thermal.json set "Q*" --power 0.8
+kitherm sources board.thermal.json set "Q*" --power 0.8
 ```
 
 ```bash
-python -m kitherm sources board.thermal.json remove Q7,Q8
+kitherm sources board.thermal.json remove Q7,Q8
 ```
 
 ```bash
-python -m kitherm sources board.thermal.json list
+kitherm sources board.thermal.json list
 ```
 
 **Current in copper**: the voltage drop and copper loss of a net, from the
@@ -1477,23 +1486,23 @@ thermal model as heat (below).
   copper* does.
 
 ```bash
-python -m kitherm current board.thermal.json set VOUT L4.2=10 J2.2=rest
+kitherm current board.thermal.json set VOUT L4.2=10 J2.2=rest
 ```
 
 ```bash
-python -m kitherm current board.thermal.json set VIN C17.1=4.3 Q1.5=rest --ripple
+kitherm current board.thermal.json set VIN C17.1=4.3 Q1.5=rest --ripple
 ```
 
 ```bash
-python -m kitherm current board.thermal.json --temp 60
+kitherm current board.thermal.json --temp 60
 ```
 
 ```bash
-python -m kitherm current board.thermal.json list
+kitherm current board.thermal.json list
 ```
 
 ```bash
-python -m kitherm current board.thermal.json remove VIN
+kitherm current board.thermal.json remove VIN
 ```
 
 How the losses are worked out:
@@ -1573,7 +1582,7 @@ that matches applies, and the flag can be repeated.
   is unchanged.
 
 ```bash
-python -m kitherm run board.thermal.json --quiet --json --limit "Q*=125,U1=100"
+kitherm run board.thermal.json --quiet --json --limit "Q*=125,U1=100"
 ```
 
 Adaptive mesh: a coarse mesh first, then up to N passes that re-mesh where
@@ -1581,43 +1590,43 @@ the estimated error is largest and solve again, until the temperatures
 settle (see *Adaptive mesh* under *The model*):
 
 ```bash
-python -m kitherm adapt board.thermal.json --case baseline --passes 3
+kitherm adapt board.thermal.json --case baseline --passes 3
 ```
 
 Analyses of a solved case (the same as Results > Analysis):
 
 ```bash
-python -m kitherm coupling board.thermal.json --case baseline
+kitherm coupling board.thermal.json --case baseline
 ```
 
 ```bash
-python -m kitherm network board.thermal.json --case baseline
+kitherm network board.thermal.json --case baseline
 ```
 
 ```bash
-python -m kitherm sweep board.thermal.json --case baseline --param power:Q2 --values 0,1,2,3
+kitherm sweep board.thermal.json --case baseline --param power:Q2 --values 0,1,2,3
 ```
 
 Without `--param` / `--values`, `sweep` uses the sweep set up in the Solve step.
 
 ```bash
-python -m kitherm sweep board.thermal.json --param list
+kitherm sweep board.thermal.json --param list
 ```
 
 ```bash
-python -m kitherm report-pdf board.thermal.json --case baseline
+kitherm report-pdf board.thermal.json --case baseline
 ```
 
 Free disk space (safe items only; `--all` deletes the whole `thermal_sim/`):
 
 ```bash
-python -m kitherm clean board.thermal.json
+kitherm clean board.thermal.json
 ```
 
 Export the mesh and a case's temperatures for Blender:
 
 ```bash
-python -m kitherm blender-export board.thermal.json --case baseline
+kitherm blender-export board.thermal.json --case baseline
 ```
 
 Show which tools are found:
@@ -1754,8 +1763,8 @@ Output goes in `thermal_sim/` next to the project file:
     swept (Solve › Parameter sweep).
   - An explicit `materials.via_k` ({drill mm: k}) wins over both.
   - Each cell takes 5–15 s and is cached in `thermal_sim/via_cells/` (keyed
-    on all its inputs), so re-solves and sweeps reuse it; `python -m
-    kitherm vias project.thermal.json [--all]` or *Compute 2D cells*
+    on all its inputs), so re-solves and sweeps reuse it; `kitherm
+    vias project.thermal.json [--all]` or *Compute 2D cells*
     fills the cache ahead of the solve. The via types, the model each got
     and its k are listed in `results.json` (`vias`) and the PDF report.
 
@@ -1791,10 +1800,9 @@ Output goes in `thermal_sim/` next to the project file:
     natural-convection loop, solder mask, the 2D via cells), hand the
     matrix to SPARTA, and write the result in Elmer's file layout, so
     Results reads it unchanged (the table in `docs/OWN_SOLVER.md`). Needs
-    SciPy for the Python, and SPARTA's
-    downloaded wheel set in Tool locations (unpacked and loaded, nothing
-    installed; or `pip install sparta-solver`). Without SPARTA, SciPy's
-    direct solver. No Elmer needed. Checked against
+    SciPy. SPARTA comes with KiTherm, which uses a copy of yours if it finds
+    one and fetches its own if not (see the installation guide). Without
+    SPARTA, SciPy's direct solver. No Elmer needed. Checked against
     Elmer on 24 boundary-condition cases on two boards (within 5e-6 K to
     5 mK), 9 via types (to 5e-7) and one board with every feature (4.5e-5 K),
     4–40× faster: `docs/own_solver/` (log, deck) and
@@ -1865,7 +1873,7 @@ Output goes in `thermal_sim/` next to the project file:
   and temperatures are in the results and in `adapt.json`.
   - **The adapted mesh is kept.** Later runs with the same geometry, parts
     and mesh settings only solve on it, whatever the powers, conductivities
-    and boundaries (*Adapt again* in the Run step, or `--again`, starts
+    and boundaries (*Adapt again* in the Solve step, or `--again`, starts
     over). A run that stopped before converging carries on from its last
     mesh when more passes are allowed.
   - **Solver:** refinement passes let copper elements grow to 15 × the
@@ -1915,9 +1923,11 @@ Output goes in `thermal_sim/` next to the project file:
   board where Elmer's own balance was 0.02 %; it is still reported as
   `energy_error_grad_pct` in results.json.)
 
-Not modelled: solder mask, silkscreen, components that aren't heat sources,
-air flow (use a convection coefficient instead), contact resistances other
-than the attach layer, and anything time-dependent.
+Not modelled: anything time-dependent, silkscreen, components that aren't heat
+sources (except as obstacles to simulated air), and contact resistances other
+than the attach layers and a fixed-temperature boundary's interface layers. The
+solder mask isn't meshed: it counts in the surfaces' emissivity and as a layer
+to a cold plate or the air (*Boundary conditions*).
 
 ## Gmsh nightly (experimental)
 
@@ -2399,7 +2409,7 @@ mesh view of the Wireless Power Coil EM project. Nothing is added to the
 .blend file.
 
 1. Export the mesh: *Export for Blender* in step 7 (Mesh) or 9 (Results), or
-   `python -m kitherm blender-export project.thermal.json --case NAME`.
+   `kitherm blender-export project.thermal.json --case NAME`.
    This writes `thermal_sim/blender/view.npz`.
 2. Open it in Blender in one of two ways:
    - **As an add-on:** zip the `kitherm/blender` folder, then

@@ -182,8 +182,8 @@ ElmerGrid are not needed: the tool converts the mesh itself). Version 9.0 or new
 ### Windows
 
 Download the Windows installer (`.exe`, e.g.
-`ElmerFEM-gui-mpi-Windows-AMD64-rel9.0.exe`) from the Elmer binaries page
-(https://www.csc.fi/web/elmer/binaries) and run it with an administrator
+`ElmerFEM-gui-mpi-Windows-AMD64.exe`) from Elmer's download folder
+(<https://www.nic.funet.fi/pub/sci/physics/elmer/bin/windows/>) and run it with an administrator
 account. Then either add its `bin` folder (for example
 `C:\Program Files\Elmer 9.0-Release\bin`) to the PATH, or enter that folder
 in the app under *Settings › Tool locations › Elmer* (the folder containing `ElmerSolver`).
@@ -286,7 +286,7 @@ Alternatively install it into the Python: `python -m pip install sparta-solver`
 (on Homebrew's Python pip refuses without `--break-system-packages`; the
 wheel path above avoids that).
 
-**GPU (Apple Silicon: Metal).** In the Run step, *SPARTA on* = Auto uses the
+**GPU (Apple Silicon: Metal).** In the Solve step, *SPARTA on* = Auto uses the
 GPU when SPARTA finds one: it factors in single precision and refines in
 double precision; every GPU solve is checked and falls back to the CPU when
 it falls short (the log says so). To compare the GPU with the CPU on your

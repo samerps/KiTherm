@@ -148,7 +148,8 @@ with sync_playwright() as p:
     f = lambda n: f"{OUT}/{n}.png"
 
     # --- the step list (Start page)
-    shot("steps_nav", lambda: crop(pg, f("steps_nav"), ["#steps"], pad=8))
+    # without the tool list at its foot, which differs from computer to computer
+    shot("steps_nav", lambda: crop(pg, f("steps_nav"), ["#steps > button", "#steps .setbtn"], pad=8))
 
     # --- 1 Board
     def board_open():
