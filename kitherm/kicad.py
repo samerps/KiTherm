@@ -643,10 +643,10 @@ def load_board(path) -> Board:
     tracks = []
     for s in children(root, "segment"):
         a, b = _xy(child(s, "start")), _xy(child(s, "end"))
-        tracks.append((child(s, "layer")[1], _net_of(s, codes), a[0], a[1], b[0], b[1], _f(child(s, "width"))))
+        tracks.append((_layers_of(s)[0], _net_of(s, codes), a[0], a[1], b[0], b[1], _f(child(s, "width"))))
     for s in children(root, "arc"):
         pts = arc_points(_xy(child(s, "start")), _xy(child(s, "mid")), _xy(child(s, "end")), 15)
-        lay, net, w = child(s, "layer")[1], _net_of(s, codes), _f(child(s, "width"))
+        lay, net, w = _layers_of(s)[0], _net_of(s, codes), _f(child(s, "width"))
         for p, q in zip(pts[:-1], pts[1:]):
             tracks.append((lay, net, p[0], p[1], q[0], q[1], w))
 
