@@ -12,6 +12,16 @@ Documentation: <https://samerps.github.io/KiTherm/>. Videos: the
 [quick start](https://youtu.be/mEjBIi8OUYw) and more in
 [`docs/videos`](https://github.com/samerps/KiTherm/tree/main/docs/videos).
 
+## Unreleased
+
+### Documentation
+
+- The user guide, README and installation guide match 0.5.0: what the app
+  needs before it opens, the commands as `kitherm …`, SPARTA as the default
+  solver, what is and isn't modelled, and a working link to Elmer's Windows
+  installer. *At a glance* shows the currents in the copper and the voxel
+  grid.
+
 ## 0.5.0 (2027-01-02)
 
 Current in copper: type the amps at a net's pads and KiTherm gives the

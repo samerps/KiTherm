@@ -164,7 +164,7 @@ def main():
 const {{ chromium }} = require('playwright');
 (async () => {{
   const b = await chromium.launch();
-  const p = await b.newPage({{ viewport: {{ width: {W}, height: {H} }}, deviceScaleFactor: 2 }});
+  const p = await b.newPage({{ viewport: {{ width: {W}, height: {H} }}, deviceScaleFactor: 1.5 }});
   await p.goto('file://{page}'); await p.waitForTimeout(500);
   const over = await p.evaluate(() => [...document.querySelectorAll('.tile')].filter((t) => t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1).map((t) => t.textContent.trim().slice(0, 40)));
   if (over.length) console.log('warning: text overflows', JSON.stringify(over));

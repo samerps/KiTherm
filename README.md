@@ -37,6 +37,8 @@ browser.
 - **3D parts:** simple boxes, or the parts' own STEP models with the die
   inside, each on solder under its pads.
 - **Heat sources:** the watts of each part.
+- **Current in copper:** the voltage drop, current density and heat of the
+  currents in traces, planes and vias; the heat goes into the thermal run.
 - **Boundary conditions:**
   - a cold plate or heatsink, behind a TIM, gap pad or solder mask;
   - convection with radiation, from a fixed h or natural convection;

@@ -221,15 +221,15 @@
   {
    "id": "kitherm-summary",
    "title": "KiTherm at a glance",
-   "blurb": "The whole tool on a few slides: what each step does.",
+   "blurb": "The whole tool on one slide: its main features.",
    "group": "Overview",
    "docs": "background/summary/",
    "kind": "educational",
    "file": "docs/summary/kitherm_summary.pdf",
-   "summary": "One slide with the tool's main features: importing the KiCad board (copper, vias and stack-up), heat sources and 3D STEP part models with a die, natural convection, cold plates and the airflow simulation (fan and still air with buoyancy), the board and air mesh (Gmsh), the solvers (SPARTA built in, Elmer FEM optional), the analyses (coupling matrix and what-if, thermal network, parameter sweep, line profiles, the temperature under every part, case comparison, heat paths), the check against 22 measured boards, and export, cloud runs and install.",
+   "summary": "One slide with the tool's main features: importing the KiCad board (copper, vias and stack-up), heat sources and 3D STEP part models with a die, the currents in the copper (voltage drop and Joule heating), natural convection, cold plates and the airflow simulation (fan and still air with buoyancy), the board and air mesh (Gmsh), the solvers (SPARTA built in, Elmer FEM optional), the voxel grid solved on the GPU, the analyses (coupling matrix and what-if, thermal network, parameter sweep, line profiles, the temperature under every part, case comparison, heat paths), the check against 22 measured boards, and export and install.",
    "source": "The examples and case studies in this repository",
    "steps": [1, 2, 9, 3, 10, 4, 5, 6, 7],
-   "date": "2026-12-03"
+   "date": "2027-01-02"
   },
   {
    "id": "voxel-gpu",

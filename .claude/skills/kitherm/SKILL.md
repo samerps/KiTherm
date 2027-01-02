@@ -252,7 +252,7 @@ The second way to solve a project (`"method": "voxel"`, or `kitherm run P
   - 271 iterations / 26 s vs BiCGStab 974 / 76 s on the reference mesh.
   - CG + ILU0 stalls; ILU2 is needed.
   - Engine: `elmer.solver_engine(arg, proj)`: argument > `KT_SOLVER` >
-    project `solver.engine` (Run step) > setting `solver_engine` > `default_engine()`.
+    project `solver.engine` (Solve step) > setting `solver_engine` > `default_engine()`.
     "own" = fem.py + SPARTA through `solve(engine="own")`; the same
     case.sif, natural loop (`_run_case`), mask split and via cells; binary
     mesh (`mesh_io.cached` → mesh.npz). Needs scipy (sparta-solver optional).
